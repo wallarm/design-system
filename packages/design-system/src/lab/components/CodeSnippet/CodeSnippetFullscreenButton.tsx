@@ -12,9 +12,6 @@ export type CodeSnippetFullscreenButtonProps = Omit<ButtonProps, 'children'> & {
   ref?: Ref<HTMLButtonElement>;
 };
 
-// The lab Button's `onClick` may take the press details too; they are handed on.
-type Handler = (event: MouseEvent<HTMLButtonElement>, details?: ButtonActionDetails) => unknown;
-
 export const CodeSnippetFullscreenButton: FC<CodeSnippetFullscreenButtonProps> = ({
   onClick,
   ref,
@@ -23,9 +20,10 @@ export const CodeSnippetFullscreenButton: FC<CodeSnippetFullscreenButtonProps> =
   const testId = useTestId('fullscreen-button');
   const { isFullscreen, setIsFullscreen } = useCodeSnippetFrame();
 
-  const handleClick: Handler = (event, details) => {
+  // The lab Button's `onClick` takes the press details too; they are handed on.
+  const handleClick = (event: MouseEvent<HTMLElement>, details: ButtonActionDetails) => {
     setIsFullscreen(!isFullscreen);
-    (onClick as Handler | undefined)?.(event, details);
+    onClick?.(event, details);
   };
 
   return (

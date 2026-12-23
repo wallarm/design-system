@@ -8,6 +8,7 @@ import { EditorView } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { ofType } from '../../testing/dom';
 import {
   CodeSnippetActions,
   CodeSnippetCopyButton,
@@ -416,7 +417,7 @@ describe('CodeEditor', () => {
         </CodeEditorRoot>,
       );
       const editor = await screen.findByTestId('ed--editor');
-      const scroller = editor.parentElement as HTMLElement;
+      const scroller = ofType(editor.parentElement, HTMLElement, 'the scroller');
 
       const showMore = screen.getByTestId('ed--show-more-button');
       expect(showMore).toHaveTextContent('Show more (6 lines)');
@@ -437,7 +438,9 @@ describe('CodeEditor', () => {
       const editor = await screen.findByTestId('ed--editor');
 
       expect(screen.queryByTestId('ed--show-more-button')).not.toBeInTheDocument();
-      expect(getComputedStyle(editor.parentElement as HTMLElement).maxHeight).not.toBe('96px');
+      expect(
+        getComputedStyle(ofType(editor.parentElement, HTMLElement, 'the scroller')).maxHeight,
+      ).not.toBe('96px');
     });
 
     it('cascades test ids to the reused chrome', async () => {

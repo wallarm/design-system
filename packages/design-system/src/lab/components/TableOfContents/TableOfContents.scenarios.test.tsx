@@ -4,16 +4,21 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory, runFor, withFakeTimers } from '../../testing/labStory';
 import * as Stories from './TableOfContents.stories';
 
 const item = (name: string, scope: HTMLElement = screen.getByTestId('toc')) =>
-  within(scope)
-    .getAllByTestId('toc--item')
-    .find(el => el.textContent?.includes(name)) as HTMLElement;
+  defined(
+    within(scope)
+      .getAllByTestId('toc--item')
+      .find(el => el.textContent?.includes(name)),
+    `item ${name}`,
+  );
 const expectActive = (name: string, scope?: HTMLElement) =>
   expect(item(name, scope)).toHaveAttribute('aria-current', 'location');
 const popover = () => screen.queryByTestId('toc--popover');
+const openPopover = () => screen.getByTestId('toc--popover');
 // The behaviors layer attaches a frame after the popover opens.
 const frame = () => act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
 const tap = async () => {
@@ -51,7 +56,7 @@ describe('Interactions', () => {
       const dashes = screen.getByTestId('toc--dashes');
       fireEvent.pointerEnter(dashes, { pointerType: 'mouse' });
       await runFor(100);
-      const content = popover() as HTMLElement;
+      const content = openPopover();
       expect(content).toBeVisible();
       expectActive('Findings', content);
       fireEvent.pointerLeave(dashes, { pointerType: 'mouse' });
@@ -65,7 +70,7 @@ describe('Interactions', () => {
     renderStory(Stories.Minimized);
     await tap();
     expect(popover()).toBeVisible();
-    expectActive('Findings', popover() as HTMLElement);
+    expectActive('Findings', openPopover());
     await tap();
     expect(popover()).toBeNull();
   });
@@ -73,7 +78,7 @@ describe('Interactions', () => {
   it('Should close the popover when an item in it is clicked', async () => {
     renderStory(Stories.Minimized);
     await tap();
-    await userEvent.click(item('Impact', popover() as HTMLElement));
+    await userEvent.click(item('Impact', openPopover()));
     await frame();
     expect(popover()).toBeNull();
     await userEvent.click(screen.getByTestId('toc--toggle'));

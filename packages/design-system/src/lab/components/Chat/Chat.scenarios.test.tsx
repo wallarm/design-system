@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RUNTIME_KEY } from '../../../lib/agent-characters/runtime';
+import { query } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import { setAgentMotion } from '../AgentAvatar';
 import * as Stories from './Chat.stories';
@@ -19,16 +20,36 @@ const openDrawer = async () => {
 };
 
 describe('Wally Hello', () => {
-  type Observer = { cb: IntersectionObserverCallback; options?: IntersectionObserverInit };
+  type Observer = {
+    cb: IntersectionObserverCallback;
+    el: Element | null;
+    observer: IntersectionObserver;
+    options?: IntersectionObserverInit;
+  };
   let observers: Observer[] = [];
   const saved = globalThis.IntersectionObserver;
-  class FakeIO {
+  class FakeEntry implements IntersectionObserverEntry {
+    readonly boundingClientRect = new DOMRect();
+    readonly intersectionRatio = 1;
+    readonly intersectionRect = new DOMRect();
+    readonly isIntersecting = true;
+    readonly rootBounds = null;
+    readonly time = 0;
+    constructor(readonly target: Element) {}
+  }
+  class FakeIO implements IntersectionObserver {
+    readonly root = null;
+    readonly rootMargin = '0px';
+    readonly scrollMargin = '0px';
+    readonly thresholds: readonly number[] = [];
     entry: Observer;
     constructor(cb: IntersectionObserverCallback, options?: IntersectionObserverInit) {
-      this.entry = { cb, options };
+      this.entry = { cb, el: null, observer: this, options };
       observers.push(this.entry);
     }
-    observe() {}
+    observe(el: Element) {
+      this.entry.el = el;
+    }
     unobserve() {}
     disconnect() {
       observers = observers.filter(o => o !== this.entry);
@@ -41,24 +62,21 @@ describe('Wally Hello', () => {
   const enterView = () =>
     act(() => {
       for (const o of observers.filter(x => x.options?.threshold === 0.6))
-        o.cb(
-          [{ isIntersecting: true } as IntersectionObserverEntry],
-          o as unknown as IntersectionObserver,
-        );
+        o.cb([new FakeEntry(o.el ?? document.body)], o.observer);
     });
   const advance = (ms: number) =>
     act(() => {
       rs.advanceTimersByTime(ms);
     });
   const fresh = () => {
-    delete (globalThis as Record<symbol, unknown>)[RUNTIME_KEY];
+    Reflect.deleteProperty(globalThis, RUNTIME_KEY);
   };
   const wally = () => screen.getByTestId('chat--greeting--wally');
 
   beforeEach(() => {
     fresh();
     observers = [];
-    globalThis.IntersectionObserver = FakeIO as unknown as typeof IntersectionObserver;
+    globalThis.IntersectionObserver = FakeIO;
     rs.useFakeTimers({
       toFake: [
         'setTimeout',
@@ -149,7 +167,7 @@ describe('Interactions', () => {
     renderStory(Stories.Permissions);
     await userEvent.click(screen.getByTestId('chat--input--permissions--trigger'));
     const row = await screen.findByTestId('chat--permission-propose_add_to_denylist');
-    const input = row.querySelector('input') as HTMLInputElement;
+    const input = query(row, 'input', HTMLInputElement);
     expect(input).not.toBeChecked();
     await userEvent.click(row);
     expect(input).toBeChecked();

@@ -1,7 +1,7 @@
 // The DS oracle: components/InlineEdit/InlineEditDate.test.tsx, run on the lab twin. Changed besides
 // the imports: the value literal `new CalendarDate(2026, 6, 15)` → `'2026-06-15'` and the trigger
 // DateInput's `value={toReactAriaDateValue(…)} onChange={v => setValue(toCalendarDateValue(v))}` →
-// `value={value ?? null} onValueChange={v => setValue(v)}` (lab dates are ISO strings, one type:
+// `value={typeof value === 'string' ? value : null} onValueChange={v => setValue(v)}` (lab dates are ISO strings, one type:
 // MIGRATION.md `date-values`, `date-input-api` 1–2; the `dateValueCast` helpers have nothing to cast),
 // and the open popover is found by its test id (`ie--content`), not Ark's
 // `[data-scope=date-picker][data-part=content]` (`calendar-api` 12).
@@ -20,12 +20,12 @@ import { InlineEditDate } from './InlineEditDate';
 // called at the top of the Harness (which renders <InlineEdit> itself).
 function DateInputTrigger({ analyticsId }: { analyticsId?: string }) {
   const testId = useTestId('input');
-  const { value, setValue } = useInlineEdit<string | null>();
+  const { value, setValue } = useInlineEdit();
   return (
     <DateInput
       data-testid={testId}
       data-analytics-id={analyticsId}
-      value={value ?? null}
+      value={typeof value === 'string' ? value : null}
       onValueChange={v => setValue(v)}
       granularity='day'
     />

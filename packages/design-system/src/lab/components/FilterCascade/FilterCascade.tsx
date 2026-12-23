@@ -1,8 +1,7 @@
-import { type HTMLAttributes, type ReactNode, useRef, useState } from 'react';
+import { type HTMLAttributes, type ReactNode, useState } from 'react';
 import { type ChangeSource, changeDetails } from '@wallarm-org/behaviors';
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
-import type { ListCollection, SelectDataItem } from '../Select/collection';
 import {
   Select,
   type SelectOpenChangeDetails,
@@ -13,6 +12,7 @@ import { useSelectSearch } from '../Select/useSelectSearch';
 import { FilterCascadeContext, type FilterCascadeContextValue } from './FilterCascadeContext';
 import {
   type CascadeItem,
+  eraseAccessors,
   type FilterCascadeCollection,
   fromPathKey,
   toCascadeItems,
@@ -108,11 +108,11 @@ export const FilterCascade = <T,>({
     searchThreshold,
   });
   // The items `loadChildren` gave, by kernel key: `items` in the change details reads them.
-  const loaded = useRef(new Map<string, CascadeItem<T>>());
+  const [loaded, setLoaded] = useState(() => new Map<string, CascadeItem<T>>());
 
   const itemsOf = (path: string[]) =>
     toKernelPath(path).flatMap(key => {
-      const item = base.find(key) ?? loaded.current.get(key);
+      const item = base.find(key) ?? loaded.get(key);
       return item ? [item.data] : [];
     });
   const pick = (
@@ -142,7 +142,11 @@ export const FilterCascade = <T,>({
     (async (item: CascadeItem<T>) => {
       const list = await loadChildren(item.data, item.path);
       const children = toCascadeItems(list, collection.accessors, item.path);
-      for (const child of children) loaded.current.set(child.value, child);
+      setLoaded(prev => {
+        const next = new Map(prev);
+        for (const child of children) next.set(child.value, child);
+        return next;
+      });
       return children;
     });
   const labelOfParent =
@@ -151,7 +155,7 @@ export const FilterCascade = <T,>({
       : parentLabel;
 
   const context: FilterCascadeContextValue = {
-    accessors: collection.accessors as FilterCascadeContextValue['accessors'],
+    accessors: eraseAccessors(collection.accessors, [...base.items, ...loaded.values()]),
     label,
     value,
     clear,
@@ -163,22 +167,20 @@ export const FilterCascade = <T,>({
 
   return (
     <FilterCascadeContext value={context}>
-      <Select<SelectDataItem, false, 'path'>
+      <Select<CascadeItem<T>, false, 'path'>
         rootProps={props}
         data-slot='filter-cascade'
         data-testid={testId}
         className={cn('inline-flex min-w-0', className)}
-        collection={filteredCollection as unknown as ListCollection<SelectDataItem>}
+        collection={filteredCollection}
         valueMode='path'
         value={toKernelPath(value)}
         onValueChange={handleValueChange}
         open={open}
         defaultOpen={defaultOpen}
         onOpenChange={handleOpenChange}
-        loadChildren={
-          handleLoadChildren as ((item: SelectDataItem) => Promise<SelectDataItem[]>) | undefined
-        }
-        parentLabel={labelOfParent as string | ((item: SelectDataItem) => string) | undefined}
+        loadChildren={handleLoadChildren}
+        parentLabel={labelOfParent}
         // Without a parent option the row that opens a level is picked itself (DS).
         allowParentSelection={parentLabel === undefined}
         // DS opens on the top level with nothing highlighted, a picked path aside.

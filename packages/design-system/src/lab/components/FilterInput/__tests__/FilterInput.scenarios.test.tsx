@@ -4,6 +4,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../../testing/dom';
 import { renderStory } from '../../../testing/labStory';
 import meta, * as Stories from '../stories/FilterInput.stories';
 
@@ -12,7 +13,7 @@ const show = (story: Story) => renderStory(story, { ...meta.args, ...story.args 
 
 const findMenuitem = (name: RegExp) => screen.findByRole('menuitem', { name }, { timeout: 5000 });
 const field = () => screen.getByTestId('filter-input');
-const input = () => within(field()).getAllByRole('combobox')[0]!;
+const input = () => defined(within(field()).getAllByRole('combobox')[0]);
 const chips = () => screen.queryAllByTestId('filter-input--condition-chip');
 const chip = () => screen.getByTestId('filter-input--condition-chip');
 const part = (el: HTMLElement, name: string) =>
@@ -61,7 +62,7 @@ describe('Interactions', () => {
 
   it('Should render a preset paired condition as one chip', () => {
     show(Stories.PairedFieldPreset);
-    const first = chips()[0]!;
+    const first = defined(chips()[0]);
     expect(part(first, 'separator')[0]).toBeVisible();
     expect(part(first, 'attribute')).toHaveLength(2);
     expect(part(first, 'value')).toHaveLength(2);
@@ -160,7 +161,7 @@ describe('AS-1179 paired chip', () => {
     await clickOutside(user);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Value is required'));
 
-    await user.click(part(chip(), 'attribute')[1]!);
+    await user.click(defined(part(chip(), 'attribute')[1]));
     const value = await screen.findByRole('combobox', { name: 'Filter value' });
     await user.type(value, 'Mozilla');
     await user.keyboard('{Enter}');
@@ -178,7 +179,7 @@ describe('AS-1179 paired chip', () => {
     await waitFor(() => expect(chip()).not.toHaveAttribute('data-building'));
     expect(screen.getByRole('alert')).toHaveTextContent('Value is required');
 
-    await user.click(part(chip(), 'attribute')[1]!);
+    await user.click(defined(part(chip(), 'attribute')[1]));
     expect(await findMenuitem(/^is =$/)).toBeVisible();
     expect(await findMenuitem(/^is not !=$/)).toBeVisible();
   });
@@ -189,11 +190,11 @@ describe('AS-1179 paired chip', () => {
     await clickOutside(user);
     await waitFor(() => expect(chip()).not.toHaveAttribute('data-building'));
 
-    await user.click(part(chip(), 'operator')[1]!);
+    await user.click(defined(part(chip(), 'operator')[1]));
     expect(await findMenuitem(/^like ~$/)).toBeVisible();
 
     await clickOutside(user);
-    await user.click(part(chip(), 'value')[0]!);
+    await user.click(defined(part(chip(), 'value')[0]));
     expect(await findMenuitem(/^cookie$/)).toBeVisible();
   });
 
@@ -205,7 +206,7 @@ describe('AS-1179 paired chip', () => {
 
     // The idle empty value is a real target: a minimum width, the chip's full height.
     await user.hover(chip());
-    const pairValue = part(chip(), 'value')[1]!;
+    const pairValue = defined(part(chip(), 'value')[1]);
     expect(pairValue).toHaveClass('min-w-[4px]', 'self-stretch');
 
     await user.click(pairValue);
@@ -218,7 +219,7 @@ describe('AS-1179 paired chip', () => {
     expect(chip()).toHaveTextContent('header');
     expect(chip()).toHaveTextContent('authorization');
 
-    await user.click(part(chip(), 'value')[0]!);
+    await user.click(defined(part(chip(), 'value')[0]));
     await user.click(await findMenuitem(/^cookie$/));
 
     await waitFor(() => expect(chip()).toHaveTextContent('cookie'));
@@ -231,7 +232,7 @@ describe('AS-1179 paired chip', () => {
     show(Stories.PairedFieldValueIsSet);
     expect(screen.queryAllByRole('alert')).toHaveLength(0);
 
-    await user.click(part(chip(), 'operator')[1]!);
+    await user.click(defined(part(chip(), 'operator')[1]));
     await user.click(await findMenuitem(/^is =$/));
     await clickOutside(user);
 
@@ -260,7 +261,7 @@ describe('AS-1192 standalone chip', () => {
     expect(screen.getByRole('alert')).toBeVisible();
 
     await user.hover(chip());
-    const value = part(chip(), 'value')[0]!;
+    const value = defined(part(chip(), 'value')[0]);
     expect(value).toHaveClass('min-w-[4px]', 'self-stretch');
     await user.click(value);
     expect(chips()).toHaveLength(1);
@@ -274,7 +275,7 @@ describe('WDS-156 remove button beside a sibling', () => {
     show(Stories.WithMultiConditionPreset);
     expect(chips()).toHaveLength(2);
 
-    const leftChip = chips()[0]!;
+    const leftChip = defined(chips()[0]);
     const remove = within(leftChip).getByTestId('filter-input--condition-chip--remove-button');
     // Revealed by the chip's hover (group-hover/chip), not covered by the gap that follows.
     expect(leftChip).toHaveClass('group/chip');

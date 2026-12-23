@@ -355,8 +355,8 @@ export const WithFieldComponents: Story = () => {
     setErrorValue(next);
   };
   // DS: WithFieldComponents (from components/DateInput/DateInput.stories.tsx)
-  const [dsValue, setDsValue] = useState<DS.CalendarDate | null>(null);
-  const [dsErrorValue, setDsErrorValue] = useState<DS.CalendarDate | null>(
+  const [dsValue, setDsValue] = useState<DS.DateValue | null>(null);
+  const [dsErrorValue, setDsErrorValue] = useState<DS.DateValue | null>(
     DS.today(DS.getLocalTimeZone()),
   );
   const handleDsSetNow = () => {
@@ -396,20 +396,12 @@ export const WithFieldComponents: Story = () => {
               Label
               <DSField.FieldAction onClick={handleDsSetNow}>Set now</DSField.FieldAction>
             </DS.FieldLabel>
-            <DS.DateInput
-              placeholder='Select a date'
-              value={dsValue}
-              onChange={v => setDsValue(v as DS.CalendarDate | null)}
-            />
+            <DS.DateInput placeholder='Select a date' value={dsValue} onChange={setDsValue} />
             <DS.FieldDescription>This is an input description.</DS.FieldDescription>
           </DS.Field>
           <DS.Field invalid>
             <DS.FieldLabel>Label</DS.FieldLabel>
-            <DS.DateInput
-              error
-              value={dsErrorValue}
-              onChange={v => setDsErrorValue(v as DS.CalendarDate | null)}
-            />
+            <DS.DateInput error value={dsErrorValue} onChange={setDsErrorValue} />
             <DS.FieldError>An error message.</DS.FieldError>
           </DS.Field>
         </DS.VStack>

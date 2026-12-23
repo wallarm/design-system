@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef, FC, ReactElement } from 'react';
 import { HoverCardTrigger as TriggerPart } from '@wallarm-org/behaviors/react';
 import { type TestableProps, useTestId } from '../../../utils/testId';
-import { OwnSlot, type SlotChild } from '../Tooltip/OwnSlot';
+import { OwnSlot } from '../Tooltip/OwnSlot';
 
 /**
  * Always asChild. The child is the element the card opens from. A name is plain text in a
@@ -31,7 +31,7 @@ export const HoverCardTrigger: FC<HoverCardTriggerProps> = ({
 
   return (
     <TriggerPart {...rest} ref={ref} asChild data-testid={testId}>
-      <OwnSlot child={children as SlotChild} />
+      <OwnSlot child={children} />
     </TriggerPart>
   );
 };

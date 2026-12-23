@@ -14,7 +14,7 @@ export interface InlineEditDateTimeProps {
 }
 
 export const InlineEditDateTime: FC<InlineEditDateTimeProps> = ({ children }) => {
-  const { value, setValue, submit } = useInlineEdit<string | null>();
+  const { value, setValue, submit } = useInlineEdit();
   useInlineEditSubmitMode('none');
   const handleValueChange = (next: string | null) => setValue(next);
   const handleOpenChange = (open: boolean) => {
@@ -26,7 +26,7 @@ export const InlineEditDateTime: FC<InlineEditDateTimeProps> = ({ children }) =>
       defaultOpen
       showTime
       closeOnSelect={false}
-      value={value ?? null}
+      value={typeof value === 'string' ? value : null}
       onValueChange={handleValueChange}
       onOpenChange={handleOpenChange}
     >

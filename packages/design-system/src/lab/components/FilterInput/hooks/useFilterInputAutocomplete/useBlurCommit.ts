@@ -140,7 +140,10 @@ export const useBlurCommit = ({
       }
 
       // No-value operator: commit cleanly (chip shows value-placeholder).
-      upsertCondition(field, operator!, null, undefined, effectiveInsertIndexRef.current);
+      // isBuildingComplete above guarantees the operator.
+      if (operator) {
+        upsertCondition(field, operator, null, undefined, effectiveInsertIndexRef.current);
+      }
       resetState();
       return true;
     });
@@ -190,8 +193,8 @@ export const useBlurCommit = ({
         return true;
       }
 
-      if (isBuildingComplete(field, operator, null)) {
-        upsertCondition(field, operator!, null, undefined, effectiveInsertIndexRef.current);
+      if (operator && isBuildingComplete(field, operator, null)) {
+        upsertCondition(field, operator, null, undefined, effectiveInsertIndexRef.current);
         resetState();
         return true;
       }

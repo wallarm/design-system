@@ -20,7 +20,7 @@ const TWINS = resolve(__dirname, '../components');
 const twins = labTwins(TWINS);
 
 const files = (twin: string): string[] =>
-  (readdirSync(join(TWINS, twin), { recursive: true }) as string[]).map(path =>
+  readdirSync(join(TWINS, twin), { recursive: true, encoding: 'utf8' }).map(path =>
     join(TWINS, twin, path),
   );
 
@@ -36,7 +36,7 @@ const CHECKS: Record<CoverageCheck, (twin: string) => boolean> = {
   testid: twin => tests(twin).some(source => /getByTestId|data-testid/.test(source)),
 };
 
-const exempt = (twin: string, check: CoverageCheck): boolean =>
+const exempt = (twin: string, check: string): boolean =>
   (TWIN_EXEMPTIONS[twin] ?? []).some(entry => entry.check === check);
 
 /** Whether `title` fits `pattern`, where `*` is any text. */
@@ -62,7 +62,7 @@ const exemptScenarios = (twin: string) => SCENARIO_EXEMPTIONS[twin] ?? [];
 
 const COMPONENTS = resolve(__dirname, '../../components');
 const storySources = (root: string): string[] =>
-  (readdirSync(root, { recursive: true }) as string[])
+  readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter(path => path.endsWith('.stories.tsx'))
     .map(path => readFileSync(join(root, path), 'utf8'));
 
@@ -100,9 +100,9 @@ describe('lab coverage matrix', () => {
   });
 
   it.each(twins)('%s is covered', twin => {
-    const missing = (Object.keys(CHECKS) as CoverageCheck[]).filter(
-      check => !exempt(twin, check) && !CHECKS[check](twin),
-    );
+    const missing = Object.entries(CHECKS)
+      .filter(([check, covered]) => !exempt(twin, check) && !covered(twin))
+      .map(([check]) => check);
     expect(missing).toEqual([]);
   });
 

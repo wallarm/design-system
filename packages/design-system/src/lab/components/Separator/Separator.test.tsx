@@ -8,6 +8,7 @@ import * as DsField from '../../../components/Field';
 import * as DsIndex from '../../../components/Separator';
 import type { SeparatorProps as DsSeparatorProps } from '../../../components/Separator/Separator';
 import { TestIdProvider } from '../../../utils/testId';
+import { ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import { FieldSeparator } from '../Field';
@@ -19,7 +20,7 @@ const attrsOf = (el: Element) =>
   [...el.attributes].map(attr => `${attr.name}="${attr.value}"`).sort();
 const markup = (tree: React.ReactElement) => {
   const { container, unmount } = render(tree);
-  const attrs = attrsOf(container.firstElementChild as Element);
+  const attrs = attrsOf(ofType(container.firstElementChild, Element));
   const tag = container.firstElementChild?.tagName;
   unmount();
   return [tag, ...attrs];

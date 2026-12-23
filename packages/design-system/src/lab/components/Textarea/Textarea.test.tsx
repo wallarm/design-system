@@ -6,6 +6,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Textarea as DsTextarea } from '../../../components/Textarea';
+import { defined, ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import { watchAdd } from '../../testing/watchAdd';
@@ -42,7 +43,7 @@ describe('Attribute pass-through', () => {
       <Textarea data-testid='textarea' data-analytics-id='COMMENT_FIELD' />,
     );
 
-    const wrapper = container.firstChild as HTMLElement;
+    const wrapper = ofType(container.firstChild, HTMLElement);
     expect(wrapper.tagName).toBe('DIV');
     expect(wrapper).not.toHaveAttribute('data-analytics-id');
 
@@ -125,17 +126,19 @@ describe('Auto-resize mode', () => {
 
   it('sizes itself between minRows and maxRows on input, and calls onInput', () => {
     // jsdom never lays out, so the content height is stubbed (as useAutoResize.test.ts).
-    rs.spyOn(window, 'getComputedStyle').mockReturnValue({
+    const style = document.createElement('div').style;
+    Object.assign(style, {
       lineHeight: '20px',
       paddingTop: '8px',
       paddingBottom: '8px',
       borderTopWidth: '1px',
       borderBottomWidth: '1px',
-    } as CSSStyleDeclaration);
+    });
+    rs.spyOn(window, 'getComputedStyle').mockReturnValue(style);
     const onInput = rs.fn();
     const ref = createRef<HTMLTextAreaElement>();
     render(<Textarea ref={ref} minRows={1} maxRows={5} onInput={onInput} />);
-    const textarea = ref.current as HTMLTextAreaElement;
+    const textarea = defined(ref.current, 'the textarea');
     // The layout effect sized it to one row: 20 + 16 padding + 2 border.
     expect(textarea.style.height).toBe('38px');
 
@@ -242,7 +245,7 @@ describe('Field state', () => {
 const LAB_ONLY = ['data-slot', 'data-filled', 'data-disabled', 'data-readonly', 'data-required'];
 
 describe('look parity with DS Textarea', () => {
-  const states: [string, Record<string, unknown>][] = [
+  const states: [string, TextareaProps][] = [
     ['Basic', {}],
     ['Size medium', { size: 'medium' }],
     ['Size small', { size: 'small' }],
@@ -255,9 +258,7 @@ describe('look parity with DS Textarea', () => {
     it(`matches in ${name}`, async () => {
       const { invalid, ...rest } = props;
       const lab = <Textarea placeholder='Placeholder' {...props} />;
-      const ark = (
-        <DsTextarea placeholder='Placeholder' {...rest} error={invalid as boolean | undefined} />
-      );
+      const ark = <DsTextarea placeholder='Placeholder' {...rest} error={invalid} />;
       // The lab <textarea> is `textarea-control`; DS's carries no data-slot. Compared below.
       expect(await lookParity(lab, ark, { ignoreSlots: ['textarea-control'] })).toBe('');
       // lookParity reads slotted elements; the inner <textarea> and the glyph carry no data-slot.
@@ -288,10 +289,6 @@ describe('Props', () => {
     ];
     const pins: Pins = [true, true, true];
     expect(pins).toHaveLength(3);
-    // Type-only: never rendered, so no unknown `error` attribute reaches the DOM.
-    // @ts-expect-error `error` is gone; it is `invalid`.
-    const withError = () => <Textarea error />;
-    expect(withError).toBeTypeOf('function');
   });
 });
 

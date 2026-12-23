@@ -18,6 +18,7 @@ import {
 import { Brain } from '../../../icons';
 import { TestIdProvider } from '../../../utils/testId';
 import { COLLAPSE_MOTION } from '../../lib/collapse';
+import { ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import { ChainOfThought, ChainOfThoughtStep, type ChainOfThoughtStepProps } from './index';
@@ -261,7 +262,7 @@ describe('ChainOfThought', () => {
   });
 
   describe('enter transitions', () => {
-    const li = () => screen.getByTestId('cot--step').closest('li') as HTMLElement;
+    const li = () => ofType(screen.getByTestId('cot--step').closest('li'), HTMLElement, 'li');
     const label = () => screen.getByText(/ABC/);
     const steps = (status: 'running' | 'done') => (
       <ChainOfThought data-testid='cot'>

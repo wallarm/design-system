@@ -2,23 +2,22 @@ import { type FC, type ReactNode, useEffect, useLayoutEffect, useRef } from 'rea
 import {
   bindShortcut,
   type ChangeDetails,
-  type CommandOptions,
-  type DialogOptions,
+  type CommandReason,
+  type DialogReason,
   matchesKey,
 } from '@wallarm-org/behaviors';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { commandParts, dialogParts } from './parts';
 
-export type CommandOpenChangeReason =
-  | 'trigger-press'
-  | 'shortcut'
-  | 'escape-key'
-  | 'outside-press'
-  | 'close-press'
-  | 'item-press'
-  | 'parent-close';
+/**
+ * The DS reasons (`trigger-press`, `shortcut`, `escape-key`, `outside-press`, `close-press`,
+ * `item-press`, `parent-close`) plus the dialog's own: `back` (Android), `focus-out` and
+ * `imperative` (an agent action or `setOpen`) reach `onOpenChange` too.
+ */
+export type CommandOpenChangeReason = DialogReason;
 export type CommandOpenChangeDetails = ChangeDetails<CommandOpenChangeReason>;
-export type CommandQueryChangeReason = 'input-change' | 'clear-press' | 'imperative';
+/** The DS reasons plus `item-press`, which a `setQuery` of yours may send. */
+export type CommandQueryChangeReason = CommandReason;
 export type CommandQueryChangeDetails = ChangeDetails<CommandQueryChangeReason>;
 
 export interface CommandProps extends TestableProps {
@@ -96,15 +95,15 @@ export const Command: FC<CommandProps> = ({
       <dialogParts.Root
         open={open}
         defaultOpen={defaultOpen}
-        // The kernel objects as they are (a copy would break `cancel()`); the lab narrows reasons.
-        onOpenChange={onOpenChange as DialogOptions['onOpenChange']}
+        // The kernel objects as they are (a copy would break `cancel()`).
+        onOpenChange={onOpenChange}
         // DS (Ark) parity: an outside press closes at pointerdown, not once released.
         outsidePress='pointerdown'
       >
         <commandParts.Root
           query={query}
           defaultQuery={defaultQuery}
-          onQueryChange={onQueryChange as CommandOptions['onQueryChange']}
+          onQueryChange={onQueryChange}
           autoHighlight={autoHighlight}
           // DS parity: components/Command says no result counts (UI SDK's default does).
           announcement={silent}

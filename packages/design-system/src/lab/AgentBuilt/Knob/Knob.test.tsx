@@ -9,11 +9,13 @@ import {
   keys,
   mount,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import { Knob, KnobIndicator, KnobTick, KnobValue } from './index';
 import { type KnobOptions, type KnobState, knob } from './knobPrimitive';
 
 const TICKS = ['0', '25', '50', '75', '100'];
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 const markup =
   '<root aria-label="Volume"><tick value="0"></tick><indicator></indicator><value></value></root>';
 

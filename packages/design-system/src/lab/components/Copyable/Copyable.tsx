@@ -70,7 +70,7 @@ export const Copyable: FC<CopyableProps> = ({
         ? tooltip.idle
         : 'Click to copy';
   const done = typeof tooltip === 'object' ? tooltip.copied : 'Copied';
-  const slotted = <Slot onClick={handleClick}>{children as ReactElement}</Slot>;
+  const slotted = <Slot onClick={handleClick}>{children}</Slot>;
 
   return (
     <CopyableProvider value={{ copied }}>

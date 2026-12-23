@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import type { ChangeDetails, DialogOptions, DismissOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails, DialogReason, DismissOptions } from '@wallarm-org/behaviors';
 import { DIALOG_SIZES } from '../../../components/Dialog/constants';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { NestingProvider } from '../Drawer/lib/NestingContext';
@@ -7,13 +7,11 @@ import { PanelContext } from '../Drawer/lib/PanelContext';
 import { dialogParts, seedIds } from '../Drawer/lib/parts';
 import { useExitComplete } from '../Drawer/lib/useExitComplete';
 
-export type DialogOpenChangeReason =
-  | 'trigger-press'
-  | 'close-press'
-  | 'escape-key'
-  | 'outside-press'
-  | 'focus-out'
-  | 'parent-close';
+/**
+ * Every reason the kernel reports: an agent's open or close is `imperative`, Android's back gesture
+ * `back`; `shortcut` and `item-press` belong to the DS Command and never come from a Dialog.
+ */
+export type DialogOpenChangeReason = DialogReason;
 export type DialogOpenChangeDetails = ChangeDetails<DialogOpenChangeReason>;
 
 export interface DialogProps extends TestableProps, DismissOptions {
@@ -109,7 +107,7 @@ export const Dialog: FC<DialogProps> = ({
     open={open}
     defaultOpen={defaultOpen}
     // The kernel object as is (a copy would break `cancel()`); the lab narrows its reasons.
-    onOpenChange={onOpenChange as DialogOptions['onOpenChange']}
+    onOpenChange={onOpenChange}
     modal={modal}
     closeOnEscape={closeOnEscape}
     closeOnOutsidePress={closeOnInteractOutside}

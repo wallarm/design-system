@@ -26,9 +26,10 @@ export const HoverCardDescription: FC<HoverCardDescriptionProps> = ({
   return (
     <TestIdProvider value={testId}>
       <OverflowTooltip>
-        <OverflowTooltipTrigger ref={ref as Ref<HTMLElement>}>
+        <OverflowTooltipTrigger>
           <span
             {...props}
+            ref={ref}
             data-slot='hover-card-description'
             data-testid={testId}
             className={cn('min-w-0 truncate text-sm text-text-secondary', className)}

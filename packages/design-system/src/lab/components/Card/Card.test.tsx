@@ -1,6 +1,6 @@
 // The lab Card is the DS Card re-exported, so the checks pin that: the same exports, a story per DS
 // story, the DS look for every color and state, and consumer attributes landing on the real nodes.
-import type { ReactElement } from 'react';
+import type { FC, ReactElement, ReactNode } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import * as DsIndex from '../../../components/Card';
@@ -23,9 +23,17 @@ describe('Public API', () => {
   });
 });
 
-type Parts = typeof LabIndex;
+type RootProps = { color?: 'primary' | 'secondary'; disabled?: boolean; onClick?: () => void };
+// The parts the fixture uses, which both kits fit.
+interface Parts {
+  Card: FC<RootProps & { children: ReactNode }>;
+  CardHeader: FC<{ children: ReactNode }>;
+  CardTitle: FC<{ icon?: ReactNode; children: ReactNode }>;
+  CardContent: FC<{ children: ReactNode }>;
+  CardFooter: FC<{ children: ReactNode }>;
+}
 const tree =
-  (props: { color?: 'primary' | 'secondary'; disabled?: boolean; onClick?: () => void }) =>
+  (props: RootProps) =>
   ({
     Card: Root,
     CardHeader: Header,
@@ -52,7 +60,7 @@ describe('Look parity with components/Card', () => {
     { color: 'secondary', disabled: true, onClick: () => undefined },
   ] as const)('$color, disabled $disabled', async props => {
     const build = tree(props);
-    expect(await lookParity(build(LabIndex), build(DsIndex as Parts))).toBe('');
+    expect(await lookParity(build(LabIndex), build(DsIndex))).toBe('');
   });
 });
 

@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
 import { messageActionVariants } from '../../../components/MessageActions/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
+import { buttonClick } from '../../lib/buttonClick';
 import { Button, type ButtonProps } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
@@ -18,11 +19,14 @@ export interface MessageActionProps
 // The lab TooltipTrigger's `data-state` wins over its child's (behaviors `mergeProps`); Ark's child
 // props win. So, as the DS, an outer trigger's state (a `DropdownMenuTrigger asChild` menu, open)
 // is put back after the tooltip's, and the button keeps the open-menu look.
+// A consumer's `data-state` (an outer trigger's), which the props' types don't name.
+const dataState = (props: object) =>
+  'data-state' in props && typeof props['data-state'] === 'string'
+    ? props['data-state']
+    : undefined;
+
 const StatefulButton: FC<ButtonProps & { outerState?: string }> = ({ outerState, ...props }) => (
-  <Button
-    {...props}
-    data-state={outerState ?? (props as { 'data-state'?: string })['data-state']}
-  />
+  <Button {...props} data-state={outerState ?? dataState(props)} />
 );
 
 /**
@@ -43,10 +47,11 @@ export const MessageAction: FC<MessageActionProps> = ({
   children,
   'aria-label': ariaLabel,
   'data-testid': testIdProp,
+  onClick,
   ...props
 }) => {
   const testId = useTestId('action', testIdProp);
-  const outerState = (props as { 'data-state'?: string })['data-state'];
+  const outerState = dataState(props);
 
   return (
     <Tooltip data-testid={testId}>
@@ -54,6 +59,7 @@ export const MessageAction: FC<MessageActionProps> = ({
         <StatefulButton
           type='button'
           {...props}
+          onClick={buttonClick(onClick)}
           outerState={outerState}
           ref={ref}
           variant='ghost'

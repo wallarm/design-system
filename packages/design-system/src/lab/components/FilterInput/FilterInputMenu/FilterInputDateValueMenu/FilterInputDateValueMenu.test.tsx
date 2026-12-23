@@ -1,11 +1,13 @@
 // The lab FilterInput date menu: DS __tests__/dateValueMenuUtils.test.ts against the lab utils.ts,
 // recon consumers.md §1.6 items 1–7 as jsdom rows, the FilterInput.test.tsx:300-317 focus analogue,
 // useDateRange, and the public surface (DS index.ts value names).
+import { createRef } from 'react';
 import { afterAll, beforeAll, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as DsIndex from '../../../../../components/FilterInput/FilterInputMenu/FilterInputDateValueMenu';
 import { TestIdProvider } from '../../../../../utils/testId';
+import { ofType } from '../../../../testing/dom';
 import { useDateRange } from './hooks';
 import * as LabIndex from './index';
 import { FilterInputDateValueMenu, type FilterInputDateValueMenuProps } from './index';
@@ -273,12 +275,16 @@ describe('The menu (recon consumers.md §1.6)', () => {
     const content = screen.getByTestId('m--content');
     await user().click(screen.getByTestId('m--next'));
     await frame();
-    expect(content).toContainElement(document.activeElement as HTMLElement);
+    expect(content).toContainElement(
+      ofType(document.activeElement, HTMLElement, 'the focused element'),
+    );
     await user().click(day('2026-08-04'));
     await user().click(apply());
     await frame();
     expect(onSelect).toHaveBeenCalledWith('2026-08-04');
-    expect(content).toContainElement(document.activeElement as HTMLElement);
+    expect(content).toContainElement(
+      ofType(document.activeElement, HTMLElement, 'the focused element'),
+    );
   });
 
   it('a dismiss from another FilterInput menu is a hand-off (vetoed); a plain outside press closes', async () => {
@@ -308,7 +314,7 @@ describe('The menu (recon consumers.md §1.6)', () => {
   });
 
   it('menuRef and className land on the content', () => {
-    const menuRef = { current: null as HTMLDivElement | null };
+    const menuRef = createRef<HTMLDivElement>();
     render(<Menu menuRef={menuRef} className='extra' />);
     expect(menuRef.current).toBe(screen.getByTestId('m--content'));
     expect(screen.getByTestId('m--content')).toHaveClass('extra');

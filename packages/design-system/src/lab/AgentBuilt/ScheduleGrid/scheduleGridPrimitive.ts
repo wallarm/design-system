@@ -85,14 +85,14 @@ export const scheduleGrid = definePrimitive({
     const change = createChange(ctx);
     const places = () =>
       [...ctx.parts()].flatMap((part): (Place & { slot: string })[] => {
-        const props = part.props as { day?: number; hour?: number };
+        const { day, hour } = part.props;
         const pos =
           part.slot === 'cell'
-            ? cellPos({ day: Number(props.day), hour: Number(props.hour) })
+            ? cellPos({ day: Number(day), hour: Number(hour) })
             : part.slot === 'columnHeader'
-              ? columnHeaderPos(props)
+              ? columnHeaderPos({ hour: typeof hour === 'number' ? hour : undefined })
               : part.slot === 'rowHeader'
-                ? rowHeaderPos({ day: Number(props.day) })
+                ? rowHeaderPos({ day: Number(day) })
                 : null;
         return pos ? [{ slot: part.slot, value: part.key, pos, el: part.el }] : [];
       });

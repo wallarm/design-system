@@ -1,6 +1,7 @@
-// The DS oracle: components/FilterInput/__tests__/FilterInputErrors.test.tsx, unchanged but for the import lines, run on the lab twin.
+// The DS oracle: components/FilterInput/__tests__/FilterInputErrors.test.tsx, unchanged but for the import lines and its casts, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
 import { render } from '@testing-library/react';
+import { query } from '../../../testing/dom';
 import { FilterInputErrors } from '../FilterInputErrors/FilterInputErrors';
 
 describe('FilterInputErrors — AS-882 hydration shape', () => {
@@ -13,11 +14,11 @@ describe('FilterInputErrors — AS-882 hydration shape', () => {
     const { container } = render(
       <FilterInputErrors errors={['First problem', 'Second problem']} />,
     );
-    const ul = container.querySelector('ul');
-    expect(ul).not.toBeNull();
-    expect(ul!.querySelectorAll('li')).toHaveLength(2);
-    expect(ul!.textContent).toContain('First problem');
-    expect(ul!.textContent).toContain('Second problem');
+    expect(container.querySelector('ul')).not.toBeNull();
+    const ul = query(container, 'ul', HTMLUListElement);
+    expect(ul.querySelectorAll('li')).toHaveLength(2);
+    expect(ul.textContent).toContain('First problem');
+    expect(ul.textContent).toContain('Second problem');
   });
 
   it('does NOT nest the <ul> inside a <p> (would break hydration)', () => {

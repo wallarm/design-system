@@ -8,18 +8,32 @@ import { ChatGreeting, ChatHeaderTitle } from '.';
 
 // WDS-203: Wally as its character in the chat (07 §8 step 4, 05 §3.2).
 const fresh = () => {
-  delete (globalThis as Record<symbol, unknown>)[RUNTIME_KEY];
+  Reflect.deleteProperty(globalThis, RUNTIME_KEY);
 };
 let observers: {
   cb: IntersectionObserverCallback;
   el: Element | null;
+  observer: IntersectionObserver;
   options?: IntersectionObserverInit;
 }[] = [];
 const saved = globalThis.IntersectionObserver;
-class FakeIO {
+class FakeEntry implements IntersectionObserverEntry {
+  readonly boundingClientRect = new DOMRect();
+  readonly intersectionRatio = 1;
+  readonly intersectionRect = new DOMRect();
+  readonly isIntersecting = true;
+  readonly rootBounds = null;
+  readonly time = 0;
+  constructor(readonly target: Element) {}
+}
+class FakeIO implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = '0px';
+  readonly scrollMargin = '0px';
+  readonly thresholds: readonly number[] = [];
   entry: (typeof observers)[number];
   constructor(cb: IntersectionObserverCallback, options?: IntersectionObserverInit) {
-    this.entry = { cb, el: null, options };
+    this.entry = { cb, el: null, observer: this, options };
     observers.push(this.entry);
   }
   observe(el: Element) {
@@ -37,10 +51,7 @@ class FakeIO {
 const enterView = () =>
   act(() => {
     for (const o of observers.filter(x => x.options?.threshold === 0.6))
-      o.cb(
-        [{ isIntersecting: true, target: o.el } as IntersectionObserverEntry],
-        o as unknown as IntersectionObserver,
-      );
+      o.cb([new FakeEntry(o.el ?? document.body)], o.observer);
   });
 const advance = (ms: number) =>
   act(() => {
@@ -50,7 +61,7 @@ const advance = (ms: number) =>
 beforeEach(() => {
   fresh();
   observers = [];
-  globalThis.IntersectionObserver = FakeIO as unknown as typeof IntersectionObserver;
+  globalThis.IntersectionObserver = FakeIO;
   rs.useFakeTimers({
     toFake: [
       'setTimeout',

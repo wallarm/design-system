@@ -1,8 +1,8 @@
 import { type FC, type ReactNode, useState } from 'react';
-import type { ChangeDetails, DrawerOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails, DrawerReason, DrawerSizeReason } from '@wallarm-org/behaviors';
 import { DRAWER_SIZES, DRAWER_WIDTH_CONSTRAINTS } from '../../../components/Drawer/constants';
 import { TestIdProvider } from '../../../utils/testId';
-import type { DialogOpenChangeReason, DialogProps } from '../Dialog/Dialog';
+import type { DialogProps } from '../Dialog/Dialog';
 import { NestingProvider } from './lib/NestingContext';
 import { PanelContext } from './lib/PanelContext';
 import { drawerParts, labDrawerParts, seedIds } from './lib/parts';
@@ -18,9 +18,11 @@ export type {
   DrawerWidthCommitReason,
 } from './lib/ResizeContext';
 
-export type DrawerOpenChangeReason = DialogOpenChangeReason;
+/** The Dialog's reasons and `swipe`. */
+export type DrawerOpenChangeReason = DrawerReason;
 export type DrawerOpenChangeDetails = ChangeDetails<DrawerOpenChangeReason>;
-export type DrawerWidthChangeReason = 'drag';
+/** A drag, the resize handle's arrow keys (`step-key`) or an agent's `setSize` (`imperative`). */
+export type DrawerWidthChangeReason = DrawerSizeReason;
 export type DrawerWidthChangeDetails = ChangeDetails<DrawerWidthChangeReason>;
 
 export interface DrawerProps extends Omit<DialogProps, 'width' | 'onOpenChange'> {
@@ -33,7 +35,7 @@ export interface DrawerProps extends Omit<DialogProps, 'width' | 'onOpenChange'>
   width?: number | string;
   /** The starting width, read once (DS `width`). Default 640. */
   defaultWidth?: number | string;
-  /** Each drag move, before it lands; `details.cancel()` keeps the width. */
+  /** Each drag move or arrow-key step, before it lands; `details.cancel()` keeps the width. */
   onWidthChange?: (width: number, details: DrawerWidthChangeDetails) => void;
   /** The drag ended: the last width that was not canceled (DS `DrawerResizeHandle onResizeEnd`). */
   onWidthCommit?: (width: number, details: DrawerWidthCommitDetails) => void;
@@ -84,8 +86,8 @@ export const Drawer: FC<DrawerProps> = ({
       motion='css'
       open={open}
       defaultOpen={defaultOpen}
-      // The kernel objects as is (a copy would break `cancel()`); the lab narrows their reasons.
-      onOpenChange={onOpenChange as DrawerOptions['onOpenChange']}
+      // The kernel objects as is (a copy would break `cancel()`).
+      onOpenChange={onOpenChange}
       modal={modal}
       closeOnEscape={closeOnEscape}
       closeOnOutsidePress={closeOnInteractOutside}
@@ -98,7 +100,7 @@ export const Drawer: FC<DrawerProps> = ({
       onActionError={onActionError}
       size={width}
       defaultSize={defaultWidth}
-      onSizeChange={onWidthChange as DrawerOptions['onSizeChange']}
+      onSizeChange={onWidthChange}
       minSize={minWidth}
       maxSize={maxWidth}
       ids={id === undefined ? undefined : seedIds(id)}

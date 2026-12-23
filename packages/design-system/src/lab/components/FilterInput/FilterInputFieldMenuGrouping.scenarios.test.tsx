@@ -5,6 +5,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as FilterInputStories from './stories/FilterInput.stories';
 import * as FieldMenuStories from './stories/FilterInputFieldMenu.stories';
@@ -84,9 +85,12 @@ describe('Accessibility', () => {
     // first ArrowDown highlights item 1, so 3 presses land on Host, the first of the second group.
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
 
-    const buildingChip = (await screen.findAllByTestId('filter-input--condition-chip'))[0];
+    const buildingChip = defined(
+      (await screen.findAllByTestId('filter-input--condition-chip'))[0],
+      'the building chip',
+    );
     expect(
-      within(buildingChip as HTMLElement).getByTestId('filter-input--condition-chip--attribute'),
+      within(buildingChip).getByTestId('filter-input--condition-chip--attribute'),
     ).toHaveTextContent(/^Host$/);
 
     await user.click(await screen.findByRole('menuitem', { name: /^is =$/ }));

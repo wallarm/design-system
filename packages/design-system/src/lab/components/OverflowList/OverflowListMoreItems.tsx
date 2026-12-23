@@ -4,7 +4,7 @@ import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { useOverflowListContext } from './OverflowListContext';
 
-export interface OverflowListMoreItemsProps<T>
+export interface OverflowListMoreItemsProps<T = unknown>
   extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>,
     TestableProps {
   /** `all` lists every item, in list order; `hidden` only the folded ones. */
@@ -13,22 +13,23 @@ export interface OverflowListMoreItemsProps<T>
   dimVisible?: boolean;
   /**
    * Item renderer for the popover. Defaults to the list's `itemRenderer`.
-   * `T` is not linked to the list's item type — annotate the parameter.
+   * `T` is not linked to the list's item type — annotate the parameter. A method, so a renderer
+   * annotated with the list's item type fits.
    */
-  renderItem?: (item: T, index: number) => ReactNode;
+  renderItem?(item: T, index: number): ReactNode;
   ref?: Ref<HTMLDivElement>;
 }
 
-export const OverflowListMoreItems = <T,>({
+export const OverflowListMoreItems = ({
   show = 'all',
   dimVisible = true,
   renderItem,
   className,
   'data-testid': testIdProp,
   ...props
-}: OverflowListMoreItemsProps<T>) => {
+}: OverflowListMoreItemsProps) => {
   const testId = useTestId('items', testIdProp);
-  const { allItems, hiddenItems, itemRenderer, collapseFrom } = useOverflowListContext<T>();
+  const { allItems, hiddenItems, itemRenderer, collapseFrom } = useOverflowListContext();
   const render = renderItem ?? itemRenderer;
   // The split is always a head and a tail, so classify by position — a Set of
   // values would misfile duplicates. The hidden part is the tail, or the head

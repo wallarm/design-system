@@ -104,7 +104,8 @@ export const activityHeatmap = definePrimitive({
       on: {
         pointerleave: (_event, ctx) => ctx.api.show(null),
         focusout: (event, ctx) => {
-          if (!ctx.el.contains(event.relatedTarget as Node | null)) ctx.api.show(null);
+          const to = event.relatedTarget;
+          if (!(to instanceof Node && ctx.el.contains(to))) ctx.api.show(null);
         },
       },
     },

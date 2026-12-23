@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
 import * as DsIndex from '../../../components/Progress';
 import * as DsStories from '../../../components/Progress/Progress.stories';
+import { ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Assignable, Equals, HasKey } from '../../testing/typeEquals';
 import type { ProgressColor, ProgressProps, ProgressSize } from './index';
 import * as LabIndex from './index';
 import { Progress } from './index';
@@ -21,7 +22,7 @@ const parts = () => {
   const root = screen.getByTestId('p');
   // The parts carry no test id (the DS Progress sets none): reach them by role and position.
   const track = within(root).getByRole('progressbar');
-  const range = track.firstElementChild as HTMLElement;
+  const range = ofType(track.firstElementChild, HTMLElement, 'the range');
   const label = track.nextElementSibling;
   if (label) expect(label.getAttribute('data-slot')).toBe('progress-value');
   return { root, track, range, label };
@@ -39,6 +40,13 @@ interface Row {
   text: string;
   width: string;
 }
+
+// A row's props as an untyped caller passes them: the 'no value' row has no `value` at all.
+const untyped = ({ value, ...rest }: Row['props']): ProgressProps => {
+  const props: ProgressProps = { ...rest, value: value ?? null };
+  if (value === undefined) Reflect.deleteProperty(props, 'value');
+  return props;
+};
 
 // Recon §2 "Edge cases": the Ark/DS result per input.
 const ROWS: Row[] = [
@@ -152,7 +160,7 @@ describe('value model (recon §2, R123)', () => {
     it(row.name, () => {
       const error = rs.spyOn(console, 'error');
       expect(() =>
-        render(<Progress {...(row.props as ProgressProps)} showValue data-testid='p' />),
+        render(<Progress {...untyped(row.props)} showValue data-testid='p' />),
       ).not.toThrow();
       const { root, track, range, label } = parts();
       for (const el of [root, track, range]) {
@@ -265,8 +273,11 @@ describe('DOM', () => {
   });
 
   it('keeps role and aria-value* on the track even when passed at runtime', () => {
-    const forced = { role: 'img', 'aria-valuenow': 1 } as unknown as Partial<ProgressProps>;
-    render(<Progress value={70} {...forced} data-testid='p' />);
+    // An untyped caller: the props' type has no role or aria-valuenow.
+    const forced: ProgressProps = { value: 70 };
+    Reflect.set(forced, 'role', 'img');
+    Reflect.set(forced, 'aria-valuenow', 1);
+    render(<Progress {...forced} data-testid='p' />);
     const { track } = parts();
     expect(track.getAttribute('role')).toBe('progressbar');
     expect(track.getAttribute('aria-valuenow')).toBe('70');
@@ -430,10 +441,10 @@ describe('Public API (spec §3.4, R140)', () => {
       true,
     ];
     expect(pins.every(Boolean)).toBe(true);
-    // @ts-expect-error showLabel is now showValue
-    const renamed = <Progress value={1} showLabel />;
-    // @ts-expect-error value is required
-    const missing = <Progress />;
-    expect([renamed, missing]).toHaveLength(2);
+    // showLabel is now showValue
+    const renamed: HasKey<ProgressProps, 'showLabel'> = false;
+    // value is required
+    const missing: Assignable<Record<never, never>, ProgressProps> = false;
+    expect([renamed, missing]).toEqual([false, false]);
   });
 });

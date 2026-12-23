@@ -23,9 +23,11 @@ import { DateFormatProvider } from '../../../components/DateFormatProvider/DateF
 import { Calendar as CalendarIcon } from '../../../icons/Calendar';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider, useTestId } from '../../../utils/testId';
+import { defined, ofType, query } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Assignable, Equals, HasKey } from '../../testing/typeEquals';
 import { DateInput } from '../DateInput';
 import * as LabStories from './Calendar.stories';
 import { useCalendarContext } from './CalendarContext';
@@ -105,13 +107,17 @@ const day = (date: string) => {
   if (!found) throw new Error(`no day trigger for ${date}`);
   return found;
 };
-const cell = (date: string) => day(date).parentElement as HTMLElement;
+const cell = (date: string) => ofType(day(date).parentElement, HTMLElement, 'cell');
 const grids = () => screen.getAllByTestId('cal--grid').map(grid => grid.getAttribute('aria-label'));
 const active = () => document.activeElement?.getAttribute('data-value') ?? null;
 const stops = () =>
   screen.queryAllByTestId('cal--day').filter(el => el.getAttribute('tabindex') === '0');
-const calls = (fn: ReturnType<typeof rs.fn>) =>
-  fn.mock.calls.map(([value, details]) => [value, (details as { reason: string }).reason]);
+const reasonOf = (details: unknown) =>
+  typeof details === 'object' && details !== null && 'reason' in details
+    ? details.reason
+    : undefined;
+const calls = (fn: { mock: { calls: unknown[][] } }) =>
+  fn.mock.calls.map(([value, details]) => [value, reasonOf(details)]);
 // rAF is not faked: one frame for the open focus, then a task for a focus a mount schedules.
 const frame = () =>
   act(() => new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve))));
@@ -120,8 +126,7 @@ async function open() {
   await user().click(trigger());
   await frame();
 }
-const hover = (date: string) =>
-  fireEvent.pointerMove(day(date), { pointerType: 'mouse' } as PointerEventInit);
+const hover = (date: string) => fireEvent.pointerMove(day(date), { pointerType: 'mouse' });
 
 beforeEach(() => {
   rs.useFakeTimers({ toFake: ['Date'] });
@@ -198,12 +203,12 @@ describe('Structure', () => {
     const { container, rerender } = render(<Single closeOnSelect={false} />);
     const roots = container.querySelectorAll('[data-slot="calendar"]');
     expect(roots).toHaveLength(1);
-    const root = roots[0] as HTMLElement;
+    const root = ofType(roots[0], HTMLElement, 'root');
     expect(root.tagName).toBe('DIV');
     expect(root).toHaveAttribute('data-state', 'closed');
     expect(root).toHaveAttribute('data-empty', '');
     expect(root).not.toHaveAttribute('data-readonly');
-    const control = trigger().parentElement as HTMLElement;
+    const control = ofType(trigger().parentElement, HTMLElement, 'control');
     expect(control.tagName).toBe('DIV');
     expect(control).toHaveAttribute('data-slot', 'calendar-control');
     expect(control.parentElement).toBe(root);
@@ -215,7 +220,7 @@ describe('Structure', () => {
 
   it('the content is placed against the control, not the trigger (Zag getControlEl)', async () => {
     render(<Single closeOnSelect={false} />);
-    const control = trigger().parentElement as HTMLElement;
+    const control = ofType(trigger().parentElement, HTMLElement, 'control');
     const measured = rs.spyOn(control, 'getBoundingClientRect');
     const button = rs.spyOn(trigger(), 'getBoundingClientRect');
     await open();
@@ -354,15 +359,16 @@ describe('Recon calendar.md §6 (P2–P8, P11, P13)', () => {
     expect(screen.queryByTestId('cal--today')).toBeNull();
     // Only the right grid has arrows.
     expect(screen.getAllByTestId('cal--next')).toHaveLength(1);
-    const [left, right] = screen.getAllByTestId('cal--grid') as [HTMLElement, HTMLElement];
+    const [left, right] = screen.getAllByTestId('cal--grid');
+    if (!left || !right) throw new Error('Expected two grids');
     // July 2026 ends on a Friday: the left grid's Saturday (1 August) is an empty cell.
-    const leftLast = left.querySelector('tbody tr:last-child td:last-child') as HTMLElement;
+    const leftLast = query(left, 'tbody tr:last-child td:last-child', HTMLElement);
     expect(leftLast.textContent).toBe('');
     // August 2026 starts on a Saturday: the right grid's leading days are empty.
-    const rightFirst = right.querySelector('tbody tr td') as HTMLElement;
+    const rightFirst = query(right, 'tbody tr td', HTMLElement);
     expect(rightFirst.textContent).toBe('');
     // The left grid's leading days (June 28–30) show, without a trigger.
-    const leftFirst = left.querySelector('tbody tr td') as HTMLElement;
+    const leftFirst = query(left, 'tbody tr td', HTMLElement);
     expect(leftFirst.textContent).toBe('28');
     expect(leftFirst.querySelector('[role=button]')).toBeNull();
     await user().click(screen.getByTestId('cal--next'));
@@ -558,17 +564,21 @@ describe('Today (OB-C6)', () => {
     const Real = Date;
     let reads = 0;
     // Counts `new Date()` (the clock); a Date built from a value is not a clock read.
-    globalThis.Date = class extends Real {
-      constructor(...args: ConstructorParameters<typeof Date>) {
-        super(...args);
-        if ((args as unknown[]).length === 0) reads += 1;
-      }
-    } as DateConstructor;
+    rs.stubGlobal(
+      'Date',
+      class extends Real {
+        constructor(...args: ConstructorParameters<typeof Date>) {
+          super(...args);
+          const given: readonly unknown[] = args;
+          if (given.length === 0) reads += 1;
+        }
+      },
+    );
     try {
       // Re-renders every day (a new selection, min) with no DOM event (jsdom stamps events).
       rerender(<Single closeOnSelect={false} value='2026-07-20' min='2026-01-01' />);
     } finally {
-      globalThis.Date = Real;
+      rs.unstubAllGlobals();
     }
     expect(now).not.toHaveBeenCalled();
     expect(reads).toBe(0);
@@ -710,7 +720,7 @@ describe('Footer: attribute pass-through, click resolution, handlers (DS Calenda
     const reset = screen.getByTestId('cal--reset');
     expect(apply).toHaveTextContent('Apply');
     expect(reset).toHaveTextContent('Reset');
-    const controls = apply.parentElement as HTMLElement;
+    const controls = ofType(apply.parentElement, HTMLElement, 'controls');
     expect(controls).toHaveAttribute('data-slot', 'calendar-footer-controls');
     expect(controls.parentElement).toHaveAttribute('data-slot', 'calendar-footer');
     expect(controls.previousElementSibling).toHaveAttribute('data-slot', 'calendar-keyboard-hints');
@@ -812,7 +822,7 @@ describe('Inline mode (no CalendarContent)', () => {
 
   it('renders the root div and the grids where they are placed, never portaled', () => {
     const { container } = render(<Inline defaultValue={['2025-01-15', '2025-02-10']} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = ofType(container.firstElementChild, HTMLElement, 'root');
     expect(root).toHaveAttribute('data-slot', 'calendar');
     expect(root).toContainElement(screen.getAllByTestId('cal--grid')[0] ?? null);
     expect(grids()).toEqual(['January 2025', 'February 2025']);
@@ -1018,7 +1028,7 @@ describe('Recon calendar.md §6 P9 (presets and shortcuts)', () => {
     render(<RangeKit presets={<CalendarPresets />} header onValueChange={onValueChange} />);
     await open();
     await user().keyboard('{Control>}w{/Control}{Meta>}w{/Meta}{Shift>}w{/Shift}');
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'w', repeat: true });
+    fireEvent.keyDown(defined(document.activeElement, 'the focus'), { key: 'w', repeat: true });
     await focusOn(hseg('day', 'start-input'));
     await user().keyboard('w');
     expect(onValueChange).not.toHaveBeenCalled();
@@ -1462,19 +1472,6 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
 });
 
 // lookParity: the lab twin of each open DS story, built here (the lab stories hold both halves).
-const Ds = DsStories as unknown as Record<
-  | 'Single'
-  | 'Range'
-  | 'RangeWithFooter'
-  | 'RangeWithPresets'
-  | 'RangeWithInput'
-  | 'RangeFullFeatured'
-  | 'SingleWithInput'
-  | 'SingleWithDateTime'
-  | 'SingleWithPresets'
-  | 'RangeControlled',
-  FC
->;
 const icon = <CalendarIcon size='sm' />;
 const labStory = (
   mode: CalendarMode,
@@ -1604,8 +1601,8 @@ const footerLook = async () => {
   await openStory();
   const reset = screen.getByRole('button', { name: 'Reset' });
   const apply = screen.getByRole('button', { name: 'Apply' });
-  const controls = reset.parentElement as HTMLElement;
-  const hints = controls.previousElementSibling as HTMLElement;
+  const controls = ofType(reset.parentElement, HTMLElement, 'controls');
+  const hints = ofType(controls.previousElementSibling, HTMLElement, 'hints');
   return {
     footer: controls.parentElement?.className,
     controls: controls.className,
@@ -1617,7 +1614,8 @@ const footerLook = async () => {
 
 describe('Footer: DS classes', () => {
   it('footer, controls, hints, Reset and Apply draw as in the DS RangeWithFooter story', async () => {
-    const ds = render(<Ds.RangeWithFooter />);
+    const DsRangeWithFooter = storyComponent(DsStories, 'RangeWithFooter');
+    const ds = render(<DsRangeWithFooter />);
     const dsLook = await footerLook();
     ds.unmount();
     render(labStory('range', 'Select date range', footerStory));
@@ -1630,10 +1628,13 @@ describe('Footer: DS classes', () => {
 const presetsLook = (item: HTMLElement) => {
   // button › item list › ScrollArea content › viewport › root › panel, on both sides.
   let panel: HTMLElement = item;
-  for (let up = 0; up < 5; up++) panel = panel.parentElement as HTMLElement;
+  for (let up = 0; up < 5; up++) panel = ofType(panel.parentElement, HTMLElement, 'panel');
   // The header's arrow span (the keyboard hints draw a → Kbd too).
-  const arrow = screen.getAllByText('→').find(el => el.tagName === 'SPAN') as HTMLElement;
-  const inner = arrow.parentElement as HTMLElement;
+  const arrow = defined(
+    screen.getAllByText('→').find(el => el.tagName === 'SPAN'),
+    'the arrow',
+  );
+  const inner = ofType(arrow.parentElement, HTMLElement, 'inner');
   return {
     panel: panel.className,
     list: item.parentElement?.className,
@@ -1647,9 +1648,12 @@ const presetsLook = (item: HTMLElement) => {
 
 describe('Presets and header: DS classes', () => {
   it('the presets panel, items, key chips and range header draw as in DS RangeFullFeatured', async () => {
-    const ds = render(<Ds.RangeFullFeatured />);
+    const DsRangeFullFeatured = storyComponent(DsStories, 'RangeFullFeatured');
+    const ds = render(<DsRangeFullFeatured />);
     await openStory();
-    const dsLook = presetsLook(screen.getByText('Last week').closest('button') as HTMLElement);
+    const dsLook = presetsLook(
+      ofType(screen.getByText('Last week').closest('button'), HTMLElement, 'preset'),
+    );
     ds.unmount();
     render(
       <Calendar data-testid='cal' mode='range'>
@@ -1692,7 +1696,7 @@ describe('Look parity (lookParity against the open DS stories)', () => {
       }),
     ],
   ] as const)('%s', async (name, lab) => {
-    const DsStory = Ds[name];
+    const DsStory = storyComponent(DsStories, name);
     expect(await lookParity(lab, <DsStory />, PARITY)).toBe('');
   });
 });
@@ -1848,6 +1852,8 @@ describe('Public API (calendar-api)', () => {
         | 'step-key'
         | 'paste'
         | 'clear-press'
+        // An agent's `setValue`, `setMonth` or close: the kernel's `imperative`.
+        | 'imperative'
       >,
       Equals<
         CalendarOpenChangeReason,
@@ -1858,6 +1864,7 @@ describe('Public API (calendar-api)', () => {
         | 'outside-press'
         | 'focus-out'
         | 'parent-close'
+        | 'imperative'
       >,
       Equals<
         CalendarMonthChangeReason,
@@ -1867,6 +1874,7 @@ describe('Public API (calendar-api)', () => {
         | 'action'
         | 'preset-press'
         | 'input-change'
+        | 'imperative'
       >,
       Equals<Extract<CalendarMonthChangeReason, 'item-press'>, never>,
       Equals<CalendarValueChangeDetails, ChangeDetails<CalendarValueChangeReason>>,
@@ -1912,54 +1920,27 @@ describe('Public API (calendar-api)', () => {
       true,
     ];
     expect(pins.every(Boolean)).toBe(true);
-    const child = <CalendarGrids />;
-    const removed = [
-      // @ts-expect-error type is mode
-      <Calendar key='1' type='range'>
-        {child}
-      </Calendar>,
-      // @ts-expect-error minDate is min
-      <Calendar key='2' minDate='2026-01-01'>
-        {child}
-      </Calendar>,
-      // @ts-expect-error maxDate is max
-      <Calendar key='3' maxDate='2026-01-01'>
-        {child}
-      </Calendar>,
-      // @ts-expect-error readonly is readOnly
-      <Calendar key='4' readonly>
-        {child}
-      </Calendar>,
-      // @ts-expect-error focusedValue is month / defaultMonth
-      <Calendar key='5' focusedValue='2026-01-01'>
-        {child}
-      </Calendar>,
-      // @ts-expect-error disallowDisabledDatesInRange is allowUnavailable={false}
-      <Calendar key='6' mode='range' disallowDisabledDatesInRange>
-        {child}
-      </Calendar>,
-      // @ts-expect-error showKeyboardHints is removed (dead in DS)
-      <Calendar key='7' showKeyboardHints>
-        {child}
-      </Calendar>,
-      // @ts-expect-error onChange is onValueChange
-      <Calendar key='8' onChange={() => undefined}>
-        {child}
-      </Calendar>,
-      // @ts-expect-error showTime is single only
-      <Calendar key='9' mode='range' showTime>
-        {child}
-      </Calendar>,
-      // @ts-expect-error a range value is a tuple
-      <Calendar key='10' mode='range' value='2026-01-01'>
-        {child}
-      </Calendar>,
-      // @ts-expect-error allowUnavailable is range only
-      <Calendar key='11' mode='single' allowUnavailable={false}>
-        {child}
-      </Calendar>,
-    ];
-    expect(removed).toHaveLength(11);
+    // Renamed or removed DS props, on either mode.
+    type Gone<K extends string> = HasKey<S, K> | HasKey<R, K>;
+    const gone: [
+      Gone<'type'>, // mode
+      Gone<'minDate'>, // min
+      Gone<'maxDate'>, // max
+      Gone<'readonly'>, // readOnly
+      Gone<'focusedValue'>, // month / defaultMonth
+      Gone<'disallowDisabledDatesInRange'>, // allowUnavailable={false}
+      Gone<'showKeyboardHints'>, // removed (dead in DS)
+      Gone<'onChange'>, // onValueChange
+      HasKey<R, 'showTime'>, // single only
+      HasKey<S, 'allowUnavailable'>, // range only
+      // A range value is a tuple.
+      Assignable<{ mode: 'range'; value: string; children: ReactNode }, CalendarProps>,
+    ] = [false, false, false, false, false, false, false, false, false, false, false];
+    const tuple: Assignable<
+      { mode: 'range'; value: [string, null]; children: ReactNode },
+      CalendarProps
+    > = true;
+    expect([...gone, tuple]).toEqual([...gone.map(() => false), true]);
   });
 });
 

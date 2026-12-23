@@ -15,23 +15,28 @@ const PANELS = ':scope > :is([data-slot=select-level-panel], [data-slot=select-c
  * `panels` selects the row's panels (the lab FilterCascade's are `filter-cascade-level`).
  */
 export function alignPanels(row: HTMLElement | null, panels: string = PANELS) {
-  const list = row?.querySelectorAll<HTMLElement>(panels);
-  if (!row || !list) return;
+  if (!row) return;
+  const own = row.ownerDocument;
+  // The row's own window: a panel from another frame is not this one's HTMLElement.
+  const view = own.defaultView ?? window;
   // No layout (jsdom) reads a 0 high window: nothing to keep inside.
-  const height = row.ownerDocument.documentElement.clientHeight;
+  const height = own.documentElement.clientHeight;
   const room = height ? height - VIEWPORT_PADDING - row.getBoundingClientRect().top : Infinity;
   let offset = 0;
-  list.forEach((panel, depth) => {
-    if (depth === 0) {
+  let previous: Element | undefined;
+  for (const panel of row.querySelectorAll(panels)) {
+    const above = previous;
+    previous = panel;
+    if (!(panel instanceof view.HTMLElement)) continue;
+    if (!above) {
       panel.style.marginTop = '';
-      return;
+      continue;
     }
-    const previous = list[depth - 1] as HTMLElement;
-    const opener = previous.querySelector<HTMLElement>('[role=treeitem][aria-expanded=true]');
+    const opener = above.querySelector('[role=treeitem][aria-expanded=true]');
     if (opener)
       offset +=
-        opener.getBoundingClientRect().top - previous.getBoundingClientRect().top - PANEL_INSET;
+        opener.getBoundingClientRect().top - above.getBoundingClientRect().top - PANEL_INSET;
     offset = Math.max(0, Math.min(offset, room - panel.offsetHeight));
     panel.style.marginTop = `${offset}px`;
-  });
+  }
 }

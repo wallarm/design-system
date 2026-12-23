@@ -55,7 +55,8 @@ export const resolveMultiValues = (
     .filter(Boolean);
   const raw = parts.map(part => resolveFieldValue(field, part));
   // Normalize per token (e.g. "2, 3" → "2XX, 3XX").
-  const resolved = field.normalize ? raw.map(v => field.normalize!(v)) : raw;
+  const { normalize } = field;
+  const resolved = normalize ? raw.map(v => normalize(v)) : raw;
   const error = getInvalidValueIndices(field, resolved).length > 0 ? true : undefined;
   return { resolved, error };
 };
@@ -82,8 +83,9 @@ export const displayDateToIso = (display: string): string | null => {
 export const resolveDateRangeValue = (trimmed: string): [string, string] | null => {
   const parts = trimmed.split(' – ');
   if (parts.length !== 2) return null;
-  const from = displayDateToIso(parts[0]!.trim());
-  const to = displayDateToIso(parts[1]!.trim());
+  const [fromText = '', toText = ''] = parts;
+  const from = displayDateToIso(fromText.trim());
+  const to = displayDateToIso(toText.trim());
   if (!from || !to) return null;
   return [from, to];
 };

@@ -5,7 +5,7 @@ import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import * as DsIndex from '../../../components/Timeline';
 import * as DsStories from '../../../components/Timeline/Timeline.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import * as LabIndex from './index';
@@ -220,7 +220,7 @@ describe('look parity with components/Timeline', () => {
   };
   for (const name of ['Basic', 'WithContent', 'WithAgent', 'WithoutConnector'] as const)
     it(name, async () => {
-      const Ds = DsStories[name] as () => React.ReactElement;
+      const Ds = storyComponent(DsStories, name);
       expect(await lookParity(labStory(LabStories[name]), <Ds />, opts)).toBe('');
     });
 });

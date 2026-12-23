@@ -13,6 +13,7 @@ import {
   type PartCheckProps,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   Lightbox,
   LightboxCaption,
@@ -91,7 +92,7 @@ describe('Lightbox', () => {
     const view = render(<Two items={ITEMS.slice(0, 2)} />);
     await tick();
     expect(byId('lightbox--counter').textContent).toBe('2 of 2');
-    view.rerender(<Two items={[ITEMS[2], ...ITEMS.slice(0, 2)] as LightboxItem[]} />);
+    view.rerender(<Two items={[defined(ITEMS[2]), ...ITEMS.slice(0, 2)]} />);
     await tick();
     expect(byId('lightbox--counter').textContent).toBe('3 of 3');
     view.rerender(<Two items={[{ id: 'b', src: 'b2.png', alt: 'Beta 2' }]} />);
@@ -214,7 +215,7 @@ describe('Lightbox', () => {
   });
 
   it('passes checkComponent, closed and open', async () => {
-    const fresh = (ui: ReactNode) => render(ui).container.firstElementChild as Element;
+    const fresh = (ui: ReactNode) => defined(render(ui).container.firstElementChild, 'root');
     type RootProps = Parameters<NonNullable<ComponentSpec['parts']>[string]>[0];
     const viewer = (part: Partial<PartCheckProps>, inner: ReactNode) => (
       <LightboxViewer {...part}>{inner}</LightboxViewer>

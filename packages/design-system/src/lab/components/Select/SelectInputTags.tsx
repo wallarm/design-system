@@ -101,17 +101,20 @@ export const SelectInputTags: FC<{ items: SelectDataItem[]; size: SelectInputSiz
     overflowRenderer: renderMore,
     reserveSpace: OVERFLOW_RESERVE_SPACE,
   });
-  // The context is untyped (`unknown` items), as components/OverflowList casts it.
-  const context = {
+  // The context is untyped (`unknown` items): its renderer draws only the items given here.
+  const context: OverflowListContextValue = {
     allItems: items,
     visibleItems,
     hiddenItems,
-    itemRenderer: renderItem,
+    itemRenderer: (item: unknown) => {
+      const own = items.find(each => each === item);
+      return own ? renderItem(own) : null;
+    },
     containerRef,
     measuring: false,
     collapseFrom: 'end',
     testId: undefined,
-  } as OverflowListContextValue;
+  };
 
   return (
     <>

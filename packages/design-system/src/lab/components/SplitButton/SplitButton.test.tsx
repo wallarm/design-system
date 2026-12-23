@@ -2,7 +2,7 @@
 // contract (role, slot, test id cascade, attributes and ref), and the look of the composed group
 // with lab Buttons against the DS group with DS Buttons, including the menu half.
 
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { Button as DsButton, type ButtonProps as DsButtonProps } from '../../../components/Button';
@@ -64,7 +64,10 @@ describe('look parity with components/SplitButton', () => {
         [...el.classList].filter(token => /^(aria|data)-disabled:/.test(token)).join(' '),
     },
   };
-  const pairs: Partial<DsButtonProps>[] = [
+  // What both Buttons take, so a pair spreads into either.
+  type Look = Pick<ButtonProps, 'variant' | 'color' | 'size'> &
+    Pick<DsButtonProps, 'variant' | 'color' | 'size'>;
+  const pairs: Look[] = [
     { variant: 'primary', color: 'brand' },
     { variant: 'outline', color: 'neutral' },
     { variant: 'secondary', color: 'neutral' },
@@ -76,22 +79,26 @@ describe('look parity with components/SplitButton', () => {
     { variant: 'primary', color: 'brand', size: 'small' },
     { variant: 'primary', color: 'brand', size: 'large' },
   ];
-  const group = (Half: typeof Button | typeof DsButton, props: Partial<DsButtonProps>) => {
-    const H = Half as (p: ButtonProps & { 'data-slot'?: string }) => ReactElement;
-    return (
-      <LabIndex.SplitButton>
-        <H data-slot='button' {...(props as ButtonProps)}>
-          Save
-        </H>
-        <H data-slot='button' {...(props as ButtonProps)} aria-label='More actions'>
-          <ChevronDown />
-        </H>
-      </LabIndex.SplitButton>
-    );
-  };
+  // `half(children, label)` renders one half with the pair's look.
+  const group = (half: (children: ReactNode, label?: string) => ReactElement) => (
+    <LabIndex.SplitButton>
+      {half('Save')}
+      {half(<ChevronDown />, 'More actions')}
+    </LabIndex.SplitButton>
+  );
 
   it.each(pairs)('%o', async props => {
-    expect(await lookParity(group(Button, props), group(DsButton, props), opts)).toBe('');
+    const lab = group((children, label) => (
+      <Button data-slot='button' {...props} aria-label={label}>
+        {children}
+      </Button>
+    ));
+    const ds = group((children, label) => (
+      <DsButton data-slot='button' {...props} aria-label={label}>
+        {children}
+      </DsButton>
+    ));
+    expect(await lookParity(lab, ds, opts)).toBe('');
   });
 
   it('with the menu trigger on the trailing half', async () => {

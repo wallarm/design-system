@@ -10,6 +10,8 @@ import { definedProps, useField, useFieldControl } from '../Field/FieldContext';
 const text = (value: InputHTMLAttributes<HTMLInputElement>['value']) =>
   value === undefined ? undefined : String(value);
 
+const flag = (value: unknown) => (typeof value === 'boolean' ? value : undefined);
+
 export type InputSize = NonNullable<VariantProps<typeof inputVariants>['size']>;
 
 export interface InputProps
@@ -47,8 +49,8 @@ export const Input: FC<InputProps> = ({
   const isDisabled = disabled ?? field?.disabled ?? false;
   const attrs = control?.attrs;
   // The native states go to the primitive, which writes them with their data attributes.
-  const isReadOnly = readOnly ?? (attrs?.readOnly as boolean | undefined);
-  const isRequired = required ?? (attrs?.required as boolean | undefined);
+  const isReadOnly = readOnly ?? flag(attrs?.readOnly);
+  const isRequired = required ?? flag(attrs?.required);
   const mergedRef = useMergedRef<HTMLInputElement>(control?.ref, ref);
 
   return (

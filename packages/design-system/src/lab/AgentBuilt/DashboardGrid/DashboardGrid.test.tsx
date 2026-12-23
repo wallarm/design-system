@@ -10,6 +10,7 @@ import {
   keys,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import { dashboardGrid } from './dashboardGridPrimitive';
 import {
   DashboardGrid,
@@ -48,7 +49,7 @@ function Board({
         {...extra}
       >
         {Object.keys(LAYOUT).map(id => (
-          <DashboardWidget key={id} value={id} label={LABELS[id]!}>
+          <DashboardWidget key={id} value={id} label={LABELS[id] ?? id}>
             <DashboardWidgetHandle />
             <h3>{LABELS[id]}</h3>
             <DashboardWidgetResize />
@@ -151,7 +152,7 @@ it('scrolls a widget the keyboard moves into view, so its focused control stays 
     expect(scroll.mock.contexts.at(-1)).toBe(widget('hosts'));
     expect(scroll.mock.calls.at(-1)).toEqual([{ block: 'nearest', inline: 'nearest' }]);
   } finally {
-    delete (Element.prototype as Partial<Element>).scrollIntoView;
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   }
 });
 
@@ -379,7 +380,7 @@ it('a controlled grid shows only the layout its parent keeps', async () => {
         }}
       >
         {Object.keys(value).map(id => (
-          <DashboardWidget key={id} value={id} label={LABELS[id]!}>
+          <DashboardWidget key={id} value={id} label={LABELS[id] ?? id}>
             <DashboardWidgetHandle />
           </DashboardWidget>
         ))}
@@ -434,7 +435,8 @@ it('an agent can find the grid and move and resize its widgets', async () => {
 });
 
 it('DashboardGrid passes checkComponent', async () => {
-  const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+  const root = (element: { container: Element }) =>
+    defined(element.container.firstElementChild, 'the root');
   const markup =
     '<root aria-label="Dashboard"><widget value="a" label="A"><handle value="a" label="A"></handle><resize value="a" label="A"></resize></widget><hint kind="move">Move</hint><hint kind="resize">Resize</hint></root>';
   const report = await checkComponent(
@@ -443,7 +445,7 @@ it('DashboardGrid passes checkComponent', async () => {
         render(
           <DashboardGrid aria-label='Dashboard' defaultValue={LAYOUT} {...extra}>
             {Object.keys(LAYOUT).map(id => (
-              <DashboardWidget key={id} value={id} label={LABELS[id]!}>
+              <DashboardWidget key={id} value={id} label={LABELS[id] ?? id}>
                 <DashboardWidgetHandle />
                 <DashboardWidgetResize />
               </DashboardWidget>

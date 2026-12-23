@@ -1,11 +1,11 @@
 // The lab FilterDropdown against DS components/FilterDropdown: look parity on the DS stories (closed
 // and open), and the DS behavior on the kernel's sentinel («All») and alias ("Selected") rows.
-import type { FC } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as DsStories from '../../../components/FilterDropdown/FilterDropdown.stories';
-import { labStory } from '../../testing/labStory';
+import { defined, query } from '../../testing/dom';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import { createListCollection } from '../Select/collection';
@@ -23,9 +23,8 @@ import {
   useFilterDropdown,
 } from './index';
 
-type Stories = Record<string, FC>;
-const Ds = DsStories as unknown as Stories;
-const Lab = LabStories as unknown as Stories;
+const Ds: object = DsStories;
+const Lab: object = LabStories;
 
 // As the lab Select's parity: the list is the scroll area root and keeps Ark's `select-list` slot.
 const scrollArea = scrollAreaParity({ scope: 'select', root: 'select-list' });
@@ -48,13 +47,16 @@ const PARITY = {
   ignoreAttrs: {
     'scroll-area-corner': ['data-state'],
     'select-item-indicator': ['data-highlighted'],
-  } as Record<string, string[]>,
+  },
 };
 
 // A lab story shows its DS half too: the lab side is its `lab` half.
-const story = (stories: Stories, name: string) => {
-  if (stories === Lab) return labStory(stories[name]);
-  const Story = stories[name] as FC;
+const story = (stories: object, name: string) => {
+  if (stories === Lab) {
+    const labHalf: unknown = Reflect.get(stories, name);
+    return labStory(labHalf);
+  }
+  const Story = storyComponent(stories, name);
   return <Story />;
 };
 
@@ -68,7 +70,9 @@ describe('Look parity (DS stories)', () => {
   for (const name of ['Default', 'Groups', 'Hint', 'Agent']) {
     it(`${name}, the first menu open`, async () => {
       const openFirst = async () => {
-        await act(async () => fireEvent.click(screen.getAllByRole('combobox')[0] as HTMLElement));
+        await act(async () =>
+          fireEvent.click(defined(screen.getAllByRole('combobox')[0], 'the first combobox')),
+        );
         await act(() => new Promise(resolve => setTimeout(resolve)));
       };
       expect(
@@ -79,7 +83,10 @@ describe('Look parity (DS stories)', () => {
 
   it('WithSearch, the multi menu open with "Selected" on top', async () => {
     const openMulti = async () => {
-      const trigger = screen.getAllByTestId('filter-dropdown-multi--trigger')[0] as HTMLElement;
+      const trigger = defined(
+        screen.getAllByTestId('filter-dropdown-multi--trigger')[0],
+        'the multi trigger',
+      );
       await act(async () => fireEvent.click(trigger));
       await act(() => new Promise(resolve => setTimeout(resolve)));
     };
@@ -177,15 +184,17 @@ describe('Behavior on the kernel rows', () => {
     expect(copies.map(el => el.textContent)).toEqual(['Scope C']);
     expect(copies[0]).toHaveAttribute('aria-selected', 'true');
     // Ticking another keeps the snapshot: no row moves under the pointer.
-    await userEvent.click(screen.getAllByRole('option', { name: 'Scope A' })[0] as HTMLElement);
+    await userEvent.click(
+      defined(screen.getAllByRole('option', { name: 'Scope A' })[0], 'Scope A'),
+    );
     expect(onValueChange.mock.calls.at(-1)?.[0].value).toEqual(['c', 'a']);
     expect(within(screen.getByTestId('fd--selected')).getAllByRole('option')).toHaveLength(1);
-    await userEvent.click(copies[0] as HTMLElement);
+    await userEvent.click(defined(copies[0], 'the copy'));
     expect(onValueChange.mock.calls.at(-1)?.[0].value).toEqual(['a']);
     const originals = screen.getAllByRole('option', { name: 'Scope C' });
     expect(originals.every(el => el.getAttribute('aria-selected') === 'false')).toBe(true);
     // The form never sees an alias: the hidden select holds the real values only.
-    const hidden = screen.getByTestId('fd').querySelector('select') as HTMLSelectElement;
+    const hidden = query(screen.getByTestId('fd'), 'select', HTMLSelectElement);
     expect([...hidden.options].map(item => item.value)).toEqual(['a']);
   });
 

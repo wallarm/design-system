@@ -3,11 +3,14 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined, ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './TreeView.stories';
 
-const row = (text: string) => screen.getByText(text).closest<HTMLElement>('[role=treeitem]')!;
-const group = (text: string) => within(row(text)).getAllByTestId('tree-view--group')[0]!;
+const row = (text: string) =>
+  ofType(screen.getByText(text).closest('[role=treeitem]'), HTMLElement, `row ${text}`);
+const group = (text: string) =>
+  defined(within(row(text)).getAllByTestId('tree-view--group')[0], `group of ${text}`);
 // A collapsed branch is hidden by CSS, which jsdom doesn't load.
 const expectGroup = (text: string, state: 'open' | 'closed') =>
   expect(group(text)).toHaveAttribute('data-state', state);
@@ -54,7 +57,7 @@ describe('Interactions', () => {
 
   it('Should toggle a checkbox when it is clicked', async () => {
     renderStory(Stories.WithCheckboxes);
-    const checkbox = screen.getAllByRole('checkbox')[0]!;
+    const checkbox = defined(screen.getAllByRole('checkbox')[0], 'the first checkbox');
     expect(checkbox).not.toBeChecked();
     await userEvent.click(checkbox);
     expect(checkbox).toBeChecked();

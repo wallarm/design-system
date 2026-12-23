@@ -1,11 +1,6 @@
 import { type MouseEvent, useSyncExternalStore } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import {
-  type ColorSchemeValue,
-  createColorScheme,
-  createLocalStorage,
-  createPointerKind,
-} from '@wallarm-org/behaviors';
+import { createColorScheme, createLocalStorage, createPointerKind } from '@wallarm-org/behaviors';
 import {
   cn,
   segmentedControlIndicatorClasses,
@@ -47,11 +42,10 @@ export const ColorScheme: StoryFn = () => {
   const scheme = useSyncExternalStore(colorScheme.subscribe, colorScheme.get, serverScheme);
   const pointer = useSyncExternalStore(pointerKind.subscribe, pointerKind.get, serverPointer);
 
-  const handleSchemeClick = (event: MouseEvent<HTMLButtonElement>) =>
-    colorScheme.set(event.currentTarget.value as ColorSchemeValue, {
-      reason: 'item-press',
-      event: event.nativeEvent,
-    });
+  const handleSchemeClick = (event: MouseEvent<HTMLButtonElement>) => {
+    const picked = SCHEMES.find(option => option.value === event.currentTarget.value);
+    if (picked) colorScheme.set(picked.value, { reason: 'item-press', event: event.nativeEvent });
+  };
 
   return (
     <div data-testid='preferences-color-scheme' className={column}>

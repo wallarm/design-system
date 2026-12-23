@@ -5,6 +5,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './stories/FilterInput.stories';
 
@@ -35,7 +36,7 @@ const openSqlSubmenu = async (user: UserEvent) => {
 };
 
 const chipValue = () =>
-  within(screen.getAllByTestId('filter-input--condition-chip')[0] as HTMLElement).getByTestId(
+  within(defined(screen.getAllByTestId('filter-input--condition-chip')[0], 'a chip')).getByTestId(
     'filter-input--condition-chip--value',
   );
 

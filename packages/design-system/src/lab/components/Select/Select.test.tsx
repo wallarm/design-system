@@ -3,6 +3,7 @@
 // or `string[]`, `onValueChange(value, details)`) and the lab collection. The rest pins the lab API,
 // look parity with the DS Basic, Multiple and WithSelectInput stories, the DS defaults, the plain
 // field props, the oracle bugs the lab fixes and checkPattern.
+
 import type { ComponentProps, FC, Ref } from 'react';
 import { createRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
@@ -22,6 +23,8 @@ import type {
   PathNode,
   PositionOptions,
 } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
 import { checkPattern, patternProblems } from '@wallarm-org/behaviors/testing';
 import {
@@ -39,12 +42,14 @@ import {
 import * as Ark from '../../../components/Select';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider } from '../../../utils/testId';
+import { byTestId, defined, ofType, query, queryAll } from '../../testing/dom';
 import { stubFindInPage, textNodes } from '../../testing/findInPage';
+import { renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { parentLayer } from '../../testing/parentLayer';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import { scrollTo, stubScrollers } from '../../testing/stubScrollers';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { Input } from '../Input';
 import * as Lab from './index';
@@ -108,7 +113,7 @@ const getList = () => queryList() ?? screen.getByRole('listbox');
 const findList = () => waitFor(getList);
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 
-const items = [
+const items: [SelectDataItem, SelectDataItem, SelectDataItem] = [
   { value: 'react', label: 'React' },
   { value: 'vue', label: 'Vue' },
   { value: 'angular', label: 'Angular' },
@@ -191,7 +196,7 @@ describe('Attribute pass-through (compound seams)', () => {
 
   it('forwards data-*, aria-*, handlers and ref on SelectContent to the list root, as the DS', async () => {
     const collection = createListCollection({ items });
-    const ref = { current: null as HTMLDivElement | null };
+    const ref = createRef<HTMLDivElement>();
     const onPointerMove = rs.fn();
     render(
       <Select collection={collection} data-testid='select'>
@@ -203,7 +208,7 @@ describe('Attribute pass-through (compound seams)', () => {
             aria-label='Frameworks'
             onPointerMove={onPointerMove}
           >
-            <SelectOption item={items[0] as SelectDataItem}>
+            <SelectOption item={items[0]}>
               <SelectOptionText>React</SelectOptionText>
             </SelectOption>
           </SelectContent>
@@ -378,7 +383,7 @@ describe('Size variants', () => {
         <SelectInput data-testid='trigger' />
       </Select>,
     );
-    await userEvent.click(screen.getAllByTestId('select--close')[0] as HTMLElement);
+    await userEvent.click(defined(screen.getAllByTestId('select--close')[0]));
     expect(onValueChange).toHaveBeenLastCalledWith(
       ['vue'],
       expect.objectContaining({ reason: 'remove-press', event: expect.any(MouseEvent) }),
@@ -543,7 +548,7 @@ describe('SelectPositioner contentProps and size override', () => {
   };
 
   it('forwards ref, style and data-* to the popup content element', async () => {
-    const ref = { current: null as HTMLDivElement | null };
+    const ref = createRef<HTMLDivElement>();
     renderPositioner({
       contentProps: {
         ref,
@@ -618,7 +623,7 @@ describe('Consumer data-testid on Select parts', () => {
           <SelectContent data-testid='my-list'>
             <SelectGroup data-testid='my-group' data-slot='custom-group'>
               <SelectGroupLabel data-testid='my-label'>Frameworks</SelectGroupLabel>
-              <SelectOption item={items[0] as Lab.SelectDataItem}>
+              <SelectOption item={items[0]}>
                 <SelectOptionText>React</SelectOptionText>
               </SelectOption>
             </SelectGroup>
@@ -663,7 +668,7 @@ describe('SelectOptionHint', () => {
         <SelectButton data-testid='trigger' />
         <SelectPositioner>
           <SelectContent>
-            <SelectOption item={items[0] as Lab.SelectDataItem} data-testid='option'>
+            <SelectOption item={items[0]} data-testid='option'>
               <SelectOptionText>React</SelectOptionText>
               <SelectOptionHint data-testid='hint'>12</SelectOptionHint>
             </SelectOption>
@@ -714,7 +719,7 @@ describe('Select item leading element', () => {
       </Select>,
     );
     expect(
-      within(screen.getAllByTestId('select--tag')[0] as HTMLElement).getByTestId('lead-radar'),
+      within(defined(screen.getAllByTestId('select--tag')[0])).getByTestId('lead-radar'),
     ).toBeTruthy();
   });
 });
@@ -771,11 +776,11 @@ describe('SelectSeparator', () => {
         <SelectButton />
         <SelectPositioner>
           <SelectContent>
-            <SelectOption item={items[0] as (typeof items)[number]}>
+            <SelectOption item={items[0]}>
               <SelectOptionText>React</SelectOptionText>
             </SelectOption>
             <SelectSeparator />
-            <SelectOption item={items[1] as (typeof items)[number]}>
+            <SelectOption item={items[1]}>
               <SelectOptionText>Vue</SelectOptionText>
             </SelectOption>
           </SelectContent>
@@ -1025,7 +1030,7 @@ describe('useSelectSearch', () => {
   });
 
   it('filter: false forces the top list for nested items and ignores searchThreshold (R106)', () => {
-    const collection = createListCollection({
+    const collection = createListCollection<SelectDataItem>({
       items: searchItems.map(item => ({
         ...item,
         children: [{ value: `${item.value}-1`, label: `${item.label} 1` }],
@@ -1073,6 +1078,7 @@ describe('Props', () => {
         | 'remove-press'
         | 'content-commit'
         | 'reset'
+        | 'imperative'
       >,
       Equals<SelectProps['open'], boolean | undefined>,
       Equals<SelectProps['defaultOpen'], boolean | undefined>,
@@ -1093,6 +1099,8 @@ describe('Props', () => {
         | 'action'
         | 'content-commit'
         | 'parent-close'
+        | 'back'
+        | 'imperative'
       >,
       Equals<SelectProps['highlightedValue'], string | null | undefined>,
       Equals<
@@ -1100,10 +1108,16 @@ describe('Props', () => {
         ((value: string | null, details: SelectHighlightChangeDetails) => void) | undefined
       >,
       Equals<SelectHighlightChangeDetails, ChangeDetails<SelectHighlightChangeReason>>,
-      // Every word a highlight( sender passes (R221); the no-event `imperative` is api-only.
+      // Every word a highlight( sender passes (R221), `imperative` too (FilterCascadeSearch's).
       Equals<
         SelectHighlightChangeReason,
-        'item-hover' | 'item-press' | 'list-navigation' | 'trigger-press' | 'item-removed' | 'close'
+        | 'item-hover'
+        | 'item-press'
+        | 'list-navigation'
+        | 'trigger-press'
+        | 'item-removed'
+        | 'close'
+        | 'imperative'
       >,
       Equals<SelectProps['defaultHighlightedValue'], string | null | undefined>,
       Equals<SelectProps['positioning'], PositionOptions | undefined>,
@@ -1179,9 +1193,9 @@ describe('Props', () => {
   });
 
   it('ref lands on the interactive element: the trigger button, the search input, the option', async () => {
-    const button = { current: null as HTMLButtonElement | null };
-    const input = { current: null as HTMLInputElement | null };
-    const option = { current: null as HTMLDivElement | null };
+    const button = createRef<HTMLButtonElement>();
+    const input = createRef<HTMLInputElement>();
+    const option = createRef<HTMLDivElement>();
     const collection = createListCollection({ items });
     render(
       <Select collection={collection} open>
@@ -1191,7 +1205,7 @@ describe('Props', () => {
             <SelectSearchInput ref={input} value='' onValueChange={rs.fn()} />
           </SelectHeader>
           <SelectContent>
-            <SelectOption ref={option} item={items[0] as Lab.SelectDataItem} data-testid='react'>
+            <SelectOption ref={option} item={items[0]} data-testid='react'>
               <SelectOptionText>React</SelectOptionText>
             </SelectOption>
           </SelectContent>
@@ -1303,7 +1317,7 @@ describe('Field props (plain, no Ark Field)', () => {
     expect(screen.getByTestId('input')).toHaveAttribute('data-invalid');
     expect(trigger).toHaveAttribute('aria-invalid', 'true');
     expect(trigger).toHaveAttribute('aria-required', 'true');
-    const data = new FormData(screen.getByTestId('form') as HTMLFormElement);
+    const data = new FormData(byTestId('form', HTMLFormElement));
     expect(data.get('framework')).toBe('vue');
   });
 
@@ -1384,7 +1398,7 @@ describe('In the lab Field', () => {
       // label names the trigger, and nothing names the hidden select.
       expect(trigger).toHaveAttribute('id', 'fw');
       expect(screen.getByText('Framework')).toHaveAttribute('for', 'fw');
-      const hidden = container.querySelector('select') as HTMLSelectElement;
+      const hidden = query(container, 'select', HTMLSelectElement);
       expect(hidden).not.toHaveAttribute('id');
       expect(hidden).not.toHaveAttribute('aria-labelledby');
       expect(hidden).not.toHaveAttribute('aria-describedby');
@@ -1484,8 +1498,8 @@ describe('In the lab Field', () => {
         </Select>
       </Field>,
     );
-    const label = container.querySelector('label') as HTMLLabelElement;
-    const hidden = container.querySelector('select') as HTMLSelectElement;
+    const label = query(container, 'label', HTMLLabelElement);
+    const hidden = query(container, 'select', HTMLSelectElement);
     expect(document.getElementById(label.htmlFor)).toBe(screen.getByTestId('trigger'));
     expect(hidden).not.toHaveAttribute('id');
     expect(hidden.labels).toHaveLength(0);
@@ -1518,8 +1532,8 @@ describe('In the lab Field', () => {
         <InField field={{ required: true, invalid: true }} select={{ name: 'framework' }} error />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
-    const hidden = container.querySelector('select') as HTMLSelectElement;
+    const form = query(container, 'form', HTMLFormElement);
+    const hidden = query(container, 'select', HTMLSelectElement);
     expect(hidden).toBeRequired();
     expect(hidden.validity.valueMissing).toBe(true);
     const trigger = screen.getByRole('combobox', { name: 'Framework' });
@@ -1553,7 +1567,7 @@ describe('In the lab Field', () => {
         <InField />
       </div>,
     );
-    await checkPattern(container.firstElementChild as Element, 'combobox', {
+    await checkPattern(ofType(container.firstElementChild, Element), 'combobox', {
       act,
       exempt: ['moved DOM focus'],
     });
@@ -1573,7 +1587,7 @@ describe('Oracle bugs the lab does not copy (API.md)', () => {
       within(await screen.findByTestId('select-with-search--search-input')).getByRole('textbox'),
       'java',
     );
-    const hidden = container.querySelector('select') as HTMLSelectElement;
+    const hidden = query(container, 'select', HTMLSelectElement);
     expect([...hidden.selectedOptions].map(option => option.value)).toEqual(['react']);
   });
 
@@ -1675,7 +1689,7 @@ describe('DS defaults', () => {
       );
       let found = '';
       await waitFor(() => {
-        const positioner = screen.getByTestId('panel').parentElement as HTMLElement;
+        const positioner = ofType(screen.getByTestId('panel').parentElement, HTMLElement);
         found = `${positioner.getAttribute('data-side')}-${positioner.getAttribute('data-align')}`;
         expect(found).not.toContain('null');
       });
@@ -1696,7 +1710,6 @@ describe('DS defaults', () => {
 });
 
 // The DS Basic, Multiple and WithSelectInput stories' markup, built from either kit.
-type Kit = typeof Lab | typeof Ark;
 const skills = [
   { label: 'React', value: 'react' },
   { label: 'Vue', value: 'vue' },
@@ -1710,43 +1723,76 @@ const skills = [
   { label: 'MongoDB', value: 'mongodb' },
 ];
 const MULTIPLE_VALUE = ['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript'];
-// The kits' Select and collection types differ; each story builds one kit's tree.
-type AnySelect = (props: Record<string, unknown>) => React.ReactNode;
-const story = (
-  K: Kit,
-  { open = false, multiple = false, input = false, ...extra }: Record<string, unknown> = {},
-) => {
-  // The kits' collections differ in type, not in what these stories use.
-  const create = K.createListCollection as typeof Lab.createListCollection;
-  const collection = create({
-    items: skills,
-    isItemDisabled: item => !input && !multiple && item.value === 'angular',
-  });
-  const S = K.Select as unknown as AnySelect;
-  // Ark's value is always an array.
-  const arkValue = K === Ark && typeof extra.defaultValue === 'string';
+// One parity case: the story's props, the same for either kit.
+interface KitCase {
+  open?: boolean;
+  multiple?: boolean;
+  input?: boolean;
+  invalid?: boolean;
+  disabled?: boolean;
+  defaultValue?: string | string[];
+}
+const kitItems = ({ input = false, multiple = false }: KitCase) => ({
+  items: skills,
+  isItemDisabled: (item: { value: string }) => !input && !multiple && item.value === 'angular',
+});
+const labStory = ({ open = false, multiple = false, input = false, ...extra }: KitCase) => {
+  const collection = Lab.createListCollection(kitItems({ input, multiple }));
   return (
     <div className='w-300'>
-      <S
+      <Lab.Select
         collection={collection}
         open={open}
         multiple={multiple}
         data-testid='select'
         {...extra}
-        {...(arkValue ? { defaultValue: [extra.defaultValue] } : {})}
       >
-        {input || multiple ? <K.SelectInput /> : <K.SelectButton />}
-        <K.SelectPositioner>
-          <K.SelectContent>
+        {input || multiple ? <Lab.SelectInput /> : <Lab.SelectButton />}
+        <Lab.SelectPositioner>
+          <Lab.SelectContent>
             {collection.items.map(skill => (
-              <K.SelectOption key={skill.value} item={skill}>
-                <K.SelectOptionText>{skill.label}</K.SelectOptionText>
-                <K.SelectOptionIndicator />
-              </K.SelectOption>
+              <Lab.SelectOption key={skill.value} item={skill}>
+                <Lab.SelectOptionText>{skill.label}</Lab.SelectOptionText>
+                <Lab.SelectOptionIndicator />
+              </Lab.SelectOption>
             ))}
-          </K.SelectContent>
-        </K.SelectPositioner>
-      </S>
+          </Lab.SelectContent>
+        </Lab.SelectPositioner>
+      </Lab.Select>
+    </div>
+  );
+};
+const arkStory = ({
+  open = false,
+  multiple = false,
+  input = false,
+  defaultValue,
+  ...extra
+}: KitCase) => {
+  const collection = Ark.createListCollection(kitItems({ input, multiple }));
+  return (
+    <div className='w-300'>
+      <Ark.Select
+        collection={collection}
+        open={open}
+        multiple={multiple}
+        data-testid='select'
+        {...extra}
+        // Ark's value is always an array.
+        defaultValue={typeof defaultValue === 'string' ? [defaultValue] : defaultValue}
+      >
+        {input || multiple ? <Ark.SelectInput /> : <Ark.SelectButton />}
+        <Ark.SelectPositioner>
+          <Ark.SelectContent>
+            {collection.items.map(skill => (
+              <Ark.SelectOption key={skill.value} item={skill}>
+                <Ark.SelectOptionText>{skill.label}</Ark.SelectOptionText>
+                <Ark.SelectOptionIndicator />
+              </Ark.SelectOption>
+            ))}
+          </Ark.SelectContent>
+        </Ark.SelectPositioner>
+      </Ark.Select>
     </div>
   );
 };
@@ -1760,6 +1806,7 @@ const story = (
 // - a disabled div trigger and the clear icon get `aria-disabled` (the kernel adapter; Ark puts a
 //   bare `disabled` on them, which a div ignores).
 const scrollArea = scrollAreaParity({ scope: 'select', root: 'select-list' });
+const CORNER_STATE: Record<string, string[]> = { 'scroll-area-corner': ['data-state'] };
 const SELECT_PARITY = {
   // `select-listbox`: the kernel's List, the listbox inside the popup (select-api #9).
   ignoreSlots: ['select-hidden-select', 'select-listbox'],
@@ -1769,7 +1816,7 @@ const SELECT_PARITY = {
     'min-w-240': 'min-w-[max(240px,var(--reference-width))]',
   },
   labOnlyClasses: scrollArea.labOnlyClasses,
-  ignoreAttrs: { 'scroll-area-corner': ['data-state'] } as Record<string, string[]>,
+  ignoreAttrs: CORNER_STATE,
 };
 const DISABLED_PARITY = {
   ...SELECT_PARITY,
@@ -1777,7 +1824,7 @@ const DISABLED_PARITY = {
 };
 
 describe('Look parity with components/Select (Basic, Multiple, WithSelectInput)', () => {
-  const cases: [string, Record<string, unknown>, typeof SELECT_PARITY][] = [
+  const cases: [string, KitCase, typeof SELECT_PARITY][] = [
     ['Basic', {}, SELECT_PARITY],
     ['Basic, open', { open: true }, SELECT_PARITY],
     ['Basic, open with a value', { open: true, defaultValue: 'vue' }, SELECT_PARITY],
@@ -1803,7 +1850,7 @@ describe('Look parity with components/Select (Basic, Multiple, WithSelectInput)'
     it(`${name}: root, trigger, chips, content, scroll area and every option look the same`, async () => {
       const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
       try {
-        expect(await lookParity(story(Lab, props), story(Ark, props), parity)).toBe('');
+        expect(await lookParity(labStory(props), arkStory(props), parity)).toBe('');
         await frame();
         await act(() => new Promise(resolve => setTimeout(resolve)));
         // The name check's warnings are the setup's (KNOWN_UNNAMED `select.trigger`).
@@ -1846,7 +1893,7 @@ describe('Behavior', () => {
     const { container, unmount } = render(<Fixture />);
     // Measured: Ark moves DOM focus into the popup, where the APG keeps it on the combobox; the
     // rest of the combobox pattern holds.
-    await checkPattern(container.firstElementChild as Element, 'combobox', {
+    await checkPattern(ofType(container.firstElementChild, Element), 'combobox', {
       act,
       exempt: ['moved DOM focus'],
     });
@@ -1885,10 +1932,12 @@ describe('Behavior', () => {
 
   it('an overflowing list: no viewport tab stop, initial focus and Tab unchanged', async () => {
     const fits = await openAndTab();
-    const sizes = { scrollHeight: 600, clientHeight: 100, scrollWidth: 100, clientWidth: 100 };
-    const spies = Object.entries(sizes).map(([key, value]) =>
-      rs.spyOn(Element.prototype, key as 'scrollHeight', 'get').mockReturnValue(value),
-    );
+    const spies = [
+      rs.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(600),
+      rs.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100),
+      rs.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(100),
+      rs.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(100),
+    ];
     const long = await openAndTab();
     for (const spy of spies) spy.mockRestore();
     expect([fits.overflowing, long.overflowing]).toEqual([false, true]);
@@ -2020,7 +2069,7 @@ describe('Nested levels and Apply', () => {
     for (const panel of panels()) expect(panel).toHaveClass('w-320', 'not-first:-ml-4', 'p-8');
     expect(panels()[1]?.parentElement).toBe(panels()[0]?.parentElement);
     expect(
-      within(panels()[1] as HTMLElement).getByRole('treeitem', { name: 'Amsterdam' }),
+      within(defined(panels()[1])).getByRole('treeitem', { name: 'Amsterdam' }),
     ).toBeInTheDocument();
     // A branch shows ›, a leaf the check slot.
     expect(treeitem('Europe').querySelector('[data-slot=select-level-chevron]')).not.toBe(null);
@@ -2082,7 +2131,7 @@ describe('Nested levels and Apply', () => {
     expect(input).toHaveFocus();
     // R10: a result selects its full path; a branch result too, as FilterCascade's (its search
     // list holds leaves), without allowParentSelection.
-    await user.click(rows[1] as HTMLElement);
+    await user.click(defined(rows[1]));
     expect(onValueChange).toHaveBeenLastCalledWith(['us'], expect.objectContaining({}));
     expect(queryList()).toBe(null);
     await user.click(region());
@@ -2090,7 +2139,7 @@ describe('Nested levels and Apply', () => {
       within(await screen.findByTestId('region--search-input')).getByRole('textbox'),
       '{Backspace}{Backspace}st',
     );
-    await user.click(screen.getAllByRole('option')[0] as HTMLElement);
+    await user.click(defined(screen.getAllByRole('option')[0]));
     expect(onValueChange).toHaveBeenLastCalledWith(
       ['europe', 'amsterdam'],
       expect.objectContaining({ reason: 'item-press' }),
@@ -2158,7 +2207,7 @@ describe('Nested levels and Apply', () => {
     const { container } = render(
       <Nested defaultValue='oregon' name='region' onValueChange={onLeaf} />,
     );
-    const hidden = container.querySelector('select') as HTMLSelectElement;
+    const hidden = query(container, 'select', HTMLSelectElement);
     expect([...hidden.selectedOptions].map(option => option.value)).toEqual(['oregon']);
     expect(region()).toHaveTextContent('Oregon');
     await openRegion();
@@ -2198,7 +2247,7 @@ describe('Nested levels and Apply', () => {
     );
     const trigger = screen.getByTestId('select--button');
     const hidden = () =>
-      [...(container.querySelector('select') as HTMLSelectElement).selectedOptions].map(
+      [...query(container, 'select', HTMLSelectElement).selectedOptions].map(
         option => option.value,
       );
     const option = (name: string) => screen.getByRole('option', { name });
@@ -2246,7 +2295,7 @@ describe('Nested levels and Apply', () => {
       treeitem(name).querySelector('[data-slot=select-level-checkbox] > div');
     // The footer sits in the top panel, as FilterCascade's sections.
     expect(
-      within(screen.getAllByTestId('region--level')[0] as HTMLElement).getByTestId('region--apply'),
+      within(defined(screen.getAllByTestId('region--level')[0])).getByTestId('region--apply'),
     ).toBeInTheDocument();
     await userEvent.click(treeitem('Oregon'));
     expect(onValueChange).not.toHaveBeenCalled();
@@ -2349,7 +2398,7 @@ describe('Nested levels and Apply', () => {
           <Nested multiple={multiple} />
         </div>,
       );
-      await checkPattern(container.firstElementChild as Element, 'combobox', {
+      await checkPattern(ofType(container.firstElementChild, Element), 'combobox', {
         act,
         exempt: ['moved DOM focus'],
       });
@@ -2362,6 +2411,7 @@ describe('Nested levels and Apply', () => {
 // values repeat under every deployment (`api`); here they carry the deployment, as R27 needs.
 interface Scope extends SelectDataItem {
   kind: 'deployment' | 'application';
+  children?: Scope[];
 }
 
 const deployments: Scope[] = [
@@ -2555,7 +2605,7 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
   it('checkPattern with a loading level', async () => {
     const loadChildren = rs.fn(never);
     const { container } = renderScope({ loadChildren });
-    await checkPattern(container.firstElementChild as Element, 'combobox', {
+    await checkPattern(ofType(container.firstElementChild, Element), 'combobox', {
       act,
       exempt: ['moved DOM focus'],
     });
@@ -2802,7 +2852,7 @@ describe('FilterCascade parity: search', () => {
     const flat = createListCollection({ items });
     const { result, rerender } = renderHook(
       (threshold?: number) => useSelectSearch(flat, { searchThreshold: threshold }),
-      { initialProps: undefined as number | undefined },
+      { initialProps: undefined },
     );
     expect(result.current.filteredCollection).toBe(flat);
     rerender(4);
@@ -2817,7 +2867,7 @@ describe('FilterCascade parity: composed levels', () => {
     await userEvent.hover(screen.getByText('Bravo'));
     expect(await screen.findByText('Bravo api')).toBeInTheDocument();
     const [top, next] = screen.getAllByTestId('scope--level');
-    expect(panelTexts(top as Element)).toEqual([
+    expect(panelTexts(defined(top))).toEqual([
       'Alpha',
       'Deployments',
       'Bravo',
@@ -2828,7 +2878,7 @@ describe('FilterCascade parity: composed levels', () => {
       'Golf',
       'Hotel',
     ]);
-    expect(panelTexts(next as Element)).toEqual([
+    expect(panelTexts(defined(next))).toEqual([
       'Deployment level',
       'Applications',
       'Bravo api',
@@ -2882,7 +2932,7 @@ describe('FilterCascade parity: composed levels', () => {
 
   it('checkPattern with group labels gives 0 problems', async () => {
     const { container } = renderScope({}, { children: scopeLevel });
-    await checkPattern(container.firstElementChild as Element, 'combobox', {
+    await checkPattern(ofType(container.firstElementChild, Element), 'combobox', {
       act,
       exempt: ['moved DOM focus'],
     });
@@ -2890,7 +2940,7 @@ describe('FilterCascade parity: composed levels', () => {
 
   it('a ScopeFilter-shaped open level looks as FilterCascade: group label, parent row, rows', async () => {
     const three = deployments.slice(0, 3);
-    const labScopes = createListCollection({
+    const labScopes = createListCollection<Scope>({
       items: three.map(item => ({ ...item, children: appsOf(item) })),
     });
     const fcScopes = createFilterCascadeCollection(three, {
@@ -3159,7 +3209,7 @@ describe('FilterCascade parity: sections', () => {
         <ScopeSection />
       </div>,
     );
-    await checkPattern(container.firstElementChild as Element, 'combobox', {
+    await checkPattern(ofType(container.firstElementChild, Element), 'combobox', {
       act,
       exempt: ['moved DOM focus'],
     });
@@ -3167,11 +3217,9 @@ describe('FilterCascade parity: sections', () => {
 });
 
 describe('FilterCascade parity stories', () => {
-  const stories = LabStories as unknown as Record<string, FC>;
-
   it('start closed, lab and FilterCascade alike', () => {
     for (const name of ['ScopeFilter', 'Picked', 'ParentPicked', 'LoadError', 'NestedDisabled']) {
-      const Story = stories[name] as FC;
+      const Story = storyComponent(LabStories, name);
       const { unmount } = render(<Story />);
       const comboboxes = screen.getAllByRole('combobox');
       expect(comboboxes).toHaveLength(2);
@@ -3181,7 +3229,7 @@ describe('FilterCascade parity stories', () => {
   });
 
   it('Picked loads the picked path on mount, so the value text names it', async () => {
-    const Story = stories.Picked as FC;
+    const Story = storyComponent(LabStories, 'Picked');
     render(<Story />);
     const trigger = within(screen.getByTestId('lab')).getByRole('combobox');
     await waitFor(() => expect(trigger).toHaveTextContent('checkout-api'));
@@ -3206,10 +3254,14 @@ const toRange = (data: FormData): Range => ({
   from: String(data.get('from')),
   to: String(data.get('to')),
 });
-const formatRange = (custom: unknown) => {
-  const range = custom as Range;
-  return `${range.from}–${range.to}`;
-};
+const isRange = (value: unknown): value is Range =>
+  typeof value === 'object' &&
+  value !== null &&
+  'from' in value &&
+  typeof value.from === 'string' &&
+  'to' in value &&
+  typeof value.to === 'string';
+const formatRange = (custom: unknown) => (isRange(custom) ? `${custom.from}–${custom.to}` : '');
 const renderRange = () => (
   <SelectContentLevel toValue={toRange}>
     <Input name='from' aria-label='From' />
@@ -3320,7 +3372,7 @@ describe('Content level', () => {
     await openRange();
     await fillRange();
     await userEvent.keyboard('{Enter}');
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = query(container, 'form', HTMLFormElement);
     // The range form sits in the portalled popup, so the page form holds the content key only.
     expect([...new FormData(form).entries()]).toEqual([['when', 'custom']]);
   });
@@ -3345,7 +3397,7 @@ describe('Content level', () => {
   it('checkPattern combobox gives 0 problems beyond the content-level exemption', async () => {
     // checkCascade opens the first content row of the top level, so the range sits there.
     const { container } = render(<When items={[{ value: 'custom', label: 'Custom range' }]} />);
-    const root = container.firstElementChild as Element;
+    const root = ofType(container.firstElementChild, Element);
     // R80: the dialog sits beside the tree (the kernel's List), not in it as DS's (select-api #9).
     expect(await patternProblems(root, 'combobox', { act })).toEqual([]);
   });
@@ -3392,7 +3444,7 @@ function WindowedSelect() {
         <SelectContent viewportRef={connect} contentClassName='h-auto min-h-full'>
           <div className='relative' style={{ height: size }}>
             {items.map(row => {
-              const item = THOUSAND[row.index] as SelectDataItem;
+              const item = defined(THOUSAND[row.index], 'row item');
               return (
                 <SelectOption
                   key={row.key}
@@ -3704,9 +3756,10 @@ describe('The virtual prop (turnkey window)', () => {
     await frame();
     await userEvent.keyboard('{ArrowRight}');
     await frame();
-    const panel = screen
-      .getByRole('treeitem', { name: 'Group 0' })
-      .closest('[data-slot=select-level-panel]') as HTMLElement;
+    const panel = ofType(
+      screen.getByRole('treeitem', { name: 'Group 0' }).closest('[data-slot=select-level-panel]'),
+      HTMLElement,
+    );
     act(() => scrollTo(panel, 20000));
     expect(screen.queryByRole('treeitem', { name: 'Group 1' })).toBe(null);
     const opener = screen.getByRole('treeitem', { name: 'Group 0' });
@@ -3752,8 +3805,7 @@ describe('The virtual prop (turnkey window)', () => {
   });
 
   it('the non-virtual components render the same DOM as before', async () => {
-    const stories = LabStories as unknown as Record<string, FC>;
-    const Basic = stories.Basic as FC;
+    const Basic = storyComponent(LabStories, 'Basic');
     render(<Basic />);
     await userEvent.click(within(screen.getByTestId('lab')).getByRole('combobox'));
     // The popup around the list (the kernel's List since select-api #9).
@@ -3769,11 +3821,10 @@ describe('The virtualized stories', () => {
     restore = stubScrollers();
   });
   afterEach(() => restore());
-  const stories = LabStories as unknown as Record<string, FC>;
 
   it('start closed and window 10000 options when open', async () => {
     for (const name of ['Virtualized', 'VirtualizedSearch', 'VirtualizedComposition']) {
-      const Story = stories[name] as FC;
+      const Story = storyComponent(LabStories, name);
       const { unmount } = render(<Story />);
       const trigger = screen.getByRole('combobox');
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -3786,7 +3837,7 @@ describe('The virtualized stories', () => {
   });
 
   it('VirtualizedNested windows each level', async () => {
-    const Story = stories.VirtualizedNested as FC;
+    const Story = storyComponent(LabStories, 'VirtualizedNested');
     render(<Story />);
     act(() => screen.getByRole('combobox').focus());
     await userEvent.keyboard('{ArrowDown}');
@@ -3923,9 +3974,9 @@ describe('Paging (onLoadMore, status)', () => {
     await openScope();
     await userEvent.hover(await screen.findByText('Bravo'));
     expect(await screen.findByText('Bravo checkout')).toBeInTheDocument();
-    const panels = document.querySelectorAll<HTMLElement>('[data-slot=select-level-panel]');
+    const panels = queryAll(document, '[data-slot=select-level-panel]', HTMLElement);
     expect(panels).toHaveLength(2);
-    const [top, deep] = panels as unknown as [HTMLElement, HTMLElement];
+    const [top, deep] = [defined(panels[0]), defined(panels[1])];
     expect(top).toHaveAttribute('data-load-more');
     expect(deep).not.toHaveAttribute('data-load-more');
     const loading = screen.getByTestId('scope--loading-more');
@@ -3976,13 +4027,11 @@ describe('Paging (onLoadMore, status)', () => {
       return view;
     };
     let view = await fcRows(never);
-    const fcLoading = looks(
-      document.querySelector('[data-slot=filter-cascade-level-loading]') as Element,
-    );
+    const fcLoading = looks(query(document, '[data-slot=filter-cascade-level-loading]', Element));
     view.unmount();
     view = await fcRows(() => Promise.reject(new Error('down')));
     const fcError = looks(
-      (await screen.findByRole('button', { name: 'Retry' })).parentElement as Element,
+      ofType((await screen.findByRole('button', { name: 'Retry' })).parentElement, Element),
     );
     view.unmount();
 
@@ -4013,8 +4062,8 @@ describe('The InfiniteScroll story', () => {
   afterEach(() => restore());
 
   it('starts closed, loads 50 a page, and End asks for the next', async () => {
-    const Story = (LabStories as unknown as Record<string, FC>).InfiniteScroll as FC;
-    render(<Story />);
+    // A story with state: `renderStory` calls it as a hook, so React Compiler keeps its hooks.
+    renderStory(LabStories.InfiniteScroll);
     const trigger = screen.getByRole('combobox');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(trigger);
@@ -4059,8 +4108,8 @@ describe('The AsyncSearch story', () => {
   afterEach(() => restore());
 
   it('starts closed; typing asks the server, shows busy, lands its results and pages them', async () => {
-    const Story = (LabStories as unknown as Record<string, FC>).AsyncSearch as FC;
-    render(<Story />);
+    // A story with state: `renderStory` calls it as a hook, so React Compiler keeps its hooks.
+    renderStory(LabStories.AsyncSearch);
     const trigger = screen.getByRole('combobox');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(trigger);
@@ -4217,10 +4266,11 @@ describe('Highlight reasons (R221)', () => {
 
 describe('select-api', () => {
   it('the unkeyed details name and SelectButton as are gone; onHighlight and loadChildren details are named', () => {
-    // @ts-expect-error SelectChangeDetails → SelectValueChangeDetails / SelectOpenChangeDetails
-    type Gone = import('./index').SelectChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // SelectChangeDetails → SelectValueChangeDetails / SelectOpenChangeDetails: the index names
+    // every export, and not this one.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bSelectChangeDetails\b/,
+    );
     type Pins = [
       // The freed name is the onHighlight details (R214).
       Equals<SelectHighlightDetails, ListHighlightDetails>,
@@ -4257,14 +4307,9 @@ describe('select-api', () => {
       true,
     ];
     expect(pins.every(Boolean)).toBe(true);
-    const collection = createListCollection({ items });
-    const el = (
-      <Select collection={collection}>
-        {/* @ts-expect-error `as` removed (DS Button's polymorphism; §8, R223) */}
-        <SelectButton as='a' />
-      </Select>
-    );
-    expect(el).toBeTruthy();
+    // `as` removed (DS Button's polymorphism; §8, R223).
+    const asGone: HasKey<ComponentProps<typeof SelectButton>, 'as'> = false;
+    expect(asGone).toBe(false);
   });
 
   type FixtureProps = Pick<
@@ -4351,7 +4396,7 @@ describe('select-api', () => {
       null,
       expect.objectContaining({ reason: 'clear-press', event: expect.any(Event) }),
     );
-    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    act(() => byTestId('form', HTMLFormElement).reset());
     expect(onValueChange).toHaveBeenLastCalledWith(
       'react',
       expect.objectContaining({ reason: 'reset', event: expect.any(Event) }),
@@ -4510,17 +4555,19 @@ describe('SelectSearchInput and SelectCheckboxItem details (select-api #4)', () 
     };
     expect(props.onValueChange).toBe(result.current.onSearchChange);
 
-    // @ts-expect-error `onChange` is now `onValueChange` (select-api #4).
-    const withOnChange = <SelectSearchInput value='' onChange={rs.fn()} />;
-    // @ts-expect-error `onClear` is gone: `details.reason === 'clear-press'` (select-api #4).
-    const withOnClear = <SelectSearchInput value='' onClear={rs.fn()} />;
-    expect([withOnChange, withOnClear]).toHaveLength(2);
+    // `onChange` is now `onValueChange`; `onClear` is gone: `details.reason === 'clear-press'`
+    // (select-api #4).
+    const gone: [
+      HasKey<SelectSearchInputProps, 'onChange'>,
+      HasKey<SelectSearchInputProps, 'onClear'>,
+    ] = [false, false];
+    expect(gone).toEqual([false, false]);
   });
 });
 
 // SelectFilterButton: the 36px filter pill on any Select, the form picked from the Select's value.
 describe('SelectFilterButton', () => {
-  const tree = createListCollection({
+  const tree = createListCollection<SelectDataItem>({
     items: [
       {
         value: 'eu',

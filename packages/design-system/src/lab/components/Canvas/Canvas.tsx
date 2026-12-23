@@ -46,8 +46,8 @@ export interface CanvasViewport {
   zoom: number;
 }
 // Each union is what the lab's senders send: the kernel's `imperative` comes only from its api
-// calls (`setPositions`, `addEdge`, `select`, …), which the lab doesn't expose, except the mount
-// auto-fit, the component's own call (R222).
+// calls (`setPositions`, `addEdge`, …), which the lab doesn't expose, except the mount auto-fit,
+// the component's own call (R222), and an agent's `select` or `setViewport`.
 /** A drop of a drag, or an Alt+arrow nudge. */
 export type CanvasPositionsChangeReason = Extract<MoveReason, 'drag' | 'move-key'>;
 export type CanvasPositionsChangeDetails = ChangeDetails<CanvasPositionsChangeReason>;
@@ -58,27 +58,11 @@ export type CanvasEdgesChangeReason = Extract<
 >;
 export type CanvasEdgesChangeDetails = ChangeDetails<CanvasEdgesChangeReason>;
 /** A press (a node, Space, empty space), Escape, or a lasso lifting. */
-export type CanvasSelectionChangeReason = Extract<
-  CanvasSelectionReason,
-  'item-press' | 'escape-key' | 'lasso'
->;
+export type CanvasSelectionChangeReason = CanvasSelectionReason;
 export type CanvasSelectionChangeDetails = ChangeDetails<CanvasSelectionChangeReason>;
 /** Every viewport word, `imperative` included: the fit a frame after mounting sends it. */
 export type CanvasViewportChangeReason = ViewportReason;
 export type CanvasViewportChangeDetails = ChangeDetails<CanvasViewportChangeReason>;
-
-type KernelPositionsChange = (
-  positions: Record<string, CanvasPoint>,
-  details: ChangeDetails<MoveReason>,
-) => void;
-type KernelEdgesChange = (
-  edges: CanvasEdgeData[],
-  details: ChangeDetails<CanvasEdgesReason>,
-) => void;
-type KernelSelectionChange = (
-  selection: string[],
-  details: ChangeDetails<CanvasSelectionReason>,
-) => void;
 
 export interface CanvasProps extends TestableProps {
   nodes: CanvasNodeData[];
@@ -158,11 +142,20 @@ export const Canvas: FC<CanvasProps> = ({
   const [ownEdges, setOwnEdges] = useState(defaultEdges ?? []);
   const asks = useRef(0);
   const shown = edges ?? ownEdges;
-  const handleEdgesChange = (next: CanvasEdgeData[], details: CanvasEdgesChangeDetails) => {
+  const handleEdgesChange = (next: CanvasEdgeData[], details: ChangeDetails<CanvasEdgesReason>) => {
+    // The kernel's `imperative` comes from api calls the lab doesn't expose.
+    if (details.reason === 'imperative') return;
     asks.current += 1;
     const ask = asks.current;
     onEdgesChange?.(next, details);
     if (!details.canceled && asks.current === ask) setOwnEdges(next);
+  };
+
+  const handlePositionsChange = (
+    next: Record<string, CanvasPoint>,
+    details: ChangeDetails<MoveReason>,
+  ) => {
+    if (details.reason !== 'imperative') onPositionsChange?.(next, details);
   };
 
   return (
@@ -171,9 +164,9 @@ export const Canvas: FC<CanvasProps> = ({
       nodes={nodes}
       edges={edges}
       defaultEdges={defaultEdges}
-      onEdgesChange={handleEdgesChange as KernelEdgesChange}
-      onPositionsChange={onPositionsChange as KernelPositionsChange | undefined}
-      onSelectionChange={onSelectionChange as KernelSelectionChange | undefined}
+      onEdgesChange={handleEdgesChange}
+      onPositionsChange={onPositionsChange && handlePositionsChange}
+      onSelectionChange={onSelectionChange}
       data-testid={testId}
       className={cn(rootClass, className)}
     >

@@ -47,7 +47,7 @@ export const useMenuFlow = (deps: MenuFlowDeps) => {
   // controlled `open` prop doesn't drift.
   const handleMenuClose = () => {
     if (document.activeElement === inputRef.current) return;
-    if ((document.activeElement as HTMLElement)?.closest?.('[data-slot^="segment-"]')) return;
+    if (document.activeElement?.closest('[data-slot^="segment-"]')) return;
     if (commitBuildingOnBlur()) return;
     const hasIncompleteBuilding = selectedField !== null && !editing.editingChipId;
     if (hasIncompleteBuilding) {

@@ -1,5 +1,5 @@
-import type { FC, MouseEventHandler, Ref } from 'react';
-import { ButtonRoot, type ButtonRootProps } from '@wallarm-org/behaviors/react';
+import type { FC } from 'react';
+import { ButtonRoot, type ButtonRootProps, useMergedRef } from '@wallarm-org/behaviors/react';
 import type { ButtonBaseProps as DsButtonBaseProps } from '../../../components/ButtonBase';
 import { Loader } from '../../../components/Loader';
 import { buttonBasePartRecipe } from '../../../recipes';
@@ -14,7 +14,7 @@ import { isIconOnly } from '../../../utils/isIconOnly';
 export type ButtonBaseProps = Omit<DsButtonBaseProps<'button'>, 'as' | 'onClick'> & {
   /** Keeps a disabled button in the tab order with `aria-disabled`. Defaults to `false` (native). */
   focusableWhenDisabled?: boolean;
-  onClick?: MouseEventHandler<HTMLButtonElement> | ButtonRootProps['onClick'];
+  onClick?: ButtonRootProps['onClick'];
 };
 
 /**
@@ -36,39 +36,43 @@ export const ButtonBase: FC<ButtonBaseProps> = ({
   ref,
   onClick,
   ...props
-}) => (
-  <ButtonRoot
-    {...props}
-    ref={ref as Ref<HTMLButtonElement>}
-    asChild={asChild}
-    disabled={disabled}
-    pending={loading}
-    type={type ?? 'submit'}
-    onClick={onClick as ButtonRootProps['onClick']}
-    data-loading={loading ? 'true' : undefined}
-    className={cn(
-      buttonBasePartRecipe({
-        size,
-        iconOnly: isIconOnly(children),
-        hasNonTextEnd: hasNonTextEnd(children),
-        fullWidth,
-        loading,
-      }),
-      className,
-    )}
-  >
-    {loading ? (
-      <>
-        <span className='items-center justify-center opacity-0'>{children}</span>
+}) => {
+  // The DS ref is an `HTMLElement` one; the part's is the `<button>`'s, which it takes.
+  const rootRef = useMergedRef<HTMLElement>(ref, undefined);
+  return (
+    <ButtonRoot
+      {...props}
+      ref={rootRef}
+      asChild={asChild}
+      disabled={disabled}
+      pending={loading}
+      type={type ?? 'submit'}
+      onClick={onClick}
+      data-loading={loading ? 'true' : undefined}
+      className={cn(
+        buttonBasePartRecipe({
+          size,
+          iconOnly: isIconOnly(children),
+          hasNonTextEnd: hasNonTextEnd(children),
+          fullWidth,
+          loading,
+        }),
+        className,
+      )}
+    >
+      {loading ? (
+        <>
+          <span className='items-center justify-center opacity-0'>{children}</span>
 
-        <span className='flex items-center justify-center w-full h-full absolute top-0 right-0 bottom-0 left-0'>
-          <Loader size='md' />
-        </span>
-      </>
-    ) : (
-      children
-    )}
-  </ButtonRoot>
-);
+          <span className='flex items-center justify-center w-full h-full absolute top-0 right-0 bottom-0 left-0'>
+            <Loader size='md' />
+          </span>
+        </>
+      ) : (
+        children
+      )}
+    </ButtonRoot>
+  );
+};
 
 ButtonBase.displayName = 'ButtonBase';

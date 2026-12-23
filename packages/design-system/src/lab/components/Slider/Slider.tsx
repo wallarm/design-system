@@ -3,7 +3,6 @@ import {
   type ChangeDetails,
   type ChangeSource,
   normalizeSliderValues,
-  type SliderCommitDetails,
   type SliderReason,
 } from '@wallarm-org/behaviors';
 import { SliderRoot, useMergedRef } from '@wallarm-org/behaviors/react';
@@ -11,16 +10,17 @@ import { sliderVariants } from '../../../components/Slider/classes';
 import type { SliderMark } from '../../../components/Slider/types';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
-import { useField, useFieldControl } from '../Field/FieldContext';
+import { controlAttr, useField, useFieldControl } from '../Field/FieldContext';
 import { SliderContextProvider } from './SliderContext';
 
 /**
  * What a user action sends; the kernel's `imperative` (its api `setValue`) is not exposed. A form
  * reset also calls `onValueChange`, with `reset`, as DS.
  */
-export type SliderValueChangeReason = Exclude<SliderReason, 'imperative' | 'reset'>;
+export type SliderValueChangeReason = Exclude<SliderReason, 'imperative'>;
 export type SliderValueChangeDetails = ChangeDetails<SliderValueChangeReason>;
-export type SliderValueCommitReason = SliderValueChangeReason;
+/** A gesture's end: a form reset commits nothing. */
+export type SliderValueCommitReason = Exclude<SliderValueChangeReason, 'reset'>;
 
 /** What `onValueCommit` gets besides the value: no `cancel()`, the value is already set. */
 export interface SliderValueCommitDetails {
@@ -31,9 +31,6 @@ export interface SliderValueCommitDetails {
   /** The index of the thumb that moved. */
   thumb: number;
 }
-
-type KernelValueChange = (value: number[], details: ChangeDetails<SliderReason>) => void;
-type KernelValueCommit = (value: number[], details: SliderCommitDetails) => void;
 
 export interface SliderProps extends TestableProps {
   /** One entry per thumb: `[n]` single, `[low, high]` range. */
@@ -129,11 +126,23 @@ export const Slider: FC<SliderProps> = ({
   return (
     <SliderRoot
       ref={rootRef}
-      id={control?.attrs.id as string | undefined}
+      id={controlAttr(control, 'id')}
       value={value && normalizeSliderValues(value, range)}
       defaultValue={normalizeSliderValues(defaultValue, range)}
-      onValueChange={onValueChange as KernelValueChange | undefined}
-      onValueCommit={onValueCommit as KernelValueCommit | undefined}
+      // The kernel's `imperative` never fires here: its api is not exposed.
+      onValueChange={
+        onValueChange &&
+        ((next, details) => {
+          if (details.reason !== 'imperative') onValueChange(next, details);
+        })
+      }
+      onValueCommit={
+        onValueCommit &&
+        ((next, { reason, ...rest }) => {
+          if (reason !== 'imperative' && reason !== 'reset')
+            onValueCommit(next, { ...rest, reason });
+        })
+      }
       min={min}
       max={max}
       step={step}

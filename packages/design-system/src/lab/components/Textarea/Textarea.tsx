@@ -16,6 +16,9 @@ import { definedProps, useField, useFieldControl } from '../Field/FieldContext';
 const text = (value: TextareaHTMLAttributes<HTMLTextAreaElement>['value']) =>
   value === undefined ? undefined : String(value);
 
+// A boolean attr of the field's control; the field writes no other kind there.
+const flag = (value: unknown) => (typeof value === 'boolean' ? value : undefined);
+
 export type TextareaSize = NonNullable<VariantProps<typeof textareaPaddingVariants>['size']>;
 
 // DS drops `className` and `children` too: the box's classes are fixed and the value is a prop.
@@ -58,8 +61,8 @@ export const Textarea: FC<TextareaProps> = ({
   const isDisabled = disabled ?? field?.disabled ?? false;
   const attrs = control?.attrs;
   // The native states go to the primitive, which writes them with their data attributes.
-  const isReadOnly = readOnly ?? (attrs?.readOnly as boolean | undefined);
-  const isRequired = required ?? (attrs?.required as boolean | undefined);
+  const isReadOnly = readOnly ?? flag(attrs?.readOnly);
+  const isRequired = required ?? flag(attrs?.required);
 
   const autoResize = maxRows != null;
   const effectiveMinRows = minRows ?? (autoResize ? 1 : undefined);

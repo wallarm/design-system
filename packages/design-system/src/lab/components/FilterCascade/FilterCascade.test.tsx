@@ -1,11 +1,11 @@
 // The lab FilterCascade against DS components/FilterCascade: look parity on the DS stories (closed,
 // open, a level open, the search list), analytics on the real targets, and the DS bugs kept fixed.
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as DsStories from '../../../components/FilterCascade/FilterCascade.stories';
-import { labStory } from '../../testing/labStory';
+import { defined } from '../../testing/dom';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabStories from './FilterCascade.stories';
 import { OPEN_LOOK } from './FilterCascadeTrigger';
@@ -20,15 +20,14 @@ import {
   FilterCascadeTrigger,
 } from './index';
 
-type Stories = Record<string, FC>;
-const Ds = DsStories as unknown as Stories;
-const Lab = LabStories as unknown as Stories;
-
 const ds = (name: string) => {
-  const Story = Ds[name] as FC;
+  const Story = storyComponent(DsStories, name);
   return <Story />;
 };
-const lab = (name: string) => labStory(Lab[name]);
+const lab = (name: string) => {
+  const story: unknown = Reflect.get(LabStories, name);
+  return labStory(story);
+};
 
 const PARITY = {
   ignoreSlots: [
@@ -53,7 +52,7 @@ const PARITY = {
     'filter-cascade-control': ['data-state'],
     // Zag gives a leaf `aria-expanded="false"` (R26) and `data-selected`, which no style reads.
     'filter-cascade-item': ['aria-expanded', 'data-selected'],
-  } as Record<string, string[]>,
+  },
   labOnlyClasses: { 'filter-cascade-control': OPEN_LOOK },
 };
 
@@ -64,7 +63,7 @@ const open = (testId: string) => async () => {
 };
 const hoverText = (text: string) => async () => {
   await act(async () =>
-    fireEvent.pointerMove(screen.getAllByText(text)[0] as HTMLElement, { pointerType: 'mouse' }),
+    fireEvent.pointerMove(defined(screen.getAllByText(text)[0], text), { pointerType: 'mouse' }),
   );
   await settle();
 };
@@ -119,9 +118,10 @@ describe('Look parity (DS stories)', () => {
 const wait = (ms: number) => () => act(() => new Promise<void>(resolve => setTimeout(resolve, ms)));
 const typeQuery = (query: string) => async () => {
   await act(async () =>
-    fireEvent.change(screen.getAllByRole('textbox', { name: 'Search Scope' })[0] as HTMLElement, {
-      target: { value: query },
-    }),
+    fireEvent.change(
+      defined(screen.getAllByRole('textbox', { name: 'Search Scope' })[0], 'the search'),
+      { target: { value: query } },
+    ),
   );
   await settle();
 };
@@ -197,7 +197,9 @@ describe('Keyboard open and the focus on close (as DS)', () => {
   // The content hands the focus to the trigger before it leaves: never to the page between.
   const focusLeavesFor = (content: HTMLElement) => {
     const to: (Element | null)[] = [];
-    content.addEventListener('focusout', event => to.push(event.relatedTarget as Element | null));
+    content.addEventListener('focusout', event =>
+      to.push(event.relatedTarget instanceof Element ? event.relatedTarget : null),
+    );
     return to;
   };
 

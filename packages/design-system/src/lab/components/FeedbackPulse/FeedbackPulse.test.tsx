@@ -267,8 +267,15 @@ describe('FeedbackPulse on behaviors', () => {
   });
 
   it('is a closed target: consumer analytics attributes land nowhere (ANALYTICS_GAPS.md CG-1)', () => {
-    const props = { 'data-analytics-id': 'PULSE' } as unknown as FeedbackPulseProps;
-    render(<FeedbackPulse {...props} open onOpenChange={noop} onSubmit={noop} data-testid='fp' />);
+    render(
+      <FeedbackPulse
+        data-analytics-id='PULSE'
+        open
+        onOpenChange={noop}
+        onSubmit={noop}
+        data-testid='fp'
+      />,
+    );
     expect(screen.getByTestId('fp')).not.toHaveAttribute('data-analytics-id');
     expect(screen.getByTestId('fp--scale')).toBeInTheDocument();
   });
@@ -312,9 +319,7 @@ describe('FeedbackPulse look parity', () => {
     'the %s phase looks as in DS',
     async phase => {
       const lab: ReactElement = <Pulse Use={FeedbackPulse} phase={phase} />;
-      const ds: ReactElement = (
-        <Pulse Use={DsFeedbackPulse as typeof FeedbackPulse} phase={phase} />
-      );
+      const ds: ReactElement = <Pulse Use={DsFeedbackPulse} phase={phase} />;
       const result = await lookParity(lab, ds, {
         prepare: () => drive(phase),
         ignoreSlots: OTHER_TWINS,
@@ -337,6 +342,6 @@ describe('FeedbackPulse look parity', () => {
       unmount();
       return seen;
     };
-    expect(look(FeedbackPulse)).toEqual(look(DsFeedbackPulse as typeof FeedbackPulse));
+    expect(look(FeedbackPulse)).toEqual(look(DsFeedbackPulse));
   });
 });

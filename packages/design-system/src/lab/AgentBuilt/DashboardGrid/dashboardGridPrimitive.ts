@@ -139,8 +139,10 @@ export const dashboardGrid = definePrimitive({
       const { active } = ctx.store.get();
       return widgets().filter(([id]) => !(active?.pointer && active.id === id));
     };
-    const say = (type: Step, id: string, action: DashboardGridAction, box: WidgetBox) =>
-      announce(message(type, labelOf(id), action, box), { priority: 'assertive' });
+    // `box` is always there for a widget of the layout; a missing one says nothing.
+    const say = (type: Step, id: string, action: DashboardGridAction, box?: WidgetBox) => {
+      if (box) announce(message(type, labelOf(id), action, box), { priority: 'assertive' });
+    };
 
     const grab = (id: string, action: DashboardGridAction, pointer: boolean) => {
       const { value, disabled, active } = ctx.store.get();
@@ -167,7 +169,7 @@ export const dashboardGrid = definePrimitive({
       if (sameLayout(next, draft)) return;
       flip.snapshot(sliding());
       ctx.store.set({ draft: next });
-      say('move', active.id, active.action, next[active.id]!);
+      say('move', active.id, active.action, next[active.id]);
     };
 
     const clear = () => ctx.store.set({ draft: null, active: null });
@@ -188,15 +190,15 @@ export const dashboardGrid = definePrimitive({
       flip.snapshot(widgets());
       if (sameLayout(draft, value)) {
         clear();
-        say('drop', id, action, value[id]!);
+        say('drop', id, action, value[id]);
         return;
       }
       if (!change('value', draft, { reason, event, widget: id, action })) {
         clear();
-        say('cancel', id, action, value[id]!);
+        say('cancel', id, action, value[id]);
         return;
       }
-      say('drop', id, action, draft[id]!);
+      say('drop', id, action, draft[id]);
       // A controlled grid keeps showing the draft until its parent's new layout arrives.
       settleDraft(
         ctx.store,
@@ -363,7 +365,7 @@ export const dashboardGrid = definePrimitive({
       if (sameLayout(next, value)) return false;
       flip.snapshot(widgets());
       const ok = change('value', next, { reason: 'imperative', widget: id, action });
-      if (ok) say('drop', id, action, next[id]!);
+      if (ok) say('drop', id, action, next[id]);
       return ok;
     };
 
@@ -373,8 +375,15 @@ export const dashboardGrid = definePrimitive({
       if (disabled || ids.length !== Object.keys(layout).length || !ids.every(id => layout[id]))
         return false;
       // An agent's layout lands as given only when every box fits and none overlaps another.
-      const next = Object.fromEntries(ids.map(id => [id, clampBox(layout[id]!, columns)]));
-      const fits = ids.every(id => sameLayout(placeWidget(next, id, next[id]!), next));
+      const next: DashboardLayout = {};
+      for (const id of ids) {
+        const box = layout[id];
+        if (box) next[id] = clampBox(box, columns);
+      }
+      const fits = ids.every(id => {
+        const box = next[id];
+        return !!box && sameLayout(placeWidget(next, id, box), next);
+      });
       if (!fits) return false;
       flip.snapshot(widgets());
       return change('value', next, { reason: 'imperative' });

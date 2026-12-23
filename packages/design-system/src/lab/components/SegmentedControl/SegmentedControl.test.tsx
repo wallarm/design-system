@@ -6,11 +6,14 @@
 // data-analytics-id on the hidden <input>" becomes "lands data-analytics-id on the input, not on
 // the label". The rest pins the lab API, look parity with every components/SegmentedControl story,
 // the pattern check, the keyboard and the form behavior.
-import type { ComponentType, ReactElement, Ref } from 'react';
-import { useState } from 'react';
+
+import type { ReactElement, Ref } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern, patternProblems } from '@wallarm-org/behaviors/testing';
 import { Field, FieldDescription, FieldLabel } from '../../../components/Field';
 import { NumericBadge } from '../../../components/NumericBadge';
@@ -34,8 +37,10 @@ import {
   SlidersHorizontal,
 } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { byTestId, defined, ofType, query } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import {
   SegmentedControl,
   SegmentedControlButton,
@@ -233,20 +238,19 @@ describe('Props', () => {
   });
 
   it('segmented-control-api: the unkeyed details name is gone; form props are deferred (R214)', () => {
-    // @ts-expect-error SegmentedControlChangeDetails → SegmentedControlValueChangeDetails
-    type Gone = import('./index').SegmentedControlChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // SegmentedControlChangeDetails → SegmentedControlValueChangeDetails: the index names every
+    // export, and not this one.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bSegmentedControlChangeDetails\b/,
+    );
     // No DS oracle (components/SegmentedControl has none of them): absent in lab too.
-    // @ts-expect-error readOnly is deferred
-    const readOnly = <SegmentedControl readOnly />;
-    // @ts-expect-error invalid is deferred
-    const invalid = <SegmentedControl invalid />;
-    // @ts-expect-error required is deferred
-    const required = <SegmentedControl required />;
-    // @ts-expect-error form is deferred
-    const form = <SegmentedControl form='f' />;
-    expect([readOnly, invalid, required, form]).toHaveLength(4);
+    const deferred: [
+      HasKey<SegmentedControlProps, 'readOnly'>,
+      HasKey<SegmentedControlProps, 'invalid'>,
+      HasKey<SegmentedControlProps, 'required'>,
+      HasKey<SegmentedControlProps, 'form'>,
+    ] = [false, false, false, false];
+    expect(deferred).toEqual([false, false, false, false]);
   });
 });
 
@@ -414,10 +418,9 @@ const labStories: Record<string, ReactElement> = {
   ),
 };
 
-const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'default') as [
-  string,
-  ComponentType,
-][];
+const arkStories = Object.keys(ArkStories)
+  .filter(name => name !== 'default')
+  .map(name => [name, storyComponent(ArkStories, name)] as const);
 
 // Ark's parts are `data-scope="segment-group"`, the kernel's slots `radio-group*`. The input is
 // the radio in both; Ark's carries no data-scope/data-part, the lab's a data-slot. Both focus the
@@ -461,15 +464,17 @@ describe('Look parity with components/SegmentedControl', () => {
 
   for (const [name, ArkStory] of arkStories) {
     it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
-      expect(await lookParity(labStories[name] as ReactElement, <ArkStory />, PARITY)).toBe('');
+      expect(await lookParity(defined(labStories[name], name), <ArkStory />, PARITY)).toBe('');
     });
     it(`${name}: unslotted elements inside the group have the Ark classes`, () => {
-      const lab = inner(labStories[name] as ReactElement);
+      const lab = inner(defined(labStories[name], name));
       expect(lab.length).toBeGreaterThan(0);
       expect(lab).toEqual(inner(<ArkStory />));
     });
   }
 
+  // Not in Ark's props type: it reaches Ark's root through the div props.
+  const ARK_DISABLED: object = { disabled: true };
   it('a disabled group matches Ark slot by slot', async () => {
     const lab = (
       <SegmentedControl disabled defaultValue='a'>
@@ -479,7 +484,7 @@ describe('Look parity with components/SegmentedControl', () => {
     );
     const ark = (
       // `disabled` reaches Ark's root through the div props.
-      <ArkSegmentedControl {...({ disabled: true } as object)} defaultValue='a'>
+      <ArkSegmentedControl {...ARK_DISABLED} defaultValue='a'>
         <ArkSegmentedControlItem value='a'>a</ArkSegmentedControlItem>
         <ArkSegmentedControlItem value='b'>b</ArkSegmentedControlItem>
       </ArkSegmentedControl>
@@ -488,7 +493,7 @@ describe('Look parity with components/SegmentedControl', () => {
   });
 
   it('the pill (hidden until measured, so skipped above) has the Ark indicator classes', () => {
-    render(labStories.Basic as ReactElement);
+    render(defined(labStories.Basic));
     const pill = screen.getByTestId('segmented-control').firstElementChild;
     expect(pill?.tagName).toBe('DIV');
     expect(pill).toHaveAttribute('hidden');
@@ -515,7 +520,7 @@ describe('Look parity with components/SegmentedControl', () => {
       Object.defineProperty(item, 'offsetHeight', { value: 28 });
     }
     await userEvent.click(screen.getByTestId('item-b'));
-    const pill = screen.getByTestId('seg').firstElementChild as HTMLElement;
+    const pill = ofType(screen.getByTestId('seg').firstElementChild, HTMLElement);
     expect(pill).not.toHaveAttribute('hidden');
     expect(pill.style.getPropertyValue('--left')).toBe('44px');
     expect(pill.style.getPropertyValue('--width')).toBe('50px');
@@ -542,7 +547,7 @@ describe('Behavior', () => {
   for (const [name, story] of Object.entries(patternCases)) {
     it(`${name}: passes checkPattern radio-group, but for Ark's segment keyboard model`, async () => {
       const { container } = render(story);
-      const group = container.querySelector('[role="radiogroup"]') as Element;
+      const group = query(container, '[role="radiogroup"]', Element);
       // The stories don't name their groups: name it here.
       group.setAttribute('aria-label', 'View');
       await checkPattern(group, 'radio-group', { act, exempt: SEGMENT_MODEL });
@@ -552,21 +557,21 @@ describe('Behavior', () => {
   it('departs from the APG pattern exactly as Ark does', async () => {
     const problems = async (tree: ReactElement) => {
       const { container, unmount } = render(tree);
-      const group = container.querySelector('[role="radiogroup"]') as Element;
+      const group = query(container, '[role="radiogroup"]', Element);
       group.setAttribute('aria-label', 'View');
       const found = await patternProblems(group, 'radio-group', { act });
       unmount();
       return kinds(found);
     };
-    const lab = await problems(labStories.Basic as ReactElement);
+    const lab = await problems(defined(labStories.Basic));
     expect(lab.split('\n')).toHaveLength(SEGMENT_MODEL.length);
-    const ArkBasic = ArkStories.Basic as ComponentType;
+    const ArkBasic = storyComponent(ArkStories, 'Basic');
     expect(lab).toBe(await problems(<ArkBasic />));
   });
 
   it('the More button is one more tab stop inside the radiogroup (same in Ark)', async () => {
-    const { container } = render(labStories.MoreButton as ReactElement);
-    const group = container.querySelector('[role="radiogroup"]') as Element;
+    const { container } = render(defined(labStories.MoreButton));
+    const group = query(container, '[role="radiogroup"]', Element);
     const tabStops = [...group.querySelectorAll<HTMLElement>('label, input, button')].filter(
       el => el.tabIndex >= 0,
     );
@@ -584,7 +589,7 @@ describe('Behavior', () => {
         <SegmentedControlItem value='3'>Normal</SegmentedControlItem>
       </SegmentedControl>,
     );
-    const segment = (name: string) => screen.getByText(name).closest('label') as HTMLElement;
+    const segment = (name: string) => ofType(screen.getByText(name).closest('label'), HTMLElement);
     for (const name of ['Active', 'Disabled', 'Normal'])
       expect(radio(name)).toHaveAttribute('tabindex', '-1');
     await userEvent.tab();
@@ -609,7 +614,7 @@ describe('Behavior', () => {
         <SegmentedControlItem value='3'>Normal</SegmentedControlItem>
       </SegmentedControl>,
     );
-    const segment = (name: string) => screen.getByText(name).closest('label') as HTMLElement;
+    const segment = (name: string) => ofType(screen.getByText(name).closest('label'), HTMLElement);
     act(() => segment('Normal').focus());
     await userEvent.keyboard(' ');
     expect(radio('Normal')).toHaveFocus();
@@ -712,7 +717,7 @@ describe('Behavior', () => {
   });
 
   it('a controlled control follows onValueChange={setValue} (the Controlled story)', async () => {
-    render(labStories.Controlled as ReactElement);
+    render(defined(labStories.Controlled));
     expect(checkedValues()).toEqual(['1']);
     await userEvent.click(screen.getByText('Schema'));
     expect(checkedValues()).toEqual(['3']);
@@ -749,7 +754,7 @@ describe('Behavior', () => {
         </SegmentedControl>
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     const data = () => [...new FormData(form)].map(([name, value]) => `${name}=${value}`);
     expect(data()).toEqual(['view=list']);
     await userEvent.click(screen.getByText('Grid'));
@@ -782,13 +787,13 @@ describe('Test ids, refs and props', () => {
   });
 
   it('renders no derived test id without a root one', () => {
-    const { container } = render(labStories.MoreButton as ReactElement);
+    const { container } = render(defined(labStories.MoreButton));
     expect(container.querySelectorAll('[data-testid]')).toHaveLength(0);
   });
 
   it('ref lands on the input; className and style on the label; ref, className and div props on the root', () => {
-    const ref = { current: null as HTMLInputElement | null };
-    const rootRef = { current: null as HTMLDivElement | null };
+    const ref = createRef<HTMLInputElement>();
+    const rootRef = createRef<HTMLDivElement>();
     render(
       <SegmentedControl ref={rootRef} aria-label='View' className='extra-root' defaultValue='a'>
         <SegmentedControlItem
@@ -827,7 +832,7 @@ describe('Test ids, refs and props', () => {
     for (const story of Object.values(labStories)) {
       const { container, unmount } = render(story);
       // FormField's Tooltip is Ark; the control itself has none.
-      const group = container.querySelector('[role="radiogroup"]') as Element;
+      const group = query(container, '[role="radiogroup"]', Element);
       expect(group.matches('[data-scope], [data-part]')).toBe(false);
       expect(group.querySelectorAll('[data-scope], [data-part]')).toHaveLength(0);
       unmount();

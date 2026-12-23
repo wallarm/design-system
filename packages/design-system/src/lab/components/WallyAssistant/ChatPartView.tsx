@@ -52,7 +52,7 @@ export const isAbsentPart = (p: ChatPart): boolean =>
 /** `working`: active, only approval or absent parts follow the block, and no step in it is live (§7.3). */
 const isWorking = (message: ChatMessage, part: ChatPart): boolean => {
   if (part.type !== 'chain-of-thought' || part.steps.some(isLiveStep)) return false;
-  const after = message.parts.slice((message.parts as readonly ChatPart[]).indexOf(part) + 1);
+  const after = message.parts.slice(message.parts.findIndex(p => p === part) + 1);
   return after.every(p => p.type === 'approval' || isAbsentPart(p));
 };
 

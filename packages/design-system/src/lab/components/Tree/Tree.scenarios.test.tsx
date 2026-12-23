@@ -2,6 +2,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './Tree.stories';
 
@@ -13,7 +14,9 @@ describe('Interactions', () => {
     const content = screen.getAllByTestId('tree--content')[1];
     expect(content).toHaveAttribute('data-state', 'closed');
     await userEvent.click(
-      within(screen.getAllByTestId('tree--header')[1] as HTMLElement).getByRole('button'),
+      within(defined(screen.getAllByTestId('tree--header')[1], 'the second header')).getByRole(
+        'button',
+      ),
     );
     expect(content).toHaveAttribute('data-state', 'open');
   });
@@ -23,7 +26,9 @@ describe('Interactions', () => {
     const content = screen.getAllByTestId('tree--content')[0];
     expect(content).toHaveAttribute('data-state', 'open');
     await userEvent.click(
-      within(screen.getAllByTestId('tree--header')[0] as HTMLElement).getByRole('button'),
+      within(defined(screen.getAllByTestId('tree--header')[0], 'the first header')).getByRole(
+        'button',
+      ),
     );
     expect(content).toHaveAttribute('data-state', 'closed');
   });
@@ -39,7 +44,7 @@ describe('Accessibility', () => {
     renderStory(Stories.Collapsible, args);
     const content = screen.getAllByTestId('tree--content')[1];
     expect(content).toHaveAttribute('data-state', 'closed');
-    within(screen.getAllByTestId('tree--header')[1] as HTMLElement)
+    within(defined(screen.getAllByTestId('tree--header')[1], 'the second header'))
       .getByRole('button')
       .focus();
     await userEvent.keyboard('{Enter}');

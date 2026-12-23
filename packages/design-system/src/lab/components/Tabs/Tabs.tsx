@@ -44,10 +44,6 @@ export const Tabs: FC<TabsProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Never `find-in-page` or `item-removed`: these tabs don't pass `findable`, and don't auto-select.
-  const handleValueChange = (next: string, details: ChangeDetails<string>) =>
-    onValueChange?.(next, details as TabsValueChangeDetails);
-
   return (
     <TestIdProvider value={testId}>
       <TabsContext value={{ scrollRef, size, variant, disabled }}>
@@ -61,7 +57,15 @@ export const Tabs: FC<TabsProps> = ({
           autoSelect={false}
           data-testid={testId}
           className={cn('relative', className)}
-          onValueChange={handleValueChange}
+          // Never `find-in-page` or `item-removed`: these tabs don't pass `findable`, and don't
+          // auto-select. An agent's `setValue` reports `imperative`.
+          onValueChange={
+            onValueChange &&
+            ((next, details) => {
+              if (details.reason !== 'find-in-page' && details.reason !== 'item-removed')
+                onValueChange(next, details);
+            })
+          }
         />
       </TabsContext>
     </TestIdProvider>

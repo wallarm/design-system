@@ -25,7 +25,7 @@ export const AvatarDescription: FC<AvatarDescriptionProps> = ({
 
   return (
     <OverflowTooltip>
-      <OverflowTooltipTrigger ref={ref as Ref<HTMLElement>}>
+      <OverflowTooltipTrigger ref={ref}>
         <span
           {...props}
           data-slot='avatar-description'

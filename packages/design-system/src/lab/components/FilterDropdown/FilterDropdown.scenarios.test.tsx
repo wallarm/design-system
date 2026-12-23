@@ -3,6 +3,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './FilterDropdown.stories';
 
@@ -65,7 +66,7 @@ describe('Interactions', () => {
     const [first] = within(byId('filter-dropdown-multi--content')).getAllByRole('option', {
       name: /Scope A/,
     });
-    await userEvent.click(first as HTMLElement);
+    await userEvent.click(defined(first, 'Scope A'));
     expect(rows()).toHaveLength(2);
     expect(byId('filter-dropdown-multi--trigger')).toHaveAccessibleName(/3 selected/);
   });

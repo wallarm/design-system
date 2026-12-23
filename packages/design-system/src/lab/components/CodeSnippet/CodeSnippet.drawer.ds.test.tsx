@@ -6,6 +6,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { CodeSnippetActions } from '../../../components/CodeSnippet/CodeSnippetActions';
 import { CodeSnippetCode } from '../../../components/CodeSnippet/CodeSnippetCode';
+import { ofType } from '../../testing/dom';
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle } from '../Drawer';
 import { CodeSnippetContent } from './CodeSnippetContent';
 import { CodeSnippetCopyButton } from './CodeSnippetCopyButton';
@@ -50,7 +51,9 @@ const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() =>
 const waitForModal = async () => {
   await waitFor(() => expect(document.querySelector('[inert]')).not.toBeNull());
   await waitFor(() =>
-    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement),
+    expect(screen.getByRole('dialog')).toContainElement(
+      ofType(document.activeElement, HTMLElement, 'the focused element'),
+    ),
   );
 };
 
@@ -94,7 +97,9 @@ describe('CodeSnippet fullscreen inside a modal Drawer', () => {
     const frame = screen.getByTestId('snippet');
     for (let i = 0; i < 4; i++) {
       await user.tab();
-      expect(frame).toContainElement(document.activeElement as HTMLElement);
+      expect(frame).toContainElement(
+        ofType(document.activeElement, HTMLElement, 'the focused element'),
+      );
     }
 
     await user.keyboard('{Escape}');

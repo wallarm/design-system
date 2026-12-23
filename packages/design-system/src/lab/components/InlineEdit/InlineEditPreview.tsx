@@ -16,15 +16,26 @@ import { useInlineEdit } from './InlineEditContext';
 import { InlineEditPreviewIcon } from './InlineEditPreviewIcon';
 import { InlineEditPreviewValue, type InlineEditPreviewValueProps } from './InlineEditPreviewValue';
 
-const isInlineEditPreviewValue = (
-  child: ReactNode,
-): child is ReactElement<InlineEditPreviewValueProps> =>
+const isPart = (child: ReactNode, displayName: string | undefined): child is ReactElement =>
   isValidElement(child) &&
-  (child.type as { displayName?: string })?.displayName === InlineEditPreviewValue.displayName;
+  typeof child.type !== 'string' &&
+  'displayName' in child.type &&
+  child.type.displayName === displayName;
+
+const isInlineEditPreviewValue = (child: ReactNode): child is ReactElement =>
+  isPart(child, InlineEditPreviewValue.displayName);
 
 const isInlineEditPreviewIcon = (child: ReactNode): boolean =>
-  isValidElement(child) &&
-  (child.type as { displayName?: string })?.displayName === InlineEditPreviewIcon.displayName;
+  isPart(child, InlineEditPreviewIcon.displayName);
+
+const LINE_CLAMPS = [1, 2, 3, 4, 5, 6] as const;
+
+/** The composed Value's own `lineClamp`. */
+const lineClampOf = (child: ReactElement | undefined): InlineEditPreviewValueProps['lineClamp'] => {
+  const props: unknown = child?.props;
+  if (typeof props !== 'object' || props === null || !('lineClamp' in props)) return undefined;
+  return LINE_CLAMPS.find(n => n === props.lineClamp);
+};
 
 export interface InlineEditPreviewProps extends HTMLAttributes<HTMLDivElement> {
   ref?: Ref<HTMLDivElement>;
@@ -77,7 +88,7 @@ export const InlineEditPreview: FC<InlineEditPreviewProps> = ({
   // Alignment (multiline vs single-line) is a root-level CSS decision
   // regardless of composition — read it off the composed Value's own prop
   // when explicit, else fall back to this component's own `lineClamp`.
-  const effectiveLineClamp = hasExplicitParts ? valueChild?.props.lineClamp : lineClamp;
+  const effectiveLineClamp = hasExplicitParts ? lineClampOf(valueChild) : lineClamp;
 
   const handleClick: HTMLAttributes<HTMLDivElement>['onClick'] = event => {
     onClick?.(event);

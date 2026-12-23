@@ -250,14 +250,14 @@ const ghostIcon = cn(
 // Children of `Workspace.Root`: `Workspace.useRoot` reads the open folder only inside the Root.
 function OpenFolderName() {
   const folder = Workspace.useRoot(state => state.folder) ?? 'inbox';
-  return <h3 className={heading}>{FOLDERS[folder]!.name}</h3>;
+  return <h3 className={heading}>{FOLDERS[folder]?.name}</h3>;
 }
 
 function OpenFolderMessages() {
   const folder = Workspace.useRoot(state => state.folder) ?? 'inbox';
   return (
     <ul className='flex flex-col gap-6'>
-      {FOLDERS[folder]!.messages.map(([sender, subject]) => (
+      {(FOLDERS[folder]?.messages ?? []).map(([sender, subject]) => (
         <li key={subject} className='flex flex-col text-sm text-text-primary'>
           <strong className='font-medium'>{sender}</strong>
           <span className={cn(hint, 'truncate')}>{subject}</span>
@@ -312,7 +312,8 @@ const split = definePrimitive({
         });
       },
       keydown(event: KeyboardEvent) {
-        const by = ({ ArrowLeft: -5, ArrowRight: 5 } as Record<string, number>)[event.key];
+        const steps: Record<string, number> = { ArrowLeft: -5, ArrowRight: 5 };
+        const by = steps[event.key];
         if (!by) return;
         event.preventDefault();
         change('size', clampSplit(store.get().size + by), { reason: 'keyboard', event });

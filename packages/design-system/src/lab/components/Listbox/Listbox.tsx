@@ -1,10 +1,4 @@
-import {
-  type ComponentProps,
-  type ComponentPropsWithRef,
-  type FC,
-  type ReactNode,
-  useState,
-} from 'react';
+import { type ComponentPropsWithRef, type FC, type ReactNode, useState } from 'react';
 import { cva } from 'class-variance-authority';
 import type {
   ChangeDetails,
@@ -204,8 +198,7 @@ export const Listbox: FC<ListboxProps> = ({
     <TestIdProvider value={testId}>
       <VirtualWindows value={windows}>
         <ListboxRoot
-          // The rest keeps the value union; TS loses it through the destructuring above.
-          {...(props as ComponentProps<typeof ListboxRoot>)}
+          {...props}
           ref={windowed ? rootRef : ref}
           onHighlight={windowed ? reveal : onHighlight}
           orientation={orientation}

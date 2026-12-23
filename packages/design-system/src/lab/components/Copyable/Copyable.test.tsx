@@ -1,10 +1,9 @@
-import type { FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setAnnouncer } from '@wallarm-org/behaviors';
 import * as DsStories from '../../../components/Copyable/stories/ClickToCopy.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabStories from './Copyable.stories';
 import { Copyable, CopyableIcon, CopyableLabel } from './index';
@@ -104,7 +103,7 @@ describe('Copyable (DS parity)', () => {
 
 describe('Look parity with components/Copyable', () => {
   it.each(['IconButton', 'LabelledButton'] as const)('%s looks the same', async name => {
-    const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+    const Ds = storyComponent(DsStories, name);
     expect(
       await lookParity(labStory(LabStories[name]), <Ds />, { ignoreSlots: ['tooltip-trigger'] }),
     ).toBe('');

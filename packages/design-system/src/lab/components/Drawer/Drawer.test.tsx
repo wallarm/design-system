@@ -16,12 +16,14 @@
 // in lab/components/Dialog/Dialog.test.tsx. The overlay-off case adds a lab-only check that the backdrop still
 // fades (the lab exit would end early, not hang).
 
-import { type FC, type ReactElement, useEffect, useState } from 'react';
+import { type FC, type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeSource } from '@wallarm-org/behaviors';
 import { drawer, holdExiting } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { AgentItem, AvatarContent, AvatarName } from '../../../components/Avatar';
 import { Badge } from '../../../components/Badge';
@@ -41,9 +43,10 @@ import {
   TabsTrigger as DsTabsTrigger,
 } from '../../../components/Tabs';
 import { Text } from '../../../components/Text';
+import { defined } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Dialog, DialogBody, DialogContent, DialogTrigger } from '../Dialog';
 import {
   DropdownMenu,
@@ -166,7 +169,7 @@ const Basic: FC<Omit<DrawerProps, 'children'> & { handle?: boolean }> = ({
 );
 
 async function open(id = 'drawer') {
-  fireEvent.click(byId(`${id}--trigger`) as HTMLElement);
+  fireEvent.click(screen.getByTestId(`${id}--trigger`));
   await flush();
 }
 
@@ -1333,17 +1336,31 @@ describe('Pattern', () => {
     act(() => screen.getByTestId('drawer--trigger').focus());
     await userEvent.keyboard('{Enter}');
     await flush();
-    await checkPattern(container.firstElementChild as Element, 'dialog', { act });
+    await checkPattern(defined(container.firstElementChild, 'the root'), 'dialog', { act });
     await pressEscape();
   });
 });
 
-type Kit = typeof LabIndex;
+type SizeProps = { width?: number | string; defaultWidth?: number | string };
+// What the fixtures render, which the lab and the DS kits both fit.
+interface Kit {
+  Drawer: FC<SizeProps & { 'data-testid'?: string; overlay?: boolean; children: ReactNode }>;
+  DrawerTrigger: FC<{ asChild?: boolean; children: ReactNode }>;
+  DrawerContent: FC<{ children: ReactNode }>;
+  DrawerHeader: FC<{ children: ReactNode }>;
+  DrawerTitle: FC<{ children: ReactNode }>;
+  DrawerDescription: FC<{ children: ReactNode }>;
+  DrawerBody: FC<{ children: ReactNode }>;
+  DrawerFooter: FC<{ children: ReactNode }>;
+  DrawerFooterControls: FC<{ placement?: 'left' | 'right'; children: ReactNode }>;
+  DrawerClose: FC<{ asChild?: boolean; children: ReactNode }>;
+  DrawerResizeHandle: FC<object>;
+}
 const LAB: Kit = LabIndex;
-const DS = DsIndex as unknown as Kit;
-type Size = (width: number | string) => Partial<DrawerProps>;
+const DS: Kit = DsIndex;
+type Size = (width: number | string) => SizeProps;
 const labSize: Size = width => ({ defaultWidth: width });
-const dsSize: Size = width => ({ width }) as Partial<DrawerProps>;
+const dsSize: Size = width => ({ width });
 
 const fill = 'w-full rounded-12 bg-bg-surface-5 flex-1 min-h-0';
 const tall = 'w-full rounded-12 bg-bg-surface-5 h-[100px]';
@@ -1622,13 +1639,13 @@ describe('Exit complete', () => {
       if (!element.getAttribute('data-testid')?.endsWith('--overlay')) {
         return realGetComputedStyle(element, pseudo);
       }
-      return {
-        get animationName() {
-          return element.getAttribute('data-state') === 'closed' ? 'exit' : 'enter';
+      return Object.defineProperties(realGetComputedStyle(element, pseudo), {
+        animationName: {
+          get: () => (element.getAttribute('data-state') === 'closed' ? 'exit' : 'enter'),
         },
-        animationDuration: '0.2s',
-        display: 'block',
-      } as unknown as CSSStyleDeclaration;
+        animationDuration: { value: '0.2s' },
+        display: { value: 'block' },
+      });
     });
   };
 
@@ -1671,7 +1688,7 @@ describe('Exit complete', () => {
     rerender(<ExitDrawer open={false} onExitComplete={onExitComplete} />);
     await contentGone();
     expect(onExitComplete).not.toHaveBeenCalled();
-    fireEvent.animationEnd(backdrop() as Element);
+    fireEvent.animationEnd(defined(backdrop(), 'the backdrop'));
     await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
   });
 
@@ -1719,7 +1736,7 @@ describe('Exit complete', () => {
     await screen.findByTestId('exit-drawer--content');
     rerender(<ExitDrawer open={false} onExitComplete={onExitComplete} />);
     await contentGone();
-    fireEvent.animationEnd(backdrop() as Element);
+    fireEvent.animationEnd(defined(backdrop(), 'the backdrop'));
     await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
     await flushLayers();
     expect(onExitComplete).toHaveBeenCalledTimes(1);
@@ -1784,7 +1801,7 @@ describe('Exit complete', () => {
     rerender(<ExitDrawer open={false} onExitComplete={first} />);
     rerender(<ExitDrawer open={false} onExitComplete={second} />);
     await contentGone();
-    fireEvent.animationEnd(backdrop() as Element);
+    fireEvent.animationEnd(defined(backdrop(), 'the backdrop'));
     await waitFor(() => expect(second).toHaveBeenCalledTimes(1));
     await flushLayers();
     expect(second).toHaveBeenCalledTimes(1);
@@ -1814,7 +1831,7 @@ describe('Exit complete', () => {
     rerender(<Counter open={false} />);
     await contentGone();
 
-    const fading = backdrop() as Element;
+    const fading = defined(backdrop(), 'the backdrop');
     const observer = new MutationObserver(() => fading.dispatchEvent(new Event('animationend')));
     observer.observe(screen.getByTestId('count'), {
       characterData: true,
@@ -1918,17 +1935,22 @@ describe('Public API', () => {
         | 'trigger-press'
         | 'close-press'
         | 'escape-key'
+        | 'back'
         | 'outside-press'
         | 'focus-out'
         | 'parent-close'
+        | 'shortcut'
+        | 'item-press'
+        | 'imperative'
+        | 'swipe'
       >,
       Equals<DrawerOpenChangeDetails['reason'], DrawerOpenChangeReason>,
       Equals<
         Parameters<NonNullable<DrawerProps['onWidthChange']>>,
         [number, DrawerWidthChangeDetails]
       >,
-      Equals<DrawerWidthChangeReason, 'drag'>,
-      Equals<DrawerWidthChangeDetails['reason'], 'drag'>,
+      Equals<DrawerWidthChangeReason, 'drag' | 'step-key' | 'imperative'>,
+      Equals<DrawerWidthChangeDetails['reason'], DrawerWidthChangeReason>,
       Equals<
         Parameters<NonNullable<DrawerProps['onWidthCommit']>>,
         [number, DrawerWidthCommitDetails]
@@ -1988,26 +2010,19 @@ describe('Public API', () => {
     const lab: DrawerProps = { children: null, onOpenChange: ds };
     const handle: DrawerResizeHandleProps = { onResizeStart: start };
     expect([lab.children, handle.onResizeStart]).toHaveLength(2);
-    const removed = (
-      <>
-        {/* @ts-expect-error closeOnOutsideClick → closeOnInteractOutside (#6) */}
-        <Drawer closeOnOutsideClick={false}>x</Drawer>
-        {/* @ts-expect-error kind removed (#7) */}
-        <Drawer kind='dialog'>x</Drawer>
-        {/* @ts-expect-error onInteractOutside removed (#4) */}
-        <Drawer onInteractOutside={ds}>x</Drawer>
-        {/* @ts-expect-error onEscapeKeyDown removed (#4) */}
-        <Drawer onEscapeKeyDown={ds}>x</Drawer>
-        {/* @ts-expect-error onResizeEnd → root onWidthCommit (#3) */}
-        <DrawerResizeHandle onResizeEnd={ds} />
-      </>
-    );
-    expect(removed).toBeTruthy();
+    // closeOnOutsideClick → closeOnInteractOutside (#6), kind (#7), onInteractOutside and
+    // onEscapeKeyDown (#4), onResizeEnd → root onWidthCommit (#3).
+    const removed = [
+      false satisfies HasKey<DrawerProps, 'closeOnOutsideClick'>,
+      false satisfies HasKey<DrawerProps, 'kind'>,
+      false satisfies HasKey<DrawerProps, 'onInteractOutside'>,
+      false satisfies HasKey<DrawerProps, 'onEscapeKeyDown'>,
+      false satisfies HasKey<DrawerResizeHandleProps, 'onResizeEnd'>,
+    ];
+    expect(removed.every(has => !has)).toBe(true);
     // The removed types are gone from the index (#5, #8).
-    // @ts-expect-error DrawerKind removed
-    const kind: LabIndex.DrawerKind | undefined = undefined;
-    // @ts-expect-error DrawerInteractOutsideEvent removed
-    const event: LabIndex.DrawerInteractOutsideEvent | undefined = undefined;
-    expect([kind, event]).toEqual([undefined, undefined]);
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\b(DrawerKind|DrawerInteractOutsideEvent)\b/,
+    );
   });
 });

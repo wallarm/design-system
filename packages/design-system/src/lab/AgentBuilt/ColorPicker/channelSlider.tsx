@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import type { ChangeDetails } from '@wallarm-org/behaviors';
+import type { ChangeDetails, SliderReason } from '@wallarm-org/behaviors';
 import {
   SliderControl,
   SliderRoot,
@@ -15,7 +15,6 @@ import {
   colorPickerSliderControlClasses,
   colorPickerSliderThumbClasses,
 } from './classes';
-import type { ColorPickerReason } from './colorPickerPrimitive';
 import { ColorPickerParts } from './parts';
 
 /** Every prop lands on the thumb, the `role="slider"` control, as on the DS `SliderThumb`. */
@@ -54,9 +53,9 @@ export function ChannelSlider({
   const testId = useTestId(`${channel}-slider`);
   const thumbTestId = useTestId(`${channel}-slider-thumb`);
   if (!picker) return null;
-  const onValueChange = ([next]: number[], details: ChangeDetails<string>) => {
-    if (next !== undefined)
-      picker.api.set(to(next), details.reason as ColorPickerReason, details.event);
+  // The slider's reasons are the picker's own.
+  const onValueChange = ([next]: number[], details: ChangeDetails<SliderReason>) => {
+    if (next !== undefined) picker.api.set(to(next), details.reason, details.event);
   };
   return (
     // The picker's own setValue covers this slider, so an agent sees one component, not three.

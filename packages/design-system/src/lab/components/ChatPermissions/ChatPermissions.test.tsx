@@ -1,10 +1,10 @@
-import type { FC, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as DsIndex from '../../../components/ChatPermissions';
 import * as DsStories from '../../../components/ChatPermissions/ChatPermissions.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabStories from './ChatPermissions.stories';
 import {
@@ -39,7 +39,7 @@ describe('ChatPermissions — look parity with components/ChatPermissions', () =
   it.each(['AllOn', 'SomeOff', 'Analytics'] as const)(
     '%s: closed and open, every slot looks the same',
     async name => {
-      const Ds = DsStories[name] as unknown as FC;
+      const Ds = storyComponent(DsStories, name);
       const opts = {
         aliases: ALIASES,
         ignoreSlots: IGNORE,

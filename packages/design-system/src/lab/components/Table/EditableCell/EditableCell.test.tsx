@@ -4,6 +4,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as Ds from '../../../../components/Table/EditableCell';
+import { query } from '../../../testing/dom';
 import { renderStory } from '../../../testing/labStory';
 import { lookParity } from '../../../testing/lookParity';
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '../../Dialog';
@@ -122,9 +123,13 @@ describe('EditableCell (lab)', () => {
 
   it('commits the picked status from the keyboard and keeps consumer attributes on the trigger', async () => {
     renderStory(LabStories.InlineCellEditing);
-    const trigger = screen.getByTestId('editable-select-cell').querySelector('[role=combobox]');
+    const trigger = query(
+      screen.getByTestId('editable-select-cell'),
+      '[role=combobox]',
+      HTMLElement,
+    );
     expect(trigger).toHaveAttribute('aria-label', 'Edit status');
-    await userEvent.click(trigger as HTMLElement);
+    await userEvent.click(trigger);
     await userEvent.click(screen.getByRole('option', { name: 'Monitoring' }));
     expect(trigger).toHaveTextContent('Monitoring');
   });

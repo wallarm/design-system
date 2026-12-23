@@ -197,8 +197,8 @@ describe('TableOfContents', () => {
       </TableOfContents>,
     );
     expect(navRef).toHaveBeenCalledWith(expect.any(HTMLElement));
-    expect((navRef.mock.calls[0]?.[0] as HTMLElement).tagName).toBe('NAV');
-    expect((itemRef.mock.calls[0]?.[0] as HTMLElement).tagName).toBe('A');
+    expect(navRef.mock.calls[0]?.[0]).toHaveProperty('tagName', 'NAV');
+    expect(itemRef.mock.calls[0]?.[0]).toHaveProperty('tagName', 'A');
   });
 });
 
@@ -225,6 +225,7 @@ const renderMinimized = (props: Partial<TableOfContentsProps> = {}) =>
   renderToc({ defaultView: 'minimized', value: 'findings', ...props });
 const dashes = () => screen.getByTestId('toc--dashes');
 const popover = () => screen.queryByTestId('toc--popover');
+const openPopover = () => screen.getByTestId('toc--popover');
 const hover = (el: Element) => fireEvent.pointerEnter(el, { pointerType: 'mouse' });
 const unhover = (el: Element) => fireEvent.pointerLeave(el, { pointerType: 'mouse' });
 const tap = (el: Element) => {
@@ -283,10 +284,10 @@ describe('TableOfContents — minimized', () => {
     hover(dashes());
     await advance(100);
     unhover(dashes());
-    hover(popover() as HTMLElement);
+    hover(openPopover());
     await advance(1000);
     expect(popover()).toBeInTheDocument();
-    unhover(popover() as HTMLElement);
+    unhover(openPopover());
     await advance(299);
     expect(popover()).toBeInTheDocument();
     await advance(1);
@@ -331,7 +332,7 @@ describe('TableOfContents — minimized', () => {
   it('popover shows the same items as rows, no header', async () => {
     renderMinimized();
     await openByTap();
-    const content = popover() as HTMLElement;
+    const content = openPopover();
     const rows = within(content).getAllByRole('link');
     expect(rows.map(row => row.textContent)).toEqual(['TL;DR', '1Findings', '1.1Critical']);
     expect(within(content).getByRole('link', { current: 'location' })).toHaveTextContent(
@@ -345,7 +346,7 @@ describe('TableOfContents — minimized', () => {
     const onValueChange = rs.fn();
     renderMinimized({ onValueChange });
     await openByTap();
-    fireEvent.click(within(popover() as HTMLElement).getByRole('link', { name: /Critical/ }));
+    fireEvent.click(within(openPopover()).getByRole('link', { name: /Critical/ }));
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith('critical');
     await advance(0);
     await nextFrame();
@@ -356,7 +357,7 @@ describe('TableOfContents — minimized', () => {
   it('item click in popover closes it without onValueChange (browser follows the link)', async () => {
     renderMinimized();
     await openByTap();
-    const critical = within(popover() as HTMLElement).getByRole('link', { name: /Critical/ });
+    const critical = within(openPopover()).getByRole('link', { name: /Critical/ });
     expect(fireEvent.click(critical)).toBe(true);
     await advance(0);
     await nextFrame();
@@ -372,7 +373,7 @@ describe('TableOfContents — minimized', () => {
       </TableOfContents>,
     );
     await openByTap();
-    fireEvent.click(within(popover() as HTMLElement).getByRole('link', { name: 'A' }));
+    fireEvent.click(within(openPopover()).getByRole('link', { name: 'A' }));
     await advance(0);
     await nextFrame();
     expect(popover()).toBeInTheDocument();

@@ -24,6 +24,25 @@ export interface PresetConfig {
     | ((today: string) => string | [string, string]);
 }
 
+// Every named range, so a string can be told from an ISO value without a cast.
+const RANGE_PRESETS = {
+  thisWeek: true,
+  lastWeek: true,
+  thisMonth: true,
+  lastMonth: true,
+  thisQuarter: true,
+  lastQuarter: true,
+  thisYear: true,
+  lastYear: true,
+  last3Days: true,
+  last7Days: true,
+  last14Days: true,
+  last30Days: true,
+  last90Days: true,
+} satisfies Record<DateRangePreset, true>;
+const isRangePreset = (value: string): value is DateRangePreset =>
+  Object.hasOwn(RANGE_PRESETS, value);
+
 const daysAgo = (days: number) => (today: string) => addDays(today, -days);
 
 /** DS labels and shortcuts; the dates are read from today at the press (OB-D2 / OB-C8 fix). */
@@ -59,7 +78,9 @@ export function resolvePreset(
 ): string | [string, string] {
   if (typeof value === 'function') return value(today);
   if (Array.isArray(value) || /^\d/.test(value)) return value;
-  return dateRangePreset(value as DateRangePreset, { today });
+  // The kernel's own error for a name it doesn't know.
+  if (!isRangePreset(value)) throw new RangeError(`Invalid date range preset: ${value}`);
+  return dateRangePreset(value, { today });
 }
 
 /** Lab-internal: writes a preset through the kernel path; one date in range mode is a start (DS `[d]`). */

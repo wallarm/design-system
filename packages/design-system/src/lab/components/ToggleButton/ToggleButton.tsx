@@ -1,7 +1,7 @@
 import { type FC, type MouseEvent, useRef } from 'react';
 import { ToggleRoot } from '@wallarm-org/behaviors/react';
 import { Loader } from '../../../components/Loader';
-import type { ToggleButtonProps } from '../../../components/ToggleButton';
+import type { ToggleButtonProps as DsToggleButtonProps } from '../../../components/ToggleButton';
 import { useControlled } from '../../../hooks';
 import { buttonBasePartRecipe, toggleButtonPartRecipe } from '../../../recipes';
 import { cn } from '../../../utils/cn';
@@ -10,9 +10,17 @@ import { isIconOnly } from '../../../utils/isIconOnly';
 import { mergeRefs } from '../../../utils/mergeRefs';
 import { useToolbarMember } from '../Toolbar/useToolbarMember';
 
-export type { ToggleButtonProps };
-
-type ClickHandler = (event: MouseEvent<HTMLButtonElement>) => void;
+/**
+ * The DS props, with what the DS type gets wrong: `defaultValue` (the DS intersects `boolean` with
+ * the button's own, which leaves only `undefined`), `onToggle`'s event, which is the click or, for
+ * an agent's `setPressed`, `undefined` (method syntax, so a DS handler still fits), and `onClick`,
+ * which the DS type omits though a TooltipTrigger asChild passes one through.
+ */
+export type ToggleButtonProps = Omit<DsToggleButtonProps, 'defaultValue' | 'onToggle'> & {
+  defaultValue?: boolean;
+  onToggle?: (active: boolean, event: MouseEvent<HTMLButtonElement> | Event | undefined) => void;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+};
 
 /**
  * A button that stays pressed, on the behaviors `toggle` primitive: a native
@@ -33,6 +41,7 @@ export const ToggleButton: FC<ToggleButtonProps> = ({
   asChild = false,
   fullWidth = false,
   onToggle,
+  onClick,
   className,
   children,
   as: _as,
@@ -44,10 +53,7 @@ export const ToggleButton: FC<ToggleButtonProps> = ({
   const [active, setActive] = useControlled({ controlled: activeProp, default: defaultValue });
   // The click behind a press, so `onToggle` gets React's event, as the DS one does.
   const click = useRef<MouseEvent<HTMLButtonElement> | null>(null);
-  // Not in the DS type (it omits onClick), but a TooltipTrigger asChild passes one through.
-  const { onClick } = props as { onClick?: ClickHandler };
-
-  const handleClick: ClickHandler = event => {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     click.current = event;
     onClick?.(event);
   };
@@ -55,8 +61,10 @@ export const ToggleButton: FC<ToggleButtonProps> = ({
     setActive(pressed);
     // A click hands `onToggle` React's event, as the DS. An agent's `setPressed` hands it none
     // (`undefined`), so a controlled owner still follows; a stale click is never reused.
-    const event = click.current?.nativeEvent === details.event ? click.current : details.event;
-    onToggle?.(pressed, event as unknown as MouseEvent<HTMLButtonElement>);
+    // (Before any click both sides are `undefined`: the event is too, never the empty ref.)
+    const event =
+      click.current && click.current.nativeEvent === details.event ? click.current : details.event;
+    onToggle?.(pressed, event);
   };
 
   return (

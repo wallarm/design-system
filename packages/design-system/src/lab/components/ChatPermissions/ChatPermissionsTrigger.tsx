@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
 import { Settings2 } from '../../../icons';
 import { type TestableProps, useTestId } from '../../../utils/testId';
+import { buttonClick } from '../../lib/buttonClick';
 import { Button } from '../Button';
 import { PopoverTrigger, usePopoverOpen } from '../Popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -22,6 +23,7 @@ export const ChatPermissionsTrigger: FC<ChatPermissionsTriggerProps> = ({
   'data-testid': testIdProp,
   // Dropped, as the DS (its shared trigger id won): the kernel wires the trigger's own id.
   id: _id,
+  onClick,
   ...rest
 }) => {
   useInsideChatPermissions();
@@ -37,6 +39,7 @@ export const ChatPermissionsTrigger: FC<ChatPermissionsTriggerProps> = ({
           <Button
             type='button'
             {...rest}
+            onClick={buttonClick(onClick)}
             ref={ref}
             data-testid={testId}
             variant='ghost'

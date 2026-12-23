@@ -70,11 +70,18 @@ const POLICY_STEPS = ['General', 'Rules', 'Scope', 'Review'] as const;
 const basicTitles = (count: number) =>
   Array.from({ length: count }, (_, i) => POLICY_STEPS[i] ?? `Step ${i + 1}`);
 
-export const Basic: StoryFn<StepperProps> = ({ count, ...args }) => (
+// `onStepChange` is the lab's alone: the DS one takes `(details)`, not `(step, details)`.
+export const Basic: StoryFn<StepperProps> = ({ count, onStepChange, ...args }) => (
   <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <Stepper data-testid='stepper' defaultStep={0} {...args} count={count}>
+      <Stepper
+        data-testid='stepper'
+        defaultStep={0}
+        {...args}
+        onStepChange={onStepChange}
+        count={count}
+      >
         <StepperList aria-label='Create policy steps'>
           {basicTitles(count).map((title, i) => (
             <StepperItem key={title} index={i}>
@@ -91,12 +98,7 @@ export const Basic: StoryFn<StepperProps> = ({ count, ...args }) => (
     {/* DS: Basic (from components/Stepper/Stepper.stories.tsx) with {...args} count={count} */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DS.Stepper
-        data-testid='stepper'
-        defaultStep={0}
-        {...(args as DS.StepperProps)}
-        count={count}
-      >
+      <DS.Stepper data-testid='stepper' defaultStep={0} {...args} count={count}>
         <DS.StepperList aria-label='Create policy steps'>
           {basicTitles(count).map((title, i) => (
             <DS.StepperItem key={title} index={i}>

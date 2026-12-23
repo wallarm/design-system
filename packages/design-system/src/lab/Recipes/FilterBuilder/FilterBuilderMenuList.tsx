@@ -13,7 +13,11 @@ export function FilterBuilderMenuList({
 }: FilterBuilderMenuListProps) {
   const styledItemProps: ListItemProps = entry => {
     const own = itemProps?.(entry);
-    return { ...own, className: cn(menuItemClasses, own?.className as string | undefined) };
+    const ownClass = own?.className;
+    return {
+      ...own,
+      className: cn(menuItemClasses, typeof ownClass === 'string' ? ownClass : undefined),
+    };
   };
   return (
     <TriggerMenuList

@@ -2,6 +2,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ofType } from '../../testing/dom';
 import { renderStory, runFor, withFakeTimers } from '../../testing/labStory';
 import * as Stories from './Tour.stories';
 
@@ -120,7 +121,7 @@ describe('Accessibility', () => {
   it('Should trap focus within content via Tab key', async () => {
     const user = await start(Stories.Basic);
     for (let i = 0; i < 5; i++) await user.tab();
-    expect(content()).toContainElement(document.activeElement as HTMLElement);
+    expect(content()).toContainElement(ofType(document.activeElement, HTMLElement));
   });
 
   it('Should block ArrowRight key when step has active effect', async () => {

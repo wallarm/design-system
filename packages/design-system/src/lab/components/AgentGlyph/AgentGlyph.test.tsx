@@ -77,10 +77,11 @@ describe('AgentGlyph', () => {
     expect(node).toBe(glyph);
   });
 
-  // components/AgentGlyph/AgentGlyph.a11y.test.tsx, with `role` passed through a cast: the props
-  // type omits it, which the lab tsconfig checks and the DS unit run does not.
+  // components/AgentGlyph/AgentGlyph.a11y.test.tsx, with `role` set at runtime: the props type
+  // omits it, which the lab tsconfig checks and the DS unit run does not.
   it('is always aria-hidden, with no role or label', () => {
-    const props = { agent: 'wally', size: 20, role: 'img' } as unknown as AgentGlyphProps;
+    const props: AgentGlyphProps = { agent: 'wally', size: 20 };
+    Reflect.set(props, 'role', 'img');
     const { container } = render(<AgentGlyph aria-label='Wally' {...props} />);
     const svg = container.querySelector('svg');
     expect(svg?.getAttribute('aria-hidden')).toBe('true');

@@ -67,10 +67,10 @@ Pass a signal to withdraw a question nobody needs answered anymore, like one a c
 
 ### Style the dialog
 
-The default dialog is an unstyled alert dialog. Pass your own as `confirm`. It gets an `entry` and renders an alert dialog on `entry.controller`. Its agreeing Close has `value="confirm"`, and it calls `entry.done()` once it has finished closing. The question is `entry.payload`. The example at the top of this page uses this one, with the DS Dialog recipes:
+The default dialog is an unstyled alert dialog. Pass your own as `confirm`. It gets an `entry` and renders an alert dialog on `entry.controller`. Its agreeing Close has `value="confirm"`, and it calls `entry.done()` once it has finished closing. The question is `entry.payload`; any copy of the package may have put it there, so read it with `confirmQuestion(entry.payload)`. The example at the top of this page uses this one, with the DS Dialog recipes:
 
 ```tsx
-import type { ConfirmEntry, ConfirmOptions } from '@wallarm-org/behaviors';
+import { confirmQuestion, type HostedConfirm } from '@wallarm-org/behaviors';
 import {
   DialogBackdrop,
   DialogClose,
@@ -82,8 +82,8 @@ import {
   Portal,
 } from '@wallarm-org/behaviors/react';
 
-function ConfirmDialog({ entry }: { entry: ConfirmEntry }) {
-  const question = (entry.payload ?? {}) as Partial<ConfirmOptions>;
+function ConfirmDialog({ entry }: { entry: HostedConfirm }) {
+  const question = confirmQuestion(entry.payload);
   const handleOpenChangeComplete = (open: boolean) => {
     if (!open) entry.done();
   };
@@ -158,7 +158,7 @@ An idle dialog opens at once, in the press that asked. While the dialog isn't in
 ```ts
 import { defaultToastDuration, sharedToastStore } from '@wallarm-org/behaviors';
 
-const toasts = sharedToastStore<{ title: string }>();
+const toasts = sharedToastStore();
 
 export async function publishRules() {
   const id = toasts.create({ type: 'loading', duration: Infinity, content: { title: 'Publishing…' } });
@@ -171,7 +171,7 @@ export async function publishRules() {
 }
 ```
 
-The store holds data only: no timers and no focus. `create()` adds a toast, newest first, or updates the one with the same `id`. `update()` merges into a toast, or creates it when it's missing. `dismiss(id)` closes one toast, `dismiss()` closes all, and a closed toast leaves after `REMOVE_DELAY` (200 ms). `defaultToastDuration(type)` is 2000 ms for `success`, `Infinity` for `loading` and 5000 ms otherwise. The region runs the timers for the toasts it shows.
+The store holds data only: no timers and no focus. Any copy of the package may write to it, so a toast's `content` is `unknown`: narrow it where you render it. `create()` adds a toast, newest first, or updates the one with the same `id`. `update()` merges into a toast, or creates it when it's missing. `dismiss(id)` closes one toast, `dismiss()` closes all, and a closed toast leaves after `REMOVE_DELAY` (200 ms). `defaultToastDuration(type)` is 2000 ms for `success`, `Infinity` for `loading` and 5000 ms otherwise. The region runs the timers for the toasts it shows.
 
 Render the region once, near the root, with the same store:
 

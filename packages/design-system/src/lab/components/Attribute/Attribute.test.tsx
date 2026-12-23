@@ -1,10 +1,10 @@
 // Lab-only checks; the DS tests run unchanged on the twin as `*.ds.test.tsx`.
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsStories from '../../../components/Attribute/Attribute.stories';
-import { labStory, renderStory } from '../../testing/labStory';
+import { defined } from '../../testing/dom';
+import { labStory, renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { LAB_CONTROL_CLASSES } from '../InlineEdit/InlineEditControl';
 import * as LabStories from './Attribute.stories';
@@ -91,7 +91,7 @@ describe('Attribute (lab)', () => {
     expect(screen.getByTestId('attr-date--preview')).toHaveTextContent('20 Jun, 2026');
 
     await userEvent.click(screen.getByTestId('attr-time--preview'));
-    await userEvent.click(screen.getAllByRole('spinbutton', { name: 'hour' })[0] as HTMLElement);
+    await userEvent.click(defined(screen.getAllByRole('spinbutton', { name: 'hour' })[0]));
     await userEvent.keyboard('9');
     await userEvent.click(document.body);
     await flush();
@@ -122,7 +122,7 @@ describe('Look parity with components/Attribute', () => {
     'Mixed',
     'HorizontalMixed',
   ] as const)('%s looks the same', async name => {
-    const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+    const Ds = storyComponent(DsStories, name);
     // The lab Link carries the `button` primitive's data-slot, which the DS Link lacks (Link/API.md).
     expect(
       await lookParity(labStory(LabStories[name]), <Ds />, {
@@ -135,7 +135,7 @@ describe('Look parity with components/Attribute', () => {
     const prepare = async () => {
       await userEvent.click(screen.getByTestId('attr--preview'));
     };
-    const Ds = DsStories.WithInlineEdit as unknown as FC;
+    const Ds = storyComponent(DsStories, 'WithInlineEdit');
     expect(
       await lookParity(labStory(LabStories.WithInlineEdit), <Ds />, {
         prepare,

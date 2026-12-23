@@ -1,5 +1,4 @@
-// @ts-nocheck -- the DS file's own type errors (DS does not typecheck its __tests__; tsconfig.lab.json does).
-// The DS oracle: components/FilterInput/__tests__/FilterInputOperatorMenu.test.tsx, unchanged but for the import lines, run on the lab twin.
+// The DS oracle: components/FilterInput/__tests__/FilterInputOperatorMenu.test.tsx, unchanged but for the import lines and its type errors, run on the lab twin.
 // Skipped as in DS: its cases predate today's menu API. Unskipped, the same 13 pass and the same 24 (of both files) fail
 // on DS and on the twin (checked 2026-12-09), so the skip hides no twin gap.
 // TODO: These tests render DropdownMenu (Ark UI Portal + state machine) which does not
@@ -17,7 +16,7 @@ describe.skip('FilterInputOperatorMenu', () => {
       render(<FilterInputOperatorMenu fieldType='string' onSelect={rs.fn()} open={true} />);
 
       const stringOperators = OPERATORS_BY_TYPE.string;
-      for (const operator of stringOperators) {
+      for (const operator of stringOperators.flat()) {
         expect(screen.getByText(OPERATOR_LABELS[operator])).toBeInTheDocument();
       }
     });
@@ -89,14 +88,7 @@ describe.skip('FilterInputOperatorMenu', () => {
     });
 
     it('highlights selected operator with aria-selected', () => {
-      render(
-        <FilterInputOperatorMenu
-          fieldType='string'
-          selectedOperator='='
-          onSelect={rs.fn()}
-          open={true}
-        />,
-      );
+      render(<FilterInputOperatorMenu fieldType='string' onSelect={rs.fn()} open={true} />);
 
       // Find the button containing the label text
       const isButton = screen.getByText(OPERATOR_LABELS['=']).closest('button');

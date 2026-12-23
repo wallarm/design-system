@@ -101,10 +101,14 @@ export const CodeEditorContent: FC<CodeEditorContentProps> = ({
   const { contentAttributes: routedAttributes, wrapperProps } = splitContentProps(props);
   // Stable identity while the attribute values are unchanged, so the engine does not reconfigure per render.
   const attributesKey = JSON.stringify(routedAttributes);
-  const contentAttributes = useMemo(
-    () => JSON.parse(attributesKey) as Record<string, string>,
-    [attributesKey],
-  );
+  const contentAttributes = useMemo(() => {
+    const parsed: unknown = JSON.parse(attributesKey);
+    return Object.fromEntries(
+      Object.entries(parsed ?? {}).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
+    );
+  }, [attributesKey]);
 
   const engineOptions = useMemo<EngineOptions>(
     () => ({ ...options, lineNumbers, contentAttributes }),

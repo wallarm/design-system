@@ -1,6 +1,6 @@
 import { type FC, type ReactNode, type TransitionEvent, useState } from 'react';
 import { collapsible as collapsiblePrimitive } from '@wallarm-org/behaviors';
-import { createParts } from '@wallarm-org/behaviors/react';
+import { createParts, useMergedRef } from '@wallarm-org/behaviors/react';
 import type { ChainOfThoughtStepProps } from '../../../components/ChainOfThought/ChainOfThoughtStep';
 import {
   chainOfThoughtBodyVariants,
@@ -105,6 +105,8 @@ const StepBody: FC<StepBodyProps> = ({
       {metric != null && <span className={chainOfThoughtMetricVariants()}>{metric}</span>}
     </>
   );
+  // One callback for the row, a button or a div: an `HTMLElement` ref takes either.
+  const rowRef = useMergedRef<HTMLElement>(ref, undefined);
   const rowProps = {
     ...props,
     'data-testid': testId,
@@ -113,11 +115,11 @@ const StepBody: FC<StepBodyProps> = ({
   return (
     <>
       {collapsible ? (
-        <Step.Trigger {...rowProps} ref={ref as never}>
+        <Step.Trigger {...rowProps} ref={rowRef}>
           {rowContent}
         </Step.Trigger>
       ) : (
-        <div {...rowProps} data-slot='chain-of-thought-step-row' ref={ref as never}>
+        <div {...rowProps} data-slot='chain-of-thought-step-row' ref={rowRef}>
           {rowContent}
         </div>
       )}

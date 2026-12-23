@@ -1,11 +1,10 @@
-import type { FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsStories from '../../../components/OverflowList/OverflowList.stories';
 import { Tag } from '../../../components/Tag';
 import { fakeResize } from '../../testing/fakeResize';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import {
   OverflowList,
@@ -165,7 +164,7 @@ describe('Look parity with components/OverflowList', () => {
     '%s looks the same',
     async name => {
       resize.restore();
-      const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+      const Ds = storyComponent(DsStories, name);
       expect(await lookParity(labStory(LabStories[name]), <Ds />)).toBe('');
     },
   );
@@ -176,7 +175,7 @@ describe('Look parity with components/OverflowList', () => {
       await userEvent.click(screen.getByTestId('attacks--more--trigger'));
       await screen.findByTestId('attacks--more--header');
     };
-    const Ds = DsStories.WithHeader as unknown as FC;
+    const Ds = storyComponent(DsStories, 'WithHeader');
     expect(
       await lookParity(labStory(LabStories.WithHeader), <Ds />, {
         prepare,

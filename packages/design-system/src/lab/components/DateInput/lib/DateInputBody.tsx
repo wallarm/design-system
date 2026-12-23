@@ -52,6 +52,9 @@ export interface DateInputBodyProps
   ref?: Ref<HTMLDivElement>;
 }
 
+/** A Field control attribute that holds text; the rest (a flag, nothing) gives `undefined`. */
+const textOf = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
 const isDateTime = (value: string) => {
   const [date, time, extra] = value.split('T');
   return extra === undefined && time !== undefined && isISODate(date) && isISOTime(time);
@@ -316,12 +319,10 @@ export function DateInputBody({
           disabled={isDisabled}
           invalid={isInvalid}
           autoFocus={autoFocus}
-          id={id ?? (control?.attrs.id as string | undefined)}
+          id={id ?? textOf(control?.attrs.id)}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy ?? (control ? field?.ariaLabelledby : undefined)}
-          aria-errormessage={
-            isInvalid ? (control?.attrs['aria-errormessage'] as string | undefined) : undefined
-          }
+          aria-errormessage={isInvalid ? textOf(control?.attrs['aria-errormessage']) : undefined}
           ref={groupRef}
         >
           <GroupLayout
@@ -335,9 +336,7 @@ export function DateInputBody({
             placeholder={placeholder ?? defaultPlaceholder(kind, granularity)}
             readOnly={isReadOnly}
             disabled={isDisabled}
-            describedBy={
-              ariaDescribedBy ?? (control?.attrs['aria-describedby'] as string | undefined)
-            }
+            describedBy={ariaDescribedBy ?? textOf(control?.attrs['aria-describedby'])}
             testId={testId}
           />
         </Root>

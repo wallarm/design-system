@@ -3,16 +3,13 @@
 // fullWidth ones checked the root's `[&_[data-part=list]]:w-full`, which the lab puts on the list
 // and the triggers as `w-full`). The rest pins the lab API, look parity with every
 // components/SegmentedTabs story, the pattern check and behavior the Ark version has.
-import {
-  type ComponentPropsWithRef,
-  type ComponentType,
-  type ReactElement,
-  type Ref,
-  useState,
-} from 'react';
+
+import { type ComponentPropsWithRef, type ReactElement, type Ref, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import {
   DropdownMenu,
@@ -29,8 +26,10 @@ import {
 import * as ArkStories from '../../../components/SegmentedTabs/SegmentedTabs.stories';
 import { CircleDashed, Ellipsis } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import {
   SegmentedTabs,
   SegmentedTabsButton,
@@ -234,17 +233,20 @@ describe('Props', () => {
   });
 
   it('segmented-tabs-api: the unkeyed details name, lazyMount / unmountOnExit and the trigger button as are gone', () => {
-    // @ts-expect-error SegmentedTabsChangeDetails → SegmentedTabsValueChangeDetails
-    type Gone = import('./index').SegmentedTabsChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
-    // @ts-expect-error lazyMount is removed (children mount on selection)
-    const lazy = <SegmentedTabs lazyMount />;
-    // @ts-expect-error unmountOnExit is removed (keepMounted on each SegmentedTabsContent)
-    const unmount = <SegmentedTabs unmountOnExit={false} />;
-    // @ts-expect-error one polymorphism prop per part: no `as` (R223); the part keeps asChild
-    const as = <SegmentedTabsTriggerButton as='a' />;
-    expect([lazy, unmount, as]).toHaveLength(3);
+    // SegmentedTabsChangeDetails → SegmentedTabsValueChangeDetails: the index names every export,
+    // and not this one.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bSegmentedTabsChangeDetails\b/,
+    );
+    // lazyMount is removed (children mount on selection); unmountOnExit is removed (keepMounted on
+    // each SegmentedTabsContent); one polymorphism prop per part: no `as` (R223), the part keeps
+    // asChild.
+    const gone: [
+      HasKey<SegmentedTabsProps, 'lazyMount'>,
+      HasKey<SegmentedTabsProps, 'unmountOnExit'>,
+      HasKey<ComponentPropsWithRef<typeof SegmentedTabsTriggerButton>, 'as'>,
+    ] = [false, false, false];
+    expect(gone).toEqual([false, false, false]);
   });
 
   it('SegmentedTabsContent keepMounted keeps a visited panel mounted (R207)', async () => {
@@ -456,10 +458,9 @@ const labStories: Record<string, ReactElement> = {
   Controlled: <ControlledLab />,
 };
 
-const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'default') as [
-  string,
-  ComponentType,
-][];
+const arkStories = Object.keys(ArkStories)
+  .filter(name => name !== 'default')
+  .map(name => [name, storyComponent(ArkStories, name)] as const);
 
 describe('Look parity with components/SegmentedTabs', () => {
   it('has a lab case for every Ark story', () => {
@@ -468,7 +469,7 @@ describe('Look parity with components/SegmentedTabs', () => {
 
   for (const [name, ArkStory] of arkStories) {
     it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
-      const lab = labStories[name] as ReactElement;
+      const lab = defined(labStories[name], name);
       expect(await lookParity(lab, <ArkStory />)).toBe('');
     });
   }

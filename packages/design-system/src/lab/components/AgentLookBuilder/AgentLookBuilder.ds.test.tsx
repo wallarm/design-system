@@ -1,5 +1,5 @@
 // The DS oracle: components/AgentLookBuilder/AgentLookBuilder.test.tsx, unchanged but for this
-// header. Its relative imports resolve to the lab twins (`../AgentAvatar`, `../AgentGlyph`, `./index`).
+// header and the fixture's states, checked instead of cast. Its relative imports resolve to the lab twins (`../AgentAvatar`, `../AgentGlyph`, `./index`).
 import { afterAll, beforeAll, describe, expect, it, rstest } from '@rstest/core';
 import { render } from '@testing-library/react';
 import fixture from '../../../lib/agent-characters/__tests__/__fixtures__/builder-demo-v5.json';
@@ -32,18 +32,22 @@ type Case = {
   svg: string;
   jobs: { d: string; col: string; mat: string; veil: boolean }[];
 };
-const cases = fixture.cases as Case[];
-const glyphs = fixture.glyphs as {
-  look: Look;
-  size: number;
-  state: 'idle' | 'partly';
-  svg: string;
-}[];
+const idle = (state: string): 'idle' => {
+  if (state !== 'idle') throw new Error(`Unexpected fixture state ${state}`);
+  return state;
+};
+const glyphState = (state: string): 'idle' | 'partly' => {
+  if (state !== 'idle' && state !== 'partly') throw new Error(`Unexpected glyph state ${state}`);
+  return state;
+};
+const cases: Case[] = fixture.cases.map(k => ({ ...k, state: idle(k.state) }));
+const glyphs: { look: Look; size: number; state: 'idle' | 'partly'; svg: string }[] =
+  fixture.glyphs.map(g => ({ ...g, state: glyphState(g.state) }));
 const normIds = (s: string) => {
   const seen = new Map<string, string>();
   return s.replace(/gc\d+/g, m => {
     if (!seen.has(m)) seen.set(m, `gc#${seen.size}`);
-    return seen.get(m) as string;
+    return seen.get(m) ?? m;
   });
 };
 const name = (l: Look) => `${l.shape} ${l.color} ${l.eyes} ${l.prop}`;

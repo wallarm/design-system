@@ -1,7 +1,6 @@
 // Lab-only checks; the DS tests run unchanged on the twin as `RemoteShell.ds.test.tsx`. The shell,
 // its content and model are the DS files; the breadcrumb sits on the lab Breadcrumbs, the panel's
 // header actions on the lab Button and Tooltip.
-import type { FC } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -21,7 +20,6 @@ import {
 } from './index';
 import * as Stories from './RemoteShell.stories';
 
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const flush = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
 const noop = () => undefined;
 
@@ -44,11 +42,7 @@ describe('Public API', () => {
 
 describe('Look parity with components/RemoteShell stories', () => {
   // The DS half as the lab story renders it: on its own router.
-  const ds = (
-    <StoryRouter initialPath='/edge/overview'>
-      <Ds.Basic />
-    </StoryRouter>
-  );
+  const ds = <StoryRouter initialPath='/edge/overview'>{labStory(DsStories.Basic)}</StoryRouter>;
   const opts = {
     // Ark's trigger renames the header action Button's slot (`tooltip-trigger`); the lab Tooltip
     // keeps the child's (`button`), as in the CodeSnippet twin. Both are the DS Button classes.

@@ -64,8 +64,8 @@ export const Basic: StoryFn = () => {
     setSource('keydown');
   };
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
-    const hour = (event.target as HTMLElement).closest<HTMLElement>('[role="option"]')?.dataset
-      .value;
+    const option = event.target instanceof Element ? event.target.closest('[role="option"]') : null;
+    const hour = option instanceof HTMLElement ? option.dataset.value : undefined;
     if (!hour || DISABLED.has(hour)) return;
     setValue(hour);
     setSource('click');

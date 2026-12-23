@@ -73,7 +73,7 @@ const densityPicker = definePrimitive({
       role: 'radiogroup',
       on: {
         focusout: (event, { el, api }) => {
-          if (el.contains(event.relatedTarget as Node | null)) return;
+          if (event.relatedTarget instanceof Node && el.contains(event.relatedTarget)) return;
           api.preview.clear({ reason: 'focus-out', event });
         },
       },

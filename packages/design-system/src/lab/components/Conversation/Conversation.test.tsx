@@ -15,8 +15,8 @@ beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, value: 200 });
 });
 afterEach(() => {
-  delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollHeight;
-  delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
 });
 
 const scrollUp = async () => {
@@ -93,8 +93,9 @@ describe('look parity with components/Conversation', () => {
 describe('Public API', () => {
   it('exports what the DS exports; every part but the scroll button is the DS one', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
-    for (const name of Object.keys(DsIndex) as (keyof typeof DsIndex)[])
-      if (name !== 'ConversationScrollButton') expect(LabIndex[name]).toBe(DsIndex[name]);
+    const lab = new Map<string, unknown>(Object.entries(LabIndex));
+    for (const [name, part] of Object.entries(DsIndex))
+      if (name !== 'ConversationScrollButton') expect(lab.get(name)).toBe(part);
     expect(LabIndex.ConversationScrollButton).not.toBe(DsIndex.ConversationScrollButton);
   });
 });

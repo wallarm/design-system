@@ -15,12 +15,15 @@
 // (Ark draws the panel on SelectPositioner/SelectContent), so both are ignored; Ark parts pair by
 // alias (`select-item` → `listbox-item`, …), and Ark's description, an `item-text` like the label,
 // is tagged with the lab's description slot on the reference side.
-import type { CSSProperties, FC, ReactElement, ReactNode, Ref } from 'react';
+
+import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { Fragment, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails, ListHighlightDetails } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import {
@@ -39,7 +42,9 @@ import * as SelectStories from '../../../components/Select/Select.stories';
 import { LayoutGrid, LayoutTemplate, Pen, Search } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider } from '../../../utils/testId';
+import { ofType, query } from '../../testing/dom';
 import { stubFindInPage, textNodes } from '../../testing/findInPage';
+import { labStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollTo, stubScrollers } from '../../testing/stubScrollers';
 import type { Equals } from '../../testing/typeEquals';
@@ -1123,8 +1128,7 @@ describe('The virtual prop (turnkey window)', () => {
   });
 
   it('the non-virtual components render the same DOM as before', () => {
-    const Basic = (ListboxStories as unknown as Record<string, FC>).Basic as FC;
-    render(<Basic />);
+    render(labStory(ListboxStories.Basic));
     // useId's counter runs across the file, so ids are normalized.
     expect(screen.getByRole('listbox').outerHTML.replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
   });
@@ -1136,11 +1140,9 @@ describe('The virtualized stories', () => {
     restore = stubScrollers();
   });
   afterEach(() => restore());
-  const stories = ListboxStories as unknown as Record<string, FC>;
 
   it('Virtualized windows 10000 options and counts the selection', async () => {
-    const Story = stories.Virtualized as FC;
-    render(<Story />);
+    render(labStory(ListboxStories.Virtualized));
     expect(screen.getAllByRole('option').length).toBeLessThan(30);
     expect(screen.getByTestId('selected-count')).toHaveTextContent('0 selected');
     act(() => option('Item 1').focus());
@@ -1149,8 +1151,7 @@ describe('The virtualized stories', () => {
   });
 
   it('VirtualizedMeasured windows rows with descriptions', () => {
-    const Story = stories.VirtualizedMeasured as FC;
-    render(<Story />);
+    render(labStory(ListboxStories.VirtualizedMeasured));
     const rows = screen.getAllByRole('option');
     expect(rows.length).toBeLessThan(30);
     expect(rows[3]).toHaveTextContent(/^Item 4(Measured as it renders.*){4}/);
@@ -1296,8 +1297,7 @@ describe('The InfiniteScroll story', () => {
   afterEach(() => restore());
 
   it('loads 50 a page, and End asks for the next', async () => {
-    const Story = (ListboxStories as unknown as Record<string, FC>).InfiniteScroll as FC;
-    render(<Story />);
+    render(labStory(ListboxStories.InfiniteScroll));
     expect(screen.getByTestId('listbox--loading-more')).toBeInTheDocument();
     const first = await screen.findByRole('option', { name: 'Item 1' }, { timeout: 2000 });
     expect(first).toHaveAttribute('aria-setsize', '50');
@@ -1382,8 +1382,8 @@ describe('Find in page (virtual.findable)', () => {
     );
     const root = screen.getByRole('listbox');
     await waitFor(() => expect(root.querySelectorAll('[data-findable-layer]')).toHaveLength(2));
-    const sizer = root.querySelector('[data-slot=virtual-sizer]') as HTMLElement;
-    const wrapper = sizer.parentElement as HTMLElement;
+    const sizer = query(root, '[data-slot=virtual-sizer]', HTMLElement);
+    const wrapper = ofType(sizer.parentElement, HTMLElement, 'the wrapper');
     expect(wrapper).not.toBe(root);
     expect(wrapper.children).toHaveLength(3);
     expect(wrapper.firstElementChild).toHaveAttribute('data-findable-layer');
@@ -1411,8 +1411,7 @@ describe('Find in page (virtual.findable)', () => {
   });
 
   it('the FindInPage story windows 10000 options, each findable', async () => {
-    const Story = (ListboxStories as unknown as Record<string, FC>).FindInPage as FC;
-    render(<Story />);
+    render(labStory(ListboxStories.FindInPage));
     const root = screen.getByRole('listbox');
     expect(screen.getAllByRole('option').length).toBeLessThan(30);
     await waitFor(() => expect(standInOf(root, 'Item 7500')).toBeDefined());
@@ -1449,9 +1448,9 @@ describe('Keyed details names', () => {
   });
 
   it('the unkeyed details name is gone', () => {
-    // @ts-expect-error ListboxChangeDetails → ListboxValueChangeDetails
-    type Gone = import('./index').ListboxChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // ListboxChangeDetails → ListboxValueChangeDetails
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bListboxChangeDetails\b/,
+    );
   });
 });

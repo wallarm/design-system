@@ -8,9 +8,11 @@ import type {
   FileInputReason,
   FileRejectionReason,
 } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import * as Ds from '../../../components/FileUpload';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import * as Lab from '.';
 import { drop, hiddenInput, makeFile, pick } from './FileUpload.test.helpers';
@@ -29,7 +31,8 @@ const Rows = ({ K }: { K: Kit }) => (
     )}
   </K.FileUploadItemGroup>
 );
-const files = [sample('rules.lua'), sample('headers.lua')];
+const first = sample('rules.lua');
+const files = [first, sample('headers.lua')];
 const stories = {
   Basic: (K: Kit) => (
     <K.FileUpload data-testid='file-upload' maxFiles={1}>
@@ -57,7 +60,7 @@ const stories = {
       <K.FileUpload data-testid='file-upload' maxFiles={1} disabled>
         <K.FileUploadDropzone />
       </K.FileUpload>
-      <K.FileUpload maxFiles={1} disabled defaultValue={[files[0] as File]}>
+      <K.FileUpload maxFiles={1} disabled defaultValue={[first]}>
         <Rows K={K} />
       </K.FileUpload>
     </div>
@@ -124,17 +127,14 @@ describe('file-upload-api', () => {
       >,
       true satisfies Equals<
         Lab.FileUploadValueChangeReason,
-        'picker' | 'drop' | 'remove-press' | 'reset'
+        'picker' | 'drop' | 'remove-press' | 'reset' | 'imperative'
       >,
-      true satisfies Equals<
-        Lab.FileUploadValueChangeReason,
-        Exclude<FileInputReason, 'imperative' | 'paste'>
-      >,
+      true satisfies Equals<Lab.FileUploadValueChangeReason, Exclude<FileInputReason, 'paste'>>,
       true satisfies Equals<
         Lab.FileUploadValueChangeDetails,
         ChangeDetails<Lab.FileUploadValueChangeReason>
       >,
-      true satisfies Equals<Lab.FileUploadFileRejectReason, 'picker' | 'drop'>,
+      true satisfies Equals<Lab.FileUploadFileRejectReason, 'picker' | 'drop' | 'imperative'>,
       true satisfies Equals<
         Lab.FileUploadFileRejectDetails,
         { reason: Lab.FileUploadFileRejectReason; event?: Event; source: ChangeSource }
@@ -158,22 +158,19 @@ describe('file-upload-api', () => {
   });
 
   it("error, FileUploadErrorCode and the parts' `as` are gone", () => {
-    // @ts-expect-error error → invalid
-    const error = <Lab.FileUpload error />;
-    // @ts-expect-error FileUploadErrorCode → FileUploadRejectionReason
-    type GoneCode = import('./index').FileUploadErrorCode;
-    const gone: GoneCode | undefined = undefined;
-    const parts = [
-      // @ts-expect-error as: one polymorphism prop per part (asChild stays)
-      <Lab.FileUploadTrigger key='t' as='a' />,
-      // @ts-expect-error as: one polymorphism prop per part (asChild stays)
-      <Lab.FileUploadItemAction key='a' as='a' />,
-      // @ts-expect-error as: one polymorphism prop per part (asChild stays)
-      <Lab.FileUploadItemDeleteTrigger key='d' as='a' />,
-      // @ts-expect-error as: one polymorphism prop per part (asChild stays)
-      <Lab.FileUploadItemReplaceTrigger key='r' as='a' />,
-    ];
-    expect([error, gone, ...parts]).toHaveLength(6);
+    // error → invalid; as: one polymorphism prop per part (asChild stays).
+    const gone: HasKey<Lab.FileUploadProps, 'error'>[] = [false];
+    const asGone: [
+      HasKey<Lab.FileUploadTriggerProps, 'as'>,
+      HasKey<Lab.FileUploadItemActionProps, 'as'>,
+      HasKey<Lab.FileUploadItemDeleteTriggerProps, 'as'>,
+      HasKey<Lab.FileUploadItemReplaceTriggerProps, 'as'>,
+    ] = [false, false, false, false];
+    expect([...gone, ...asGone]).toEqual([false, false, false, false, false]);
+    // FileUploadErrorCode → FileUploadRejectionReason.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bFileUploadErrorCode\b/,
+    );
   });
 
   it('form reaches the hidden input', () => {

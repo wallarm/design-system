@@ -8,8 +8,6 @@ import { SuppressTooltipsContext } from './SuppressTooltipsContext';
 export type TooltipOpenChangeReason = Exclude<TooltipReason, 'imperative'>;
 export type TooltipOpenChangeDetails = ChangeDetails<TooltipOpenChangeReason>;
 
-type KernelOpenChange = (open: boolean, details: ChangeDetails<TooltipReason>) => void;
-
 export interface TooltipProps extends TestableProps {
   children: ReactNode;
   open?: boolean;
@@ -67,9 +65,9 @@ export const Tooltip: FC<TooltipProps> = ({
   // Suppressed, the DS reports nothing: an open request is canceled, HoldClosed's close goes
   // unreported. A controlled tooltip renders hidden, as the DS (`open={suppressed ? false : open}`),
   // and shows again once unsuppressed if its `open` is still true.
-  const handleOpenChange: KernelOpenChange = (open, details) => {
+  const handleOpenChange = (open: boolean, details: ChangeDetails<TooltipReason>) => {
     if (suppressed) return open ? details.cancel() : undefined;
-    (onOpenChange as KernelOpenChange | undefined)?.(open, details);
+    if (details.reason !== 'imperative') onOpenChange?.(open, details);
   };
 
   return (

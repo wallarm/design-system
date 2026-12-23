@@ -1,18 +1,38 @@
-// The DS oracle: components/AgentAvatar/useCharacter.test.tsx, unchanged but for the import lines.
+// The DS oracle: components/AgentAvatar/useCharacter.test.tsx, unchanged but for the import lines
+// and the casts, replaced by narrowing helpers and typed fakes.
 // The engine side of the twin: live, beats, activation, invite, coverage and reduced motion.
 import { createRef, Profiler, StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render } from '@testing-library/react';
-import { getRuntime, RUNTIME_KEY } from '../../../lib/agent-characters/runtime';
+import { getRuntime, type LiveChar, RUNTIME_KEY } from '../../../lib/agent-characters/runtime';
+import { defined, ofType, query } from '../../testing/dom';
 import { AgentAvatar, AgentAvatarGroup, type AgentAvatarHandle, setAgentMotion } from './index';
 
 const fresh = () => {
-  delete (globalThis as Record<symbol, unknown>)[RUNTIME_KEY];
+  Reflect.deleteProperty(globalThis, RUNTIME_KEY);
 };
 const advance = (ms: number) =>
   act(() => {
     rs.advanceTimersByTime(ms);
   });
+/** A `matchMedia` result whose `matches` is read once, as a plain object's would be. */
+class FakeMql extends EventTarget implements MediaQueryList {
+  onchange = null;
+  constructor(
+    readonly media: string,
+    readonly matches: boolean,
+  ) {
+    super();
+  }
+  // The deprecated listener API: the runtime uses addEventListener.
+  addListener() {
+    return undefined;
+  }
+  removeListener() {
+    return undefined;
+  }
+}
+
 const stateOf = (c: HTMLElement) => c.querySelector('svg')?.getAttribute('data-state');
 
 beforeEach(() => {
@@ -129,15 +149,15 @@ describe('AgentAvatar live', () => {
   });
 
   it('is static and unregistered under reduced motion, and follows the setting back', () => {
-    const listeners: ((e: { matches: boolean }) => void)[] = [];
+    const lists: FakeMql[] = [];
     let reduced = true;
     const saved = window.matchMedia;
-    window.matchMedia = ((q: string) => ({
-      matches: q.includes('reduce') ? reduced : false,
-      media: q,
-      addEventListener: (_: string, fn: (e: { matches: boolean }) => void) => listeners.push(fn),
-      removeEventListener: () => undefined,
-    })) as unknown as typeof window.matchMedia;
+    window.matchMedia = (q: string) => {
+      const list = new FakeMql(q, q.includes('reduce') ? reduced : false);
+      lists.push(list);
+      return list;
+    };
+    const change = (matches: boolean) => Object.assign(new Event('change'), { matches });
     try {
       const { container } = render(<AgentAvatar agent='trim' seed='t1' size={72} live />);
       const rt = getRuntime();
@@ -145,11 +165,11 @@ describe('AgentAvatar live', () => {
       expect(container.querySelector('svg')?.hasAttribute('data-live')).toBe(false);
       reduced = false;
       act(() => {
-        for (const l of listeners) l({ matches: false });
+        for (const l of lists) l.dispatchEvent(change(false));
       });
       expect(rt.live.size).toBe(1);
       act(() => {
-        for (const l of listeners) l({ matches: true });
+        for (const l of lists) l.dispatchEvent(change(true));
       });
       expect(rt.live.size).toBe(0);
       expect(rs.getTimerCount()).toBe(0);
@@ -173,8 +193,14 @@ describe('AgentAvatar live', () => {
   });
 });
 
-type Clip = { act?: number; inv?: number; rel?: number; t0: number };
-const clipsOf = () => [...getRuntime().live].map(c => c.clips as readonly Clip[]);
+type Clip = LiveChar['clips'][number];
+const clipsOf = () => [...getRuntime().live].map(c => c.clips);
+/** A clip's start: every engine clip has one, the runtime's view of it leaves it out. */
+const t0Of = (clip: Clip) => {
+  const t0 = 't0' in clip ? clip.t0 : undefined;
+  if (typeof t0 !== 'number') throw new Error('Expected a clip with a start');
+  return t0;
+};
 
 describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
   it('runs at most two idle behaviours at once across the document, starts at least 700 ms apart', () => {
@@ -199,7 +225,7 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
             running++;
             if (!seen.has(k)) {
               seen.add(k);
-              starts.push(k.t0);
+              starts.push(t0Of(k));
             }
           }
       most = Math.max(most, running);
@@ -209,8 +235,8 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
     expect(starts.length).toBeGreaterThan(20);
     expect(most).toBe(2);
     starts.sort((a, b) => a - b);
-    for (let i = 1; i < starts.length; i++)
-      expect((starts[i] as number) - (starts[i - 1] as number)).toBeGreaterThanOrEqual(700);
+    for (const [i, start] of starts.entries())
+      if (i > 0) expect(start - defined(starts[i - 1])).toBeGreaterThanOrEqual(700);
   });
 
   it('lets one agent invite at a time, glancing at the cue', () => {
@@ -225,16 +251,15 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
       </div>
     );
     render(<Inviting />);
-    const cue = cueRef.current as HTMLButtonElement;
-    cue.getBoundingClientRect = () =>
-      ({ left: 300, top: 200, width: 96, height: 32, right: 396, bottom: 232 }) as DOMRect;
+    const cue = ofType(cueRef.current, HTMLButtonElement, 'cue');
+    cue.getBoundingClientRect = () => new DOMRect(300, 200, 96, 32);
     const rt = getRuntime();
     const inviters = new Set<unknown>();
     let invites = 0;
     const seen = new Set<Clip>();
     rt.onFrame = () => {
       for (const c of rt.live)
-        for (const k of c.clips as readonly Clip[])
+        for (const k of c.clips)
           if (k.inv && !seen.has(k)) {
             seen.add(k);
             inviters.add(c);
@@ -260,7 +285,7 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
         handleRef={handle}
       />,
     );
-    const svg = container.querySelector('svg') as SVGSVGElement;
+    const svg = query(container, 'svg', SVGSVGElement);
     advance(500);
     expect(svg.hasAttribute('data-ghosting')).toBe(true);
     act(() => handle.current?.coverAll());
@@ -294,7 +319,7 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
         </button>
       </div>,
     );
-    const veilr = container.querySelector('[data-part~="veilr"]') as Element;
+    const veilr = query(container, '[data-part~="veilr"]', Element);
     advance(500);
     const rest = Number(veilr.getAttribute('height'));
     act(() => {
@@ -325,18 +350,19 @@ describe('AgentAvatar live engine review fixes', () => {
     rs.resetModules();
     fresh();
     await import('./index'); // a fresh module instance, as a second bundled copy would load
-    expect((globalThis as Record<symbol, unknown>)[RUNTIME_KEY]).toBeUndefined();
+    expect(Reflect.has(globalThis, RUNTIME_KEY)).toBe(false);
     const add = EventTarget.prototype.addEventListener;
     const added: string[] = [];
     EventTarget.prototype.addEventListener = function (
       this: EventTarget,
       type: string,
-      ...rest: unknown[]
+      listener: EventListenerOrEventListenerObject | null,
+      options?: AddEventListenerOptions | boolean,
     ) {
       if (this === window || this === document || this === document.documentElement)
         added.push(type);
-      return (add as (...a: unknown[]) => void).call(this, type, ...rest);
-    } as typeof add;
+      add.call(this, type, listener, options);
+    };
     try {
       const { unmount } = render(<AgentAvatar agent='radar' seed='s' size={72} />);
       expect(added).toEqual([]);
@@ -355,19 +381,21 @@ describe('AgentAvatar live engine review fixes', () => {
     EventTarget.prototype.addEventListener = function (
       this: EventTarget,
       type: string,
-      ...rest: unknown[]
+      listener: EventListenerOrEventListenerObject | null,
+      options?: AddEventListenerOptions | boolean,
     ) {
       if (doc(this)) n.set(type, (n.get(type) ?? 0) + 1);
-      return (add as (...a: unknown[]) => void).call(this, type, ...rest);
-    } as typeof add;
+      add.call(this, type, listener, options);
+    };
     EventTarget.prototype.removeEventListener = function (
       this: EventTarget,
       type: string,
-      ...rest: unknown[]
+      listener: EventListenerOrEventListenerObject | null,
+      options?: EventListenerOptions | boolean,
     ) {
       if (doc(this)) n.set(type, (n.get(type) ?? 0) - 1);
-      return (remove as (...a: unknown[]) => void).call(this, type, ...rest);
-    } as typeof remove;
+      remove.call(this, type, listener, options);
+    };
     try {
       const { unmount } = render(
         <div>
@@ -398,7 +426,7 @@ describe('AgentAvatar live engine review fixes', () => {
       />
     );
     const { container, rerender } = render(ui('partial'));
-    const svg = container.querySelector('svg') as SVGSVGElement;
+    const svg = query(container, 'svg', SVGSVGElement);
     advance(300);
     act(() => handle.current?.coverAll());
     advance(3000); // the fill, Done and its return
@@ -443,10 +471,10 @@ describe('AgentAvatar live engine review fixes', () => {
       </div>
     );
     const { container, rerender } = render(ui(0));
-    const veilr = container.querySelector('[data-part~="veilr"]') as Element;
+    const veilr = query(container, '[data-part~="veilr"]', Element);
     advance(500);
     const rest = Number(veilr.getAttribute('height'));
-    const cue = cueRef.current as HTMLButtonElement;
+    const cue = ofType(cueRef.current, HTMLButtonElement, 'cue');
     act(() => {
       cue.dispatchEvent(new Event('focusin', { bubbles: true }));
       cue.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));

@@ -53,6 +53,11 @@ export interface TransferListState {
 const SIDES: TransferListSide[] = ['available', 'chosen'];
 const other = (side: TransferListSide): TransferListSide =>
   side === 'available' ? 'chosen' : 'available';
+const isSide = (side: string): side is TransferListSide =>
+  side === 'available' || side === 'chosen';
+// `createTransfer` hands back the lists it was given, keyed by side: the value's own shape.
+const isValue = (lists: Record<string, string[]>): lists is TransferListValue =>
+  Array.isArray(lists.available) && Array.isArray(lists.chosen);
 const sideOf = (lists: Partial<Record<string, string[]>>, key: string): TransferListSide =>
   lists.chosen?.includes(key) ? 'chosen' : 'available';
 const nearest = spatialMove();
@@ -102,13 +107,10 @@ export const transferList = definePrimitive({
       key: 'value',
       draft: 'moving',
       set: (value, { key, from, to, index, ...details }) =>
-        change('value', value as TransferListValue, {
-          ...details,
-          keys: [key],
-          from: from as TransferListSide,
-          to: to as TransferListSide,
-          index,
-        }),
+        isValue(value) &&
+        isSide(from) &&
+        isSide(to) &&
+        change('value', value, { ...details, keys: [key], from, to, index }),
       order: () => SIDES,
       disabled: () => ctx.store.get().disabled,
       listLabel: list => nameOf('list', list),
@@ -123,10 +125,12 @@ export const transferList = definePrimitive({
       );
       if (disabled || moving.length === 0) return false;
       const to = other(from);
-      const next = {
-        [from]: list.filter(key => !moving.includes(key)),
-        [to]: [...value[to], ...moving],
-      } as TransferListValue;
+      const kept = list.filter(key => !moving.includes(key));
+      const added = [...value[to], ...moving];
+      const next: TransferListValue =
+        from === 'available'
+          ? { available: kept, chosen: added }
+          : { chosen: kept, available: added };
       const ok = change('value', next, {
         reason: keys ? 'imperative' : from === 'available' ? 'move-to-chosen' : 'move-to-available',
         event,

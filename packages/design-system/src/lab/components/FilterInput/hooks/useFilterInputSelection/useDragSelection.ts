@@ -24,17 +24,22 @@ export const useDragSelection = ({
 
   const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    const target = e.target as HTMLElement;
+    const target = e.target;
+    if (!(target instanceof Element)) return;
     // Drag may start from buttons — click handlers fire on mouseup; 4px
     // drag threshold prevents conflict.
     if (target.closest(DRAG_IGNORE_SELECTOR)) return;
+    // resolveAnchorChipId takes an HTMLElement: a hit on an SVG icon resolves to its HTML host.
+    let host: Element | null = target;
+    while (host && !(host instanceof HTMLElement)) host = host.parentElement;
+    if (!host) return;
 
     dragStartXRef.current = e.clientX;
     dragStartYRef.current = e.clientY;
     isDraggingRef.current = false;
     anchorChipIdRef.current = resolveAnchorChipId(
       chipRegistryRef.current,
-      target,
+      host,
       e.clientX,
       e.clientY,
     );

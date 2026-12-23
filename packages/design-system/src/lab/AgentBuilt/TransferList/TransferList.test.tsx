@@ -12,6 +12,7 @@ import {
   formatReport,
   keys,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   TransferList,
   TransferListActions,
@@ -25,7 +26,8 @@ import {
 
 const LABELS: Record<string, string> = { a: 'Alpha', b: 'Bravo', c: 'Charlie' };
 const START: TransferListValue = { available: ['a', 'b'], chosen: ['c'] };
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 const renderItems = (items: string[]) =>
   items.map(id => (
     <TransferListOption key={id} value={id}>

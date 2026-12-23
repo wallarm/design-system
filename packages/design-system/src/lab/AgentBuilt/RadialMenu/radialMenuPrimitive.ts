@@ -97,7 +97,7 @@ export const radialMenu = definePrimitive({
         done &&
         (reason === 'escape-key' || reason === 'item-press' || reason === 'pointer')
       ) {
-        (partEl('trigger') as HTMLElement | undefined)?.focus();
+        partEl('trigger')?.focus();
       }
       return done;
     };

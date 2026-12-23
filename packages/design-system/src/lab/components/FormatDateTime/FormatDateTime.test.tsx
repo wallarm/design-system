@@ -2,7 +2,7 @@
 // case (the tooltip asserted by opening it, not by Ark's `data-part='trigger'`), the five
 // FormatDateTime.e2e.ts story fixtures as text and class assertions, the named fixes
 // (format-date-time-api), the public API and lookParity against the DS stories.
-import type { FC, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
@@ -11,6 +11,8 @@ import {
   type FormatDateTimeProps as DsFormatDateTimeProps,
 } from '../../../components/FormatDateTime';
 import * as DsStories from '../../../components/FormatDateTime/FormatDateTime.stories';
+import { defined } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import * as LabStories from './FormatDateTime.stories';
@@ -166,10 +168,10 @@ describe('DOM equal to DS', () => {
   for (const [name, props] of cases) {
     it(name, () => {
       const { container, unmount } = render(<FormatDateTime data-testid='dt' {...props} />);
-      const lab = shape(container.firstElementChild as Element);
+      const lab = shape(defined(container.firstElementChild));
       unmount();
       const ds = render(<DsFormatDateTime data-testid='dt' {...props} />);
-      expect(lab).toBe(shape(ds.container.firstElementChild as Element));
+      expect(lab).toBe(shape(defined(ds.container.firstElementChild)));
     });
   }
 
@@ -312,16 +314,14 @@ describe('Named fixes (format-date-time-api)', () => {
 
 // The lab half of each lab story against the DS story; the DS half is hidden before reading.
 describe('Look parity (lookParity against the DS stories)', () => {
-  const Ds = DsStories as unknown as Record<string, FC>;
-  const Lab = LabStories as unknown as Record<string, FC>;
   const hideDsHalf = async () => {
     document.querySelector('[data-testid="ds"]')?.setAttribute('hidden', '');
   };
   const names = Object.keys(DsStories).filter(key => key !== 'default');
   for (const name of names) {
     it(name, async () => {
-      const LabStory = Lab[name] as FC;
-      const DsStory = Ds[name] as FC;
+      const LabStory = storyComponent(LabStories, name);
+      const DsStory = storyComponent(DsStories, name);
       const lab: ReactElement = <LabStory />;
       const ds: ReactElement = <DsStory />;
       expect(await lookParity(lab, ds, { prepare: hideDsHalf })).toBe('');

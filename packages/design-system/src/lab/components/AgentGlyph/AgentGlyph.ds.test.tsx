@@ -1,11 +1,13 @@
-// The DS oracle: components/AgentGlyph/AgentGlyph.test.tsx, unchanged but for the import lines.
+// The DS oracle: components/AgentGlyph/AgentGlyph.test.tsx, unchanged but for the import lines
+// and the casts, replaced by narrowing helpers and props set at runtime.
 // The twin is the DS AgentGlyph, so these pin what it draws.
-import { createRef } from 'react';
+import { type ComponentProps, createRef } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render } from '@testing-library/react';
 import { CAST } from '../../../lib/agent-characters/data.gen';
 import { optPx } from '../../../lib/agent-characters/geom';
 import { glyph } from '../../../lib/agent-characters/glyph';
+import { query } from '../../testing/dom';
 import { AgentGlyph, type AgentGlyphState } from './index';
 
 const STATES: AgentGlyphState[] = [
@@ -33,7 +35,7 @@ const norm = (s: string) => {
     return `${pre}${seen.get(id)}`;
   });
 };
-const svgOf = (el: HTMLElement) => el.querySelector('svg') as SVGSVGElement;
+const svgOf = (el: HTMLElement) => query(el, 'svg', SVGSVGElement);
 
 describe('AgentGlyph', () => {
   it('renders the page glyph for every preset and state', () => {
@@ -100,10 +102,13 @@ describe('AgentGlyph', () => {
 
   it('never draws Wally for a missing or unknown agent', () => {
     const wally = render(<AgentGlyph agent='wally' size={20} />).container.innerHTML;
-    const missing = render(
-      <AgentGlyph {...({ size: 20 } as unknown as { agent: 'radar'; size: 20 })} />,
-    ).container;
-    const unknown = render(<AgentGlyph agent={'deep-agent-7' as 'radar'} size={20} />).container;
+    // No agent, then an id outside the cast, as an untyped caller passes them.
+    const noAgent: ComponentProps<typeof AgentGlyph> = { agent: 'radar', size: 20 };
+    Reflect.deleteProperty(noAgent, 'agent');
+    const missing = render(<AgentGlyph {...noAgent} />).container;
+    const oddAgent: ComponentProps<typeof AgentGlyph> = { agent: 'radar', size: 20 };
+    Reflect.set(oddAgent, 'agent', 'deep-agent-7');
+    const unknown = render(<AgentGlyph {...oddAgent} />).container;
     for (const el of [missing, unknown]) {
       expect(el.innerHTML).not.toBe(wally);
       expect(el.innerHTML).not.toContain('#FF4D2E'); // coral is Wally's only
@@ -119,13 +124,9 @@ describe('AgentGlyph', () => {
     const look = { v: 1, shape: 'kettle', color: 'butter', eyes: 'oval', prop: 'beanie' } as const;
     const { container } = render(<AgentGlyph look={look} size={24} state='needs' />);
     expect(norm(svgOf(container).innerHTML)).toBe(norm(inner(glyph(look, 24, 'needs'))));
-    const odd = {
-      v: 1,
-      shape: 'teapot',
-      color: 'x',
-      eyes: 'y',
-      prop: 'z',
-    } as unknown as typeof look;
+    // ids outside the kit, as an untyped caller passes them
+    const odd: { -readonly [K in keyof typeof look]: (typeof look)[K] } = { ...look };
+    Object.assign(odd, { shape: 'teapot', color: 'x', eyes: 'y', prop: 'z' });
     expect(() => render(<AgentGlyph look={odd} size={20} />)).not.toThrow();
   });
 

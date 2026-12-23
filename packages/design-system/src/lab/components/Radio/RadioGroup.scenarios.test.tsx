@@ -4,29 +4,23 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './RadioGroup.stories';
 
 /** The lab group's radios: checked value, disabled values, and the variant of its items. */
 const shows = (testId: string, checked: string, variant: 'default' | 'card') => {
   const group = within(screen.getByTestId('lab')).getByTestId(testId);
-  const radios = within(group).getAllByRole('radio');
-  expect(radios.map(radio => (radio as HTMLInputElement).value)).toEqual([
-    'react',
-    'solid',
-    'vue',
-    'svelte',
+  const radios = within(group)
+    .getAllByRole('radio')
+    .map(radio => ofType(radio, HTMLInputElement, 'a radio'));
+  expect(radios.map(radio => radio.value)).toEqual(['react', 'solid', 'vue', 'svelte']);
+  expect(radios.filter(radio => radio.checked).map(radio => radio.getAttribute('value'))).toEqual([
+    checked,
   ]);
-  expect(
-    radios
-      .filter(radio => (radio as HTMLInputElement).checked)
-      .map(radio => radio.getAttribute('value')),
-  ).toEqual([checked]);
-  expect(
-    radios
-      .filter(radio => (radio as HTMLInputElement).disabled)
-      .map(radio => radio.getAttribute('value')),
-  ).toEqual(['vue']);
+  expect(radios.filter(radio => radio.disabled).map(radio => radio.getAttribute('value'))).toEqual([
+    'vue',
+  ]);
   expect(
     within(group).getAllByText('By selected this value, you agree to the terms and conditions.')
       .length,

@@ -214,8 +214,8 @@ export const useFilterInputExpression = ({
     if (side === 1) {
       const idx =
         editingChipId != null ? chipIdToConditionIndex(editingChipId) : prev.conditions.length - 1;
-      if (idx == null || idx < 0 || idx >= prev.conditions.length) return;
-      const base = prev.conditions[idx]!;
+      const base = idx == null ? undefined : prev.conditions[idx];
+      if (idx == null || !base) return;
       const updated = [...prev.conditions];
       updated[idx] = {
         ...base,

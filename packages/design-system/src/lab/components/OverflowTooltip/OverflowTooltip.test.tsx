@@ -1,9 +1,9 @@
-import { createRef, type FC } from 'react';
+import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsStories from '../../../components/OverflowTooltip/OverflowTooltip.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { OverflowTooltip, OverflowTooltipContent, OverflowTooltipTrigger } from './index';
 import * as LabStories from './OverflowTooltip.stories';
@@ -106,7 +106,7 @@ describe('OverflowTooltip', () => {
 
 describe('Look parity with components/OverflowTooltip', () => {
   it('ForceTooltip: open, it looks the same', async () => {
-    const Ds = DsStories.ForceTooltip as unknown as FC;
+    const Ds = storyComponent(DsStories, 'ForceTooltip');
     const prepare = async () => {
       await userEvent.hover(screen.getByText('Short text'));
       await screen.findByText(/^This tooltip is forced/);

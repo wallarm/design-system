@@ -167,10 +167,10 @@ export const useNestedValueMenuState = ({
   }, [multiSelect, blurCommitRef, commitChecked]);
 
   // ---- check-state helpers --------------------------------------------------
-  const isLeafChecked = (value: ConditionValue) => checkedSet.has(String(value));
+  const isLeafChecked = (value: ConditionValue | undefined) => checkedSet.has(String(value));
 
   const getRowCheckState = (row: ValueMenuRow): CheckboxCheckedState => {
-    if (!row.isGroup) return isLeafChecked(row.option.value as ConditionValue);
+    if (!row.isGroup) return isLeafChecked(row.option.value);
     const keys = leafKeys(row.option);
     const present = keys.filter(key => checkedSet.has(key)).length;
     if (present === 0) return false;
@@ -213,7 +213,9 @@ export const useNestedValueMenuState = ({
   // ---- selection handlers ---------------------------------------------------
 
   const toggleGroup = (option: FieldValueOption) => {
-    const leaves = collectLeaves(option.children).map(l => l.value as ConditionValue);
+    const leaves = collectLeaves(option.children).flatMap(l =>
+      l.value === undefined ? [] : [l.value],
+    );
     toggleMany(leaves, !allLeavesChecked(option));
     onItemToggle?.();
   };
@@ -225,7 +227,9 @@ export const useNestedValueMenuState = ({
       else if (!fromSubmenu) openParent(row.id);
       return;
     }
-    const value = row.option.value as ConditionValue;
+    const { value } = row.option;
+    // A leaf always has a value; only group options omit it.
+    if (value === undefined) return;
     if (multiSelect) {
       toggleValue(value);
       onItemToggle?.();

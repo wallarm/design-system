@@ -1,5 +1,4 @@
-// @ts-nocheck -- the DS file's own type errors (DS does not typecheck its __tests__; tsconfig.lab.json does).
-// The DS oracle: components/FilterInput/__tests__/EditingContext.test.tsx, unchanged but for the import lines, run on the lab twin.
+// The DS oracle: components/FilterInput/__tests__/EditingContext.test.tsx, unchanged but for the import lines and its type errors, run on the lab twin.
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import {
@@ -26,6 +25,7 @@ describe('EditingContext', () => {
   it('provides editing context to descendants', () => {
     render(
       <EditingProvider
+        editingSide={0}
         editingChipId='chip-0'
         editingSegment='attribute'
         segmentFilterText='IP'
@@ -53,6 +53,7 @@ describe('FilterInputChip with EditingContext', () => {
   it('renders in read mode when editing context targets a different chip', () => {
     render(
       <EditingProvider
+        editingSide={0}
         editingChipId='chip-99'
         editingSegment='attribute'
         segmentFilterText='test'
@@ -71,6 +72,7 @@ describe('FilterInputChip with EditingContext', () => {
     const onChange = rs.fn();
     render(
       <EditingProvider
+        editingSide={0}
         editingChipId='chip-0'
         editingSegment='attribute'
         segmentFilterText='IP'
@@ -90,6 +92,7 @@ describe('FilterInputChip with EditingContext', () => {
     const onChange = rs.fn();
     render(
       <EditingProvider
+        editingSide={0}
         editingChipId='chip-0'
         editingSegment='value'
         segmentFilterText='old'
@@ -108,6 +111,7 @@ describe('FilterInputChip with EditingContext', () => {
   it('shows input for operator segment (inline-editable for filtering)', () => {
     render(
       <EditingProvider
+        editingSide={0}
         editingChipId='chip-0'
         editingSegment='operator'
         segmentFilterText='is'
@@ -126,6 +130,7 @@ describe('FilterInputChip with EditingContext', () => {
   it('does not show input for non-matching segment', () => {
     render(
       <EditingProvider
+        editingSide={0}
         editingChipId='chip-0'
         editingSegment='attribute'
         segmentFilterText='IP'
@@ -146,6 +151,7 @@ describe('FilterInputChip with EditingContext', () => {
   it('does not show input when chipId is not provided', () => {
     render(
       <EditingProvider
+        editingSide={0}
         editingChipId='chip-0'
         editingSegment='attribute'
         segmentFilterText='IP'

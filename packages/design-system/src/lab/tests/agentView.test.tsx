@@ -9,19 +9,21 @@ import { AGENT_VIEW_EXEMPTIONS } from './agentViewExemptions';
 // jsdom has no 2D canvas (getContext returns null), matchMedia or document.fonts; the
 // AnimatedBackground pixel engine (and UtilityPage on it) needs all three. Calls that do nothing,
 // and reduced motion, so the engine draws one static frame.
-HTMLCanvasElement.prototype.getContext = (() =>
-  new Proxy({}, { get: () => () => undefined })) as unknown as HTMLCanvasElement['getContext'];
-window.matchMedia ??= (query: string) =>
-  ({
-    matches: true,
-    media: query,
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => false,
-  }) as MediaQueryList;
+Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+  configurable: true,
+  writable: true,
+  value: () => new Proxy({}, { get: () => () => undefined }),
+});
+window.matchMedia ??= (query: string): MediaQueryList => ({
+  matches: true,
+  media: query,
+  onchange: null,
+  addEventListener: () => undefined,
+  removeEventListener: () => undefined,
+  addListener: () => undefined,
+  removeListener: () => undefined,
+  dispatchEvent: () => false,
+});
 if (!('fonts' in document)) {
   Object.defineProperty(document, 'fonts', {
     configurable: true,
@@ -100,8 +102,14 @@ describe("The agent's view of every lab story", () => {
   let errors: ReturnType<typeof rs.spyOn>;
   beforeEach(() => {
     // Realm-global: what one story listed would be off the page in the next.
-    const registry = (globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.registry@1')];
-    (registry as { offPage: Map<string, unknown> }).offPage.clear();
+    const registry: unknown = Object.getOwnPropertyDescriptor(
+      globalThis,
+      Symbol.for('wds.agent.registry@1'),
+    )?.value;
+    const offPage =
+      typeof registry === 'object' && registry && 'offPage' in registry ? registry.offPage : null;
+    if (!(offPage instanceof Map)) throw new Error('No agent registry on the page');
+    offPage.clear();
     errors = rs.spyOn(console, 'error').mockImplementation(() => undefined);
   });
   afterEach(() => {

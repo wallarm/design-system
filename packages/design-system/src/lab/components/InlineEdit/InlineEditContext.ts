@@ -5,10 +5,11 @@ export type InlineEditStatus = 'idle' | 'loading' | 'saved' | 'error';
 export type InlineEditActivationMode = 'click' | 'focus' | 'none';
 export type InlineEditSubmitMode = 'enter' | 'blur' | 'both' | 'none';
 
-export interface InlineEditContextValue<T = unknown> {
+/** What an editor reads and writes: the value is whatever the editors inside write, so `unknown`. */
+export interface InlineEditContextValue {
   editing: boolean;
-  value: T;
-  committedValue: T;
+  value: unknown;
+  committedValue: unknown;
   status: InlineEditStatus;
   invalid: boolean;
   /** Why the last commit failed (DS: `error`). */
@@ -25,7 +26,7 @@ export interface InlineEditContextValue<T = unknown> {
    * guard opens a dialog, before any re-render.
    */
   isCommitPending: () => boolean;
-  setValue: (value: T) => void;
+  setValue: (value: unknown) => void;
   edit: () => void;
   submit: () => void;
   cancel: () => void;
@@ -46,12 +47,12 @@ const InlineEditContext = createContext<InlineEditContextValue | null>(null);
 
 export const InlineEditProvider = InlineEditContext.Provider;
 
-export function useInlineEdit<T = unknown>(): InlineEditContextValue<T> {
+export function useInlineEdit(): InlineEditContextValue {
   const ctx = useContext(InlineEditContext);
   if (!ctx) {
     throw new Error('useInlineEdit must be used within <InlineEdit>');
   }
-  return ctx as InlineEditContextValue<T>;
+  return ctx;
 }
 
 /**

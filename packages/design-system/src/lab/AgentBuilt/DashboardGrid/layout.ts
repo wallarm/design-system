@@ -59,11 +59,12 @@ export const placeWidget = (
       next.y -= 1;
     risen[key] = next;
   }
-  return Object.fromEntries(
-    Object.keys(layout)
-      .concat(layout[id] ? [] : [id])
-      .map(key => [key, risen[key]!]),
-  );
+  const result: DashboardLayout = {};
+  for (const key of Object.keys(layout).concat(layout[id] ? [] : [id])) {
+    const placedBox = risen[key];
+    if (placedBox) result[key] = placedBox;
+  }
+  return result;
 };
 
 export const sameLayout = (a: DashboardLayout, b: DashboardLayout) =>

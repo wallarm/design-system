@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, onTestFinished, rs } from '@rstest/cor
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CODE_EDITOR_KEYBOARD_HINT } from '../../../components/CodeEditor/lib/keyboardHint';
+import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './CodeEditor.stories';
 
@@ -107,7 +108,7 @@ describe('CodeEditor', () => {
     const headersToggle = (await screen.findAllByTestId('editing--fold-toggle'))[0];
     expect(headersToggle).toHaveAccessibleName('Collapse Headers');
 
-    await user.click(headersToggle as HTMLElement);
+    await user.click(defined(headersToggle, 'the headers toggle'));
     const summary = await screen.findByTestId('editing--fold-summary');
     expect(editor).not.toHaveTextContent('Content-Type');
     expect(screen.getAllByTestId('editing--fold-toggle')[0]).toHaveAccessibleName('Expand Headers');
@@ -263,7 +264,12 @@ describe('CodeEditor', () => {
     Object.defineProperty(KeyboardEvent.prototype, 'keyCode', {
       configurable: true,
       get(this: KeyboardEvent) {
-        return ({ Escape: 27, Tab: 9 } as Record<string, number>)[this.key] ?? 0;
+        return (
+          new Map([
+            ['Escape', 27],
+            ['Tab', 9],
+          ]).get(this.key) ?? 0
+        );
       },
     });
     onTestFinished(() => {
@@ -284,7 +290,10 @@ describe('CodeEditor', () => {
   it('Should be collapsible via keyboard Enter on the fold toggle', async () => {
     const user = userEvent.setup();
     await renderEditing();
-    const headersToggle = (await screen.findAllByTestId('editing--fold-toggle'))[0] as HTMLElement;
+    const headersToggle = defined(
+      (await screen.findAllByTestId('editing--fold-toggle'))[0],
+      'the headers toggle',
+    );
     act(() => headersToggle.focus());
     expect(headersToggle).toHaveAttribute('aria-expanded', 'true');
 

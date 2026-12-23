@@ -1,7 +1,7 @@
 // The recipe compositions (L3-04): MCP serves their source as examples, so each must work and be
 // one an app could paste.
 
-import type { FC } from 'react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -15,6 +15,8 @@ import {
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkComponent, formatReport, keys, settle } from '@wallarm-org/behaviors/testing';
+import { defined, ofType } from '../testing/dom';
+import { labStory } from '../testing/labStory';
 import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import {
   AttackLogAttack,
@@ -70,12 +72,13 @@ import {
 } from './RuleTable';
 import { RuleTable as RuleTableStory } from './RuleTable/RuleTable.stories';
 
-const AttackLog = AttackLogStory as unknown as FC;
-const FilterBuilder = FilterBuilderStory as unknown as FC;
-const IncidentTimeline = IncidentTimelineStory as unknown as FC;
-const RuleTable = RuleTableStory as unknown as FC;
-const DataTable = DataTableStory as unknown as FC;
-const stories: Record<string, FC> = {
+// `labStory` renders a story with its hooks (the recipe stories have no DS half or decorators).
+const AttackLog = labStory(AttackLogStory);
+const FilterBuilder = labStory(FilterBuilderStory);
+const IncidentTimeline = labStory(IncidentTimelineStory);
+const RuleTable = labStory(RuleTableStory);
+const DataTable = labStory(DataTableStory);
+const stories: Record<string, ReactElement> = {
   AttackLog,
   DataTable,
   FilterBuilder,
@@ -89,7 +92,9 @@ describe('AttackLog', () => {
   // jsdom has no layout: the log's height is what the virtualizer gives its rows' box.
   const contentHeight = (el: Element) =>
     Number.parseFloat(
-      (el.firstElementChild as HTMLElement | null)?.style.getPropertyValue('--log-height') || '0',
+      (el.firstElementChild instanceof HTMLElement
+        ? el.firstElementChild.style.getPropertyValue('--log-height')
+        : '') || '0',
     );
   let restore: () => void;
   beforeEach(() => {
@@ -122,7 +127,7 @@ describe('AttackLog', () => {
   };
 
   it('new events follow the bottom until the person scrolls up, then a button returns there', async () => {
-    render(<AttackLog />);
+    render(AttackLog);
     act(() => {
       log().dispatchEvent(new Event('scroll'));
     });
@@ -177,10 +182,10 @@ describe('AttackLog', () => {
           <AttackLogLatest {...own('Latest')}>Jump to latest</AttackLogLatest>
         </AttackLogRoot>,
       );
-      const root = view.container.firstElementChild as Element;
+      const root = ofType(view.container.firstElementChild, HTMLElement, 'root');
       // The jump button shows only once the reader leaves the end.
       if (at === 'Latest') {
-        const viewport = within(root as HTMLElement).getByRole('region');
+        const viewport = within(root).getByRole('region');
         act(() => {
           viewport.dispatchEvent(new Event('scroll'));
         });
@@ -218,13 +223,13 @@ describe('AttackLog', () => {
 
 describe('RuleTable', () => {
   const copied = (el: Element) => {
-    const event = createEvent.copy(el, { clipboardData: { setData: rs.fn() } });
-    fireEvent(el, event);
-    return (event as ClipboardEvent).clipboardData?.setData;
+    const setData = rs.fn();
+    fireEvent(el, createEvent.copy(el, { clipboardData: { setData } }));
+    return setData;
   };
 
   it('Shift with arrows selects cells and copy gives tab-separated text', async () => {
-    render(<RuleTable />);
+    render(RuleTable);
     const cell = screen.getByRole('gridcell', { name: '10.0.0.1' });
     act(() => cell.focus());
     await act(() => keys(document, ['Shift+ArrowRight', 'Shift+ArrowDown']));
@@ -237,7 +242,8 @@ describe('RuleTable', () => {
     expect(copied(cell)).toHaveBeenCalledWith('text/plain', '10.0.0.1\tblock\n10.0.0.2\tallow');
   });
   it('ships as parts: each forwards its props, ref and className and derives its test id', async () => {
-    const root = (view: { container: Element }) => view.container.firstElementChild as Element;
+    const root = (view: { container: Element }) =>
+      defined(view.container.firstElementChild, 'root');
     const grid = (extra: object, row: object = {}, cell: object = {}, head: object = {}, th = {}) =>
       root(
         render(
@@ -279,7 +285,7 @@ describe('IncidentTimeline', () => {
   it('moving the range thumbs filters the events, and the count is announced', async () => {
     const said: string[] = [];
     setAnnouncer(text => said.push(text));
-    render(<IncidentTimeline />);
+    render(IncidentTimeline);
     const incidents = () => screen.getAllByRole('listitem').length;
     const all = incidents();
 
@@ -298,36 +304,39 @@ describe('IncidentTimeline', () => {
   it('ships as parts: each forwards its props, ref and className and derives its test id', async () => {
     const timeline = (extra: object, at: string, part: object = {}) => {
       const own = (name: string) => (name === at ? part : {});
-      return render(
-        <IncidentTimelineRoot {...extra}>
-          <IncidentTimelineHeader {...own('Header')}>
-            <IncidentTimelineTitle {...own('Title')}>Incidents</IncidentTimelineTitle>
-            <IncidentTimelineCount {...own('Count')}>1 of 1 incidents</IncidentTimelineCount>
-          </IncidentTimelineHeader>
-          <IncidentTimelineBrush defaultValue={[0, 24]} max={24} {...own('Brush')}>
-            <IncidentTimelineBars {...own('Bars')}>
-              <IncidentTimelineBar value={0} share={50} active {...own('Bar')} />
-            </IncidentTimelineBars>
-            <IncidentTimelineThumbs {...own('Thumbs')}>
-              <IncidentTimelineThumb index={0} aria-label='From' {...own('Thumb')} />
-              <IncidentTimelineThumb index={1} aria-label='To' />
-            </IncidentTimelineThumbs>
-          </IncidentTimelineBrush>
-          <IncidentTimelineScale {...own('Scale')}>
-            <span>00:00</span>
-            <span>24:00</span>
-          </IncidentTimelineScale>
-          <IncidentTimelineList {...own('List')}>
-            <IncidentTimelineItem value={1} {...own('Item')}>
-              <IncidentTimelineTime {...own('Time')}>01:00</IncidentTimelineTime>
-              <IncidentTimelineItemTitle {...own('ItemTitle')}>Scanner</IncidentTimelineItemTitle>
-              <IncidentTimelineSeverity severity='high' {...own('Severity')}>
-                high
-              </IncidentTimelineSeverity>
-            </IncidentTimelineItem>
-          </IncidentTimelineList>
-        </IncidentTimelineRoot>,
-      ).container.firstElementChild as Element;
+      return defined(
+        render(
+          <IncidentTimelineRoot {...extra}>
+            <IncidentTimelineHeader {...own('Header')}>
+              <IncidentTimelineTitle {...own('Title')}>Incidents</IncidentTimelineTitle>
+              <IncidentTimelineCount {...own('Count')}>1 of 1 incidents</IncidentTimelineCount>
+            </IncidentTimelineHeader>
+            <IncidentTimelineBrush defaultValue={[0, 24]} max={24} {...own('Brush')}>
+              <IncidentTimelineBars {...own('Bars')}>
+                <IncidentTimelineBar value={0} share={50} active {...own('Bar')} />
+              </IncidentTimelineBars>
+              <IncidentTimelineThumbs {...own('Thumbs')}>
+                <IncidentTimelineThumb index={0} aria-label='From' {...own('Thumb')} />
+                <IncidentTimelineThumb index={1} aria-label='To' />
+              </IncidentTimelineThumbs>
+            </IncidentTimelineBrush>
+            <IncidentTimelineScale {...own('Scale')}>
+              <span>00:00</span>
+              <span>24:00</span>
+            </IncidentTimelineScale>
+            <IncidentTimelineList {...own('List')}>
+              <IncidentTimelineItem value={1} {...own('Item')}>
+                <IncidentTimelineTime {...own('Time')}>01:00</IncidentTimelineTime>
+                <IncidentTimelineItemTitle {...own('ItemTitle')}>Scanner</IncidentTimelineItemTitle>
+                <IncidentTimelineSeverity severity='high' {...own('Severity')}>
+                  high
+                </IncidentTimelineSeverity>
+              </IncidentTimelineItem>
+            </IncidentTimelineList>
+          </IncidentTimelineRoot>,
+        ).container.firstElementChild,
+        'root',
+      );
     };
     const names = [
       'Header',
@@ -382,7 +391,7 @@ describe('FilterBuilder', () => {
     });
 
   it('pasting status:active method!=GET makes two tokens, and / opens the field menu', async () => {
-    render(<FilterBuilder />);
+    render(FilterBuilder);
     act(() => editor().focus());
     const text = 'status:active method!=GET';
     await act(async () => {
@@ -431,22 +440,26 @@ describe('FilterBuilder', () => {
           <FilterBuilderTokenRemove {...own('TokenRemove')}>x</FilterBuilderTokenRemove>
         </FilterBuilderToken>
       );
-      const root = render(
-        <FilterBuilderRoot
-          codec={filterCodec(fields)}
-          defaultValue={[filter]}
-          renderToken={renderFilter}
-          {...extra}
-        >
-          <FilterBuilderLabel {...own('Label')}>Filters</FilterBuilderLabel>
-          <FilterBuilderEditor aria-label='Filters' {...own('Editor')} />
-          <FilterBuilderMenu triggers={triggers} {...own('Menu')}>
-            <FilterBuilderMenuEmpty {...own('MenuEmpty')}>No matches</FilterBuilderMenuEmpty>
-            <FilterBuilderMenuList {...own('MenuList')} />
-          </FilterBuilderMenu>
-          <FilterBuilderQuery {...own('Query')}>Press Enter</FilterBuilderQuery>
-        </FilterBuilderRoot>,
-      ).container.firstElementChild as HTMLElement;
+      const root = ofType(
+        render(
+          <FilterBuilderRoot
+            codec={filterCodec(fields)}
+            defaultValue={[filter]}
+            renderToken={renderFilter}
+            {...extra}
+          >
+            <FilterBuilderLabel {...own('Label')}>Filters</FilterBuilderLabel>
+            <FilterBuilderEditor aria-label='Filters' {...own('Editor')} />
+            <FilterBuilderMenu triggers={triggers} {...own('Menu')}>
+              <FilterBuilderMenuEmpty {...own('MenuEmpty')}>No matches</FilterBuilderMenuEmpty>
+              <FilterBuilderMenuList {...own('MenuList')} />
+            </FilterBuilderMenu>
+            <FilterBuilderQuery {...own('Query')}>Press Enter</FilterBuilderQuery>
+          </FilterBuilderRoot>,
+        ).container.firstElementChild,
+        HTMLElement,
+        'root',
+      );
       await act(() => settle());
       // The menu's parts render while it is open.
       if (at.startsWith('Menu')) {
@@ -486,28 +499,28 @@ describe('DataTable', () => {
   const box = (id: string) => screen.getByRole('checkbox', { name: `Select row ${id}` });
 
   it('a Shift-click on a selected row clears the range from the last pressed one', () => {
-    render(<DataTable />);
+    render(DataTable);
     fireEvent.click(box('1000'));
     fireEvent.click(box('1003'), { shiftKey: true });
     expect(
-      ['1000', '1001', '1002', '1003'].map(id => (box(id) as HTMLInputElement).checked),
+      ['1000', '1001', '1002', '1003'].map(id => ofType(box(id), HTMLInputElement).checked),
     ).toEqual([true, true, true, true]);
     fireEvent.click(box('1001'), { shiftKey: true });
     expect(
-      ['1000', '1001', '1002', '1003'].map(id => (box(id) as HTMLInputElement).checked),
+      ['1000', '1001', '1002', '1003'].map(id => ofType(box(id), HTMLInputElement).checked),
     ).toEqual([true, false, false, false]);
     expect(screen.getByRole('toolbar', { name: 'Bulk actions' })).toHaveTextContent('1 selected');
   });
 
   it('Escape clears the selection through the action bar’s layer', async () => {
-    render(<DataTable />);
+    render(DataTable);
     fireEvent.click(box('1000'));
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('toolbar')).toBeNull();
   });
 
   it('a column edge is a separator the arrow keys resize', async () => {
-    render(<DataTable />);
+    render(DataTable);
     const edge = screen.getByRole('separator', { name: 'Resize Source IP' });
     expect(edge).toHaveAttribute('aria-valuenow', '180');
     edge.focus();
@@ -550,9 +563,9 @@ describe('every composition', () => {
   it.each(names)(
     '%s has names, test ids, analytics on its controls and only DS classes',
     async name => {
-      const Story = stories[name] as FC;
+      const story = defined(stories[name], `story ${name}`);
       const report = await checkComponent(
-        () => render(<Story />).container.firstElementChild as Element,
+        () => defined(render(story).container.firstElementChild, 'root'),
         // A story takes no props, so the check's own analytics id reaches nothing.
         { name, exempt: ['data-analytics-id'] },
       );

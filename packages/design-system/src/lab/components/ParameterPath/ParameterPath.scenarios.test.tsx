@@ -2,6 +2,7 @@
 // same titles (R364). Widths come from a stand-in ResizeObserver (`fakeResize`): every part 60px.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import { query } from '../../testing/dom';
 import { fakeResize } from '../../testing/fakeResize';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './ParameterPath.stories';
@@ -12,7 +13,7 @@ const layout = (row: number) =>
     el.getAttribute('data-slot') === 'parameter-path' ? row : el.children.length * 60,
   );
 const path = () => screen.getByTestId('parameter-path');
-const visibleRow = () => path().querySelector('[data-row="visible"]') as HTMLElement;
+const visibleRow = () => query(path(), '[data-row="visible"]', HTMLElement);
 const hover = async () => {
   fireEvent.pointerMove(path(), { pointerType: 'mouse' });
   await act(() => new Promise(resolve => setTimeout(resolve, 500)));

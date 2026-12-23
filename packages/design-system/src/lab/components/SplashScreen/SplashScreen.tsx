@@ -8,11 +8,7 @@ import {
   splashProgressVariants,
 } from '../../../components/SplashScreen/classes';
 import { getContainerStyle, SPLASH_PHASES } from '../../../components/SplashScreen/lib';
-import type {
-  ContentPhase,
-  PhaseType,
-  SplashScreenProps,
-} from '../../../components/SplashScreen/types';
+import type { ContentPhase, SplashScreenProps } from '../../../components/SplashScreen/types';
 import { useContentHeight } from '../../../components/SplashScreen/useContentHeight';
 import { useSplashPhase } from '../../../components/SplashScreen/useSplashPhase';
 import { cn } from '../../../utils/cn';
@@ -45,13 +41,13 @@ export const SplashScreen: FC<SplashScreenProps> = ({
 
   if (phase === 'exited') return null;
 
-  const containerPhase = phase as Exclude<PhaseType, 'exited'>;
-  const contentPhase = phase as ContentPhase;
+  const contentPhase = phase === 'shrinking' || phase === 'settled' ? undefined : phase;
 
   // Keep content mounted during 'shrinking' so the DOM child removal doesn't
   // interfere with the clip-path CSS transition on the container.
-  const showContent = SPLASH_PHASES[contentPhase] || phase === 'shrinking';
-  const effectiveContentPhase: ContentPhase =
+  const showContent =
+    (contentPhase !== undefined && SPLASH_PHASES[contentPhase]) || phase === 'shrinking';
+  const effectiveContentPhase: ContentPhase | undefined =
     phase === 'shrinking' ? 'content-fading' : contentPhase;
 
   // Determine if children wrapper should be visible
@@ -63,7 +59,7 @@ export const SplashScreen: FC<SplashScreenProps> = ({
       {...props}
       data-slot='splash-screen'
       ref={ref}
-      className={cn(splashContainerVariants({ phase: containerPhase }), className)}
+      className={cn(splashContainerVariants({ phase }), className)}
       style={getContainerStyle(phase, shrinkTarget, measuredHeight)}
       onTransitionEnd={handleContainerTransitionEnd}
     >

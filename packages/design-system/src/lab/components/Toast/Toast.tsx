@@ -1,10 +1,4 @@
-import {
-  type ComponentType,
-  cloneElement,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { type ComponentType, cloneElement, isValidElement, type ReactNode } from 'react';
 import type { ToastRecord } from '@wallarm-org/behaviors';
 import { ToastRoot } from '@wallarm-org/behaviors/react';
 import { Loader } from '../../../components/Loader';
@@ -17,7 +11,8 @@ import { ToastClose } from './ToastClose';
 import { ToastDescription } from './ToastDescription';
 import { ToastProgress } from './ToastProgress';
 import { ToastTitle } from './ToastTitle';
-import { resolveToastVariant, type ToastContent } from './toasterApi';
+import { toastContent } from './toastContent';
+import { resolveToastVariant } from './toasterApi';
 
 const toastIconMap: Record<
   string,
@@ -36,7 +31,7 @@ const toastIcon = (icon: ReactNode, type: string): ReactNode => {
     if (!isValidElement<{ className?: string; size?: string }>(icon)) return icon;
     const { className, size } = icon.props;
     const colorClass = toastIconMap[type]?.className;
-    return cloneElement(icon as ReactElement<{ className?: string; size?: string }>, {
+    return cloneElement(icon, {
       size: size || 'lg',
       ...(colorClass && !className?.includes('text-')
         ? { className: cn(className, colorClass) }
@@ -51,12 +46,12 @@ const toastIcon = (icon: ReactNode, type: string): ReactNode => {
 };
 
 interface ToastProps {
-  toast: ToastRecord<ToastContent>;
+  toast: ToastRecord;
 }
 
 /** One toast in the lab `Toaster`, styled as DS `Toast`, on the kernel toast part. Not exported. */
 export const Toast = ({ toast }: ToastProps) => {
-  const { content } = toast;
+  const content = toastContent(toast.content);
   const variant = resolveToastVariant(content.variant, content.description);
   const isSimple = variant === 'simple';
   const closable = content.closable !== false;

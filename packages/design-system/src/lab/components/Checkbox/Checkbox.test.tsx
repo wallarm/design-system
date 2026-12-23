@@ -6,12 +6,15 @@
 // interaction and accessibility scenarios of Checkbox.e2e.ts and the checkbox scenarios of
 // components/Field/Field.test.tsx are ported too (as jsdom tests). The rest pins the lab API, look
 // parity with every components/Checkbox story, the pattern check and the form behavior.
-import type { ComponentType, CSSProperties, ReactElement, ReactNode, Ref } from 'react';
-import { useState } from 'react';
+
+import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import {
   Checkbox as ArkCheckbox,
@@ -26,8 +29,10 @@ import { HStack, VStack } from '../../../components/Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/Tooltip';
 import { Info } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { byTestId, defined, ofType, query } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import * as Lab from '../Field';
 import {
   Checkbox,
@@ -226,18 +231,15 @@ describe('Props', () => {
   });
 
   it('checkbox-api: the unkeyed details names are gone; group required / form are deferred (R214)', () => {
-    // @ts-expect-error CheckboxChangeDetails → CheckboxCheckedChangeDetails
-    type Gone1 = import('./index').CheckboxChangeDetails;
-    // @ts-expect-error CheckboxGroupChangeDetails → CheckboxGroupValueChangeDetails
-    type Gone2 = import('./index').CheckboxGroupChangeDetails;
-    const gone: [Gone1, Gone2] | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // CheckboxChangeDetails → CheckboxCheckedChangeDetails, CheckboxGroupChangeDetails →
+    // CheckboxGroupValueChangeDetails: the index names every export, and neither.
+    const index = readFileSync(join(__dirname, 'index.ts'), 'utf8');
+    expect(index).not.toMatch(/\bCheckboxChangeDetails\b/);
+    expect(index).not.toMatch(/\bCheckboxGroupChangeDetails\b/);
     // No DS oracle (Ark UseCheckboxGroupProps has neither): absent in lab too.
-    // @ts-expect-error required is deferred
-    const required = <CheckboxGroup required />;
-    // @ts-expect-error form is deferred
-    const form = <CheckboxGroup form='f' />;
-    expect([required, form]).toHaveLength(2);
+    const required: HasKey<CheckboxGroupProps, 'required'> = false;
+    const form: HasKey<CheckboxGroupProps, 'form'> = false;
+    expect([required, form]).toEqual([false, false]);
   });
 });
 
@@ -335,10 +337,9 @@ const labStories: Record<string, ReactElement> = {
   ),
 };
 
-const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'default') as [
-  string,
-  ComponentType,
-][];
+const arkStories = Object.keys(ArkStories)
+  .filter(name => name !== 'default')
+  .map(name => [name, storyComponent(ArkStories, name)] as const);
 
 // The input is the control in both; Ark's carries no data-scope/data-part, the lab's a data-slot.
 const IGNORE = { ignoreSlots: ['checkbox-input'] };
@@ -366,10 +367,10 @@ describe('Look parity with components/Checkbox', () => {
 
   for (const [name, ArkStory] of arkStories) {
     it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
-      expect(await lookParity(labStories[name] as ReactElement, <ArkStory />, IGNORE)).toBe('');
+      expect(await lookParity(defined(labStories[name], name), <ArkStory />, IGNORE)).toBe('');
     });
     it(`${name}: unslotted elements inside each checkbox have the Ark classes`, () => {
-      const lab = inner(labStories[name] as ReactElement);
+      const lab = inner(defined(labStories[name], name));
       expect(lab.length).toBeGreaterThan(0);
       expect(lab).toEqual(inner(<ArkStory />));
     });
@@ -404,7 +405,7 @@ describe('Look parity with components/Checkbox', () => {
     const box = () =>
       container.querySelector('[data-slot="checkbox-control"], [data-part="control"]');
     const snap = () => boxAttrs.map(attr => `${attr}=${box()?.getAttribute(attr)}`).join(' ');
-    const root = container.querySelector('label') as HTMLElement;
+    const root = query(container, 'label', HTMLElement);
     const seen: string[] = [];
     await userEvent.hover(root);
     seen.push(snap());
@@ -414,7 +415,9 @@ describe('Look parity with components/Checkbox', () => {
     await userEvent.click(root);
     seen.push(snap());
     await userEvent.unhover(root);
-    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    act(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
     await userEvent.tab();
     seen.push(snap());
     await userEvent.keyboard(' ');
@@ -442,9 +445,11 @@ describe('Look parity with components/Checkbox', () => {
 });
 
 const box = (name: string | RegExp = 'Accept') =>
-  screen.getByRole('checkbox', { name }) as HTMLInputElement;
+  ofType(screen.getByRole('checkbox', { name }), HTMLInputElement);
 const checkedValues = () =>
-  (screen.getAllByRole('checkbox') as HTMLInputElement[])
+  screen
+    .getAllByRole('checkbox')
+    .map(el => ofType(el, HTMLInputElement))
     .filter(el => el.checked)
     .map(el => el.value);
 
@@ -472,19 +477,21 @@ describe('Behavior', () => {
     it(`${name}: passes checkPattern checkbox`, async () => {
       const { container } = render(story);
       const groups = [...container.querySelectorAll('[data-slot="checkbox-group"]')];
-      for (const root of name === 'FormField' ? groups : [container.firstElementChild as Element])
+      for (const root of name === 'FormField'
+        ? groups
+        : [defined(container.firstElementChild, 'the root')])
         await checkPattern(root, 'checkbox', { act });
     });
   }
 
   it('Checked and Indeterminate stay as given: controlled without a handler', async () => {
-    render(labStories.Indeterminate as ReactElement);
+    render(defined(labStories.Indeterminate, 'Indeterminate'));
     await userEvent.click(box(/Accept/));
     expect(box(/Accept/).indeterminate).toBe(true);
   });
 
   it('toggles checked state when clicked (data-state on the label)', async () => {
-    render(labStories.Basic as ReactElement);
+    render(defined(labStories.Basic, 'Basic'));
     const checkbox = screen.getByTestId('checkbox');
     expect(checkbox).toHaveAttribute('data-state', 'unchecked');
     await userEvent.click(checkbox);
@@ -494,14 +501,14 @@ describe('Behavior', () => {
   });
 
   it('is toggleable via keyboard Space key after Tab', async () => {
-    render(labStories.Basic as ReactElement);
+    render(defined(labStories.Basic, 'Basic'));
     await userEvent.tab();
     await userEvent.keyboard(' ');
     expect(screen.getByTestId('checkbox')).toHaveAttribute('data-state', 'checked');
   });
 
   it('labels the input with CheckboxLabel and describes it with CheckboxDescription', () => {
-    render(labStories.WithDescription as ReactElement);
+    render(defined(labStories.WithDescription, 'WithDescription'));
     expect(screen.getByRole('checkbox')).toHaveAccessibleName('Accept terms and conditions');
     expect(screen.getByRole('checkbox')).toHaveAccessibleDescription(terms);
   });
@@ -632,7 +639,7 @@ describe('Behavior', () => {
         </CheckboxGroup>
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     expect(form.checkValidity()).toBe(false);
     await userEvent.click(box('Accept'));
     await userEvent.click(box('React'));
@@ -744,13 +751,13 @@ describe('Test ids, refs and props', () => {
   });
 
   it('renders no derived test id without a root one', () => {
-    const { container } = render(labStories.WithDescription as ReactElement);
+    const { container } = render(defined(labStories.WithDescription, 'WithDescription'));
     expect(container.querySelectorAll('[data-testid]')).toHaveLength(0);
   });
 
   it('ref lands on the input; className and style on the label; div props on the group', () => {
-    const ref = { current: null as HTMLInputElement | null };
-    const groupRef = { current: null as HTMLDivElement | null };
+    const ref = createRef<HTMLInputElement>();
+    const groupRef = createRef<HTMLDivElement>();
     render(
       <CheckboxGroup ref={groupRef} aria-label='Options' className='extra-group'>
         <Checkbox value='a' ref={ref} id='a' className='extra' style={{ order: 1 }} data-testid='a'>
@@ -930,7 +937,7 @@ describe('select all: DS Selection oracle (parentCounts enabled)', () => {
       await act(async () => undefined);
       expect(states('lab')).toEqual(states('ds'));
       const all = (testId: string) =>
-        screen.getByTestId(testId).querySelector('input[type=checkbox]') as HTMLInputElement;
+        query(screen.getByTestId(testId), 'input[type=checkbox]', HTMLInputElement);
       if (all('ds').disabled) return;
       await userEvent.click(all('ds'));
       await userEvent.click(all('lab'));
@@ -950,7 +957,7 @@ describe('select all: DS Selection oracle (parentCounts enabled)', () => {
     await act(async () => undefined);
     for (const side of ['ds', 'lab'])
       await userEvent.click(
-        screen.getByTestId(side).querySelector('input[type=checkbox]') as HTMLInputElement,
+        query(screen.getByTestId(side), 'input[type=checkbox]', HTMLInputElement),
       );
     expect(states('ds').at(-1)).toBe('unchecked:off');
     expect(states('lab').at(-1)).toBe('checked:off');

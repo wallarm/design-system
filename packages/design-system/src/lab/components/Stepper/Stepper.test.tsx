@@ -31,8 +31,10 @@ import { Lock } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { StepperFixture as DsStepperFixture } from '../../../testUtils/StepperFixture';
 import { TestIdProvider } from '../../../utils/testId';
+import { defined } from '../../testing/dom';
+import { renderStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Assignable, Equals, HasKey } from '../../testing/typeEquals';
 import * as LabIndex from './index';
 import {
   Stepper,
@@ -64,9 +66,6 @@ import {
   type StepperVisualStatus,
 } from './index';
 import * as LabStories from './Stepper.stories';
-
-// The lab stories, rendered as components (their story args are unused).
-const Stories = LabStories as unknown as Record<Exclude<keyof typeof LabStories, 'default'>, FC>;
 
 afterEach(() => {
   rs.restoreAllMocks();
@@ -981,14 +980,14 @@ describe('Stepper — guards and misuse', () => {
 
 describe('Stepper — onStepChange details (stepper-api)', () => {
   it('passes the reason, the click event and an uncanceled veto', async () => {
-    const onStepChange = rs.fn();
+    const onStepChange = rs.fn<(step: number, details: StepperStepChangeDetails) => void>();
     render(<Fixture withNav onStepChange={onStepChange} />);
     await userEvent.click(trigger(2));
     expect(onStepChange).toHaveBeenLastCalledWith(
       2,
       expect.objectContaining({ reason: 'item-press', event: expect.any(Event), canceled: false }),
     );
-    const [, details] = onStepChange.mock.lastCall as [number, StepperStepChangeDetails];
+    const [, details] = defined(onStepChange.mock.lastCall, 'the last call');
     expect(details.event?.type).toBe('click');
     expect(details.cancel).toBeTypeOf('function');
     await userEvent.click(next());
@@ -1559,7 +1558,7 @@ describe('Stepper — story interactions (e2e scenarios)', () => {
   const step = (index: number) => lab().getByTestId(`stepper--item-${index}--trigger`);
 
   it('Navigation: a later and an earlier step click move the current step and the readout', async () => {
-    render(<Stories.Navigation />);
+    renderStory(LabStories.Navigation);
     await userEvent.click(step(2));
     expect(step(2)).toHaveAttribute('aria-current', 'step');
     expect(step(2)).toHaveAttribute('data-status', 'active');
@@ -1570,7 +1569,7 @@ describe('Stepper — story interactions (e2e scenarios)', () => {
   });
 
   it('WithFooter: Next advances, step 0 becomes completed and Back appears', async () => {
-    render(<Stories.WithFooter />);
+    renderStory(LabStories.WithFooter);
     expect(lab().queryByTestId('stepper-back')).toBeNull();
     await userEvent.click(lab().getByTestId('stepper-next'));
     expect(step(1)).toHaveAttribute('aria-current', 'step');
@@ -1582,7 +1581,7 @@ describe('Stepper — story interactions (e2e scenarios)', () => {
   });
 
   it('WithFooter: the last step swaps Next for the submit button, which takes focus', async () => {
-    render(<Stories.WithFooter />);
+    renderStory(LabStories.WithFooter);
     expect(lab().getByTestId('stepper-next')).toHaveTextContent('Next: Rules');
     expect(lab().queryByTestId('stepper-submit')).toBeNull();
     for (const index of [1, 2, 3]) {
@@ -1596,7 +1595,7 @@ describe('Stepper — story interactions (e2e scenarios)', () => {
   });
 
   it('WithFooter: only the current step body is visible', async () => {
-    render(<Stories.WithFooter />);
+    renderStory(LabStories.WithFooter);
     expect(lab().getByTestId('stepper--content-0')).toBeVisible();
     expect(lab().getByTestId('stepper--content-1')).not.toBeVisible();
     await userEvent.click(step(1));
@@ -1605,7 +1604,7 @@ describe('Stepper — story interactions (e2e scenarios)', () => {
   });
 
   it('AnalyticsAndTestIds: analytics land on the steps and footer buttons', () => {
-    render(<Stories.AnalyticsAndTestIds />);
+    renderStory(LabStories.AnalyticsAndTestIds);
     expect(step(0)).toHaveAttribute('data-analytics-id', 'POLICY_STEP_GENERAL');
     expect(lab().getByTestId('step-review')).toHaveAttribute(
       'data-analytics-id',
@@ -1798,22 +1797,18 @@ describe('Public API (stepper-api)', () => {
     // A set of DS props without `ids` / `onStepChange` is a lab prop set.
     const dsProps: Omit<DsStepperProps, Drops> = { count: 1, children: null };
     const labProps: StepperProps = dsProps;
-    render(
-      <Stepper
-        {...labProps}
-        data-testid='ps'
-        // @ts-expect-error B3: the root `ids` prop is gone; use the root `id`.
-        ids={{ root: 'r' }}
-      />,
-    );
+    // B3: the root `ids` prop is gone; use the root `id`.
+    const hasIds: HasKey<StepperProps, 'ids'> = false;
+    expect(hasIds).toBe(false);
+    render(<Stepper {...labProps} data-testid='ps' />);
     expect(screen.getByTestId('ps')).toBeInTheDocument();
   });
 
   it('rejects a handler typed with the DS { step } details', () => {
     const dsHandler = (details: { step: number }) => details.step;
-    // @ts-expect-error B1: the first argument is the step number, not `{ step }`.
-    const element = <Stepper count={1} onStepChange={dsHandler} />;
-    expect(element).toBeTruthy();
+    // B1: the first argument is the step number, not `{ step }`.
+    const fits: Assignable<typeof dsHandler, NonNullable<StepperProps['onStepChange']>> = false;
+    expect(fits).toBe(false);
   });
 });
 

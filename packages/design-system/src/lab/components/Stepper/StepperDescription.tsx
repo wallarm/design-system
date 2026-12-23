@@ -27,7 +27,7 @@ export const StepperDescription: FC<StepperDescriptionProps> = ({
 
   return (
     <OverflowTooltip>
-      <OverflowTooltipTrigger ref={ref as Ref<HTMLElement>}>
+      <OverflowTooltipTrigger ref={ref}>
         <span
           {...rest}
           data-slot='stepper-description'

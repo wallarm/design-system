@@ -1,5 +1,4 @@
-// @ts-nocheck -- the DS file's own type error (line ~558, `externalErrors: undefined`; DS does not typecheck its __tests__; tsconfig.lab.json does).
-// The DS oracle: components/FilterInput/__tests__/useFilterInputExpression.test.ts, unchanged but for the import lines, run on the lab twin.
+// The DS oracle: components/FilterInput/__tests__/useFilterInputExpression.test.ts, unchanged but for the import lines and its type errors, run on the lab twin.
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, renderHook } from '@testing-library/react';
 import type {
@@ -8,6 +7,7 @@ import type {
   FieldMetadata,
   Group,
 } from '../../../../components/FilterInput/types';
+import { defined } from '../../../testing/dom';
 import { useFilterInputExpression } from '../hooks/useFilterInputExpression';
 
 const fields: FieldMetadata[] = [
@@ -31,8 +31,22 @@ const fields: FieldMetadata[] = [
   },
 ];
 
-const statusField = fields[0]!;
-const priorityField = fields[1]!;
+const statusField = defined(fields[0]);
+const priorityField = defined(fields[1]);
+
+/** The group the last `onChange` call got, else a thrown error. */
+const lastGroup = (onChange: { mock: { lastCall: [ExprNode | null] | undefined } }): Group => {
+  const [expr] = defined(onChange.mock.lastCall, 'an onChange call');
+  if (expr?.type !== 'group') throw new Error('Expected onChange to get a group');
+  return expr;
+};
+
+/** The condition at `index` of `group`, else a thrown error. */
+const conditionAt = (group: Group, index: number): Condition => {
+  const child = group.children[index];
+  if (child?.type !== 'condition') throw new Error(`Expected a condition at ${index}`);
+  return child;
+};
 
 describe('useFilterInputExpression', () => {
   describe('initial state', () => {
@@ -58,7 +72,7 @@ describe('useFilterInputExpression', () => {
       );
 
       expect(result.current.conditions).toHaveLength(1);
-      expect(result.current.conditions[0]!.field).toBe('status');
+      expect(defined(result.current.conditions[0]).field).toBe('status');
     });
 
     it('syncs conditions from a Group value', () => {
@@ -82,7 +96,7 @@ describe('useFilterInputExpression', () => {
 
   describe('upsertCondition', () => {
     it('adds a new condition and calls onChange', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, onChange, error: false }),
       );
@@ -105,7 +119,7 @@ describe('useFilterInputExpression', () => {
     });
 
     it('adds connector when inserting second condition', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, onChange, error: false }),
       );
@@ -120,7 +134,7 @@ describe('useFilterInputExpression', () => {
       expect(result.current.conditions).toHaveLength(2);
       expect(result.current.connectors).toEqual(['and']);
       // Second call produces a group expression
-      const lastCall = onChange.mock.calls.at(-1)![0] as Group;
+      const lastCall = lastGroup(onChange);
       expect(lastCall.type).toBe('group');
       expect(lastCall.operator).toBe('and');
       expect(lastCall.children).toHaveLength(2);
@@ -137,7 +151,7 @@ describe('useFilterInputExpression', () => {
       const pairedFields = [ctxField];
 
       it('writes the paired triplet when side=1 targeting an existing chip', () => {
-        const onChange = rs.fn();
+        const onChange = rs.fn<(expression: ExprNode | null) => void>();
         const { result } = renderHook(() =>
           useFilterInputExpression({ fields: pairedFields, onChange, error: false }),
         );
@@ -157,11 +171,11 @@ describe('useFilterInputExpression', () => {
           );
         });
         expect(result.current.conditions).toHaveLength(1);
-        expect(result.current.conditions[0]!.pair).toEqual({ operator: '=', value: 'yyy' });
+        expect(defined(result.current.conditions[0]).pair).toEqual({ operator: '=', value: 'yyy' });
       });
 
       it('writes the paired triplet onto the last condition when building (no chipId)', () => {
-        const onChange = rs.fn();
+        const onChange = rs.fn<(expression: ExprNode | null) => void>();
         const { result } = renderHook(() =>
           useFilterInputExpression({ fields: pairedFields, onChange, error: false }),
         );
@@ -181,11 +195,11 @@ describe('useFilterInputExpression', () => {
           );
         });
         expect(result.current.conditions).toHaveLength(1);
-        expect(result.current.conditions[0]!.pair).toEqual({ operator: '=', value: 'yyy' });
+        expect(defined(result.current.conditions[0]).pair).toEqual({ operator: '=', value: 'yyy' });
       });
 
       it('preserves the pair when editing the base side of a paired chip (AS-1179)', () => {
-        const onChange = rs.fn();
+        const onChange = rs.fn<(expression: ExprNode | null) => void>();
         const { result } = renderHook(() =>
           useFilterInputExpression({ fields: pairedFields, onChange, error: false }),
         );
@@ -210,12 +224,12 @@ describe('useFilterInputExpression', () => {
           result.current.upsertCondition(ctxField, '=', 'zzz', 'chip-0');
         });
         expect(result.current.conditions).toHaveLength(1);
-        expect(result.current.conditions[0]!.value).toBe('zzz');
-        expect(result.current.conditions[0]!.pair).toEqual({ operator: '=', value: 'yyy' });
+        expect(defined(result.current.conditions[0]).value).toBe('zzz');
+        expect(defined(result.current.conditions[0]).pair).toEqual({ operator: '=', value: 'yyy' });
       });
 
       it('drops the pair when the base field is changed to a different field', () => {
-        const onChange = rs.fn();
+        const onChange = rs.fn<(expression: ExprNode | null) => void>();
         const otherField: FieldMetadata = { name: 'method', label: 'Method', type: 'string' };
         const { result } = renderHook(() =>
           useFilterInputExpression({ fields: [ctxField, otherField], onChange, error: false }),
@@ -240,13 +254,13 @@ describe('useFilterInputExpression', () => {
           result.current.upsertCondition(otherField, '=', 'GET', 'chip-0');
         });
         expect(result.current.conditions).toHaveLength(1);
-        expect(result.current.conditions[0]!.field).toBe('method');
-        expect(result.current.conditions[0]!.pair).toBeUndefined();
+        expect(defined(result.current.conditions[0]).field).toBe('method');
+        expect(defined(result.current.conditions[0]).pair).toBeUndefined();
       });
     });
 
     it('edits an existing condition by chipId', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, onChange, error: false }),
       );
@@ -260,11 +274,11 @@ describe('useFilterInputExpression', () => {
       });
 
       expect(result.current.conditions).toHaveLength(1);
-      expect(result.current.conditions[0]!.value).toBe('pending');
+      expect(defined(result.current.conditions[0]).value).toBe('pending');
     });
 
     it('inserts at specific index', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, onChange, error: false }),
       );
@@ -282,11 +296,11 @@ describe('useFilterInputExpression', () => {
       });
 
       expect(result.current.conditions).toHaveLength(3);
-      expect(result.current.conditions[1]!.field).toBe('priority');
+      expect(defined(result.current.conditions[1]).field).toBe('priority');
     });
 
     it('onChange receives correct expression after rapid sequential upserts (no stale closure)', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, onChange, error: false }),
       );
@@ -302,17 +316,17 @@ describe('useFilterInputExpression', () => {
       });
 
       // The second onChange call should contain both conditions
-      const lastExpr = onChange.mock.calls.at(-1)![0] as Group;
+      const lastExpr = lastGroup(onChange);
       expect(lastExpr.type).toBe('group');
       expect(lastExpr.children).toHaveLength(2);
-      expect((lastExpr.children[0] as Condition).field).toBe('status');
-      expect((lastExpr.children[1] as Condition).field).toBe('priority');
+      expect(conditionAt(lastExpr, 0).field).toBe('status');
+      expect(conditionAt(lastExpr, 1).field).toBe('priority');
     });
   });
 
   describe('removeCondition', () => {
     it('removes a condition by chipId and calls onChange', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const group: Group = {
         type: 'group',
         operator: 'and',
@@ -331,13 +345,13 @@ describe('useFilterInputExpression', () => {
       });
 
       expect(result.current.conditions).toHaveLength(1);
-      expect(result.current.conditions[0]!.field).toBe('priority');
+      expect(defined(result.current.conditions[0]).field).toBe('priority');
       expect(result.current.connectors).toEqual([]);
       expect(onChange).toHaveBeenCalled();
     });
 
     it('removes connector when removing middle condition', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, onChange, error: false }),
       );
@@ -366,7 +380,7 @@ describe('useFilterInputExpression', () => {
 
   describe('removeConditionAtIndex', () => {
     it('removes condition at given index', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const group: Group = {
         type: 'group',
         operator: 'and',
@@ -385,11 +399,11 @@ describe('useFilterInputExpression', () => {
       });
 
       expect(result.current.conditions).toHaveLength(1);
-      expect(result.current.conditions[0]!.field).toBe('priority');
+      expect(defined(result.current.conditions[0]).field).toBe('priority');
     });
 
     it('does nothing for out-of-bounds index', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, onChange, error: false }),
       );
@@ -411,7 +425,7 @@ describe('useFilterInputExpression', () => {
 
   describe('clearAll', () => {
     it('clears all conditions and calls onChange with null', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, onChange, error: false }),
       );
@@ -437,7 +451,7 @@ describe('useFilterInputExpression', () => {
 
   describe('setConnectorValue', () => {
     it('changes connector from AND to OR', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const group: Group = {
         type: 'group',
         operator: 'and',
@@ -458,12 +472,12 @@ describe('useFilterInputExpression', () => {
       });
 
       expect(result.current.connectors).toEqual(['or']);
-      const lastExpr = onChange.mock.calls.at(-1)![0] as Group;
+      const lastExpr = lastGroup(onChange);
       expect(lastExpr.operator).toBe('or');
     });
 
     it('onChange receives fresh connectors (no stale closure)', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, onChange, error: false }),
       );
@@ -489,11 +503,11 @@ describe('useFilterInputExpression', () => {
       expect(result.current.connectors).toEqual(['or', 'or']);
 
       // The last onChange call should have both connectors as 'or'
-      const lastExpr = onChange.mock.calls.at(-1)![0] as ExprNode;
+      const lastExpr = lastGroup(onChange);
       expect(lastExpr).toBeTruthy();
       // With both OR connectors, expression should be a flat OR group
-      expect((lastExpr as Group).operator).toBe('or');
-      expect((lastExpr as Group).children).toHaveLength(3);
+      expect(lastExpr.operator).toBe('or');
+      expect(lastExpr.children).toHaveLength(3);
     });
   });
 
@@ -514,11 +528,11 @@ describe('useFilterInputExpression', () => {
 
       // 2 condition chips + 1 connector chip
       expect(result.current.chips).toHaveLength(3);
-      expect(result.current.chips[0]!.variant).toBe('chip');
-      expect(result.current.chips[0]!.attribute).toBe('Status');
-      expect(result.current.chips[1]!.variant).toBe('and');
-      expect(result.current.chips[2]!.variant).toBe('chip');
-      expect(result.current.chips[2]!.attribute).toBe('Priority');
+      expect(defined(result.current.chips[0]).variant).toBe('chip');
+      expect(defined(result.current.chips[0]).attribute).toBe('Status');
+      expect(defined(result.current.chips[1]).variant).toBe('and');
+      expect(defined(result.current.chips[2]).variant).toBe('chip');
+      expect(defined(result.current.chips[2]).attribute).toBe('Priority');
     });
 
     it('overlays externalErrors onto chips and follows prop changes — AS-1134', () => {
@@ -535,6 +549,7 @@ describe('useFilterInputExpression', () => {
         ],
       };
 
+      const hostErrors: { externalErrors?: string[] } = { externalErrors: ['host'] };
       const { result, rerender } = renderHook(
         ({ externalErrors }: { externalErrors?: string[] }) =>
           useFilterInputExpression({
@@ -543,22 +558,22 @@ describe('useFilterInputExpression', () => {
             error: false,
             externalErrors,
           }),
-        { initialProps: { externalErrors: ['host'] } },
+        { initialProps: hostErrors },
       );
 
       // chips = [host chip, connector, path chip]
-      expect(result.current.chips[0]!.error).toBe('value');
-      expect(result.current.chips[2]!.error).toBeUndefined();
+      expect(defined(result.current.chips[0]).error).toBe('value');
+      expect(defined(result.current.chips[2]).error).toBeUndefined();
 
       // Guards the memo dependency: the marking must move when only the
       // externalErrors prop changes (same value, same fields).
       rerender({ externalErrors: ['path'] });
-      expect(result.current.chips[0]!.error).toBeUndefined();
-      expect(result.current.chips[2]!.error).toBe('value');
+      expect(defined(result.current.chips[0]).error).toBeUndefined();
+      expect(defined(result.current.chips[2]).error).toBe('value');
 
       rerender({ externalErrors: undefined });
-      expect(result.current.chips[0]!.error).toBeUndefined();
-      expect(result.current.chips[2]!.error).toBeUndefined();
+      expect(defined(result.current.chips[0]).error).toBeUndefined();
+      expect(defined(result.current.chips[2]).error).toBeUndefined();
     });
   });
 
@@ -637,7 +652,7 @@ describe('useFilterInputExpression', () => {
     });
 
     it('also fires onChange in controlled mode', () => {
-      const onChange = rs.fn();
+      const onChange = rs.fn<(expression: ExprNode | null) => void>();
       const { result } = renderHook(() =>
         useFilterInputExpression({ fields, value: null, onChange, error: false }),
       );

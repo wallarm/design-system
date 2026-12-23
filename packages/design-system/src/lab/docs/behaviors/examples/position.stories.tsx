@@ -168,10 +168,14 @@ export const Placements: StoryFn<typeof meta> = () => {
   const [align, setAlign] = useState<PanelAlign>('center');
   const placement = toPlacement(side, align);
 
-  const handleSide = (event: MouseEvent<HTMLButtonElement>) =>
-    setSide(event.currentTarget.value as PanelSide);
-  const handleAlign = (event: MouseEvent<HTMLButtonElement>) =>
-    setAlign(event.currentTarget.value as PanelAlign);
+  const handleSide = (event: MouseEvent<HTMLButtonElement>) => {
+    const picked = sides.find(value => value === event.currentTarget.value);
+    if (picked) setSide(picked);
+  };
+  const handleAlign = (event: MouseEvent<HTMLButtonElement>) => {
+    const picked = aligns.find(value => value === event.currentTarget.value);
+    if (picked) setAlign(picked);
+  };
 
   return (
     <div className={column} data-testid='position-placements'>

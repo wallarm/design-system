@@ -12,8 +12,8 @@ export interface OverflowListMoreState<T> {
  * Read the list split from inside an `OverflowList` overflow renderer — e.g.
  * to pluralize a localized header: `t('tags', { count: totalCount })`.
  */
-export const useOverflowListMore = <T = unknown>(): OverflowListMoreState<T> => {
-  const { allItems, visibleItems, hiddenItems } = useOverflowListContext<T>();
+export const useOverflowListMore = (): OverflowListMoreState<unknown> => {
+  const { allItems, visibleItems, hiddenItems } = useOverflowListContext();
   return {
     allItems,
     visibleItems,

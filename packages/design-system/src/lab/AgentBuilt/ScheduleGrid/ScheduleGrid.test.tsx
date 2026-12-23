@@ -10,6 +10,7 @@ import {
   type PartCheckProps,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   ScheduleGrid,
   ScheduleGridCell,
@@ -33,7 +34,7 @@ const markup = `<root aria-label="Schedule"><row value="hours"><column-header va
     ).join('')}</row>`,
 ).join('')}</root>`;
 
-const root = (view: { container: Element }) => view.container.firstElementChild as Element;
+const root = (view: { container: Element }) => defined(view.container.firstElementChild, 'root');
 
 function Week(props: {
   extra?: Partial<CheckProps>;
@@ -95,7 +96,7 @@ const one = (extra: CheckProps, part: PartCheckProps, which: string) =>
   );
 
 const center = (el: Element | null) => {
-  const r = el!.getBoundingClientRect();
+  const r = defined(el, 'element').getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 };
 const frame = () => new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
@@ -255,7 +256,7 @@ describe('ScheduleGrid', () => {
   it('shows the preview while dragging, and Escape puts it back', async () => {
     const view = mount(scheduleGrid, {}, markup);
     try {
-      const start = view.part('cell', 'mon-00')!;
+      const start = defined(view.part('cell', 'mon-00'), 'cell mon-00');
       start.dispatchEvent(pointer('pointerdown', center(start)));
       document.dispatchEvent(pointer('pointermove', center(view.part('cell', 'tue-02') ?? null)));
       await frame();

@@ -2,30 +2,28 @@
 // scenarios). The twin re-exports the DS files; these pin that each lab story draws the DS story's
 // markup and that consumer attributes land on the root.
 
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import * as DsIndex from '../../../components/Stack';
 import * as DsStories from '../../../components/Stack/Stack.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabIndex from './index';
 import { HStack, Stack, VStack } from './index';
 import * as LabStories from './Stack.stories';
 
-const names = Object.keys(DsStories).filter(
-  name => name !== 'default',
-) as (keyof typeof LabStories & keyof typeof DsStories)[];
+const names = Object.keys(DsStories).filter(name => name !== 'default');
 
 /** The lab story's own content: the element after its "Lab" label. */
-const labMarkup = (name: (typeof names)[number]) => {
-  const { container, unmount } = render(labStory(LabStories[name]));
+const labMarkup = (name: string) => {
+  const story: unknown = Reflect.get(LabStories, name);
+  const { container, unmount } = render(labStory(story));
   const html = container.querySelector('[data-testid="lab"] > p + *')?.outerHTML;
   unmount();
   return html;
 };
-const dsMarkup = (name: (typeof names)[number]) => {
-  const Ds = DsStories[name] as FC;
+const dsMarkup = (name: string) => {
+  const Ds = storyComponent(DsStories, name);
   const { container, unmount } = render(<Ds />);
   const html = container.firstElementChild?.outerHTML;
   unmount();

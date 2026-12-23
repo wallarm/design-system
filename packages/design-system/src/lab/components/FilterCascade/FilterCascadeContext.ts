@@ -3,7 +3,6 @@ import { isParentKey, type PathMatch, type PathNode } from '@wallarm-org/behavio
 import { useSelectLevels, useSelectState } from '@wallarm-org/behaviors/react';
 import { useSelectContext } from '../Select/SelectContext';
 import {
-  type CascadeItem,
   type FilterCascadeAccessors,
   type FilterCascadeNode,
   fromPathKey,
@@ -76,6 +75,10 @@ export interface UseFilterCascadeResult<T = unknown> {
   clear: () => void;
 }
 
+/** The consumer item a lab item carries (`CascadeItem.data`); the context has no `T` to give it. */
+const dataOfItem = (item: object | undefined): unknown =>
+  item && 'data' in item ? item.data : undefined;
+
 const ROOT: FilterCascadeNode = { value: ROOT_VALUE, label: '', path: [] };
 const searchResults = (_state: unknown, api: { results(): PathMatch[] | undefined }) =>
   api.results();
@@ -83,7 +86,7 @@ const searchResults = (_state: unknown, api: { results(): PathMatch[] | undefine
 /** @internal The kernel tree's node as a FilterCascade node, its consumer item from `itemOf`. */
 const useNodeOf = () => {
   const { itemOf } = useSelectContext();
-  const dataOf = (key: string) => (itemOf(key) as CascadeItem | undefined)?.data;
+  const dataOf = (key: string) => dataOfItem(itemOf(key));
   const nodeOf = (node: PathNode): FilterCascadeNode => {
     const path = fromPathKey(node.value);
     return {
@@ -105,18 +108,19 @@ export const usePathNodes = (value: string[]): FilterCascadeNode[] => {
   const nodes: FilterCascadeNode[] = [];
   for (let index = 0; index < value.length; index++) {
     const path = value.slice(0, index + 1);
-    const item = itemOf(pathKey(path)) as CascadeItem | undefined;
+    const item = itemOf(pathKey(path));
     if (!item) break;
-    nodes.push({ value: path.at(-1) ?? '', label: item.label, data: item.data, path });
+    nodes.push({ value: path.at(-1) ?? '', label: item.label, data: dataOfItem(item), path });
   }
   return nodes;
 };
 
 /**
  * What custom levels render from: the open levels, top first. `FilterCascadeLevels` maps them for
- * you; reach for this to render something around them.
+ * you; reach for this to render something around them. The consumer items come as `unknown`:
+ * the context can't carry their type, so narrow `node.data` where you read it.
  */
-export const useFilterCascade = <T = unknown>(): UseFilterCascadeResult<T> => {
+export const useFilterCascade = (): UseFilterCascadeResult => {
   const { value, query, clear } = useFilterCascadeContext();
   const { levels: open } = useSelectLevels();
   const matches = useSelectState(searchResults);
@@ -183,8 +187,8 @@ export const useFilterCascade = <T = unknown>(): UseFilterCascadeResult<T> => {
   }
 
   return {
-    levels: levels as FilterCascadeLevelData<T>[],
-    path: path as FilterCascadeNode<T>[],
+    levels,
+    path,
     query,
     isSearchList: matches !== undefined,
     isEmpty: query.trim() !== '' && (levels[0]?.items.length ?? 0) === 0,

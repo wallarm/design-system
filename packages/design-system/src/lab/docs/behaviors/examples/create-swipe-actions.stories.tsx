@@ -145,7 +145,7 @@ export const Basic: StoryFn<typeof meta> = () => {
     return true;
   };
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
-    const button = (event.target as HTMLElement).closest('button');
+    const button = event.target instanceof Element ? event.target.closest('button') : null;
     const id = button?.closest('li')?.dataset.id;
     if (!button || !id) return;
     if (button.dataset.action === 'delete') remove(id);

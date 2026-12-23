@@ -26,20 +26,23 @@ const DEFAULT_FIELD_TYPE = 'string';
 const DEFAULT_CONNECTOR = 'and';
 
 const chipId = (i: number) => `chip-${i}`;
-const connectorChip = (i: number, variant: 'and' | 'or'): FilterInputChipData =>
-  ({ id: `connector-${i}`, variant }) as FilterInputChipData;
-const parenChip = (type: 'open' | 'close', counter: number): FilterInputChipData =>
-  ({ id: `paren-${type}-${counter}`, variant: type === 'open' ? '(' : ')' }) as FilterInputChipData;
+const connectorChip = (i: number, variant: 'and' | 'or'): FilterInputChipData => ({
+  id: `connector-${i}`,
+  variant,
+});
+const parenChip = (type: 'open' | 'close', counter: number): FilterInputChipData => ({
+  id: `paren-${type}-${counter}`,
+  variant: type === 'open' ? '(' : ')',
+});
 
-const makeEmptyChip = (i: number, error: boolean): FilterInputChipData =>
-  ({
-    id: chipId(i),
-    variant: 'chip',
-    attribute: '',
-    operator: '',
-    value: '',
-    error: error || undefined,
-  }) as FilterInputChipData;
+const makeEmptyChip = (i: number, error: boolean): FilterInputChipData => ({
+  id: chipId(i),
+  variant: 'chip',
+  attribute: '',
+  operator: '',
+  value: '',
+  error: error || undefined,
+});
 
 /**
  * Resolve a value's display label: prefer the current field's option, otherwise
@@ -57,10 +60,12 @@ const makeEmptyChip = (i: number, error: boolean): FilterInputChipData =>
  * unrelated field that happens to define the same value (AS-1171).
  */
 const resolveValueLabel = (
-  value: string | number | boolean | null,
+  input: Condition['value'],
   field: FieldMetadata | undefined,
   fields: FieldMetadata[],
 ): string | undefined => {
+  // A multi-value array never has a label of its own: look it up by its joined text.
+  const value = Array.isArray(input) ? String(input) : input;
   const own = findOptionByValue(field, value)?.label;
   if (own !== undefined) return own;
   if (!canBorrowCrossFieldLabel(field, value)) return undefined;
@@ -74,9 +79,7 @@ const resolveDisplayValue = (
   fields: FieldMetadata[],
 ): string => {
   const raw = String(condition.value ?? '');
-  return (
-    resolveValueLabel(condition.value as string | number | boolean | null, field, fields) ?? raw
-  );
+  return resolveValueLabel(condition.value, field, fields) ?? raw;
 };
 
 /** Build base chip data shared by all condition types */
@@ -96,10 +99,9 @@ const buildBaseChip = (i: number, condition: Condition, field: FieldMetadata | u
 /** Build chip for a date range condition (between) */
 const buildDateRangeChip = (
   baseChip: ReturnType<typeof buildBaseChip>,
-  condition: Condition,
+  values: Array<string | number | boolean>,
   chipError: ChipErrorSegment | undefined,
 ): FilterInputChipData => {
-  const values = condition.value as Array<string | number | boolean>;
   const parts = values.map(v => getDateDisplayLabel(String(v)));
   const invalidIndices = parts.reduce<number[]>((acc, p, idx) => {
     if (p === INVALID_DATE) acc.push(idx);
@@ -134,12 +136,11 @@ const buildDateChip = (
 /** Build chip for a multi-value condition (in, not_in) */
 const buildMultiValueChip = (
   baseChip: ReturnType<typeof buildBaseChip>,
-  condition: Condition,
+  values: Array<string | number | boolean>,
   field: FieldMetadata | undefined,
   fields: FieldMetadata[],
   chipError: ChipErrorSegment | undefined,
 ): FilterInputChipData => {
-  const values = condition.value as Array<string | number | boolean>;
   const invalidIndices = field ? getInvalidValueIndices(field, values) : [];
   // When every value is valid, collapse a fully-selected group into its label
   // ("SQL injection", "Input-based attacks"); a partial selection enumerates its
@@ -188,8 +189,7 @@ const buildPairChip = (
   const displayValue =
     operator && isNoValueOperator(operator)
       ? NO_VALUE_PLACEHOLDER
-      : (resolveValueLabel(value as string | number | boolean | null, pf, fields) ??
-        String(value ?? ''));
+      : (resolveValueLabel(value, pf, fields) ?? String(value ?? ''));
   // Flag a missing required paired value so the chip stays red after a no-op edit,
   // matching the "Value is required" banner (AS-1179).
   const valueRequiredButMissing =
@@ -230,12 +230,12 @@ const makeConditionChipBase = (
 
   if (field?.type === 'date') {
     return Array.isArray(condition.value)
-      ? buildDateRangeChip(baseChip, condition, chipError)
+      ? buildDateRangeChip(baseChip, condition.value, chipError)
       : buildDateChip(baseChip, condition, chipError);
   }
 
   if (Array.isArray(condition.value)) {
-    return buildMultiValueChip(baseChip, condition, field, fields, chipError);
+    return buildMultiValueChip(baseChip, condition.value, field, fields, chipError);
   }
 
   return {
@@ -296,8 +296,9 @@ export const buildChips = (
 
   return groups.reduce<{ chips: FilterInputChipData[]; parenCounter: number }>(
     (acc, group, g) => {
+      const [first = 0] = group;
       if (g > 0) {
-        acc.chips.push(connectorChip(group[0]!, 'or'));
+        acc.chips.push(connectorChip(first, 'or'));
       }
 
       const needsParens = group.length > 1;

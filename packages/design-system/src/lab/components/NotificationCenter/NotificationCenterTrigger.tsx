@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
 import { Bell } from '../../../icons';
 import { type TestableProps, useTestId } from '../../../utils/testId';
+import { buttonClick } from '../../lib/buttonClick';
 import { Button } from '../Button';
 import { NumericBadge } from '../NumericBadge';
 import { PopoverTrigger } from '../Popover';
@@ -30,6 +31,7 @@ export const NotificationCenterTrigger: FC<NotificationCenterTriggerProps> = ({
   label = 'Notifications',
   children,
   'data-testid': testIdProp,
+  onClick,
   ...props
 }) => {
   const testId = useTestId('trigger', testIdProp);
@@ -42,6 +44,7 @@ export const NotificationCenterTrigger: FC<NotificationCenterTriggerProps> = ({
           <Button
             aria-label={count > 0 ? `${label}, ${count} unread` : label}
             {...props}
+            onClick={buttonClick(onClick)}
             ref={ref}
             data-testid={testId}
             variant='ghost'

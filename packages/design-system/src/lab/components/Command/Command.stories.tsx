@@ -1091,7 +1091,8 @@ export const CloseOnSelectFalse: Story = () => {
 
   // The picked row's id, read off the row (its `data-item-id`).
   const handleSelect = ({ event }: CommandItemSelectDetails) => {
-    const id = (event.target as Element).closest<HTMLElement>('[data-item-id]')?.dataset.itemId;
+    const row = event.target instanceof Element ? event.target.closest('[data-item-id]') : null;
+    const id = row instanceof HTMLElement ? row.dataset.itemId : undefined;
     if (!id) return;
     setSelected(prev => (prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id]));
   };

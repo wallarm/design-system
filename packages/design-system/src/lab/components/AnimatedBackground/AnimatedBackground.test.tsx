@@ -17,7 +17,8 @@ import { AnimatedBackground, type AnimatedBackgroundProps } from './index';
 // jsdom has no 2D canvas or matchMedia; the pixel engine only needs calls that do nothing, and
 // draws one static frame under reduced motion (the static frame the look is compared on). The game
 // loads its HUD font through document.fonts, which jsdom lacks too.
-const noopContext = new Proxy({}, { get: () => () => undefined }) as CanvasRenderingContext2D;
+const noopContext = new Proxy({}, { get: () => () => undefined });
+const getContext = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext');
 const reducedMotion = (query: string) => ({
   matches: true,
   media: query,
@@ -25,7 +26,12 @@ const reducedMotion = (query: string) => ({
   removeEventListener: () => undefined,
 });
 beforeEach(() => {
-  rs.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(noopContext);
+  // Defined rather than spied: the fake is no `RenderingContext` to the types, only to the engine.
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+    configurable: true,
+    writable: true,
+    value: () => noopContext,
+  });
   rs.stubGlobal('matchMedia', reducedMotion);
   Object.defineProperty(document, 'fonts', {
     configurable: true,
@@ -34,6 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   rs.restoreAllMocks();
+  if (getContext) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', getContext);
   rs.unstubAllGlobals();
   Reflect.deleteProperty(document, 'fonts');
 });

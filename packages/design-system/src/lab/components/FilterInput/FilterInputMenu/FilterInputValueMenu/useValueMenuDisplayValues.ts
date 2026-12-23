@@ -73,7 +73,7 @@ export const useValueMenuDisplayValues = ({
           return (
             values.find(opt => String(opt.value) === key) ??
             optionMemory.get(key) ??
-            ({ value: v, label: key } as ValueOption)
+            ({ value: v, label: key } satisfies ValueOption)
           );
         });
       return orphaned.length > 0 ? [...orphaned, ...filteredValues] : filteredValues;
@@ -87,7 +87,7 @@ export const useValueMenuDisplayValues = ({
       if (match) return match;
       const remembered = optionMemory.get(key);
       if (remembered) return remembered;
-      return { value: v, label: key } as ValueOption;
+      return { value: v, label: key } satisfies ValueOption;
     });
     const restFiltered = filteredValues.filter(v => !selectedSet.has(String(v.value)));
     return [...selectedItems, ...restFiltered];

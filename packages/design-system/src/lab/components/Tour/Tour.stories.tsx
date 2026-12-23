@@ -44,7 +44,7 @@ export const Basic: Story = () => {
   const firstRef = useRef<HTMLButtonElement>(null);
   const secondRef = useRef<HTMLButtonElement>(null);
   const thirdRef = useRef<HTMLButtonElement>(null);
-  const fourthRef = useRef<SVGSVGElement>(null);
+  const fourthRef = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const [ark, setArk] = useState(false);
 
@@ -84,7 +84,7 @@ export const Basic: Story = () => {
     {
       id: 'fourthStep',
       type: 'tooltip',
-      target: () => fourthRef.current as HTMLElement | null,
+      target: () => fourthRef.current,
       title: 'An alternative spotlight shape',
       description:
         'Ideal for highlighting compact or icon-sized elements where a rectangular highlight would feel oversized.',
@@ -115,7 +115,7 @@ export const Basic: Story = () => {
   const dsFirstRef = useRef<HTMLButtonElement>(null);
   const dsSecondRef = useRef<HTMLButtonElement>(null);
   const dsThirdRef = useRef<HTMLButtonElement>(null);
-  const dsFourthRef = useRef<SVGSVGElement>(null);
+  const dsFourthRef = useRef<HTMLSpanElement>(null);
   const dsSteps: DS.TourStepDetails[] = [
     {
       id: 'intro',
@@ -155,7 +155,7 @@ export const Basic: Story = () => {
     {
       id: 'fourthStep',
       type: 'tooltip',
-      target: () => dsFourthRef.current as HTMLElement | null,
+      target: () => dsFourthRef.current,
       title: 'An alternative spotlight shape',
       description:
         'Ideal for highlighting compact or icon-sized elements where a rectangular highlight would feel oversized.',
@@ -217,7 +217,9 @@ export const Basic: Story = () => {
             <Badge variant='dotted' color='green' size='medium'>
               Last step
             </Badge>
-            <Info ref={fourthRef} />
+            <span ref={fourthRef} className='inline-flex'>
+              <Info />
+            </span>
           </HStack>
           <Button
             data-testid='lab-tour-start'
@@ -273,7 +275,9 @@ export const Basic: Story = () => {
                 <DS.Badge variant='dotted' color='green' size='medium'>
                   Last step
                 </DS.Badge>
-                <Info ref={dsFourthRef} />
+                <span ref={dsFourthRef} className='inline-flex'>
+                  <Info />
+                </span>
               </DS.HStack>
               <DS.Button
                 data-testid='tour-start'
@@ -673,7 +677,7 @@ export const WaitForInput: Story = () => {
       positioning: { placement: 'bottom-start' },
       effect: args =>
         waitForStepEvent('input', args, {
-          predicate: el => (el as HTMLInputElement).value.trim().length >= 2,
+          predicate: el => el instanceof HTMLInputElement && el.value.trim().length >= 2,
           delay: 1500,
         }),
     },
@@ -686,7 +690,7 @@ export const WaitForInput: Story = () => {
       positioning: { placement: 'bottom-start' },
       effect: args =>
         waitForStepEvent('input', args, {
-          predicate: el => EMAIL_RE.test((el as HTMLInputElement).value),
+          predicate: el => el instanceof HTMLInputElement && EMAIL_RE.test(el.value),
           delay: 1500,
         }),
     },
@@ -732,7 +736,7 @@ export const WaitForInput: Story = () => {
       placement: 'bottom-start',
       effect: args =>
         DS.waitForStepEvent('input', args, {
-          predicate: el => (el as HTMLInputElement).value.trim().length >= 2,
+          predicate: el => el instanceof HTMLInputElement && el.value.trim().length >= 2,
           delay: 1500,
         }),
     },
@@ -747,7 +751,7 @@ export const WaitForInput: Story = () => {
         DS.waitForStepEvent('input', args, {
           predicate: el => {
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            return emailRegex.test((el as HTMLInputElement).value);
+            return el instanceof HTMLInputElement && emailRegex.test(el.value);
           },
           delay: 1500,
         }),

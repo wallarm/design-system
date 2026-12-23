@@ -39,8 +39,9 @@ const toDs = ({ invalid, ...rest }: InputProps): DsArgs => ({
   ...(invalid === undefined ? {} : { error: invalid }),
 });
 // The DS StoryObj stories' args in the lab API: `error` → `invalid`.
-const toLab = ({ error, ...rest }: DsArgs = {}): InputProps => ({
-  ...(rest as InputProps),
+const toLab = ({ error, size, ...rest }: DsArgs = {}): InputProps => ({
+  ...rest,
+  ...(size == null ? {} : { size }),
   ...(error == null ? {} : { invalid: error }),
 });
 

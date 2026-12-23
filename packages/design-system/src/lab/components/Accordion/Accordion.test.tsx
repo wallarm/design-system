@@ -3,12 +3,15 @@
 // interaction and accessibility scenarios of components/Accordion/Accordion.e2e.ts are ported too
 // (as jsdom tests). The rest pins the lab API, look parity with every components/Accordion story,
 // the pattern check and behavior the Ark version has.
-import type { ComponentType, ReactElement, Ref } from 'react';
+
+import type { ReactElement, Ref } from 'react';
 import { useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { AccordionHeadingLevel } from '@wallarm-org/behaviors';
+import type { AccordionHeadingLevel, DisclosureReason } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import {
   Accordion as ArkAccordion,
@@ -21,6 +24,8 @@ import { Button } from '../../../components/Button';
 import { NumericBadge } from '../../../components/NumericBadge';
 import { Text } from '../../../components/Text';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import {
@@ -151,7 +156,7 @@ describe('Props', () => {
         ((value: string[], details: AccordionValueChangeDetails) => void) | undefined
       >,
       Equals<Multiple['collapsible'], undefined>,
-      Equals<AccordionValueChangeReason, 'trigger-press'>,
+      Equals<AccordionValueChangeReason, DisclosureReason>,
       Equals<AccordionValueChangeDetails['reason'], AccordionValueChangeReason>,
       Equals<AccordionProps['variant'], AccordionVariant | undefined>,
       Equals<AccordionVariant, 'primary' | 'secondary' | 'section'>,
@@ -212,10 +217,10 @@ describe('Props', () => {
   });
 
   it('accordion-api: the unkeyed details name is gone', () => {
-    // @ts-expect-error AccordionChangeDetails → AccordionValueChangeDetails
-    type Gone = import('./index').AccordionChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // AccordionChangeDetails → AccordionValueChangeDetails
+    expect(readFileSync(path.join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bAccordionChangeDetails\b/,
+    );
   });
 });
 
@@ -235,7 +240,11 @@ const actions = (
   </AccordionActions>
 );
 
+/** The lab case of the story `name`. */
+const story = (name: string): ReactElement => defined(labStories[name], `lab story ${name}`);
+
 /** The lab version of every components/Accordion story, through the lab API. */
+
 const labStories: Record<string, ReactElement> = {
   Primary: (
     <Accordion variant='primary' data-testid='accordion-primary'>
@@ -345,10 +354,9 @@ const labStories: Record<string, ReactElement> = {
   ),
 };
 
-const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'default') as [
-  string,
-  ComponentType,
-][];
+const arkStories = Object.keys(ArkStories)
+  .filter(name => name !== 'default')
+  .map(name => [name, storyComponent(ArkStories, name)] as const);
 
 // The heading wrapper is lab-only (APG requires one, Ark renders none); every other slot is compared.
 const LAB_ONLY = ['accordion-heading'];
@@ -360,7 +368,7 @@ describe('Look parity with components/Accordion', () => {
 
   for (const [name, ArkStory] of arkStories) {
     it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
-      const lab = labStories[name] as ReactElement;
+      const lab = story(name);
       expect(await lookParity(lab, <ArkStory />, { ignoreSlots: LAB_ONLY })).toBe('');
     });
   }
@@ -383,7 +391,7 @@ describe('Look parity with components/Accordion', () => {
   };
   for (const [name, ArkStory] of arkStories) {
     it(`${name}: unslotted elements inside triggers and panels have the Ark classes`, () => {
-      const lab = inner(labStories[name] as ReactElement);
+      const lab = inner(story(name));
       expect(lab.length).toBeGreaterThan(0);
       expect(lab).toEqual(inner(<ArkStory />));
     });
@@ -474,13 +482,13 @@ describe('Behavior', () => {
   for (const [name, story] of Object.entries(labStories)) {
     it(`${name}: passes checkPattern accordion`, async () => {
       const { container } = render(story);
-      await checkPattern(container.firstElementChild as Element, 'accordion', { act });
+      await checkPattern(defined(container.firstElementChild), 'accordion', { act });
     });
   }
 
   it('expands an item when its trigger is clicked, collapses it on a second click (collapsible by default)', async () => {
-    render(labStories.Primary as ReactElement);
-    const first = screen.getAllByRole('button', { name: 'Title' })[0] as HTMLElement;
+    render(story('Primary'));
+    const first = defined(screen.getAllByRole('button', { name: 'Title' })[0]);
     expect(first).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(first);
     expect(first).toHaveAttribute('aria-expanded', 'true');
@@ -489,10 +497,10 @@ describe('Behavior', () => {
   });
 
   it('single: opening one item closes the other', async () => {
-    render(labStories.Primary as ReactElement);
-    const [first, second] = screen.getAllByRole('button', { name: 'Title' }) as HTMLElement[];
-    await userEvent.click(first as HTMLElement);
-    await userEvent.click(second as HTMLElement);
+    render(story('Primary'));
+    const [first, second] = screen.getAllByRole('button', { name: 'Title' });
+    await userEvent.click(defined(first));
+    await userEvent.click(defined(second));
     expect(first).toHaveAttribute('aria-expanded', 'false');
     expect(second).toHaveAttribute('aria-expanded', 'true');
   });
@@ -538,15 +546,15 @@ describe('Behavior', () => {
   });
 
   it('does not toggle when an action button is clicked', async () => {
-    render(labStories.SectionWithActions as ReactElement);
-    const first = screen.getAllByRole('button', { name: /Title/ })[0] as HTMLElement;
+    render(story('SectionWithActions'));
+    const first = defined(screen.getAllByRole('button', { name: /Title/ })[0]);
     expect(first).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0] as HTMLElement);
+    await userEvent.click(defined(screen.getAllByRole('button', { name: 'Delete' })[0]));
     expect(first).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('does not nest interactive elements inside the trigger button', () => {
-    render(labStories.SectionWithActions as ReactElement);
+    render(story('SectionWithActions'));
     const triggers = screen.getAllByTestId(/^accordion-section-actions--item-.+--trigger$/);
     expect(triggers).toHaveLength(2);
     for (const el of triggers) expect(el.querySelectorAll('button')).toHaveLength(0);
@@ -573,7 +581,7 @@ describe('Behavior', () => {
   });
 
   it('allows several items open with multiple', async () => {
-    render(labStories.Multiple as ReactElement);
+    render(story('Multiple'));
     expect(expanded()).toEqual(['Section A', 'Section B']);
     await userEvent.click(trigger('Section C'));
     await userEvent.click(trigger('Section A'));
@@ -581,8 +589,8 @@ describe('Behavior', () => {
   });
 
   it('toggles via keyboard Enter and Space', async () => {
-    render(labStories.Primary as ReactElement);
-    const first = screen.getAllByRole('button', { name: 'Title' })[0] as HTMLElement;
+    render(story('Primary'));
+    const first = defined(screen.getAllByRole('button', { name: 'Title' })[0]);
     act(() => first.focus());
     await userEvent.keyboard('{Enter}');
     expect(first).toHaveAttribute('aria-expanded', 'true');
@@ -591,8 +599,8 @@ describe('Behavior', () => {
   });
 
   it('aria-controls references the content region, which is labelled by the trigger', async () => {
-    render(labStories.Primary as ReactElement);
-    const first = screen.getAllByRole('button', { name: 'Title' })[0] as HTMLElement;
+    render(story('Primary'));
+    const first = defined(screen.getAllByRole('button', { name: 'Title' })[0]);
     await userEvent.click(first);
     const region = document.getElementById(first.getAttribute('aria-controls') ?? '');
     expect(region).toHaveAttribute('role', 'region');
@@ -600,7 +608,7 @@ describe('Behavior', () => {
   });
 
   it('moves focus across triggers with ArrowDown/ArrowUp/Home/End', async () => {
-    render(labStories.Multiple as ReactElement);
+    render(story('Multiple'));
     act(() => trigger('Section A').focus());
     await userEvent.keyboard('{ArrowDown}');
     expect(trigger('Section B')).toHaveFocus();
@@ -615,7 +623,7 @@ describe('Behavior', () => {
   });
 
   it('wraps each trigger in a heading, level 3 by default, headingLevel sets it', () => {
-    const { rerender } = render(labStories.Primary as ReactElement);
+    const { rerender } = render(story('Primary'));
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2);
     rerender(
       <Accordion headingLevel={2}>
@@ -740,7 +748,7 @@ describe('Behavior', () => {
 
 describe('Test ids and refs', () => {
   it('cascades data-testid as today, plus --heading and --indicator', () => {
-    render(labStories.SectionWithActions as ReactElement);
+    render(story('SectionWithActions'));
     const id = 'accordion-section-actions';
     expect(screen.getByTestId(id)).toHaveAttribute('data-slot', 'accordion');
     expect(screen.getByTestId(`${id}--item-1`)).toHaveAttribute('data-slot', 'accordion-item');
@@ -817,7 +825,7 @@ describe('Test ids and refs', () => {
   });
 
   it('renders no zag attributes', () => {
-    const { container } = render(labStories.SectionWithActions as ReactElement);
+    const { container } = render(story('SectionWithActions'));
     expect(container.querySelectorAll('[data-scope], [data-part]')).toHaveLength(0);
   });
 });

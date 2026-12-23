@@ -40,9 +40,10 @@ const toDs = ({ invalid, ...rest }: PasswordInputProps): DsArgs => ({
   ...rest,
   ...(invalid === undefined ? {} : { error: invalid }),
 });
-// The DS StoryObj stories' args in the lab API: `error` → `invalid`.
-const toLab = ({ error, ...rest }: DsArgs = {}): PasswordInputProps => ({
-  ...(rest as PasswordInputProps),
+// The DS StoryObj stories' args in the lab API: `error` → `invalid`; a `null` size (CVA's) is none.
+const toLab = ({ error, size, ...rest }: DsArgs = {}): PasswordInputProps => ({
+  ...rest,
+  ...(size == null ? {} : { size }),
   ...(error == null ? {} : { invalid: error }),
 });
 

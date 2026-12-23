@@ -72,12 +72,12 @@ export const PasswordInput: FC<PasswordInputProps> = ({
         value={text(value)}
         defaultValue={text(defaultValue)}
         disabled={isDisabled}
-        readOnly={readOnly ?? (fieldReadOnly as boolean | undefined)}
-        required={required ?? (fieldRequired as boolean | undefined)}
+        readOnly={readOnly ?? (typeof fieldReadOnly === 'boolean' ? fieldReadOnly : undefined)}
+        required={required ?? (typeof fieldRequired === 'boolean' ? fieldRequired : undefined)}
         name={name}
         form={form}
         autoComplete={autoComplete}
-        controlId={id ?? (fieldId as string | undefined)}
+        controlId={id ?? (typeof fieldId === 'string' ? fieldId : undefined)}
         role='group'
         data-size={size}
         data-testid={testId}

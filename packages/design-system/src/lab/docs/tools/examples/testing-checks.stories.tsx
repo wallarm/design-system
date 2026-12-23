@@ -187,7 +187,9 @@ export const CheckComponent: StoryFn<typeof meta> = () => {
     // checkComponent needs the rendered root back at once: flushSync renders before it returns.
     const render = (element: ReactElement) => {
       flushSync(() => root.render(element));
-      return host.firstElementChild as Element;
+      const rendered = host.firstElementChild;
+      if (!rendered) throw new Error('The tabs rendered nothing');
+      return rendered;
     };
     const result = await checkComponent(extra => render(tabsFor(extra, keyed)), {
       name: 'Tabs',

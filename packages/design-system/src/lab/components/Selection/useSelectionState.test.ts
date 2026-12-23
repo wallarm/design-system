@@ -100,7 +100,7 @@ describe('useSelectionState (the DS suite, on createKeySelection)', () => {
     it('isAllSelected false / isIndeterminate false when items is empty', () => {
       const onChange = rs.fn();
       const { result } = renderHook(() =>
-        useSelectionState({ items: [] as Item[], getItemId, value: [], onChange }),
+        useSelectionState<Item>({ items: [], getItemId, value: [], onChange }),
       );
       expect(result.current.isAllSelected).toBe(false);
       expect(result.current.isIndeterminate).toBe(false);

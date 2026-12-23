@@ -17,8 +17,8 @@ import { SuppressTooltipsContext } from '../Tooltip/SuppressTooltipsContext';
 import { HoverCardContentRefContext } from './HoverCardContentRefContext';
 
 /**
- * What the public API can send. The kernel's 'imperative' has no public sender (no controller),
- * so it is not listed.
+ * What the public API can send. The kernel's 'imperative' and 'disabled' have no public sender
+ * (no controller, no `disabled` prop), so they are not listed.
  */
 export type HoverCardOpenChangeReason =
   | 'trigger-hover'
@@ -26,7 +26,11 @@ export type HoverCardOpenChangeReason =
   | 'focus-out'
   | 'escape-key'
   | 'outside-press'
-  | 'parent-close';
+  | 'parent-close'
+  /** The window lost focus, like a click into an iframe. */
+  | 'window-blur'
+  /** The trigger stopped rendering while the card was open. */
+  | 'anchor-hidden';
 
 /** reason, event?, cancel(), canceled. The kernel's runtime `reopen` key is not part of it. */
 export type HoverCardOpenChangeDetails = ChangeDetails<HoverCardOpenChangeReason>;
@@ -80,8 +84,9 @@ export const HoverCard: FC<HoverCardProps> = ({
   // consumer goes first with the kernel object itself (cancel()/canceled stay live); a veto
   // leaves reopenFrom alone, so it neither starts a reopen nor kills one in flight.
   const handleOpenChange: KernelOpenChange = (next, details) => {
-    // The kernel union also has 'imperative', which no public path sends.
-    onOpenChange?.(next, details as HoverCardOpenChangeDetails);
+    // The kernel union also has 'imperative' and 'disabled', which no public path sends.
+    if (details.reason !== 'imperative' && details.reason !== 'disabled')
+      onOpenChange?.(next, details);
     if (details.canceled) return;
     const content = contentRef.current;
     if (next && details.reopen && content) {

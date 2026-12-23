@@ -183,16 +183,14 @@ export const mediaScrubber = definePrimitive({
         };
       },
       on: {
-        pointerdown: (event, ctx) => ctx.api.pointerDown(ctx.el, event as PointerEvent),
+        pointerdown: (event, ctx) => ctx.api.pointerDown(ctx.el, event),
         pointermove: (event, ctx) => {
-          if (!ctx.store.get().disabled)
-            ctx.store.set({ hover: ctx.api.timeAt((event as PointerEvent).clientX) });
+          if (!ctx.store.get().disabled) ctx.store.set({ hover: ctx.api.timeAt(event.clientX) });
         },
         pointerleave: (_event, ctx) => {
           if (!ctx.store.get().dragging) ctx.store.set({ hover: null });
         },
-        keydown: (event, ctx) => {
-          const key = event as KeyboardEvent;
+        keydown: (key, ctx) => {
           const { value, step, largeStep, duration } = ctx.store.get();
           if (key.altKey || key.ctrlKey || key.metaKey) return;
           if (key.key === ']' || key.key === '[') {
@@ -201,18 +199,17 @@ export const mediaScrubber = definePrimitive({
             else ctx.api.previousChapter(key);
             return;
           }
-          const to = (
-            {
-              ArrowRight: value + step,
-              ArrowUp: value + step,
-              ArrowLeft: value - step,
-              ArrowDown: value - step,
-              PageUp: value + largeStep,
-              PageDown: value - largeStep,
-              Home: 0,
-              End: duration,
-            } as Record<string, number>
-          )[key.key];
+          const targets: Record<string, number> = {
+            ArrowRight: value + step,
+            ArrowUp: value + step,
+            ArrowLeft: value - step,
+            ArrowDown: value - step,
+            PageUp: value + largeStep,
+            PageDown: value - largeStep,
+            Home: 0,
+            End: duration,
+          };
+          const to = targets[key.key];
           if (to === undefined) return;
           key.preventDefault();
           ctx.api.set(to, 'step-key', key);
@@ -242,7 +239,7 @@ export const mediaScrubber = definePrimitive({
         style: { '--media-scrubber-chapter-position': percent(view.props.start, state.duration) },
       }),
       bind: (_el, ctx) => {
-        const { start, label } = ctx.props as { start: number; label: string };
+        const { start, label } = ctx.props;
         return ctx.api.registerChapter(start, label);
       },
     },

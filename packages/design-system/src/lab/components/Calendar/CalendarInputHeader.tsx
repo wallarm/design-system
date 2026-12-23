@@ -52,10 +52,12 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
   const { api, mode, readOnly, showTime } = useCalendarContext();
   const value = useCalendarState((_state, instance) => instance.value) ?? null;
   const headerRef = useRef<HTMLDivElement>(null);
-  const range = mode === 'range' ? ((value as KernelRange | null) ?? null) : null;
+  const range = mode === 'range' && Array.isArray(value) ? value : null;
   const ownOf = (which: Which) =>
     which === 'single'
-      ? ((value as string | null) ?? null)
+      ? typeof value === 'string'
+        ? value
+        : null
       : (range?.[which === 'start' ? 0 : 1] ?? null);
   // The field left half typed, with the calendar value it had then: it gets `null` (so it keeps
   // its own partial) until that value changes (DS: a new value prop replaces the segments).
@@ -79,15 +81,15 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
         return;
       }
       setHeld(null);
-      // The DateInput reasons are a subset of the calendar's (no form `reset` here).
-      write(which, next, details.reason as CalendarValueChangeReason);
+      // The DateInput reasons are the calendar's, but a form `reset` (none here): a write of its own.
+      write(which, next, details.reason === 'reset' ? 'imperative' : details.reason);
     };
   const write = (which: Which, next: string | null, reason: CalendarValueChangeReason) => {
     if (which === 'single') {
       api.setValue(next, reason);
       return;
     }
-    const after = rangeAfter(value as KernelRange | null, which, next);
+    const after = rangeAfter(range, which, next);
     if (after !== 'refused') api.setValue(after, reason);
   };
   // A held field emptied in full clears at once (DS: react-aria emits null when every segment is

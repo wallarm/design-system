@@ -1,16 +1,13 @@
 // Ported from components/Tabs/Tabs.test.tsx: every scenario (all four assert user-visible
 // attributes, none asserts Zag internals, so none is dropped). The rest pins the lab API, look
 // parity with every components/Tabs story, the pattern check and behavior the Ark version has.
-import {
-  type ComponentPropsWithRef,
-  type ComponentType,
-  type ReactElement,
-  type Ref,
-  useState,
-} from 'react';
+
+import { type ComponentPropsWithRef, type ReactElement, type Ref, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../../components/Button';
 import {
@@ -38,11 +35,14 @@ import type {
 import { CircleDashed, Earth, Ellipsis, LayoutDashboard, Search } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import type { TestableProps } from '../../../utils/testId';
+import { defined, ofType } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import {
   Tabs,
   TabsButton,
+  type TabsButtonProps,
   TabsContent,
   type TabsContentProps,
   TabsLineActions,
@@ -209,17 +209,17 @@ describe('Props', () => {
   });
 
   it('tabs-api: the unkeyed details name, lazyMount / unmountOnExit and TabsButton as are gone', () => {
-    // @ts-expect-error TabsChangeDetails → TabsValueChangeDetails
-    type Gone = import('./index').TabsChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
-    // @ts-expect-error lazyMount is removed (children mount on selection)
-    const lazy = <Tabs lazyMount />;
-    // @ts-expect-error unmountOnExit is removed (keepMounted on each TabsContent)
-    const unmount = <Tabs unmountOnExit={false} />;
-    // @ts-expect-error one polymorphism prop per part: TabsButton has no `as` (R223)
-    const as = <TabsButton as='a' />;
-    expect([lazy, unmount, as]).toHaveLength(3);
+    // TabsChangeDetails → TabsValueChangeDetails: the index names every export, not it.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(/\bTabsChangeDetails\b/);
+    const gone: [
+      // lazyMount is removed (children mount on selection)
+      HasKey<TabsProps, 'lazyMount'>,
+      // unmountOnExit is removed (keepMounted on each TabsContent)
+      HasKey<TabsProps, 'unmountOnExit'>,
+      // one polymorphism prop per part: TabsButton has no `as` (R223)
+      HasKey<TabsButtonProps, 'as'>,
+    ] = [false, false, false];
+    expect(gone).toEqual([false, false, false]);
   });
 });
 
@@ -438,10 +438,9 @@ const labStories: Record<string, ReactElement> = {
   ),
 };
 
-const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'default') as [
-  string,
-  ComponentType,
-][];
+const arkStories = Object.keys(ArkStories)
+  .filter(name => name !== 'default')
+  .map(name => [name, storyComponent(ArkStories, name)] as const);
 
 describe('Look parity with components/Tabs', () => {
   it('has a lab case for every Ark story', () => {
@@ -450,7 +449,7 @@ describe('Look parity with components/Tabs', () => {
 
   for (const [name, ArkStory] of arkStories) {
     it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
-      const lab = labStories[name] as ReactElement;
+      const lab = defined(labStories[name], `lab story ${name}`);
       expect(await lookParity(lab, <ArkStory />)).toBe('');
     });
   }
@@ -771,10 +770,10 @@ describe('Behavior', () => {
     // A font or icon that loads late resizes the tab but not a fixed-width list.
     const observers: { callback: () => void; targets: Element[] }[] = [];
     const Original = globalThis.ResizeObserver;
-    globalThis.ResizeObserver = class {
+    globalThis.ResizeObserver = class implements ResizeObserver {
       targets: Element[] = [];
-      constructor(callback: () => void) {
-        observers.push({ callback, targets: this.targets });
+      constructor(callback: ResizeObserverCallback) {
+        observers.push({ callback: () => callback([], this), targets: this.targets });
       }
       observe(el: Element) {
         this.targets.push(el);
@@ -785,7 +784,7 @@ describe('Behavior', () => {
       disconnect() {
         this.targets.length = 0;
       }
-    } as unknown as typeof ResizeObserver;
+    };
     try {
       render(<Fixture defaultValue='a' />);
       expect(observers.some(o => o.targets.includes(tab('Tab a')))).toBe(true);
@@ -804,7 +803,7 @@ describe('Behavior', () => {
 
   it('a focused trigger outside the scroll area scrolls it into view', () => {
     render(<Fixture defaultValue='a' />);
-    const scrollArea = screen.getByRole('tablist').parentElement as HTMLElement;
+    const scrollArea = ofType(screen.getByRole('tablist').parentElement, HTMLElement);
     const scrollBy = rs.spyOn(scrollArea, 'scrollBy');
     rs.spyOn(scrollArea, 'getBoundingClientRect').mockReturnValue(
       DOMRect.fromRect({ x: 0, width: 100 }),

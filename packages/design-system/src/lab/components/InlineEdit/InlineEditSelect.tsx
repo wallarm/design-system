@@ -36,7 +36,7 @@ export const InlineEditSelect = ({
 }: InlineEditSelectProps) => {
   // Transparent pass-through: the ambient InlineEdit cascade reaches Select's own provider.
   const testId = useTestId();
-  const { value, setValue, submit } = useInlineEdit<string[] | string>();
+  const { value, setValue, submit } = useInlineEdit();
   useInlineEditSubmitMode('none');
 
   // React Compiler memoizes this on `items` (DS hand-memoized it).
@@ -58,7 +58,7 @@ export const InlineEditSelect = ({
   const resolvedCollection = collection ?? collectionFromItems;
   // A plain-string committed value is a natural single-select shape: normalize it.
   const selected = Array.isArray(value)
-    ? value
+    ? value.filter((key): key is string => typeof key === 'string')
     : typeof value === 'string' && value !== ''
       ? [value]
       : [];

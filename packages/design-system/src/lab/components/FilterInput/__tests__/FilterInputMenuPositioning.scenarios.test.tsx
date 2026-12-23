@@ -5,21 +5,12 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { query } from '../../../testing/dom';
 import { renderStory } from '../../../testing/labStory';
 import * as Stories from '../stories/FilterInput.stories';
 
 const rect = (left: number, top: number, width: number, height: number) =>
-  ({
-    x: left,
-    y: top,
-    left,
-    top,
-    width,
-    height,
-    right: left + width,
-    bottom: top + height,
-    toJSON: () => ({}),
-  }) as DOMRect;
+  new DOMRect(left, top, width, height);
 
 const chips = () => screen.queryAllByTestId('filter-input--condition-chip');
 const inputLeft = () => 40 + 150 * chips().length;
@@ -54,9 +45,7 @@ describe('Interactions', () => {
   it('Should reposition dropdown to follow the input when a chip is removed via Backspace', async () => {
     const user = userEvent.setup();
     renderStory(Stories.WithMultiConditionPreset);
-    const input = screen
-      .getByTestId('filter-input')
-      .querySelector<HTMLInputElement>('input[type="text"]')!;
+    const input = query(screen.getByTestId('filter-input'), 'input[type="text"]', HTMLInputElement);
     const fieldMenu = () => screen.queryByTestId('filter-input--field-menu');
     expect(chips()).toHaveLength(2);
 

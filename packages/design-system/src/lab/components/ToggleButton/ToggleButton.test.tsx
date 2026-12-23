@@ -12,7 +12,7 @@ import type { ToggleButtonProps as DsToggleButtonProps } from '../../../componen
 import * as DsIndex from '../../../components/ToggleButton';
 import { ChevronLeft, ChevronRight, WrapText } from '../../../icons';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Assignable, Equals } from '../../testing/typeEquals';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import * as LabIndex from './index';
 import { ToggleButton, type ToggleButtonProps } from './index';
@@ -58,8 +58,9 @@ describe('Attribute pass-through (the DS suite)', () => {
 
 describe('ToggleButton on the behaviors toggle primitive', () => {
   it('a press flips aria-pressed and the pressed look, and onToggle gets React’s click', async () => {
-    const onToggle = rs.fn((_active: boolean, event: MouseEvent<HTMLButtonElement>) =>
-      expect(event.currentTarget).toBe(screen.getByRole('button')),
+    const onToggle = rs.fn(
+      (_active: boolean, event: MouseEvent<HTMLButtonElement> | Event | undefined) =>
+        expect(event?.currentTarget).toBe(screen.getByRole('button')),
     );
     render(<ToggleButton onToggle={onToggle}>Wrap</ToggleButton>);
     const btn = screen.getByRole('button');
@@ -96,8 +97,8 @@ describe('ToggleButton on the behaviors toggle primitive', () => {
         <ToggleButton active={false} onToggle={onToggle}>
           Held
         </ToggleButton>
-        {/* The DS type intersects boolean with the button's own defaultValue. */}
-        <ToggleButton defaultValue={true as ToggleButtonProps['defaultValue']}>Free</ToggleButton>
+        {/* The DS type intersects boolean with the button's own defaultValue; the lab's doesn't. */}
+        <ToggleButton defaultValue>Free</ToggleButton>
       </>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Held' }));
@@ -142,7 +143,10 @@ describe('ToggleButton on the behaviors toggle primitive', () => {
     const seen: (string | undefined)[] = [];
     const Held = () => {
       const [active, setActive] = useState(false);
-      const handleToggle = (next: boolean, event: MouseEvent<HTMLButtonElement>) => {
+      const handleToggle = (
+        next: boolean,
+        event: MouseEvent<HTMLButtonElement> | Event | undefined,
+      ) => {
         seen.push(event?.type);
         setActive(next);
       };
@@ -162,6 +166,16 @@ describe('ToggleButton on the behaviors toggle primitive', () => {
     expect(result.ok, result.error?.message).toBe(true);
     expect(btn).toHaveAttribute('aria-pressed', 'false');
     expect(seen).toEqual(['click', undefined]);
+  });
+
+  it('an agent presses a toggle never clicked: onToggle gets undefined, not null', async () => {
+    const onToggle = rs.fn<(active: boolean, event: unknown) => void>();
+    render(<ToggleButton onToggle={onToggle}>Wrap</ToggleButton>);
+    const result = await createAgent().act({
+      steps: [{ ref: 'Wrap', action: 'setPressed', args: [true] }],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(onToggle.mock.calls).toEqual([[true, undefined]]);
   });
 
   it('a consumer className is merged (the DS drops it)', () => {
@@ -214,17 +228,18 @@ describe('Under TooltipTrigger asChild (CodeSnippetWrapButton)', () => {
   });
 });
 
-const CASES: (DsToggleButtonProps & { label: string })[] = (['outline', 'ghost'] as const).flatMap(
-  variant =>
-    (['brand', 'neutral'] as const).flatMap(color =>
-      [false, true].flatMap(active => [
-        { label: 'Toggle', variant, color, active },
-        { label: 'Disabled', variant, color, active, disabled: true },
-        { label: 'Loading', variant, color, active, loading: true },
-      ]),
-    ),
+const CASES: (Omit<DsToggleButtonProps, 'onToggle'> & { label: string })[] = (
+  ['outline', 'ghost'] as const
+).flatMap(variant =>
+  (['brand', 'neutral'] as const).flatMap(color =>
+    [false, true].flatMap(active => [
+      { label: 'Toggle', variant, color, active },
+      { label: 'Disabled', variant, color, active, disabled: true },
+      { label: 'Loading', variant, color, active, loading: true },
+    ]),
+  ),
 );
-const LAYOUTS: { name: string; props: DsToggleButtonProps }[] = [
+const LAYOUTS: { name: string; props: Omit<DsToggleButtonProps, 'onToggle'> }[] = [
   { name: 'small', props: { size: 'small', children: 'Small' } },
   { name: 'medium', props: { size: 'medium', children: 'Medium' } },
   {
@@ -292,7 +307,11 @@ describe('look parity with components/ToggleButton', () => {
 describe('Public API', () => {
   it('exports what the DS index exports', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
-    const same: Equals<ToggleButtonProps, DsToggleButtonProps> = true;
-    expect(same).toBe(true);
+    // Only the props the DS type gets wrong differ (see ToggleButtonProps).
+    type Fixed = 'defaultValue' | 'onToggle' | 'onClick';
+    const same: Equals<Omit<ToggleButtonProps, Fixed>, Omit<DsToggleButtonProps, Fixed>> = true;
+    // A DS handler types the event as the click, which an agent's `setPressed` doesn't send.
+    const fits: Assignable<DsToggleButtonProps['onToggle'], ToggleButtonProps['onToggle']> = false;
+    expect([same, fits]).toEqual([true, false]);
   });
 });

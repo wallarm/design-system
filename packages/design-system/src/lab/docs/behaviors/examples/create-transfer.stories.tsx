@@ -701,11 +701,12 @@ const plan = definePrimitive({
         const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
         if (!step || moving?.key !== key || moving.dropped || moving.pointer) return false;
         const from = week.findIndex(day => moving.lists[day]?.includes(key));
-        if (moving.lists[week[from]!]?.at(step < 0 ? 0 : -1) !== key) return false;
+        const day = week[from];
+        if (day === undefined || moving.lists[day]?.at(step < 0 ? 0 : -1) !== key) return false;
         event.preventDefault();
-        for (let to = from + step; week[to]; to += step) {
-          const at = step < 0 ? (moving.lists[week[to]!]?.length ?? 0) : 0;
-          if (transfer.moveTo(week[to]!, at)) break;
+        for (let to = from + step, next = week[to]; next; to += step, next = week[to]) {
+          const at = step < 0 ? (moving.lists[next]?.length ?? 0) : 0;
+          if (transfer.moveTo(next, at)) break;
         }
         return true;
       },

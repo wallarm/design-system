@@ -124,7 +124,7 @@ export const Single: Story = () => (
 type DateValue = DatePicker.DateValue;
 
 const createDate = (year: number, month: number, day: number) =>
-  today(getLocalTimeZone()).set({ year, month, day }) as unknown as DateValue;
+  today(getLocalTimeZone()).set({ year, month, day });
 
 /** A start and an end over two months. */
 export const Range: Story = () => (
@@ -698,7 +698,7 @@ export const RangeControlled: Story = () => {
 /** Your own items; their values are functions of today. Children items register no keys (DS). */
 export const SingleCustomPresets: Story = () => {
   // DS: SingleCustomPresets (from components/Calendar/Calendar.stories.tsx)
-  const now = today(getLocalTimeZone()) as unknown as DateValue;
+  const now = today(getLocalTimeZone());
 
   return (
     <DS.VStack gap={32}>

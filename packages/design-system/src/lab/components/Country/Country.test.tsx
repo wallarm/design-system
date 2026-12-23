@@ -1,16 +1,14 @@
 // Lab-only checks: Country has no DS unit tests to copy, and its DS e2e scenarios are all
 // screenshots (look parity here).
-import type { FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as DsIndex from '../../../components/Country';
 import * as DsStories from '../../../components/Country/Country.stories';
-import type { CountryCode } from '../../../components/Country/countries';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabStories from './Country.stories';
 import * as LabIndex from './index';
-import { Country, CountryFlag, CountryName } from './index';
+import { Country, CountryFlag, CountryName, type CountryProps } from './index';
 
 describe('Country (lab)', () => {
   it('exports what the DS index exports; the root and the flag are the DS files', () => {
@@ -50,8 +48,11 @@ describe('Country (lab)', () => {
   });
 
   it('an unknown code drops the flag and prints the code', () => {
+    // A JS caller's code the type rejects: set past the type, as one would arrive.
+    const props: CountryProps = { code: 'JP' };
+    Reflect.set(props, 'code', 'ZZ');
     render(
-      <Country code={'ZZ' as CountryCode} data-testid='country'>
+      <Country {...props} data-testid='country'>
         <CountryFlag />
         <CountryName />
       </Country>,
@@ -95,13 +96,13 @@ describe('Country (lab)', () => {
 
 describe('look parity with components/Country', () => {
   it.each(['Sizes', 'FlagOnly', 'NameOnly', 'Examples'] as const)('%s', async story => {
-    const Ds = DsStories[story] as unknown as FC;
+    const Ds = storyComponent(DsStories, story);
     expect(await lookParity(labStory(LabStories[story]), <Ds />)).toBe('');
   });
 
   it.each(['small', 'medium'] as const)('Basic, %s', async size => {
     const args = { code: 'JP', size } as const;
-    const Ds = DsStories.Basic as unknown as FC<typeof args>;
+    const Ds = storyComponent(DsStories, 'Basic');
     expect(await lookParity(labStory(LabStories.Basic, args), <Ds {...args} />)).toBe('');
   });
 });

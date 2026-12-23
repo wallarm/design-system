@@ -120,7 +120,7 @@ describe('Button on the behaviors primitive', () => {
   });
 
   it('an onClick Promise makes it pending until it settles', async () => {
-    let finish = () => undefined as void;
+    let finish: () => void = () => undefined;
     render(
       <Button data-testid='save' onClick={() => new Promise<void>(r => (finish = r))}>
         Save
@@ -167,9 +167,14 @@ describe('look parity with components/Button', () => {
   };
   const variants = ['primary', 'outline', 'ghost', 'secondary'] as const;
   const colors = ['brand', 'neutral', 'neutral-alt', 'destructive'] as const;
-  const states: Partial<DsButtonProps>[] = [{}, { disabled: true }, { loading: true }];
-  const pair = (props: Partial<DsButtonProps>): [ReactElement, ReactElement] => [
-    <Button key='lab' data-slot='button' {...(props as ButtonProps)}>
+  // The props both buttons take.
+  type Look = Pick<
+    DsButtonProps,
+    'variant' | 'color' | 'size' | 'fullWidth' | 'disabled' | 'loading'
+  >;
+  const states: Look[] = [{}, { disabled: true }, { loading: true }];
+  const pair = (props: Look): [ReactElement, ReactElement] => [
+    <Button key='lab' data-slot='button' {...props}>
       Save
     </Button>,
     <DsButton key='ds' data-slot='button' {...props}>

@@ -1,6 +1,6 @@
 import { type FC, type HTMLAttributes, type Ref, useId, useState } from 'react';
 import type { VariantProps } from 'class-variance-authority';
-import { FieldRoot, FieldSetRoot } from '@wallarm-org/behaviors/react';
+import { FieldRoot, FieldSetRoot, useMergedRef } from '@wallarm-org/behaviors/react';
 import { fieldVariants } from '../../../components/Field/classes';
 import { checkContainCheckboxGroup } from '../../../components/Field/utils';
 import { cn } from '../../../utils/cn';
@@ -51,9 +51,11 @@ export const Field: FC<FieldProps> = ({
   const [partIds, setPartIds] = useState<Partial<Record<FieldPartSlot, string>>>({});
   const setPartId: SetPartId = (slot, partId) =>
     setPartIds(prev => (prev[slot] === partId ? prev : { ...prev, [slot]: partId }));
+  // A callback of `HTMLElement`, so it fits the fieldset and the div alike.
+  const rootRef = useMergedRef<HTMLElement>(ref, undefined);
   const common = {
     ...props,
-    ref,
+    ref: rootRef,
     role: 'group',
     'data-testid': testId,
     'data-slot': 'field',
@@ -72,7 +74,7 @@ export const Field: FC<FieldProps> = ({
       <TestIdProvider value={testId}>
         <FieldSetContext value={{ disabled, invalid, ids, setPartId }}>
           <FieldSetRoot
-            {...(common as HTMLAttributes<HTMLFieldSetElement>)}
+            {...common}
             disabled={disabled}
             invalid={invalid}
             ids={{
@@ -92,7 +94,7 @@ export const Field: FC<FieldProps> = ({
     <TestIdProvider value={testId}>
       <FieldPartIds value={setPartId}>
         <FieldRoot
-          {...(common as HTMLAttributes<HTMLDivElement>)}
+          {...common}
           disabled={disabled}
           invalid={invalid}
           readOnly={readOnly}

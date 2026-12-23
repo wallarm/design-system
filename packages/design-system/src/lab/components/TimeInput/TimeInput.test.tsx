@@ -2,7 +2,7 @@
 // case (wrapper-level analytics, R71), the TimeInput.e2e.ts scenarios by test id, the TimeInput rows
 // of recon date-input.md §6 as jsdom tests, the public API (time-input-api) and look parity against
 // the DS stories. The shared body is covered in depth by lab/components/DateInput/DateInput.test.tsx.
-import type { FC, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { Time } from '@internationalized/date';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -17,8 +17,10 @@ import {
 } from '../../../components/TimeInput';
 import * as DsStories from '../../../components/TimeInput/TimeInput.stories';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { ofType } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Assignable, Equals } from '../../testing/typeEquals';
 import type { DateInputProps } from '../DateInput';
 import * as LabIndex from './index';
 import {
@@ -30,7 +32,7 @@ import {
 import * as LabStories from './TimeInput.stories';
 
 const seg = (type: string, id = 'ti') => screen.getByTestId(`${id}--segment-${type}`);
-const group = (id = 'ti') => seg('hour', id).parentElement as HTMLElement;
+const group = (id = 'ti') => ofType(seg('hour', id).parentElement, HTMLElement, 'the group');
 /** What the field shows: segments and literals in order (not the description). */
 const shown = (id = 'ti') =>
   [...group(id).children]
@@ -40,8 +42,12 @@ const shown = (id = 'ti') =>
     .map(el => el.textContent)
     .join('');
 const focusedTestId = () => document.activeElement?.getAttribute('data-testid');
+const reasonOf = (details: unknown) =>
+  typeof details === 'object' && details !== null && 'reason' in details
+    ? details.reason
+    : undefined;
 const calls = (fn: ReturnType<typeof rs.fn>) =>
-  fn.mock.calls.map(([value, details]) => [value, (details as { reason: string }).reason]);
+  fn.mock.calls.map((call: unknown[]) => [call[0], reasonOf(call[1])]);
 const focus = (el: HTMLElement) => act(() => el.focus());
 
 describe('Attribute pass-through (wrapper-level)', () => {
@@ -487,7 +493,9 @@ describe('The body (spec §3.2 TimeInput)', () => {
     expect(screen.getByTestId('ti')).not.toHaveAttribute('id');
     expect(screen.getByRole('group', { name: 'At' })).toBe(group());
     expect(group()).toHaveAttribute('id', 'at');
-    expect(new FormData(screen.getByTestId('form') as HTMLFormElement).get('at')).toBe('09:30');
+    expect(new FormData(ofType(screen.getByTestId('form'), HTMLFormElement)).get('at')).toBe(
+      '09:30',
+    );
   });
 
   it('out of range is aria-invalid (OB-DI3)', () => {
@@ -620,7 +628,12 @@ const LabReadOnly = () => (
   </HStack>
 );
 
-const Ds = DsStories as unknown as Record<'States' | 'Sizes' | 'Filled' | 'ReadOnly', FC>;
+const Ds = {
+  States: storyComponent(DsStories, 'States'),
+  Sizes: storyComponent(DsStories, 'Sizes'),
+  Filled: storyComponent(DsStories, 'Filled'),
+  ReadOnly: storyComponent(DsStories, 'ReadOnly'),
+};
 
 // react-aria segments and literals carry no data-slot, so the kernel's are never paired (the
 // segment-class test below compares them); the description and hidden input are lab-only nodes.
@@ -696,7 +709,7 @@ describe('Segment and literal classes against DS (react-aria nodes carry no data
         unmount();
         const { container } = render(
           <DateFormatProvider order='day-first' hourCycle={hourCycle}>
-            <DsTimeInput data-testid='ds' {...(dsProps as DsTimeInputProps)} />
+            <DsTimeInput data-testid='ds' {...dsProps} />
           </DateFormatProvider>,
         );
         expect(lab).toEqual(nodes(container));
@@ -734,7 +747,13 @@ describe('Public API (time-input-api)', () => {
       >,
       Equals<
         TimeInputValueChangeReason,
-        'input-change' | 'step-key' | 'paste' | 'clear-press' | 'item-press' | 'reset'
+        | 'input-change'
+        | 'step-key'
+        | 'paste'
+        | 'clear-press'
+        | 'item-press'
+        | 'reset'
+        | 'imperative'
       >,
       Equals<TimeInputValueChangeDetails, ChangeDetails<TimeInputValueChangeReason>>,
       Equals<P['granularity'], 'hour' | 'minute' | 'second' | undefined>,
@@ -793,20 +812,9 @@ describe('Public API (time-input-api)', () => {
       true,
     ];
     expect(pins.every(Boolean)).toBe(true);
-    const removed = [
-      // @ts-expect-error onChange is onValueChange
-      <TimeInput key='1' onChange={() => undefined} />,
-      // @ts-expect-error error is invalid
-      <TimeInput key='2' error />,
-      // @ts-expect-error isRequired is required
-      <TimeInput key='3' isRequired />,
-      // @ts-expect-error placeholderValue is removed
-      <TimeInput key='4' placeholderValue='09:00' />,
-      // @ts-expect-error minValue is min
-      <TimeInput key='5' minValue='09:00' />,
-      // @ts-expect-error granularity day is DateInput's
-      <TimeInput key='6' granularity='day' />,
-    ];
-    expect(removed).toHaveLength(6);
+    // onChange is onValueChange, error is invalid, isRequired is required, placeholderValue is
+    // removed, minValue is min: the `Extract<keyof P, …>` pin above. Granularity day is DateInput's:
+    const day: Assignable<{ granularity: 'day' }, TimeInputProps> = false;
+    expect(day).toBe(false);
   });
 });

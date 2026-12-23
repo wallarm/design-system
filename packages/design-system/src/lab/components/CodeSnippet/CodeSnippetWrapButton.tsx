@@ -17,7 +17,10 @@ export const CodeSnippetWrapButton: FC<CodeSnippetWrapButtonProps> = ({
   const testId = useTestId('wrap-button');
   const { wrapLines, setWrapLines } = useCodeSnippetFrame();
 
-  const handleToggle = (active: boolean, event: MouseEvent<HTMLButtonElement>) => {
+  const handleToggle = (
+    active: boolean,
+    event: MouseEvent<HTMLButtonElement> | Event | undefined,
+  ) => {
     setWrapLines(active);
     onToggle?.(active, event);
   };

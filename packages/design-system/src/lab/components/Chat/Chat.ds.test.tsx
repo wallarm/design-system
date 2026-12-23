@@ -1,5 +1,6 @@
 // components/Chat/Chat.test.tsx on the lab twin: only the import lines change, but one: the
 // trigger's kernel-owned `data-slot` (`button`) is asserted.
+import { createRef } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -230,9 +231,9 @@ describe('Chat', () => {
   });
 
   it('forwards refs to the Chat, ChatHeader and ChatBody elements', () => {
-    const chatRef = { current: null as HTMLElement | null };
-    const headerRef = { current: null as HTMLElement | null };
-    const bodyRef = { current: null as HTMLDivElement | null };
+    const chatRef = createRef<HTMLElement>();
+    const headerRef = createRef<HTMLElement>();
+    const bodyRef = createRef<HTMLDivElement>();
     render(
       <Chat ref={chatRef} data-testid='chat'>
         <ChatHeader ref={headerRef} />

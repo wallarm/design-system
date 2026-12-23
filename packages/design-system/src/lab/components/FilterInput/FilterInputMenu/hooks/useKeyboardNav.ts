@@ -2,10 +2,13 @@ import type { RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FilterInputDropdownItem } from '../../../../../components/FilterInput/types';
 
-interface UseKeyboardNavOptions {
-  items: FilterInputDropdownItem[];
+/** A menu item whose `value` keeps the type its menu built it with. */
+export type NavItem<V> = Omit<FilterInputDropdownItem, 'value'> & { value: V };
+
+interface UseKeyboardNavOptions<V> {
+  items: NavItem<V>[];
   open: boolean;
-  onSelect: (item: FilterInputDropdownItem) => void;
+  onSelect: (item: NavItem<V>) => void;
   onClose?: () => void;
   onArrowRight?: () => void;
   /** ArrowLeft handler — used to exit a submenu level back to its parent. */
@@ -29,7 +32,7 @@ interface UseKeyboardNavOptions {
  * Multi-select shortcut: Cmd/Ctrl+Arrow marks items as pending (highlighted),
  * then Enter selects all pending items at once.
  */
-export const useKeyboardNav = ({
+export const useKeyboardNav = <V>({
   items,
   open,
   onSelect,
@@ -40,7 +43,7 @@ export const useKeyboardNav = ({
   arrowRightSelectsActive = false,
   inputRef,
   menuRef,
-}: UseKeyboardNavOptions) => {
+}: UseKeyboardNavOptions<V>) => {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
 
@@ -173,7 +176,7 @@ export const useKeyboardNav = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Only intercept events from our FilterInput menu, not nested dropdowns.
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof Node ? e.target : null;
       const inMenu = menuRef?.current?.contains(target);
       const isMod = e.metaKey || e.ctrlKey;
 
@@ -241,7 +244,8 @@ export const useKeyboardNav = ({
       // Segment inline-edit input: intercept arrows/Escape and Enter only when
       // an item is highlighted — otherwise Enter must reach the segment for
       // free-form value commit instead of selecting an unrelated menu item.
-      const isSegmentInput = (e.target as HTMLElement)?.closest?.('[data-slot^="segment-"]');
+      const isSegmentInput =
+        e.target instanceof Element && e.target.closest('[data-slot^="segment-"]');
       if (isSegmentInput) {
         const isEnterWithHighlight = e.key === 'Enter' && activeIndexRef.current >= 0;
         const isNavOrClose = e.key === 'Escape' || e.key === 'ArrowDown' || e.key === 'ArrowUp';

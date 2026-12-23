@@ -7,11 +7,16 @@ import { act } from '@testing-library/react';
  */
 export function fakeResize() {
   const original = globalThis.ResizeObserver;
-  const observers = new Set<{ callback: ResizeObserverCallback; targets: Set<Element> }>();
-  globalThis.ResizeObserver = class {
-    entry: { callback: ResizeObserverCallback; targets: Set<Element> };
+  interface Observed {
+    callback: ResizeObserverCallback;
+    targets: Set<Element>;
+    observer: ResizeObserver;
+  }
+  const observers = new Set<Observed>();
+  globalThis.ResizeObserver = class FakeResizeObserver implements ResizeObserver {
+    entry: Observed;
     constructor(callback: ResizeObserverCallback) {
-      this.entry = { callback, targets: new Set() };
+      this.entry = { callback, targets: new Set(), observer: this };
       observers.add(this.entry);
     }
     observe(el: Element) {
@@ -23,23 +28,25 @@ export function fakeResize() {
     disconnect() {
       observers.delete(this.entry);
     }
-  } as unknown as typeof ResizeObserver;
+  };
 
   return {
     /** Reports each observed element at the width `size` returns, then lets the frame run. */
     async layout(size: (el: Element) => number) {
       await act(async () => {
-        for (const { callback, targets } of [...observers]) {
-          const entries = [...targets].map(target => {
+        for (const { callback, targets, observer } of [...observers]) {
+          const entries = [...targets].map((target): ResizeObserverEntry => {
             const inlineSize = size(target);
+            const box = [{ inlineSize, blockSize: 0 }];
             return {
               target,
-              contentBoxSize: [{ inlineSize }],
-              borderBoxSize: [{ inlineSize }],
-              contentRect: { width: inlineSize },
-            } as unknown as ResizeObserverEntry;
+              contentBoxSize: box,
+              borderBoxSize: box,
+              devicePixelContentBoxSize: box,
+              contentRect: new DOMRect(0, 0, inlineSize, 0),
+            };
           });
-          callback(entries, {} as ResizeObserver);
+          callback(entries, observer);
         }
         await new Promise(resolve => setTimeout(resolve, 32));
       });

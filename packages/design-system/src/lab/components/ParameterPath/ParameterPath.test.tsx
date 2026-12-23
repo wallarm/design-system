@@ -1,9 +1,9 @@
-import type { FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as DsStories from '../../../components/ParameterPath/ParameterPath.stories';
+import { query } from '../../testing/dom';
 import { fakeResize } from '../../testing/fakeResize';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { ParameterPath } from './index';
 import * as LabStories from './ParameterPath.stories';
@@ -14,8 +14,7 @@ const layout = (row: number) =>
   resize.layout(el =>
     el.getAttribute('data-slot') === 'parameter-path' ? row : el.children.length * 40,
   );
-const visibleRow = () =>
-  screen.getByTestId('pp').querySelector('[data-row="visible"]') as HTMLElement;
+const visibleRow = () => query(screen.getByTestId('pp'), '[data-row="visible"]', HTMLElement);
 const SEGMENTS = ['a', 'b', 'c', 'd', 'e'];
 
 beforeEach(() => {
@@ -88,7 +87,7 @@ describe('Look parity with components/ParameterPath', () => {
     '%s looks the same',
     async name => {
       resize.restore();
-      const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+      const Ds = storyComponent(DsStories, name);
       expect(
         await lookParity(labStory(LabStories[name]), <Ds />, { ignoreSlots: ['tooltip-trigger'] }),
       ).toBe('');

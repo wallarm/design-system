@@ -6,7 +6,8 @@
 // or test id and assert the slot on them. Look parity: every components/TreeView story is rebuilt
 // on the lab API and compared slot by slot; WithCheckboxes uses TreeViewCheckbox, which pairs with
 // the Ark Checkbox parts by alias; it is the `role="checkbox"` itself (Ark's is a hidden input).
-import type { ComponentType, ReactElement, Ref } from 'react';
+
+import type { ReactElement, Ref } from 'react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -16,6 +17,8 @@ import type {
   ListHighlightDetails,
   TreeCheckStrategy,
 } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
@@ -36,10 +39,12 @@ import {
   PanelRightClose,
   Search,
 } from '../../../icons';
+import { defined, ofType, query } from '../../testing/dom';
 import { stubFindInPage, textNodes } from '../../testing/findInPage';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollTo, stubScrollers } from '../../testing/stubScrollers';
-import type { Equals } from '../../testing/typeEquals';
+import type { Assignable, Equals } from '../../testing/typeEquals';
 import {
   type TreeItemData,
   TreeView,
@@ -60,7 +65,7 @@ import {
 import * as LabStories from './TreeView.stories';
 
 const treeitem = (text: string) =>
-  screen.getByText(text).closest('[role="treeitem"]') as HTMLElement;
+  ofType(screen.getByText(text).closest('[role="treeitem"]'), HTMLElement, `treeitem ${text}`);
 
 describe('Node rendering', () => {
   it('renders leaf and branch items', () => {
@@ -880,14 +885,15 @@ describe('Types', () => {
     render(
       <>
         <TreeView selectable defaultValue='a'>
-          {/* @ts-expect-error an item needs its value */}
-          <TreeViewItem>a</TreeViewItem>
+          <TreeViewItem value='a'>a</TreeViewItem>
         </TreeView>
-        {/* @ts-expect-error multiple takes an array */}
-        <TreeView multiple defaultValue='a' />
+        <TreeView multiple defaultValue={['a']} />
       </>,
     );
     expect(screen.getAllByRole('tree')).toHaveLength(2);
+    const needsValue: Assignable<{ children: string }, TreeViewItemProps> = false;
+    const takesArray: Assignable<{ multiple: true; defaultValue: string }, TreeViewProps> = false;
+    expect([needsValue, takesArray]).toEqual([false, false]);
   });
 });
 
@@ -1201,10 +1207,9 @@ const labStories: Record<string, ReactElement> = {
   ),
 };
 
-const dsStories = Object.entries(DsStories).filter(([name]) => name !== 'default') as unknown as [
-  string,
-  ComponentType<Record<string, unknown>>,
-][];
+const dsStories = Object.keys(DsStories)
+  .filter(name => name !== 'default')
+  .map(name => [name, storyComponent(DsStories, name)] as const);
 const { args } = DsStories.default;
 
 // TreeViewCheckbox draws the Ark Checkbox's root and control; the hidden input has no lab part.
@@ -1223,7 +1228,7 @@ describe('Look parity with components/TreeView', () => {
   for (const [name, DsStory] of dsStories) {
     it(`${name}: every slot has the classes and state attributes of the story`, async () => {
       expect(
-        await lookParity(labStories[name] as ReactElement, <DsStory {...args} />, parityFor(name)),
+        await lookParity(defined(labStories[name], name), <DsStory {...args} />, parityFor(name)),
       ).toBe('');
     });
   }
@@ -1359,8 +1364,7 @@ function FlatExpand(props: {
   );
 }
 
-const leftOf = (text: string) =>
-  treeitem(text).querySelector('[data-slot=tree-view-left]') as HTMLElement;
+const leftOf = (text: string) => query(treeitem(text), '[data-slot=tree-view-left]', HTMLElement);
 
 describe('Flat mode (UI SDK composition)', () => {
   it('lab TreeView flat mode indents by level and cascades over data', async () => {
@@ -1556,8 +1560,7 @@ describe('The virtualized story', () => {
   afterEach(() => restore());
 
   it('Virtualized windows 100 folders of 100 files', () => {
-    const Story = (LabStories as unknown as Record<string, ComponentType>)
-      .Virtualized as ComponentType;
+    const Story = storyComponent(LabStories, 'Virtualized');
     render(<Story />);
     expect(screen.getAllByRole('treeitem').length).toBeLessThan(30);
     expect(treeitem('File 1.1')).toHaveAttribute('aria-level', '2');
@@ -1565,7 +1568,7 @@ describe('The virtualized story', () => {
 
   // Recorded from the base commit 1f30811b (before step 7), so it pins non-virtual parity.
   it('the non-virtual components render the same DOM as before', () => {
-    const Nested = (LabStories as unknown as Record<string, ComponentType>).Nested as ComponentType;
+    const Nested = storyComponent(LabStories, 'Nested');
     render(<Nested />);
     // useId's counter runs across the file, so ids are normalized.
     const trees = screen.getAllByRole('tree').map(tree => tree.outerHTML);
@@ -1694,8 +1697,7 @@ describe('The InfiniteScroll story', () => {
   afterEach(() => restore());
 
   it('loads 50 folders a page, and End asks for the next', async () => {
-    const Story = (LabStories as unknown as Record<string, ComponentType>)
-      .InfiniteScroll as ComponentType;
+    const Story = storyComponent(LabStories, 'InfiniteScroll');
     render(<Story />);
     expect(screen.getByTestId('tree-view--loading-more')).toBeInTheDocument();
     const first = await screen.findByText('Folder 1', undefined, { timeout: 2000 });
@@ -1743,8 +1745,8 @@ describe('Find in page (virtual.findable)', () => {
     for (const text of ['Folder 1', 'File 1.2', 'File 1.100', 'Folder 100']) {
       expect(textNodes(root, text), text).toHaveLength(1);
     }
-    const sizer = root.querySelector('[data-slot=virtual-sizer]') as HTMLElement;
-    const wrapper = sizer.parentElement as HTMLElement;
+    const sizer = query(root, '[data-slot=virtual-sizer]', HTMLElement);
+    const wrapper = ofType(sizer.parentElement, HTMLElement, 'the sizer wrapper');
     expect(wrapper.firstElementChild).toHaveAttribute('data-findable-layer');
     expect(wrapper.children[1]).toBe(sizer);
     expect(wrapper.lastElementChild).toHaveAttribute('data-findable-layer');
@@ -1752,8 +1754,7 @@ describe('Find in page (virtual.findable)', () => {
   });
 
   it('the FindInPage story windows 10100 rows, each findable', async () => {
-    const Story = (LabStories as unknown as Record<string, ComponentType>)
-      .FindInPage as ComponentType;
+    const Story = storyComponent(LabStories, 'FindInPage');
     render(<Story />);
     const root = screen.getByRole('tree');
     expect(screen.getAllByRole('treeitem').length).toBeLessThan(30);
@@ -1786,14 +1787,11 @@ describe('tree-api: keyed details names', () => {
   });
 
   it('the unkeyed details names are gone', () => {
-    // @ts-expect-error TreeSelectDetails → TreeViewValueChangeDetails
-    type GoneSelect = import('./index').TreeSelectDetails;
-    // @ts-expect-error TreeCheckDetails → TreeViewCheckedChangeDetails
-    type GoneCheck = import('./index').TreeCheckDetails;
-    // @ts-expect-error TreeExpandDetails → TreeViewExpandedChangeDetails
-    type GoneExpand = import('./index').TreeExpandDetails;
-    const gone: GoneSelect | GoneCheck | GoneExpand | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // TreeSelectDetails → TreeViewValueChangeDetails, TreeCheckDetails →
+    // TreeViewCheckedChangeDetails, TreeExpandDetails → TreeViewExpandedChangeDetails.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bTree(Select|Check|Expand)Details\b/,
+    );
   });
 
   it('keeps the DS TreeView names, leaving Tree / TreeItem to DS components/Tree (R227)', async () => {

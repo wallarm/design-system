@@ -11,7 +11,8 @@ import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { AccordionContext } from './AccordionContext';
 
-export type AccordionValueChangeReason = 'trigger-press';
+/** Why the open items change: a trigger press, mostly; also find in page and a controller's write. */
+export type AccordionValueChangeReason = DisclosureReason;
 export type AccordionValueChangeDetails = ChangeDetails<AccordionValueChangeReason>;
 
 interface AccordionBaseProps
@@ -57,22 +58,21 @@ const toList = (value: string | string[] | null | undefined) =>
         : value;
 
 /** Accordion on the behaviors `accordion` primitive, styled as `components/Accordion`. */
-export const Accordion: FC<AccordionProps> = ({
-  variant = 'primary',
-  multiple = false,
-  collapsible = true,
-  value,
-  defaultValue,
-  onValueChange,
-  className,
-  'data-testid': testId,
-  ...props
-}) => {
-  const handleValueChange = (next: string[], details: ChangeDetails<DisclosureReason>) => {
-    const emit = onValueChange as
-      | ((value: string | string[] | null, details: AccordionValueChangeDetails) => void)
-      | undefined;
-    emit?.(multiple ? next : (next[0] ?? null), details as AccordionValueChangeDetails);
+export const Accordion: FC<AccordionProps> = accordionProps => {
+  const {
+    variant = 'primary',
+    multiple = false,
+    collapsible = true,
+    value,
+    defaultValue,
+    onValueChange,
+    className,
+    'data-testid': testId,
+    ...props
+  } = accordionProps;
+  const handleValueChange = (next: string[], details: AccordionValueChangeDetails) => {
+    if (accordionProps.multiple) accordionProps.onValueChange?.(next, details);
+    else accordionProps.onValueChange?.(next[0] ?? null, details);
   };
 
   return (

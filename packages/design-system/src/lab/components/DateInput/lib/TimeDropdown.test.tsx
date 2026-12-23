@@ -3,7 +3,7 @@
 // (OB-DI13 copied, `item-press`), the named fixes (OB-DI4 labels follow the input's hour cycle,
 // OB-DI6 the highlight on the focused segment, OB-DI7 options out of the Tab order), the DS
 // TimeInput e2e "Time Dropdown Steps" scenario by test id, and the look against DS.
-import type { FC, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Time } from '@internationalized/date';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
@@ -12,6 +12,8 @@ import { DateFormatProvider } from '../../../../components/DateFormatProvider';
 import { HStack, VStack } from '../../../../components/Stack';
 import { TimeInput as DsTimeInput } from '../../../../components/TimeInput';
 import * as DsTimeStories from '../../../../components/TimeInput/TimeInput.stories';
+import { defined } from '../../../testing/dom';
+import { storyComponent } from '../../../testing/labStory';
 import { lookParity } from '../../../testing/lookParity';
 import { scrollAreaParity } from '../../../testing/scrollAreaParity';
 import { Drawer, DrawerBody, DrawerContent } from '../../Drawer';
@@ -32,7 +34,12 @@ const highlighted = (type = 'hour', id = 'ti') => {
 };
 const focus = (el: HTMLElement) => act(() => el.focus());
 const calls = (fn: ReturnType<typeof rs.fn>) =>
-  fn.mock.calls.map(([value, details]) => [value, (details as { reason: string }).reason]);
+  fn.mock.calls.map(([value, details]: unknown[]) => [
+    value,
+    typeof details === 'object' && details !== null && 'reason' in details
+      ? details.reason
+      : undefined,
+  ]);
 
 const H24 = ({ children }: { children: ReactNode }) => (
   <DateFormatProvider order='day-first' hourCycle={24}>
@@ -265,9 +272,12 @@ describe('Pick (OB-DI13 copied)', () => {
       wrapper: H24,
     });
     await userEvent.click(seg('hour'));
-    const option = within(list())
-      .getAllByRole('option')
-      .find(el => el.textContent === '14:30') as HTMLElement;
+    const option = defined(
+      within(list())
+        .getAllByRole('option')
+        .find(el => el.textContent === '14:30'),
+      'the 14:30 option',
+    );
     await userEvent.click(option);
     expect(calls(onValueChange)).toEqual([['14:30', 'item-press']]);
     expect(noList()).toBeNull();
@@ -395,7 +405,7 @@ describe('Inside a lab Drawer (cross-widget, Task 18)', () => {
 
 describe('DS e2e scenarios (TimeInput.e2e.ts)', () => {
   it('Time Dropdown Steps: a click on the hour shows the "Time selection" listbox', async () => {
-    const Lab = LabTimeStories.TimeDropdownSteps as unknown as FC;
+    const Lab = storyComponent(LabTimeStories, 'TimeDropdownSteps');
     render(<Lab />);
     await userEvent.click(seg('hour', 'time-dropdown-15-12h'));
     expect(list('time-dropdown-15-12h')).toBeVisible();
@@ -432,7 +442,7 @@ describe('List and option classes against DS', () => {
         <DsTimeInput showTimeDropdown timeStep={60} defaultValue={new Time(10, 0)} />,
         { wrapper: Provider },
       );
-      await focus(within(ds.container).getAllByRole('spinbutton')[0] as HTMLElement);
+      await focus(defined(within(ds.container).getAllByRole('spinbutton')[0], 'the hour'));
       await userEvent.keyboard('{ArrowDown}');
       expect(labLook).toEqual(read(ds.container));
     });
@@ -440,7 +450,7 @@ describe('List and option classes against DS', () => {
 });
 
 describe('Look parity (open TimeDropdownSteps against DS)', () => {
-  const Ds = DsTimeStories as unknown as Record<'TimeDropdownSteps', FC>;
+  const DsSteps = storyComponent(DsTimeStories, 'TimeDropdownSteps');
   const scrollArea = scrollAreaParity();
   // The lab half of the TimeDropdownSteps story (the DS story's layout and fields).
   const LabSteps = () => (
@@ -464,10 +474,10 @@ describe('Look parity (open TimeDropdownSteps against DS)', () => {
   );
   it('TimeDropdownSteps, the first field open', async () => {
     const openFirst = async () => {
-      await focus(screen.getAllByRole('spinbutton')[0] as HTMLElement);
+      await focus(defined(screen.getAllByRole('spinbutton')[0], 'the hour'));
     };
     expect(
-      await lookParity(<LabSteps />, <Ds.TimeDropdownSteps />, {
+      await lookParity(<LabSteps />, <DsSteps />, {
         prepare: openFirst,
         ignoreSlots: [
           'time-input-segment',

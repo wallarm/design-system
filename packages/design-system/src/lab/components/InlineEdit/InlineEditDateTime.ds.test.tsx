@@ -23,12 +23,12 @@ import { InlineEditDateTime } from './InlineEditDateTime';
 
 function DateInputTrigger({ analyticsId }: { analyticsId?: string }) {
   const testId = useTestId('input');
-  const { value, setValue } = useInlineEdit<string | null>();
+  const { value, setValue } = useInlineEdit();
   return (
     <DateInput
       data-testid={testId}
       data-analytics-id={analyticsId}
-      value={value ?? null}
+      value={typeof value === 'string' ? value : null}
       onValueChange={v => setValue(v)}
       granularity='minute'
     />

@@ -1,18 +1,18 @@
 // The lab Tag is the DS file re-exported. This pins the oracle (same exports), look parity for
 // every DS story (the Selectable one on the lab Select), and the lab half's Select behavior.
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsIndex from '../../../components/Tag';
 import * as DsStories from '../../../components/Tag/Tag.stories';
-import { labStory, renderStory } from '../../testing/labStory';
+import { defined } from '../../testing/dom';
+import { labStory, renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabIndex from './index';
 import { Tag } from './index';
 import * as Stories from './Tag.stories';
 
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
+const DsSelectable = storyComponent(DsStories, 'Selectable');
 
 describe('Public API', () => {
   it('exports what the DS index exports, the same components', () => {
@@ -50,12 +50,12 @@ describe('Look parity with components/Tag stories', () => {
     'WithOnClick',
   ] as const;
   it.each(names)('%s', async name => {
-    const Story = Ds[name];
+    const Story = storyComponent(DsStories, name);
     expect(await lookParity(labStory(Stories[name]), <Story />)).toBe('');
   });
 
   it('Selectable: the lab Select triggers look as the DS ones', async () => {
-    expect(await lookParity(labStory(Stories.Selectable), <Ds.Selectable />, SELECT_PARITY)).toBe(
+    expect(await lookParity(labStory(Stories.Selectable), <DsSelectable />, SELECT_PARITY)).toBe(
       '',
     );
   });
@@ -65,7 +65,7 @@ describe('Selectable (lab Select)', () => {
   it('picks a timezone into the tag trigger; the disabled one stays out', async () => {
     renderStory(Stories.Selectable);
     // The DS story gives its Selects no test id, so neither does the lab half: find the trigger by role.
-    const trigger = screen.getAllByRole('combobox')[0] as HTMLElement;
+    const trigger = defined(screen.getAllByRole('combobox')[0], 'the first trigger');
     expect(trigger).toHaveAttribute('data-slot', 'tag');
     expect(trigger).toHaveAttribute('role', 'combobox');
     expect(trigger).toHaveTextContent('Timezone');

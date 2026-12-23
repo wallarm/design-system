@@ -1,5 +1,5 @@
 import type { HTMLAttributes, Ref } from 'react';
-import type { ChangeDetails, DateInputOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails, DateInputReason } from '@wallarm-org/behaviors';
 import type { TestableProps } from '../../../utils/testId';
 import { DateInputBody } from './lib/DateInputBody';
 
@@ -8,15 +8,10 @@ export type DateInputGranularity = 'day' | 'hour' | 'minute' | 'second';
 
 /**
  * Why the value changed: typing (`input-change`), arrows, Page and Home/End keys (`step-key`),
- * a paste, the Clear button, a time picked from the list (`item-press`), a form reset.
+ * a paste, the Clear button, a time picked from the list (`item-press`), a form reset, or
+ * `setValue` / an agent action (`imperative`, not in the DS).
  */
-export type DateInputValueChangeReason =
-  | 'input-change'
-  | 'step-key'
-  | 'paste'
-  | 'clear-press'
-  | 'item-press'
-  | 'reset';
+export type DateInputValueChangeReason = DateInputReason;
 
 /** The kernel details as they are: `reason`, `event`, `cancel()` (R134). */
 export type DateInputValueChangeDetails = ChangeDetails<DateInputValueChangeReason>;
@@ -61,12 +56,7 @@ export interface DateInputProps
 
 /** DS DateInput on the behaviors `dateInput` primitive; values are ISO strings. */
 export const DateInput = ({ onValueChange, ...props }: DateInputProps) => (
-  <DateInputBody
-    {...props}
-    kind='date'
-    // The kernel reports a wider reason union (`imperative`), which the lab never triggers (R134).
-    onValueChange={onValueChange as DateInputOptions['onValueChange']}
-  />
+  <DateInputBody {...props} kind='date' onValueChange={onValueChange} />
 );
 
 DateInput.displayName = 'DateInput';

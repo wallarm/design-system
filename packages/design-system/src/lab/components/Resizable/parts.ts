@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { type ResizableController, resizable } from '@wallarm-org/behaviors';
+import { type ResizableController, type ResizableSize, resizable } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
 
 // The DS Resizable's three parts on the behaviors `resizable` primitive, under the DS data-slots.
@@ -29,11 +29,23 @@ export const ResizableProvider = ResizableContext.Provider;
 
 export const useResizableContext = (): ResizableContextValue => useContext(ResizableContext);
 
-/** The DS's sizes: a number is pixels (rrp), a string keeps its unit, and no unit is percent. */
-export const toSize = <T extends number | string | undefined>(size: T) =>
-  (typeof size === 'number' ? `${size}px` : size) as T extends undefined
-    ? undefined
-    : `${number}px` | `${number}%`;
+const UNIT = /^(.*?)(px|%|rem|em|vh|vw)$/;
+/** A number in one of the kernel's units, like `240px` or `30%`. */
+const isUnitSize = (size: string): size is Exclude<ResizableSize, number> => {
+  const amount = UNIT.exec(size)?.[1];
+  return !!amount && amount.trim() === amount && Number.isFinite(Number(amount));
+};
+
+/**
+ * The DS's sizes: a number is pixels (rrp), a string keeps its unit, and no unit is percent (the
+ * kernel's number). A string the kernel can't read stays unreadable (`NaN`).
+ */
+export const toSize = (size: number | string | undefined): ResizableSize | undefined => {
+  if (size === undefined) return undefined;
+  if (typeof size === 'number') return `${size}px`;
+  const trimmed = size.trim();
+  return isUnitSize(trimmed) ? trimmed : Number.parseFloat(trimmed);
+};
 
 /** `layout` (percent, in panel order) as a map by panel id. */
 export const toMap = (ids: readonly string[], layout: readonly number[]): LayoutMap =>

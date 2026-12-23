@@ -123,9 +123,9 @@ export const Segment: FC<SegmentProps> = ({
   if (hasMultiValueErrors) {
     return (
       <MultiValueSegment
-        valueParts={valueParts!}
+        valueParts={valueParts}
         valueSeparator={valueSeparator}
-        errorValueIndices={errorValueIndices!}
+        errorValueIndices={errorValueIndices}
         className={className}
         data-testid={testId}
         {...props}

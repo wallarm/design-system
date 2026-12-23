@@ -21,6 +21,10 @@ export function IncidentTimelineBar({
   ...props
 }: IncidentTimelineBarProps) {
   const testId = useTestId(`bar-${value}`);
+  const barStyle: CSSProperties & Record<`--${string}`, string> = {
+    '--share': `${share}%`,
+    ...style,
+  };
   return (
     <div
       data-slot='incident-timeline-bar'
@@ -28,7 +32,7 @@ export function IncidentTimelineBar({
       data-active={active || undefined}
       {...props}
       className={cn(barClasses, className)}
-      style={{ '--share': `${share}%`, ...style } as CSSProperties}
+      style={barStyle}
     />
   );
 }

@@ -66,15 +66,9 @@ export const Avatar: FC<AvatarProps> = ({
   'data-testid': testId,
   ...rest
 }) => {
-  const {
-    disabled,
-    type,
-    name,
-    value,
-    form,
-    'data-slot': dataSlot,
-    ...props
-  } = rest as typeof rest & ButtonAttributes & { 'data-slot'?: string };
+  // Button attributes and `data-slot` aren't declared props, but untyped callers pass them.
+  const all: typeof rest & Partial<ButtonAttributes> & { 'data-slot'?: string } = rest;
+  const { disabled, type, name, value, form, 'data-slot': dataSlot, ...props } = all;
   // A labelled standalone plate is an image; an asChild root keeps its own role. A user
   // item (with AvatarContent) gets none: role=img would hide its visible name from assistive tech.
   const hasContent = Children.toArray(children).some(

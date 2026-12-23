@@ -17,10 +17,13 @@ import {
 } from '../../../components/InputOTP/classes';
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
-import { useField, useFieldControl } from '../Field/FieldContext';
+import { controlAttr, useField, useFieldControl } from '../Field/FieldContext';
 
-/** Why the code changed. Only user edits reach `onValueChange` today (Backspace and Delete too). */
-export type OTPInputValueChangeReason = 'input-change' | 'paste';
+/**
+ * Why the code changed: a user edit (Backspace and Delete too), a paste, or `'imperative'` (no
+ * event) for an agent's `setValue`.
+ */
+export type OTPInputValueChangeReason = 'input-change' | 'paste' | 'imperative';
 
 /** `reason`, `event?`, `cancel()` (keeps the current code), `canceled`. */
 export type OTPInputValueChangeDetails = ChangeDetails<OTPInputValueChangeReason>;
@@ -157,11 +160,11 @@ export const OTPInput: FC<OTPInputProps> = ({
 }) => {
   const field = useField();
   const control = useFieldControl();
-  const controlId = control?.attrs.id as string | undefined;
+  const controlId = controlAttr(control, 'id');
 
-  // The kernel's details object as is (a copy would freeze `canceled`); the lab narrows its reasons.
+  // The kernel's details object as is (a copy would freeze `canceled`).
   const handleValueChange: OtpInputOptions['onValueChange'] = (_cells, details) =>
-    onValueChange?.(details.valueAsString, details as OTPInputValueChangeDetails);
+    onValueChange?.(details.valueAsString, details);
   const handleValueCommit: OtpInputOptions['onValueCommit'] = (_cells, details) =>
     onValueCommit?.(details.valueAsString, {
       reason: details.reason,
@@ -215,7 +218,7 @@ export const OTPInput: FC<OTPInputProps> = ({
         <OtpInputControl className={otpInputControlVariants({ size })}>{groups}</OtpInputControl>
         <OtpInputHiddenInput
           ref={control?.ref}
-          aria-describedby={control?.attrs['aria-describedby'] as string | undefined}
+          aria-describedby={controlAttr(control, 'aria-describedby')}
           className='sr-only'
         />
       </TestIdProvider>

@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { InlineEdit } from './InlineEdit';
 import { useInlineEdit } from './InlineEditContext';
 import { InlineEditPreview } from './InlineEditPreview';
@@ -10,12 +11,12 @@ import { InlineEditPreview } from './InlineEditPreview';
 // Harness exposes context actions as buttons + text.
 function Harness() {
   const { editing, value, committedValue, status, invalid, edit, submit, cancel, setValue } =
-    useInlineEdit<string>();
+    useInlineEdit();
   return (
     <div>
       <span data-testid='editing'>{String(editing)}</span>
-      <span data-testid='value'>{value}</span>
-      <span data-testid='committed'>{committedValue}</span>
+      <span data-testid='value'>{String(value ?? '')}</span>
+      <span data-testid='committed'>{String(committedValue ?? '')}</span>
       <span data-testid='status'>{status}</span>
       <span data-testid='invalid'>{String(invalid)}</span>
       <button type='button' onClick={() => edit()}>
@@ -81,7 +82,7 @@ describe('InlineEdit', () => {
   });
 
   it('runs the async lifecycle: loading then saved then idle', async () => {
-    let resolve!: () => void;
+    let resolve: (() => void) | undefined;
     const onCommit = rs.fn(
       () =>
         new Promise<void>(r => {
@@ -96,7 +97,7 @@ describe('InlineEdit', () => {
     await userEvent.click(screen.getByText('edit'));
     await userEvent.click(screen.getByText('submit'));
     expect(screen.getByTestId('status')).toHaveTextContent('loading');
-    resolve();
+    defined(resolve, 'resolve')();
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('saved'));
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('idle'));
   });
@@ -154,7 +155,7 @@ describe('InlineEdit', () => {
   });
 
   it('drops a late async commit resolution after cancel', async () => {
-    let resolve!: () => void;
+    let resolve: (() => void) | undefined;
     const onCommit = rs.fn(
       () =>
         new Promise<void>(r => {
@@ -173,7 +174,7 @@ describe('InlineEdit', () => {
     await userEvent.click(screen.getByText('cancel')); // user gives up mid-flight
     expect(onRevert).toHaveBeenCalledWith('hello');
     await act(async () => {
-      resolve();
+      defined(resolve, 'resolve')();
       await Promise.resolve();
     });
     // The late resolution must not resurrect the cancelled edit.
@@ -250,7 +251,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
 
   it('commits after the guard resolves true', async () => {
     const onCommit = rs.fn();
-    let resolve!: (ok: boolean) => void;
+    let resolve: ((ok: boolean) => void) | undefined;
     const guard = rs.fn(
       () =>
         new Promise<boolean>(r => {
@@ -268,7 +269,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
     expect(onCommit).not.toHaveBeenCalled();
     expect(screen.getByTestId('status')).toHaveTextContent('idle'); // no loading during guard
     await act(async () => {
-      resolve(true);
+      defined(resolve, 'resolve')(true);
       await Promise.resolve();
     });
     expect(onCommit).toHaveBeenCalledWith('draft');
@@ -278,7 +279,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
 
   it('stays editing with the draft when the guard resolves false', async () => {
     const onCommit = rs.fn();
-    let resolve!: (ok: boolean) => void;
+    let resolve: ((ok: boolean) => void) | undefined;
     const guard = rs.fn(
       () =>
         new Promise<boolean>(r => {
@@ -294,7 +295,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
     await userEvent.click(screen.getByText('setDraft'));
     await userEvent.click(screen.getByText('submit'));
     await act(async () => {
-      resolve(false);
+      defined(resolve, 'resolve')(false);
       await Promise.resolve();
     });
     expect(onCommit).not.toHaveBeenCalled();
@@ -321,7 +322,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
   });
 
   it('runs the async commit lifecycle after guard-true (loading then saved, exits edit)', async () => {
-    let resolve!: () => void;
+    let resolve: (() => void) | undefined;
     const onCommit = rs.fn(
       () =>
         new Promise<void>(r => {
@@ -343,7 +344,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
     await userEvent.click(screen.getByText('submit'));
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('loading'));
     await act(async () => {
-      resolve();
+      defined(resolve, 'resolve')();
       await Promise.resolve();
     });
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('saved'));
@@ -381,7 +382,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
   it('drops a late guard resolution after cancel', async () => {
     const onCommit = rs.fn();
     const onRevert = rs.fn();
-    let resolve!: (ok: boolean) => void;
+    let resolve: ((ok: boolean) => void) | undefined;
     const guard = rs.fn(
       () =>
         new Promise<boolean>(r => {
@@ -404,7 +405,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
     await userEvent.click(screen.getByText('cancel'));
     expect(onRevert).toHaveBeenCalledWith('hello');
     await act(async () => {
-      resolve(true);
+      defined(resolve, 'resolve')(true);
       await Promise.resolve();
     });
     expect(onCommit).not.toHaveBeenCalled();
@@ -414,7 +415,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
 
   it('drops the resolution when the draft changed while the guard was pending', async () => {
     const onCommit = rs.fn();
-    let resolve!: (ok: boolean) => void;
+    let resolve: ((ok: boolean) => void) | undefined;
     const guard = rs.fn(
       () =>
         new Promise<boolean>(r => {
@@ -431,7 +432,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
     await userEvent.click(screen.getByText('submit'));
     await userEvent.click(screen.getByText('setDraft2')); // keeps typing while pending
     await act(async () => {
-      resolve(true);
+      defined(resolve, 'resolve')(true);
       await Promise.resolve();
     });
     expect(onCommit).not.toHaveBeenCalled();
@@ -459,7 +460,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
 
   it('does not commit when unmounted while the guard is pending', async () => {
     const onCommit = rs.fn();
-    let resolve!: (ok: boolean) => void;
+    let resolve: ((ok: boolean) => void) | undefined;
     const guard = rs.fn(
       () =>
         new Promise<boolean>(r => {
@@ -475,7 +476,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
     await userEvent.click(screen.getByText('setDraft'));
     await userEvent.click(screen.getByText('submit'));
     unmount();
-    resolve(true);
+    defined(resolve, 'resolve')(true);
     await act(async () => {
       await Promise.resolve();
     });
@@ -484,7 +485,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
 
   it('fires onEditChange(false) only after the guard resolves true (controlled edit)', async () => {
     const onEditChange = rs.fn();
-    let resolve!: (ok: boolean) => void;
+    let resolve: ((ok: boolean) => void) | undefined;
     const guard = rs.fn(
       () =>
         new Promise<boolean>(r => {
@@ -500,7 +501,7 @@ describe('InlineEdit onBeforeValueCommit', () => {
     await userEvent.click(screen.getByText('submit'));
     expect(onEditChange).not.toHaveBeenCalled();
     await act(async () => {
-      resolve(true);
+      defined(resolve, 'resolve')(true);
       await Promise.resolve();
     });
     expect(onEditChange).toHaveBeenCalledWith(false);

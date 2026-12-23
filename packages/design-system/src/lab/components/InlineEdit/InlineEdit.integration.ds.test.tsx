@@ -2,6 +2,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { byTestId, defined } from '../../testing/dom';
 import { InlineEdit } from './InlineEdit';
 import { InlineEditControl } from './InlineEditControl';
 import { InlineEditError } from './InlineEditError';
@@ -12,8 +13,8 @@ function Example({
   onCommit,
   onRevert,
 }: {
-  onCommit?: (v: string) => void;
-  onRevert?: (v: string) => void;
+  onCommit?: (v: unknown) => void;
+  onRevert?: (v: unknown) => void;
 }) {
   return (
     <InlineEdit
@@ -36,7 +37,7 @@ describe('InlineEdit standalone integration', () => {
     const onCommit = rs.fn();
     render(<Example onCommit={onCommit} />);
     await userEvent.click(screen.getByTestId('ie--preview'));
-    const input = screen.getByTestId('ie--input') as HTMLInputElement;
+    const input = byTestId('ie--input', HTMLInputElement);
     await userEvent.clear(input);
     await userEvent.type(input, 'Payments API{Enter}');
     expect(onCommit).toHaveBeenCalledWith('Payments API');
@@ -63,7 +64,7 @@ describe('InlineEdit standalone integration', () => {
           {({ value, setValue }) => (
             <input
               aria-label='raw'
-              value={(value as string) ?? ''}
+              value={typeof value === 'string' ? value : ''}
               onChange={e => setValue(e.target.value)}
             />
           )}
@@ -81,7 +82,7 @@ describe('InlineEdit action buttons', () => {
     const onCommit = rs.fn();
     render(<Example onCommit={onCommit} />);
     await userEvent.click(screen.getByTestId('ie--preview'));
-    const input = screen.getByTestId('ie--input') as HTMLInputElement;
+    const input = byTestId('ie--input', HTMLInputElement);
     await userEvent.clear(input);
     await userEvent.type(input, 'Payments API');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -122,11 +123,11 @@ describe('InlineEdit action buttons', () => {
 });
 
 function deferredBoolean() {
-  let resolve!: (ok: boolean) => void;
+  let resolve: ((ok: boolean) => void) | undefined;
   const promise = new Promise<boolean>(r => {
     resolve = r;
   });
-  return { promise, resolve };
+  return { promise, resolve: defined(resolve, 'resolve') };
 }
 
 describe('InlineEdit commit guard integration', () => {
@@ -136,9 +137,9 @@ describe('InlineEdit commit guard integration', () => {
     onRevert,
     submitMode,
   }: {
-    guard: (value: string, committed: string) => Promise<boolean>;
-    onCommit?: (v: string) => void;
-    onRevert?: (v: string) => void;
+    guard: (value: unknown, committed: unknown) => Promise<boolean>;
+    onCommit?: (v: unknown) => void;
+    onRevert?: (v: unknown) => void;
     submitMode?: 'enter' | 'blur' | 'both' | 'none';
   }) {
     return (

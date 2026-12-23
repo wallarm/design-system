@@ -4,7 +4,7 @@ import {
   type DateInputFormat,
   type DateInputSegmentData,
   type DateRangeInputApi,
-  type DateRangeInputOptions,
+  type DateRangeInputReason,
   type DateRangeInputState,
   dateRangeInput,
   type EditableType,
@@ -24,22 +24,17 @@ import { clearClass, literalClass, segmentClass } from '../DateInput/lib/classes
 import { dsLayouts, dsSegmentText, resolveHourCycle } from '../DateInput/lib/dsLayout';
 import { TimeDropdown } from '../DateInput/lib/TimeDropdown';
 import { pickedValue, useTimeDropdown } from '../DateInput/lib/useTimeDropdown';
-import { useField, useFieldControl } from '../Field/FieldContext';
+import { controlAttr, useField, useFieldControl } from '../Field/FieldContext';
 
 /** A range as ISO dates, or dates and times by granularity; the start is not after the end. */
 export type DateRangeInputValue = [start: string, end: string];
 
 /**
  * Why the value changed: typing (`input-change`), arrows, Page and Home/End keys (`step-key`), a
- * paste, a time picked from a field's list (`item-press`), the Clear button, a form reset.
+ * paste, a time picked from a field's list (`item-press`), the Clear button, a form reset, or an
+ * agent's `setValue` (`imperative`).
  */
-export type DateRangeInputValueChangeReason =
-  | 'input-change'
-  | 'step-key'
-  | 'paste'
-  | 'item-press'
-  | 'clear-press'
-  | 'reset';
+export type DateRangeInputValueChangeReason = DateRangeInputReason;
 
 /** The kernel details as they are (R134), with `field`: the end that changed, `null` for a clear or reset. */
 export type DateRangeInputValueChangeDetails = ChangeDetails<DateRangeInputValueChangeReason> & {
@@ -130,6 +125,12 @@ const groupClass = cn(
   'data-disabled:opacity-50 data-disabled:cursor-not-allowed',
 );
 
+/** A segment someone types in: `editable`, and never a literal or an era. */
+const isEditable = (
+  segment: DateInputSegmentData,
+): segment is DateInputSegmentData & { type: EditableType } =>
+  segment.editable && segment.type !== 'literal' && segment.type !== 'era';
+
 const kebab = (type: string) => type.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
 
 interface FieldView {
@@ -203,7 +204,7 @@ function RangeField({
   const readOnly = view?.readOnly ?? false;
   const disabled = view?.disabled ?? false;
   // The layout the kernel was given, for each literal's origin (DS-inserted or the locale's).
-  const types = segments.filter(item => item.editable).map(item => item.type as EditableType);
+  const types = segments.flatMap(item => (isEditable(item) ? [item.type] : []));
   const layout = view ? dsLayouts[order](types, view.format) : [];
 
   return (
@@ -214,11 +215,11 @@ function RangeField({
         className={cn('flex items-center gap-0.5', 'h-full', readOnly && 'cursor-not-allowed')}
       >
         {segments.map((segment, index) =>
-          segment.editable ? (
+          isEditable(segment) ? (
             <parts.Segment
               key={segment.type}
-              {...dropdown.segmentAria(segment.type as EditableType)}
-              type={segment.type as EditableType}
+              {...dropdown.segmentAria(segment.type)}
+              type={segment.type}
               end={end}
               suppressContentEditableWarning
               data-testid={testId && `${testId}--segment-${kebab(segment.type)}`}
@@ -440,8 +441,7 @@ export function DateRangeInput({
           asChild
           value={safeValue}
           defaultValue={safeDefault}
-          // The kernel reports a wider reason union (`imperative`), which the lab never triggers (R134).
-          onValueChange={onValueChange as DateRangeInputOptions['onValueChange']}
+          onValueChange={onValueChange}
           granularity={granularity}
           hourCycle={hourCycle}
           layout={dsLayouts[order]}
@@ -454,12 +454,10 @@ export function DateRangeInput({
           readOnly={isReadOnly}
           disabled={isDisabled}
           invalid={isInvalid}
-          id={id ?? (control?.attrs.id as string | undefined)}
+          id={id ?? controlAttr(control, 'id')}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy ?? (control ? field?.ariaLabelledby : undefined)}
-          aria-errormessage={
-            isInvalid ? (control?.attrs['aria-errormessage'] as string | undefined) : undefined
-          }
+          aria-errormessage={isInvalid ? controlAttr(control, 'aria-errormessage') : undefined}
           ref={groupRef}
         >
           <RangeLayout
@@ -472,9 +470,7 @@ export function DateRangeInput({
             placeholder={placeholder ?? defaultPlaceholder(granularity)}
             readOnly={isReadOnly}
             disabled={isDisabled}
-            describedBy={
-              ariaDescribedBy ?? (control?.attrs['aria-describedby'] as string | undefined)
-            }
+            describedBy={ariaDescribedBy ?? controlAttr(control, 'aria-describedby')}
             testId={testId}
           />
         </parts.Root>

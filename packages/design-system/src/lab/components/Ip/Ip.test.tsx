@@ -1,10 +1,9 @@
 // Lab-only checks: Ip has no DS unit tests to copy; the DS e2e scenarios are Ip.scenarios.test.tsx.
-import type { FC } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsStories from '../../../components/Ip/Ip.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabStories from './Ip.stories';
 import { Ip, IpAddress, IpCountry, IpList, IpProvider } from './index';
@@ -76,7 +75,7 @@ describe('Look parity with components/Ip', () => {
   it.each(['Basic', 'HorizontalMultiple', 'VerticalMultiple'] as const)(
     '%s looks the same',
     async name => {
-      const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+      const Ds = storyComponent(DsStories, name);
       expect(await lookParity(labStory(LabStories[name]), <Ds />)).toBe('');
     },
   );
@@ -85,7 +84,7 @@ describe('Look parity with components/Ip', () => {
     const prepare = async () => {
       await userEvent.click(screen.getByText('+4 addresses'));
     };
-    const Ds = DsStories.VerticalMultiple as unknown as FC;
+    const Ds = storyComponent(DsStories, 'VerticalMultiple');
     expect(await lookParity(labStory(LabStories.VerticalMultiple), <Ds />, { prepare })).toBe('');
   });
 
@@ -100,7 +99,7 @@ describe('Look parity with components/Ip', () => {
       await act(() => new Promise(resolve => setTimeout(resolve, 50)));
       await userEvent.click(screen.getByTestId('horizontal-ips-overflow-trigger'));
     };
-    const Ds = DsStories.HorizontalMultiple as unknown as FC;
+    const Ds = storyComponent(DsStories, 'HorizontalMultiple');
     expect(await lookParity(labStory(LabStories.HorizontalMultiple), <Ds />, { prepare })).toBe('');
   });
 });

@@ -1,4 +1,4 @@
-import type { ComponentProps, FC, Ref } from 'react';
+import type { ComponentProps, FC } from 'react';
 import { useCountryContext } from '../../../components/Country/CountryContext';
 import { Text } from '../../../components/Text/Text';
 import { useTestId } from '../../../utils/testId';
@@ -8,7 +8,8 @@ import {
   OverflowTooltipTrigger,
 } from '../OverflowTooltip';
 
-export type CountryNameProps = ComponentProps<'span'>;
+/** The `<p>`'s props: the DS types them as a `<span>`'s, but the name renders a `<p>`. */
+export type CountryNameProps = ComponentProps<'p'>;
 
 /**
  * The name, truncated, with the lab OverflowTooltip behind it. The DS's API and look; the consumer
@@ -23,12 +24,7 @@ export const CountryName: FC<CountryNameProps> = ({ ref, ...props }) => {
     <OverflowTooltip>
       <OverflowTooltipTrigger asChild>
         <Text size={size === 'small' ? 'xs' : 'sm'} lineClamp={1} truncate asChild>
-          <p
-            {...props}
-            ref={ref as Ref<HTMLParagraphElement>}
-            data-slot='country-name'
-            data-testid={testId}
-          >
+          <p {...props} ref={ref} data-slot='country-name' data-testid={testId}>
             {name}
           </p>
         </Text>

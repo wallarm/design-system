@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined, ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as FilterInputStories from './stories/FilterInput.stories';
 import * as FieldMenuStories from './stories/FilterInputFieldMenu.stories';
@@ -22,7 +23,7 @@ const rows = () => within(menu()).getAllByRole('menuitem');
 /** The stand-in layout; `scroll(px)` scrolls the list beneath a still pointer. */
 const layout = () => {
   let offset = 0;
-  const rowTop = (row: Element) => MENU.y + PADDING + rows().indexOf(row as HTMLElement) * ROW;
+  const rowTop = (row: Element) => MENU.y + PADDING + rows().findIndex(item => item === row) * ROW;
   const native = HTMLElement.prototype.getBoundingClientRect;
   rs.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
@@ -54,12 +55,12 @@ const layout = () => {
 
 afterEach(() => {
   rs.restoreAllMocks();
-  delete (document as Partial<Document>).elementFromPoint;
+  Reflect.deleteProperty(document, 'elementFromPoint');
 });
 
 /** The popover's place, as its positioner sets it. */
 const placed = () => {
-  const style = (popover()?.parentElement as HTMLElement).style;
+  const { style } = ofType(popover()?.parentElement, HTMLElement, 'the popover positioner');
   return {
     x: parseFloat(style.getPropertyValue('--x')),
     y: parseFloat(style.getPropertyValue('--y')),
@@ -160,7 +161,7 @@ describe('Component: FilterInput field-menu description popover (AS-1060)', () =
     const py = MENU.y + MENU.height / 2;
 
     // A real pointer resting on a row: the last pointer the re-hit-test uses.
-    const under = () => document.elementFromPoint(px, py) as HTMLElement;
+    const under = () => ofType(document.elementFromPoint(px, py), HTMLElement, 'the row under');
     await user.pointer({ target: under(), coords: { clientX: px, clientY: py } });
     const panel = await screen.findByTestId('field-menu-popover');
     expect(panel).toBeVisible();
@@ -184,7 +185,7 @@ describe('Component: FilterInput field-menu description popover (AS-1060)', () =
     // Park the pointer on an upper row (Field 1), then drive the highlight down until the list
     // scrolls.
     await user.pointer({
-      target: document.elementFromPoint(px, py) as HTMLElement,
+      target: ofType(document.elementFromPoint(px, py), HTMLElement, 'the row under'),
       coords: { clientX: px, clientY: py },
     });
     expect(await screen.findByTestId('field-menu-popover')).toBeVisible();
@@ -210,7 +211,7 @@ describe('Component: FilterInput chip attribute tooltip (AS-1060)', () => {
   it('shows the description in a dark tooltip on the attribute segment', async () => {
     const user = userEvent.setup();
     renderStory(FilterInputStories.WithDescribedChip);
-    const chip = screen.getAllByTestId('filter-input--condition-chip')[0] as HTMLElement;
+    const chip = defined(screen.getAllByTestId('filter-input--condition-chip')[0], 'a chip');
     expect(chip).toBeVisible();
     await user.hover(within(chip).getByTestId('filter-input--condition-chip--attribute'));
 
@@ -224,7 +225,7 @@ describe('Component: FilterInput chip attribute tooltip (AS-1060)', () => {
   it('does not show the tooltip when hovering the value segment', async () => {
     const user = userEvent.setup();
     renderStory(FilterInputStories.WithDescribedChip);
-    const chip = screen.getAllByTestId('filter-input--condition-chip')[0] as HTMLElement;
+    const chip = defined(screen.getAllByTestId('filter-input--condition-chip')[0], 'a chip');
     expect(chip).toBeVisible();
     await user.hover(within(chip).getByTestId('filter-input--condition-chip--value'));
 

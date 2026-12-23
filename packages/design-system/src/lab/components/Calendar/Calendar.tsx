@@ -1,6 +1,7 @@
 import { type FC, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import {
   type CalendarOptions,
+  type CalendarValue,
   type ChangeDetails,
   isISODate,
   isISOMonth,
@@ -23,7 +24,9 @@ export type CalendarValueChangeReason =
   | 'input-change'
   | 'step-key'
   | 'paste'
-  | 'clear-press';
+  | 'clear-press'
+  /** An agent's `setValue`. */
+  | 'imperative';
 export type CalendarOpenChangeReason =
   | 'trigger-press'
   | 'item-press'
@@ -31,14 +34,18 @@ export type CalendarOpenChangeReason =
   | 'escape-key'
   | 'outside-press'
   | 'focus-out'
-  | 'parent-close';
+  | 'parent-close'
+  /** An agent closing it. */
+  | 'imperative';
 export type CalendarMonthChangeReason =
   | 'previous-press'
   | 'next-press'
   | 'list-navigation'
   | 'action'
   | 'preset-press'
-  | 'input-change';
+  | 'input-change'
+  /** An agent's `setMonth`. */
+  | 'imperative';
 export type CalendarValueChangeDetails = ChangeDetails<CalendarValueChangeReason>;
 export type CalendarOpenChangeDetails = ChangeDetails<CalendarOpenChangeReason>;
 export type CalendarMonthChangeDetails = ChangeDetails<CalendarMonthChangeReason>;
@@ -87,7 +94,6 @@ export interface CalendarRangeProps extends CalendarBaseProps {
 
 export type CalendarProps = CalendarSingleProps | CalendarRangeProps;
 
-type KernelOpenChange = (open: boolean, details: ChangeDetails<PopoverReason>) => void;
 type FrameProps = Omit<
   CalendarBaseProps,
   'open' | 'defaultOpen' | 'onOpenChange' | 'data-testid'
@@ -95,9 +101,9 @@ type FrameProps = Omit<
   mode?: CalendarMode;
   showTime?: boolean;
   allowUnavailable?: boolean;
-  value?: unknown;
-  defaultValue?: unknown;
-  onValueChange?: unknown;
+  value?: CalendarValue;
+  defaultValue?: CalendarValue;
+  onValueChange?: CalendarOptions['onValueChange'];
   setControl: (el: HTMLElement | null) => void;
 };
 
@@ -115,7 +121,7 @@ const isDay = (value: unknown): value is string => {
   const [date, time, extra] = value.split('T');
   return extra === undefined && isISODate(date) && (time === undefined || isISOTime(time));
 };
-const isValue = (mode: CalendarMode, value: unknown) =>
+const isValue = (mode: CalendarMode, value: unknown): value is CalendarValue =>
   mode === 'single'
     ? isDay(value)
     : Array.isArray(value) &&
@@ -131,15 +137,32 @@ const isValue = (mode: CalendarMode, value: unknown) =>
 export const Calendar: FC<CalendarProps> = props => {
   const { open, defaultOpen, onOpenChange, 'data-testid': testId, ...rest } = props;
   const [control, setControl] = useState<HTMLElement | null>(null);
+  const handleOpenChange = (next: boolean, details: ChangeDetails<PopoverReason>) => {
+    // A calendar has no close part and the kernel sends no `back`: neither reason comes.
+    if (details.reason === 'close-press' || details.reason === 'back') return;
+    onOpenChange?.(next, details);
+  };
+  // The kernel's value is either shape; each mode's handler gets its own.
+  const handleValueChange = (
+    next: CalendarValue,
+    details: ChangeDetails<CalendarValueChangeReason>,
+  ) => {
+    if (rest.mode === 'range') {
+      if (next === null || Array.isArray(next)) rest.onValueChange?.(next, details);
+    } else if (next === null || typeof next === 'string') rest.onValueChange?.(next, details);
+  };
   const tree = (
     <PopoverRoot
       open={open}
       defaultOpen={defaultOpen}
-      // The one cast: the kernel's reasons are a superset of CalendarOpenChangeReason.
-      onOpenChange={onOpenChange as KernelOpenChange | undefined}
+      onOpenChange={onOpenChange && handleOpenChange}
       anchor={control}
     >
-      <CalendarFrame {...(rest as FrameProps)} setControl={setControl} />
+      <CalendarFrame
+        {...rest}
+        onValueChange={rest.onValueChange && handleValueChange}
+        setControl={setControl}
+      />
     </PopoverRoot>
   );
   // Only an own test id starts a cascade, so a nested DateInput keeps an ambient base.
@@ -231,13 +254,12 @@ const CalendarFrame: FC<FrameProps> = ({
       readOnly={readOnly}
       min={safeMin}
       max={safeMax}
-      value={safeValue as CalendarOptions['value']}
-      defaultValue={safeDefault as CalendarOptions['defaultValue']}
-      // The casts narrow the kernel reason unions to the public ones.
-      onValueChange={onValueChange as CalendarOptions['onValueChange']}
+      value={safeValue}
+      defaultValue={safeDefault}
+      onValueChange={onValueChange}
       month={safeMonth}
       defaultMonth={safeDefaultMonth}
-      onMonthChange={onMonthChange as CalendarOptions['onMonthChange']}
+      onMonthChange={onMonthChange}
       timed={mode === 'single' && showTime}
       picked={picked}
       data-state={open ? 'open' : 'closed'}

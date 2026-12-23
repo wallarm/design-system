@@ -116,7 +116,8 @@ export const useSegmentEditKeyboard = ({
     // ends it. A value edit commits through the menu (single-select) or its live
     // toggles (multi-select) — not through this blur — so a menu-select's focus
     // bounce back to the main input must not re-commit stale text (AS-1064).
-    if (!isMenuRelated(e.relatedTarget as HTMLElement | null)) onCancelSegmentEdit();
+    const related = e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null;
+    if (!isMenuRelated(related)) onCancelSegmentEdit();
   };
 
   return { handleSegmentEditKeyDown, handleSegmentEditBlur };

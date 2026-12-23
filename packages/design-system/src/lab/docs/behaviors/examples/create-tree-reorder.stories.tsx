@@ -329,8 +329,10 @@ const folders = definePrimitive({
       shift(key: string, by: number) {
         const { rows } = store.get();
         const index = rows.findIndex(entry => entry.key === key);
+        const row = rows[index];
+        if (!row) return;
         const after = rows[subtreeEnd(rows, index)]?.key ?? null;
-        tree.move(key, after, rows[index]!.depth + by);
+        tree.move(key, after, row.depth + by);
       },
     };
   },
@@ -445,15 +447,18 @@ const hasFolders = (rows: readonly TreeReorderRow[], index: number) =>
 
 const parentOf = (rows: readonly TreeReorderRow[], key: string) => {
   const index = rows.findIndex(entry => entry.key === key);
+  const depth = rows[index]?.depth ?? 0;
   for (let above = index - 1; above >= 0; above--) {
-    if (rows[above]!.depth < rows[index]!.depth) return rows[above]!.key;
+    const row = rows[above];
+    if (row && row.depth < depth) return row.key;
   }
   return null;
 };
 
 const pathOf = (rows: readonly TreeReorderRow[], key: string) => {
   const path: string[] = [];
-  for (let at = parentOf(rows, key); at; at = parentOf(rows, at)) path.unshift(FILES[at]!.name);
+  for (let at = parentOf(rows, key); at; at = parentOf(rows, at))
+    path.unshift(FILES[at]?.name ?? at);
   return path;
 };
 
@@ -539,7 +544,7 @@ const fileTree = definePrimitive({
         const parent = parentOf(rows, key);
         if (event.key === 'ArrowRight' && hasFolders(rows, index)) {
           event.preventDefault();
-          if (isOpen) roving.focus(rows[index + 1]!.key);
+          if (isOpen) roving.focus(rows[index + 1]?.key ?? key);
           else setExpanded(key, true);
         } else if (event.key === 'ArrowLeft' && (isOpen || parent)) {
           event.preventDefault();
@@ -659,7 +664,8 @@ function FileTreeFolders() {
 function FileTreePane() {
   const current = FileTree.useRoot(state => state.current) ?? 'website';
   const path = FileTree.useRoot(state => pathOf(state.rows, state.current).join(' / ')) ?? '';
-  const folder = FILES[current]!;
+  const folder = FILES[current];
+  if (!folder) return null;
   return (
     <FileTree.Pane aria-label='Open folder' className='flex min-w-0 flex-1 flex-col gap-4 p-8'>
       <span className={hint}>{path || 'All folders'}</span>
@@ -697,9 +703,10 @@ const FRAMES: Record<string, string> = {
 // The row index of `key`'s sibling above (`-1`) or below (`1`), or -1 when it has none there.
 const siblingOf = (rows: readonly TreeReorderRow[], key: string, by: -1 | 1) => {
   const index = rows.findIndex(entry => entry.key === key);
-  const depth = rows[index]!.depth;
+  const depth = rows[index]?.depth;
+  if (depth === undefined) return -1;
   let at = by < 0 ? index - 1 : subtreeEnd(rows, index);
-  while (by < 0 && at >= 0 && rows[at]!.depth > depth) at--;
+  while (by < 0 && at >= 0 && (rows[at]?.depth ?? depth) > depth) at--;
   return rows[at]?.depth === depth ? at : -1;
 };
 
@@ -759,10 +766,12 @@ const layerPanel = definePrimitive({
         if (!canShift(state, by)) return;
         const { rows, selected } = state;
         const at = siblingOf(rows, selected, by);
+        const sibling = rows[at];
+        if (!sibling) return;
         tree.move(
           selected,
-          by < 0 ? rows[at]!.key : (rows[subtreeEnd(rows, at)]?.key ?? null),
-          rows[at]!.depth,
+          by < 0 ? sibling.key : (rows[subtreeEnd(rows, at)]?.key ?? null),
+          sibling.depth,
         );
       },
       toggleLock() {

@@ -3,7 +3,6 @@ import {
   cloneElement,
   type FC,
   isValidElement,
-  type ReactElement,
   type ReactNode,
 } from 'react';
 import type { ChangeDetails, RadioGroupReason } from '@wallarm-org/behaviors';
@@ -37,6 +36,16 @@ export interface SegmentedControlProps
   asChild?: boolean;
 }
 
+// Whether React can render `value`: an element's children, read from its untyped props.
+const isNode = (value: unknown): value is ReactNode =>
+  value == null ||
+  typeof value === 'string' ||
+  typeof value === 'number' ||
+  typeof value === 'bigint' ||
+  typeof value === 'boolean' ||
+  isValidElement(value) ||
+  (Array.isArray(value) && value.every(isNode));
+
 // The sliding pill under the checked item (components/SegmentedControl's indicator): the radio
 // group's indicator writes Ark's inline position, variables and move-only transition.
 const pill = <RadioGroupIndicator className={segmentedControlIndicatorClassNames} />;
@@ -64,7 +73,9 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
       <TestIdProvider value={testId}>{inner}</TestIdProvider>
     </>
   );
-  const child = children as ReactElement<{ children?: ReactNode }>;
+  // Every element's props may hold children of any type; render them only if React can.
+  const child = isValidElement<{ children?: unknown }>(children) ? children : undefined;
+  const inner = child?.props.children;
 
   return (
     <RadioGroupRoot
@@ -78,8 +89,8 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
       // `relative`: Ark's inline `position: relative` on the root, which positions the pill.
       className={cn(segmentedControlVariants({ fullWidth }), 'relative', className)}
     >
-      {asChild && isValidElement(child)
-        ? cloneElement(child, undefined, content(child.props.children))
+      {asChild && child
+        ? cloneElement(child, undefined, content(isNode(inner) ? inner : null))
         : content(children)}
     </RadioGroupRoot>
   );

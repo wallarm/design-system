@@ -85,8 +85,9 @@ describe('look parity with components/Chat', () => {
 describe('Public API', () => {
   it('exports what the DS exports; every part but the trigger is the DS one', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
-    for (const name of Object.keys(DsIndex) as (keyof typeof DsIndex)[])
-      if (name !== 'ChatTrigger') expect(LabIndex[name]).toBe(DsIndex[name]);
+    const lab = new Map(Object.entries(LabIndex));
+    for (const [name, part] of Object.entries(DsIndex))
+      if (name !== 'ChatTrigger') expect(lab.get(name)).toBe(part);
     expect(LabIndex.ChatTrigger).not.toBe(DsIndex.ChatTrigger);
   });
 });

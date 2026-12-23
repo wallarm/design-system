@@ -1,5 +1,4 @@
-// @ts-nocheck -- the DS file's own type errors (DS does not typecheck its __tests__; tsconfig.lab.json does).
-// The DS oracle: components/FilterInput/__tests__/FilterInputFieldMenu.test.tsx, unchanged but for the import lines, run on the lab twin.
+// The DS oracle: components/FilterInput/__tests__/FilterInputFieldMenu.test.tsx, unchanged but for the import lines and its type errors, run on the lab twin.
 // Skipped as in DS: its cases predate today's menu API. Unskipped, the same 13 pass and the same 24 (of both files) fail
 // on DS and on the twin (checked 2026-12-09), so the skip hides no twin gap.
 // TODO: These tests render DropdownMenu (Ark UI Portal + state machine) which does not
@@ -8,16 +7,28 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { FieldMetadata } from '../../../../components/FilterInput/types';
+import type { Condition, FieldMetadata } from '../../../../components/FilterInput/types';
+import { ofType } from '../../../testing/dom';
 import { FilterInputFieldMenu } from '../FilterInputMenu';
 
-const mockFields: FieldMetadata[] = [
-  { name: 'ip_address', label: 'IP Address', type: 'string' },
-  { name: 'country', label: 'Country', type: 'enum' },
-  { name: 'timestamp', label: 'Timestamp', type: 'date' },
-  { name: 'request_count', label: 'Request Count', type: 'integer' },
-  { name: 'response_time', label: 'Response Time', type: 'float' },
-];
+const ipAddress: FieldMetadata = { name: 'ip_address', label: 'IP Address', type: 'string' };
+const country: FieldMetadata = { name: 'country', label: 'Country', type: 'enum' };
+const timestamp: FieldMetadata = { name: 'timestamp', label: 'Timestamp', type: 'date' };
+const requestCount: FieldMetadata = {
+  name: 'request_count',
+  label: 'Request Count',
+  type: 'integer',
+};
+const responseTime: FieldMetadata = {
+  name: 'response_time',
+  label: 'Response Time',
+  type: 'float',
+};
+const mockFields = [ipAddress, country, timestamp, requestCount, responseTime];
+
+// Recent fields are recent conditions today.
+const recent = (fields: FieldMetadata[]): Condition[] =>
+  fields.map(field => ({ type: 'condition', field: field.name, value: '' }));
 
 describe.skip('FilterInputFieldMenu', () => {
   describe('field list display', () => {
@@ -85,7 +96,7 @@ describe.skip('FilterInputFieldMenu', () => {
 
       render(<FilterInputFieldMenu fields={mockFields} onSelect={onSelect} open={true} />);
 
-      const searchInput = screen.getByPlaceholderText('Search fields...') as HTMLInputElement;
+      const searchInput = ofType(screen.getByPlaceholderText('Search fields...'), HTMLInputElement);
       await user.type(searchInput, 'country');
 
       const countryButton = screen.getByText('Country');
@@ -131,10 +142,7 @@ describe.skip('FilterInputFieldMenu', () => {
   });
 
   describe('recent fields section', () => {
-    const recentFields: FieldMetadata[] = [
-      mockFields[0], // IP Address
-      mockFields[1], // Country
-    ];
+    const recentFields: FieldMetadata[] = [ipAddress, country];
 
     it('displays recent fields section when recentFields provided', () => {
       render(
@@ -142,7 +150,7 @@ describe.skip('FilterInputFieldMenu', () => {
           fields={mockFields}
           onSelect={rs.fn()}
           open={true}
-          recentFields={recentFields}
+          recentConditions={recent(recentFields)}
         />,
       );
 
@@ -159,7 +167,7 @@ describe.skip('FilterInputFieldMenu', () => {
           fields={mockFields}
           onSelect={rs.fn()}
           open={true}
-          recentFields={manyRecentFields}
+          recentConditions={recent(manyRecentFields)}
         />,
       );
 
@@ -177,7 +185,7 @@ describe.skip('FilterInputFieldMenu', () => {
           fields={mockFields}
           onSelect={rs.fn()}
           open={true}
-          recentFields={recentFields}
+          recentConditions={recent(recentFields)}
         />,
       );
 
@@ -199,7 +207,7 @@ describe.skip('FilterInputFieldMenu', () => {
           fields={mockFields}
           onSelect={rs.fn()}
           open={true}
-          recentFields={[mockFields[0]]} // Only IP Address
+          recentConditions={recent([ipAddress])} // Only IP Address
         />,
       );
 
@@ -211,10 +219,7 @@ describe.skip('FilterInputFieldMenu', () => {
   });
 
   describe('suggestions section', () => {
-    const suggestedFields: FieldMetadata[] = [
-      mockFields[2], // Timestamp
-      mockFields[3], // Request Count
-    ];
+    const suggestedFields: FieldMetadata[] = [timestamp, requestCount];
 
     it('displays suggestions section when suggestedFields provided', () => {
       render(

@@ -1,5 +1,6 @@
 // The DS oracle: components/FilterInput/__tests__/FilterInput.test.tsx, unchanged but for the import lines and the
 // renamed props (filter-input-api #1, #3 in lab/MIGRATION.md): `error=` → `invalid=`, `onChange=` → `onValueChange=`.
+// Its casts are narrowed instead (`defined`, `ofType`, `query`).
 import { useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -10,6 +11,7 @@ import type {
   FieldMetadata,
   Group,
 } from '../../../../components/FilterInput/types';
+import { defined, ofType, query } from '../../../testing/dom';
 import { FilterInput } from '../FilterInput';
 
 /**
@@ -230,7 +232,7 @@ describe('FilterInput', () => {
       render(<FilterInput data-testid='fi' fields={sampleFields} value={condition} />);
 
       const filterInput = screen.getByTestId('fi');
-      const wrapper = filterInput.querySelector('.cursor-text')!;
+      const wrapper = query(filterInput, '.cursor-text', HTMLElement);
       expect(wrapper).toBeTruthy();
       expect(wrapper.classList.contains('cursor-text')).toBe(true);
     });
@@ -281,7 +283,7 @@ describe('FilterInput', () => {
       expect(menu).toBeInTheDocument();
 
       // Simulate zag.js focusMenu stealing focus to Menu.Content.
-      (menu as HTMLElement).focus();
+      menu.focus();
 
       // The guard listens on document focusin and synchronously restores focus.
       expect(document.activeElement).toBe(input);
@@ -299,8 +301,9 @@ describe('FilterInput', () => {
       const innerDiv = menu.querySelector('div[role="presentation"], div:not([role])');
       expect(innerDiv).toBeTruthy();
       // Force it focusable so .focus() works in jsdom regardless of tabindex.
-      (innerDiv as HTMLElement).setAttribute('tabindex', '-1');
-      (innerDiv as HTMLElement).focus();
+      const focusable = ofType(innerDiv, HTMLElement, 'a menu descendant');
+      focusable.setAttribute('tabindex', '-1');
+      focusable.focus();
 
       expect(document.activeElement).toBe(input);
     });
@@ -695,10 +698,10 @@ describe('FilterInput', () => {
       await waitFor(() => {
         const chip = screen.queryByTestId(CHIP);
         expect(chip).not.toBeNull();
-        expect(within(chip!).getByTestId(segment('attribute')).textContent).toBe('Status');
-        expect(within(chip!).getByTestId(segment('operator')).textContent).toBe('is');
+        expect(within(defined(chip)).getByTestId(segment('attribute')).textContent).toBe('Status');
+        expect(within(defined(chip)).getByTestId(segment('operator')).textContent).toBe('is');
         // Chip is still in `building` state — no value segment.
-        expect(within(chip!).queryByTestId(segment('value'))).toBeNull();
+        expect(within(defined(chip)).queryByTestId(segment('value'))).toBeNull();
       });
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -748,7 +751,7 @@ describe('FilterInput', () => {
 
       // Single condition committed — onChange called with that condition.
       expect(onChange).toHaveBeenCalled();
-      const lastCall = onChange.mock.calls.at(-1)![0];
+      const [lastCall]: unknown[] = defined(onChange.mock.lastCall, 'an onChange call');
       expect(lastCall).toMatchObject({
         type: 'condition',
         field: 'status',
@@ -832,11 +835,11 @@ describe('FilterInput', () => {
     // empty-segment cascade. This keeps the assertions on the real handler
     // chain without depending on real-time rAF callbacks.
     const pressBackspaceOn = (el: HTMLElement) => {
-      (el as HTMLInputElement).focus();
+      el.focus();
       fireEvent.keyDown(el, { key: 'Backspace', code: 'Backspace' });
     };
     const clearSegment = (label: string) => {
-      const segInput = screen.getByLabelText(label) as HTMLInputElement;
+      const segInput = ofType(screen.getByLabelText(label), HTMLInputElement);
       fireEvent.change(segInput, { target: { value: '' } });
       pressBackspaceOn(segInput);
     };
@@ -1044,7 +1047,7 @@ describe('FilterInput', () => {
       );
 
       await user.click(screen.getByRole('button', { name: /Edit filter attribute/i }));
-      const segInput = screen.getByLabelText('Filter attribute') as HTMLInputElement;
+      const segInput = ofType(screen.getByLabelText('Filter attribute'), HTMLInputElement);
       fireEvent.change(segInput, { target: { value: '' } });
 
       // Two ArrowDowns — first highlights "Status" (already selected), second
@@ -1067,7 +1070,7 @@ describe('FilterInput', () => {
       );
 
       await user.click(screen.getByRole('button', { name: /Edit filter operator/i }));
-      const segInput = screen.getByLabelText('Filter operator') as HTMLInputElement;
+      const segInput = ofType(screen.getByLabelText('Filter operator'), HTMLInputElement);
       fireEvent.change(segInput, { target: { value: '' } });
 
       // Two ArrowDowns to land on the *second* operator (`is not`) so the
@@ -1090,7 +1093,7 @@ describe('FilterInput', () => {
       );
 
       await user.click(screen.getByRole('button', { name: /Edit filter value/i }));
-      const segInput = screen.getByLabelText('Filter value') as HTMLInputElement;
+      const segInput = ofType(screen.getByLabelText('Filter value'), HTMLInputElement);
       fireEvent.change(segInput, { target: { value: '' } });
 
       // Two ArrowDowns to land on `Pending` (the non-default value) so the
@@ -1312,9 +1315,9 @@ describe('FilterInput', () => {
       await waitFor(() => {
         const chip = container.querySelector<HTMLElement>('[data-building]');
         expect(chip).not.toBeNull();
-        expect(within(chip!).queryByTestId(segment('separator'))).not.toBeNull();
+        expect(within(defined(chip)).queryByTestId(segment('separator'))).not.toBeNull();
       });
-      const buildingChip = container.querySelector<HTMLElement>('[data-building]')!;
+      const buildingChip = query(container, '[data-building]', HTMLElement);
       expect(
         within(buildingChip)
           .getAllByTestId(segment('attribute'))
@@ -1399,7 +1402,7 @@ describe('FilterInput', () => {
       await waitFor(() => {
         const chip = screen.queryByTestId(CHIP);
         expect(chip).not.toBeNull();
-        expect(within(chip!).queryByTestId(segment('separator'))).not.toBeNull();
+        expect(within(defined(chip)).queryByTestId(segment('separator'))).not.toBeNull();
       });
       const chip = screen.getByTestId(CHIP);
       expect(
@@ -1426,7 +1429,7 @@ describe('FilterInput', () => {
       await user.click(screen.getByRole('combobox'));
       await user.click(await findMenuitem('Context Param'));
       // Operator menu is open; force-commit before choosing one → attribute-only chip.
-      fireEvent.click(container.querySelector('[data-filter-input-inner]')!);
+      fireEvent.click(query(container, '[data-filter-input-inner]', HTMLElement));
       await waitFor(() => {
         expect(screen.queryByTestId(CHIP)).not.toBeNull();
       });
@@ -1447,7 +1450,7 @@ describe('FilterInput', () => {
       await user.click(await findMenuitem(/^is =$/));
 
       // Leave the base value empty, then force-commit with an area click.
-      fireEvent.click(container.querySelector('[data-filter-input-inner]')!);
+      fireEvent.click(query(container, '[data-filter-input-inner]', HTMLElement));
       await waitFor(() => {
         expect(screen.queryByTestId(CHIP)).not.toBeNull();
       });
@@ -1471,7 +1474,7 @@ describe('FilterInput', () => {
       await user.click(await findMenuitem(/^is =$/));
 
       // Force-commit with an area click while building the paired second value.
-      fireEvent.click(container.querySelector('[data-filter-input-inner]')!);
+      fireEvent.click(query(container, '[data-filter-input-inner]', HTMLElement));
 
       // The base triplet must survive (not collapse to a broken `ctx_value`
       // standalone chip): one chip carrying both attributes and the base value.
@@ -1479,13 +1482,13 @@ describe('FilterInput', () => {
         const chip = screen.queryByTestId(CHIP);
         expect(chip).not.toBeNull();
         expect(
-          within(chip!)
+          within(defined(chip))
             .getAllByTestId(segment('attribute'))
             .map(n => n.textContent),
         ).toEqual(['Context Param', 'Value']);
       });
       const chip = screen.getByTestId(CHIP);
-      expect(within(chip).getAllByTestId(segment('value'))[0]!.textContent).toBe('xxx');
+      expect(defined(within(chip).getAllByTestId(segment('value'))[0]).textContent).toBe('xxx');
 
       // Re-clicking the paired operator targets the OPERATOR (AS-1192): a
       // targeted click edits the segment it lands on, exactly like a single
@@ -1493,7 +1496,7 @@ describe('FilterInput', () => {
       // step. (The paired "Value" label is the affordance for the zero-width
       // empty value.)
       const operators = within(chip).getAllByTestId(segment('operator'));
-      await user.click(operators[operators.length - 1]!);
+      await user.click(defined(operators.at(-1), 'the last operator'));
       expect(await findMenuitem(/^is =$/)).toBeInTheDocument();
     });
   });

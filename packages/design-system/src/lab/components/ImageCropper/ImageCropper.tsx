@@ -7,12 +7,7 @@ import {
   useLayoutEffect,
   useState,
 } from 'react';
-import type {
-  ChangeDetails,
-  ChangeSource,
-  ImageCrop,
-  ImageCropperOptions,
-} from '@wallarm-org/behaviors';
+import type { ChangeDetails, ChangeSource, ImageCrop } from '@wallarm-org/behaviors';
 import { ImageCropperRoot } from '@wallarm-org/behaviors/react';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
@@ -111,8 +106,19 @@ export const ImageCropper: FC<ImageCropperProps> = ({
         ...(selectionId !== undefined && { selection: () => selectionId }),
       }}
       // The lab reasons are the kernel's minus `imperative`, which no lab API sends (R134, R135).
-      onZoomChange={onZoomChange as ImageCropperOptions['onZoomChange']}
-      onCropChange={onCropChange as ImageCropperOptions['onCropChange']}
+      onZoomChange={
+        onZoomChange &&
+        ((zoom, details) => {
+          if (details.reason !== 'imperative') onZoomChange(zoom, details);
+        })
+      }
+      onCropChange={
+        onCropChange &&
+        ((crop, details) => {
+          const { reason } = details;
+          if (reason !== 'imperative') onCropChange(crop, { ...details, reason });
+        })
+      }
     >
       <TestIdProvider value={testId}>
         <PartIdContext value={setPartId}>{children}</PartIdContext>

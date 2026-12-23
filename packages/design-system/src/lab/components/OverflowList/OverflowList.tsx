@@ -82,7 +82,7 @@ export const OverflowList = <T,>({
     const container = containerRef.current;
     const layer = layerRef.current;
     if (!container || !layer) return;
-    const measured = () => [...layer.children] as HTMLElement[];
+    const measured = () => [...layer.children].filter(el => el instanceof HTMLElement);
     return bindOverflowFit(container, {
       from: collapseFrom,
       items: () => measured().slice(0, items.length),
@@ -129,14 +129,12 @@ export const OverflowList = <T,>({
       ? null
       : overflowRenderer(hiddenItems, { allItems: items, visibleItems });
   const overflow = overflowElement && (
-    <OverflowListProvider value={context as OverflowListContextValue}>
-      {overflowElement}
-    </OverflowListProvider>
+    <OverflowListProvider value={context}>{overflowElement}</OverflowListProvider>
   );
 
   return (
     <>
-      <OverflowListProvider value={measuring as OverflowListContextValue}>
+      <OverflowListProvider value={measuring}>
         <div ref={layerRef} className='absolute invisible pointer-events-none' aria-hidden='true'>
           {items.map((item, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: items carry no identity; a new array measures again

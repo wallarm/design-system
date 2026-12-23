@@ -1,8 +1,7 @@
 import type { RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { FilterInputDropdownItem } from '../../../../../components/FilterInput/types';
 import { guarded } from '../../lib/guarded';
-import { useKeyboardNav } from '../hooks/useKeyboardNav';
+import { type NavItem, useKeyboardNav } from '../hooks/useKeyboardNav';
 import type { ValueOption } from './FilterInputValueMenu';
 
 type ConditionValue = string | number | boolean;
@@ -124,7 +123,7 @@ export const useValueMenuState = ({
       ? [highlightValue]
       : [];
 
-  const flatItems: FilterInputDropdownItem[] = (() => {
+  const flatItems: NavItem<ConditionValue | undefined>[] = (() => {
     const items = values.map(opt => ({
       id: String(opt.value),
       label: opt.label,
@@ -143,12 +142,14 @@ export const useValueMenuState = ({
     return [...orphans, ...items];
   })();
 
-  const handleItemSelect = (item: FilterInputDropdownItem) => {
+  const handleItemSelect = ({ value }: NavItem<ConditionValue | undefined>) => {
+    // A group option has no value and is never committed.
+    if (value === undefined) return;
     if (multiSelect) {
-      toggleValue(item.value as ConditionValue);
+      toggleValue(value);
       onItemToggle?.();
     } else {
-      onSelect(item.value as ConditionValue);
+      onSelect(value);
     }
   };
 

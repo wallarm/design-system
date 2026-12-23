@@ -41,9 +41,10 @@ export const HoverCardTitle: FC<HoverCardTitleProps> = ({
   return (
     <TestIdProvider value={testId}>
       <OverflowTooltip>
-        <OverflowTooltipTrigger ref={ref as Ref<HTMLElement>}>
+        <OverflowTooltipTrigger>
           <span
             {...props}
+            ref={ref}
             data-slot='hover-card-title'
             data-testid={testId}
             className={cn(hoverCardTitleVariants({ variant }), className)}

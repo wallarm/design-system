@@ -26,8 +26,8 @@ export const StepperPrevious: FC<StepperPreviousProps> = ({
   return (
     <StepperPreviousPart
       {...rest}
-      // The kernel types a part's `value` as its key; a button's `value` still lands as given.
-      value={rest.value as string | undefined}
+      // The kernel types a part's `value` as a string; React writes a number or a list the same.
+      value={rest.value === undefined ? undefined : String(rest.value)}
       data-testid={testId}
     />
   );

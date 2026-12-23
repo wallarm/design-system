@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './Attribute.stories';
 
@@ -31,7 +32,7 @@ describe('Interactions', () => {
 
   it('Should open actions dropdown when clicking a decorative Tag inside an OverflowList', async () => {
     renderStory(Stories.HorizontalWithActions);
-    await userEvent.click(screen.getAllByTestId('attr-tag')[0] as HTMLElement);
+    await userEvent.click(defined(screen.getAllByTestId('attr-tag')[0]));
     expect(screen.getByRole('menu')).toBeVisible();
   });
 

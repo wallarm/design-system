@@ -27,7 +27,7 @@ export const StepperTitle: FC<StepperTitleProps> = ({
 
   return (
     <OverflowTooltip>
-      <OverflowTooltipTrigger ref={ref as Ref<HTMLElement>}>
+      <OverflowTooltipTrigger ref={ref}>
         <span
           {...rest}
           data-slot='stepper-title'

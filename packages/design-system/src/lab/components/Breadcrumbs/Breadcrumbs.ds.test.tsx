@@ -267,7 +267,11 @@ describe('Folding a trail that does not fit', () => {
 
 describe('Unfolding and changing a folded trail', () => {
   /** Like `layout` above, with a room that can change: the "…" is `fold` px, a level `widths[text]`, the rest 100px. */
-  const room = { available: 0, fold: 100, widths: {} as Record<string, number> };
+  const room: { available: number; fold: number; widths: Record<string, number> } = {
+    available: 0,
+    fold: 100,
+    widths: {},
+  };
   const liWidth = (li: Element) =>
     li.querySelector('button[aria-haspopup="menu"][aria-label="Show more breadcrumbs"]')
       ? room.fold
@@ -457,16 +461,16 @@ describe('Unfolding and changing a folded trail', () => {
     const observed: Element[] = [];
     let notify: (() => void) | undefined;
     const Original = globalThis.ResizeObserver;
-    globalThis.ResizeObserver = class {
-      constructor(callback: () => void) {
-        notify = callback;
+    globalThis.ResizeObserver = class implements ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        notify = () => callback([], this);
       }
       observe(element: Element) {
         observed.push(element);
       }
       unobserve = rs.fn();
       disconnect = rs.fn();
-    } as unknown as typeof ResizeObserver;
+    };
 
     try {
       room.available = 900;

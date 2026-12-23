@@ -14,7 +14,7 @@ export interface InlineEditDateProps {
 }
 
 export const InlineEditDate: FC<InlineEditDateProps> = ({ children }) => {
-  const { value, setValue, submit } = useInlineEdit<string | null>();
+  const { value, setValue, submit } = useInlineEdit();
   useInlineEditSubmitMode('none');
   const handleValueChange = (next: string | null) => setValue(next);
   const handleOpenChange = (open: boolean) => {
@@ -25,7 +25,7 @@ export const InlineEditDate: FC<InlineEditDateProps> = ({ children }) => {
     <Calendar
       defaultOpen
       closeOnSelect
-      value={value ?? null}
+      value={typeof value === 'string' ? value : null}
       onValueChange={handleValueChange}
       onOpenChange={handleOpenChange}
     >

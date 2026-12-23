@@ -207,7 +207,9 @@ export const colorPicker = definePrimitive({
         value: state.draft ?? toHex(colorOf(state)),
       }),
       on: {
-        input: (event, { store }) => store.set({ draft: (event.target as HTMLInputElement).value }),
+        input: (event, { store }) => {
+          if (event.target instanceof HTMLInputElement) store.set({ draft: event.target.value });
+        },
         keydown: (event, { api, store }) => {
           if (isComposing(event)) return;
           if (event.key === 'Enter') api.commitDraft(event);

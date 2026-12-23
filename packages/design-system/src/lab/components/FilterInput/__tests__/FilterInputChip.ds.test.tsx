@@ -1,4 +1,4 @@
-// The DS oracle: components/FilterInput/__tests__/FilterInputChip.test.tsx, unchanged but for the import lines, run on the lab twin.
+// The DS oracle: components/FilterInput/__tests__/FilterInputChip.test.tsx, unchanged but for the import lines and its casts, run on the lab twin.
 // Other edits: the chip's `error` prop is `invalidSegment` on the twin (MIGRATION.md `filter-input-api` #2), renamed
 // in the five renders that pass it; `pair.error` and the context's `error` are unchanged.
 import type { ReactNode } from 'react';
@@ -7,6 +7,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { TestIdProvider } from '../../../../utils/testId';
+import { defined } from '../../../testing/dom';
 import { FilterInputProvider } from '../FilterInputContext/FilterInputProvider';
 import type { FilterInputContextValue } from '../FilterInputContext/types';
 import { FilterInputChip, FilterInputConnectorChip } from '../FilterInputField';
@@ -116,7 +117,7 @@ describe('FilterInputChip', () => {
     render(<FilterInputChip data-testid='chip' attribute='Test' />);
 
     const chip = screen.queryByTestId('chip');
-    await user.hover(chip!);
+    await user.hover(defined(chip));
 
     const deleteButton = screen.queryByRole('button', { name: /remove filter/i });
     expect(deleteButton).not.toBeInTheDocument();
@@ -233,7 +234,7 @@ describe('FilterInputChip building mode', () => {
   it('does not have hover/remove functionality', () => {
     render(<FilterInputChip data-testid='chip' building attribute='Test' />);
     const chip = screen.queryByTestId('chip');
-    fireEvent.mouseEnter(chip!);
+    fireEvent.mouseEnter(defined(chip));
 
     const deleteButton = screen.queryByRole('button', { name: /remove filter/i });
     expect(deleteButton).not.toBeInTheDocument();
@@ -315,7 +316,7 @@ describe('FilterInputChip building mode', () => {
       // Second attribute segment = the paired "Value" label. With its operator/
       // value segments empty (unclickable), it must itself be interactive so the
       // user can resume the second part.
-      const pairAttr = () => screen.getAllByTestId('chip--attribute')[1]!;
+      const pairAttr = () => defined(screen.getAllByTestId('chip--attribute')[1]);
       expect(pairAttr()).toHaveAttribute('role', 'button');
       // No pair operator yet → resume at the operator, not the value (AS-1192).
       await user.click(pairAttr());
@@ -383,7 +384,7 @@ describe('FilterInputChip building mode', () => {
       const valueSeg = screen.queryByTestId('chip--value');
       expect(valueSeg).not.toBeNull();
       expect(valueSeg).toHaveAttribute('role', 'button');
-      await user.click(valueSeg!);
+      await user.click(defined(valueSeg));
       expect(onSegmentClick).toHaveBeenCalledWith('value', expect.anything());
     });
 

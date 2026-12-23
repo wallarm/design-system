@@ -41,7 +41,9 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
   const hasLevels = Children.toArray(children).some(
     child =>
       isValidElement(child) &&
-      (child.type as { displayName?: string }).displayName === 'SelectLevels',
+      typeof child.type !== 'string' &&
+      'displayName' in child.type &&
+      child.type.displayName === 'SelectLevels',
   );
   if (container === undefined) return null;
 

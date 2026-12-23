@@ -2,7 +2,7 @@
 // case (wrapper-level analytics, R71), the DateInput.e2e.ts scenarios by test id, the recon
 // date-input.md §6 rows (P3–P17) as jsdom tests, the named fixes (spec §4 date-input-api), the
 // public API, and look parity against the DS stories.
-import type { FC, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { CalendarDate, CalendarDateTime } from '@internationalized/date';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -17,8 +17,10 @@ import {
 import * as DsStories from '../../../components/DateInput/DateInput.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { byTestId, defined, ofType } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import * as LabStories from './DateInput.stories';
 import * as LabIndex from './index';
@@ -31,7 +33,7 @@ import {
 } from './index';
 
 const seg = (type: string, id = 'di') => screen.getByTestId(`${id}--segment-${type}`);
-const group = (id = 'di') => seg('day', id).parentElement as HTMLElement;
+const group = (id = 'di') => ofType(seg('day', id).parentElement, HTMLElement, 'the group');
 /** What the field shows: segments and literals in order (not the description). */
 const shown = (id = 'di') =>
   [...group(id).children]
@@ -42,7 +44,12 @@ const shown = (id = 'di') =>
     .join('');
 const focusedTestId = () => document.activeElement?.getAttribute('data-testid');
 const calls = (fn: ReturnType<typeof rs.fn>) =>
-  fn.mock.calls.map(([value, details]) => [value, (details as { reason: string }).reason]);
+  fn.mock.calls.map(([value, details]: unknown[]) => [
+    value,
+    typeof details === 'object' && details !== null && 'reason' in details
+      ? details.reason
+      : undefined,
+  ]);
 const focus = (el: HTMLElement) => act(() => el.focus());
 
 describe('Attribute pass-through (wrapper-level)', () => {
@@ -489,11 +496,11 @@ describe('Blur, control, Clear and pointer (P7–P11)', () => {
   it('P10: a press on a literal focuses the segment before it; on an empty field, the first', async () => {
     const { unmount } = render(<DateInput data-testid='di' defaultValue='2026-01-01' />);
     // The ", " literal after the month.
-    fireEvent.mouseDown(seg('month').nextElementSibling as HTMLElement, { button: 0 });
+    fireEvent.mouseDown(defined(seg('month').nextElementSibling, 'the literal'), { button: 0 });
     expect(seg('month')).toHaveFocus();
     unmount();
     render(<DateInput data-testid='di' />);
-    fireEvent.mouseDown(seg('month').nextElementSibling as HTMLElement, { button: 0 });
+    fireEvent.mouseDown(defined(seg('month').nextElementSibling, 'the literal'), { button: 0 });
     expect(seg('day')).toHaveFocus();
   });
 
@@ -638,7 +645,7 @@ describe('The body (spec §3.2)', () => {
         <DateInput data-testid='di' name='start' defaultValue='2026-01-01' />
       </form>,
     );
-    const data = new FormData(screen.getByTestId('form') as HTMLFormElement);
+    const data = new FormData(byTestId('form', HTMLFormElement));
     expect(data.get('start')).toBe('2026-01-01');
   });
 
@@ -660,7 +667,7 @@ describe('The body (spec §3.2)', () => {
     await userEvent.keyboard('05');
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(shown()).toBe('1 Jan, 2026');
-    expect(new FormData(screen.getByTestId('form') as HTMLFormElement).get('d')).toBe('2026-01-01');
+    expect(new FormData(byTestId('form', HTMLFormElement)).get('d')).toBe('2026-01-01');
   });
 
   it('keeps the un-slotted div InlineEdit selects (structure check)', () => {
@@ -746,7 +753,7 @@ describe('User language (kernel userLocale, read on connect)', () => {
   });
   afterEach(() => {
     if (languages) Object.defineProperty(window.navigator, 'languages', languages);
-    else delete (window.navigator as { languages?: unknown }).languages;
+    else Reflect.deleteProperty(window.navigator, 'languages');
   });
   const speak = (...locales: string[]) =>
     Object.defineProperty(window.navigator, 'languages', { value: locales, configurable: true });
@@ -862,7 +869,12 @@ const LabReadOnly = () => (
   </HStack>
 );
 
-const Ds = DsStories as unknown as Record<'States' | 'Sizes' | 'Filled' | 'ReadOnly', FC>;
+const Ds = {
+  States: storyComponent(DsStories, 'States'),
+  Sizes: storyComponent(DsStories, 'Sizes'),
+  Filled: storyComponent(DsStories, 'Filled'),
+  ReadOnly: storyComponent(DsStories, 'ReadOnly'),
+};
 
 // react-aria segments and literals carry no data-slot, so the kernel's are never paired (the
 // segment-class test below compares them); the description and hidden input are lab-only nodes.
@@ -899,7 +911,7 @@ describe('Segment classes against DS (react-aria segments carry no data-slot)', 
       .filter(token => !LAB_ONLY.has(token))
       .sort()
       .join(' ');
-  const cases: [string, Partial<DateInputProps>, Partial<DsDateInputProps>][] = [
+  const cases: [string, Partial<DateInputProps>, DsDateInputProps][] = [
     ['placeholder', {}, {}],
     ['filled', { defaultValue: '2026-01-01' }, { defaultValue: new CalendarDate(2026, 1, 1) }],
     [
@@ -919,9 +931,7 @@ describe('Segment classes against DS (react-aria segments carry no data-slot)', 
       const { unmount } = render(<DateInput data-testid='lab' {...labProps} />);
       const lab = ['day', 'month', 'year'].map(type => tokens(seg(type, 'lab')));
       unmount();
-      const { container } = render(
-        <DsDateInput data-testid='ds' {...(dsProps as DsDateInputProps)} />,
-      );
+      const { container } = render(<DsDateInput data-testid='ds' {...dsProps} />);
       // Read for the comparison only: DS read-only segments are aria-hidden spans, not spinbuttons.
       const ds = [...container.querySelectorAll('[data-segment]')].map(tokens);
       expect(lab).toEqual(ds);
@@ -977,7 +987,13 @@ describe('Public API (date-input-api)', () => {
       >,
       Equals<
         DateInputValueChangeReason,
-        'input-change' | 'step-key' | 'paste' | 'clear-press' | 'item-press' | 'reset'
+        | 'input-change'
+        | 'step-key'
+        | 'paste'
+        | 'clear-press'
+        | 'item-press'
+        | 'reset'
+        | 'imperative'
       >,
       Equals<DateInputValueChangeDetails, ChangeDetails<DateInputValueChangeReason>>,
       Equals<DateInputGranularity, 'day' | 'hour' | 'minute' | 'second'>,
@@ -1020,20 +1036,16 @@ describe('Public API (date-input-api)', () => {
       true,
     ];
     expect(pins.every(Boolean)).toBe(true);
-    const removed = [
-      // @ts-expect-error onChange is onValueChange
-      <DateInput key='1' onChange={() => undefined} />,
-      // @ts-expect-error error is invalid
-      <DateInput key='2' error />,
-      // @ts-expect-error isRequired is required
-      <DateInput key='3' isRequired />,
-      // @ts-expect-error minValue is min
-      <DateInput key='4' minValue='2026-01-01' />,
-      // @ts-expect-error maxValue is max
-      <DateInput key='5' maxValue='2026-01-01' />,
-      // @ts-expect-error placeholderValue is removed
-      <DateInput key='6' placeholderValue='2026-01-01' />,
-    ];
+    // onChange is onValueChange, error is invalid, isRequired is required, minValue / maxValue are
+    // min / max, placeholderValue is removed.
+    const removed: [
+      HasKey<DateInputProps, 'onChange'>,
+      HasKey<DateInputProps, 'error'>,
+      HasKey<DateInputProps, 'isRequired'>,
+      HasKey<DateInputProps, 'minValue'>,
+      HasKey<DateInputProps, 'maxValue'>,
+      HasKey<DateInputProps, 'placeholderValue'>,
+    ] = [false, false, false, false, false, false];
     expect(removed).toHaveLength(6);
   });
 });

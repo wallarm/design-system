@@ -64,6 +64,11 @@ const step = (id: string, status: ChatStepStatus, extra: Partial<ChatStep> = {})
   label: id,
   ...extra,
 });
+const lastReply = (messages: readonly ChatMessage[]): ChatAssistantMessage => {
+  const last = messages.at(-1);
+  if (last?.role !== 'assistant') throw new Error('Expected the thread to end on a reply');
+  return last;
+};
 const cot = (steps: ChatStep[], summary?: string): ChatChainOfThoughtPart => ({
   type: 'chain-of-thought',
   id: 'cot',
@@ -269,13 +274,10 @@ describe('ChainOfThoughtView', () => {
     ['error', 'error'],
     ['from-the-future', 'done'],
   ])('maps step status %s to the %s visual', (status, visual) => {
-    withView(
-      <ChainOfThoughtView
-        data-testid='c'
-        part={cot([step('s', status as ChatStepStatus)])}
-        message={msg}
-      />,
-    );
+    // A status from a newer backend reaches the view as data: set it past the type.
+    const shown = step('s', 'done');
+    Reflect.set(shown, 'status', status);
+    withView(<ChainOfThoughtView data-testid='c' part={cot([shown])} message={msg} />);
     expect(screen.getByTestId('c--step-0').closest('li')).toHaveAttribute('data-status', visual);
   });
 
@@ -586,7 +588,9 @@ describe('ChatPartView', () => {
   });
 
   it('an unknown type goes to renderPart only and never throws', () => {
-    const part = { type: 'sources', id: 's' } as unknown as ChatAssistantPart;
+    const part: ChatAssistantPart = { type: 'text', id: 's', text: '' };
+    Reflect.set(part, 'type', 'sources');
+    Reflect.deleteProperty(part, 'text');
     const message = reply([part]);
     const { container } = withView(<ChatPartView part={part} message={message} isLast />);
     expect(container).toBeEmptyDOMElement();
@@ -831,7 +835,8 @@ describe('ChatMessageView', () => {
   });
 
   it('renders nothing for an unknown role', () => {
-    const odd = { role: 'system', id: 's', parts: [] } as unknown as ChatMessage;
+    const odd: ChatMessage = { role: 'user', id: 's', parts: [] };
+    Reflect.set(odd, 'role', 'system');
     const { container } = withView(<ChatMessageView message={odd} index={0} isLast />);
     expect(container).toBeEmptyDOMElement();
   });
@@ -894,14 +899,14 @@ describe('ChatViewProvider', () => {
       </ChatViewProvider>
     );
     const { rerender } = render(<Log messages={base} />);
-    const last = base[base.length - 1] as ChatAssistantMessage;
+    const last = lastReply(base);
     const lastPartId = last.parts[0]?.id ?? '';
     const before = new Map(renders);
 
     for (const tail of [' more', ' and more']) {
       // No structural sharing: every message and part is a fresh object.
-      const next = structuredClone(base) as ChatMessage[];
-      const grown = next[next.length - 1] as ChatAssistantMessage;
+      const next = [...structuredClone(base)];
+      const grown = lastReply(next);
       next[next.length - 1] = {
         ...grown,
         parts: [{ type: 'text', id: lastPartId, text: `Answer 150${tail}` }],
@@ -930,7 +935,7 @@ describe('ChatViewProvider', () => {
       </ChatViewProvider>
     );
     const { rerender } = render(<Log messages={base} />);
-    const last = base[base.length - 1] as ChatAssistantMessage;
+    const last = lastReply(base);
     calls = 0;
     // Structural sharing: only the streaming message is a new object.
     act(() =>

@@ -28,10 +28,7 @@ export const PRODUCT_CONFIGS: Record<Exclude<Product, 'home'>, { config: typeof 
 
 export function deriveProduct(pathname: string): Product {
   const segment = pathname.split('/').filter(Boolean)[0];
-  if (segment && (KNOWN_PRODUCTS as readonly string[]).includes(segment)) {
-    return segment as Product;
-  }
-  return 'home';
+  return KNOWN_PRODUCTS.find(product => product === segment) ?? 'home';
 }
 
 /** Landing URL of a product: its first link, or `/home`. */

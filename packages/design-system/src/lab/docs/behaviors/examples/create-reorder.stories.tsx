@@ -237,7 +237,8 @@ function QueueSongs({ hint }: { hint: string }) {
   return (
     <>
       {order.map(key => {
-        const song = SONGS[key]!;
+        const song = SONGS[key];
+        if (!song) return null;
         return (
           <PlayQueue.Song key={key} value={key} aria-describedby={hint} className={row}>
             <span className={cn(cover, song.tint)} aria-hidden />
@@ -881,7 +882,9 @@ function HomeScreenApps({ hint }: { hint: string }) {
   return (
     <>
       {order.map(key => {
-        const { name, Icon, tint } = APPS[key]!;
+        const app = APPS[key];
+        if (!app) return null;
+        const { name, Icon, tint } = app;
         return (
           <HomeScreen.App key={key} value={key} aria-describedby={hint} className={appTile}>
             <span className={cn(appIcon, tint)}>
@@ -974,7 +977,9 @@ function FormFields({ hint }: { hint: string }) {
   return (
     <>
       {order.map(key => {
-        const { label, kind, Icon, required } = FIELDS[key]!;
+        const field = FIELDS[key];
+        if (!field) return null;
+        const { label, kind, Icon, required } = field;
         return (
           <FormBuilder.Field key={key} value={key} className={fieldRow}>
             <FormBuilder.Handle value={key} aria-describedby={hint} className={grip}>

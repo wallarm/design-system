@@ -34,8 +34,8 @@ export const DropdownMenuTrigger: FC<DropdownMenuTriggerProps> = ({
 
   return (
     <MenuTrigger {...props} asChild={asChild} data-testid={testId}>
-      {!asChild && isValidElement(children)
-        ? cloneElement(children, { 'data-state': state } as Record<string, string>)
+      {!asChild && isValidElement<Record<string, unknown>>(children)
+        ? cloneElement(children, { 'data-state': state })
         : children}
     </MenuTrigger>
   );

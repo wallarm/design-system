@@ -1,7 +1,14 @@
 // The lab Command. DS has no Command unit or e2e tests, so every row of the recon parity
 // checklist (searchmodal.md §6) is a test here, plus the SM-B fixes, the types, the exports, the
 // patterns and the look.
-import { type MouseEvent, type ReactElement, type ReactNode, useState } from 'react';
+import {
+  type ComponentType,
+  createRef,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  useState,
+} from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -11,6 +18,7 @@ import { Button } from '../../../components/Button';
 import * as DsIndex from '../../../components/Command';
 import * as DsStories from '../../../components/Command/Command.stories';
 import type { CommandInputProps as DsInputProps } from '../../../components/Command/CommandInput';
+import { defined, ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import { Drawer, DrawerContent } from '../Drawer';
@@ -81,7 +89,8 @@ const hotkey = (init: KeyboardEventInit = {}, target?: Element) =>
   key({ key: 'k', ctrlKey: true, ...init }, target);
 
 const byId = (id: string) => screen.queryByTestId(id);
-const input = () => screen.getByRole('combobox') as HTMLInputElement;
+const getId = (id: string) => screen.getByTestId(id);
+const input = () => ofType(screen.getByRole('combobox'), HTMLInputElement);
 const rows = () => screen.queryAllByRole('option');
 const highlighted = () =>
   rows().flatMap((row, index) => (row.hasAttribute('data-highlighted') ? [index] : []));
@@ -95,7 +104,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  delete (Element.prototype as Partial<Element>).scrollIntoView;
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   expect(document.querySelectorAll('[inert]')).toHaveLength(0);
   window.location.hash = '';
 });
@@ -178,9 +187,9 @@ async function mount(element: ReactElement) {
 async function openByKeyboard(props: FixtureProps = {}) {
   const view = await mount(<Fixture {...props} />);
   act(() => byId('search--trigger')?.focus());
-  await key({ key: 'Enter' }, byId('search--trigger') as Element);
+  await key({ key: 'Enter' }, getId('search--trigger'));
   // A native button clicks on Enter; jsdom doesn't, so the press comes as the click.
-  fireEvent.click(byId('search--trigger') as Element);
+  fireEvent.click(getId('search--trigger'));
   await flush();
   return view;
 }
@@ -189,7 +198,7 @@ describe('Open paths', () => {
   it('opens on a trigger click with trigger-press', async () => {
     const onOpenChange = rs.fn();
     await mount(<Fixture onOpenChange={onOpenChange} />);
-    await press(byId('search--trigger') as Element);
+    await press(getId('search--trigger'));
     expect(byId('search--content')).not.toBeNull();
     expect(onOpenChange).toHaveBeenCalledWith(
       true,
@@ -199,7 +208,7 @@ describe('Open paths', () => {
 
   it('opens on trigger Enter and Space (a native button)', async () => {
     await mount(<Fixture />);
-    const trigger = byId('search--trigger') as HTMLButtonElement;
+    const trigger = ofType(getId('search--trigger'), HTMLButtonElement);
     expect(trigger.tagName).toBe('BUTTON');
     expect(trigger.type).toBe('button');
     act(() => trigger.focus());
@@ -299,13 +308,13 @@ describe('Focus', () => {
     await key({ key: 'Escape' });
     expect(document.activeElement).toBe(byId('search--trigger'));
 
-    await press(byId('search--trigger') as Element);
-    await press(document.querySelector('[data-slot=dialog-backdrop]') as Element);
+    await press(getId('search--trigger'));
+    await press(defined(document.querySelector('[data-slot=dialog-backdrop]'), 'the backdrop'));
     expect(byId('search--content')).toBeNull();
     expect(document.activeElement).toBe(byId('search--trigger'));
 
-    await press(byId('search--trigger') as Element);
-    await press(rows()[1] as Element);
+    await press(getId('search--trigger'));
+    await press(defined(rows()[1], 'row 1'));
     expect(byId('search--content')).toBeNull();
     expect(document.activeElement).toBe(byId('search--trigger'));
   });
@@ -324,7 +333,7 @@ describe('Focus', () => {
       );
     }
     await mount(<Controlled />);
-    const opener = byId('opener') as HTMLElement;
+    const opener = getId('opener');
     act(() => opener.focus());
     fireEvent.click(opener);
     await flush();
@@ -421,13 +430,14 @@ describe('Keys', () => {
 describe('Pointer', () => {
   it('pointermove highlights; a mount under a resting cursor does not (SM-B2), no scroll (SM-B13)', async () => {
     await openByKeyboard();
-    const [, second, third] = rows() as HTMLElement[];
-    fireEvent.pointerEnter(third as HTMLElement);
-    fireEvent.mouseEnter(third as HTMLElement);
+    const second = defined(rows()[1], 'row 1');
+    const third = defined(rows()[2], 'row 2');
+    fireEvent.pointerEnter(third);
+    fireEvent.mouseEnter(third);
     await flush();
     expect(highlighted()).toEqual([0]);
     scrolled = [];
-    fireEvent.pointerMove(second as HTMLElement);
+    fireEvent.pointerMove(second);
     await flush();
     expect(highlighted()).toEqual([1]);
     expect(scrolled).toEqual([]);
@@ -444,7 +454,7 @@ describe('Pointer', () => {
         onSelect={() => calls.push('select')}
       />,
     );
-    await press(rows()[2] as Element);
+    await press(defined(rows()[2], 'row 2'));
     expect(calls).toEqual(['click', 'select', 'open:false']);
     expect(onOpenChange).toHaveBeenCalledWith(
       false,
@@ -455,7 +465,7 @@ describe('Pointer', () => {
   it('closeOnSelect=false stays open with focus in the input', async () => {
     const onSelect = rs.fn();
     await openByKeyboard({ closeOnSelect: false, onSelect });
-    await press(rows()[1] as Element);
+    await press(defined(rows()[1], 'row 1'));
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(byId('search--content')).not.toBeNull();
     expect(document.activeElement).toBe(input());
@@ -476,7 +486,7 @@ describe('Pointer', () => {
         onSelect={() => calls.push('select')}
       />,
     );
-    await press(rows()[0] as Element);
+    await press(defined(rows()[0], 'row 0'));
     expect(calls).toEqual(['click', 'select', 'open:false']);
     expect(onOpenChange).toHaveBeenCalledWith(
       false,
@@ -514,7 +524,7 @@ describe('Pointer', () => {
         onSelect={onSelect}
       />,
     );
-    const link = rows()[0] as HTMLElement;
+    const link = defined(rows()[0], 'row 0');
     expect(link.getAttribute('aria-disabled')).toBe('true');
     expect(fireEvent.click(link)).toBe(false);
     expect(onSelect).not.toHaveBeenCalled();
@@ -561,7 +571,7 @@ describe('Query', () => {
     await userEvent.type(input(), 'sca');
     await key({ key: 'Escape' });
     onQueryChange.mockClear();
-    await press(byId('search--trigger') as Element);
+    await press(getId('search--trigger'));
     expect(input().value).toBe('');
     expect(onQueryChange).toHaveBeenCalledWith(
       '',
@@ -574,7 +584,7 @@ describe('Query', () => {
     expect(input().value).toBe('api');
     await userEvent.type(input(), 'x');
     await key({ key: 'Escape' });
-    await press(byId('search--trigger') as Element);
+    await press(getId('search--trigger'));
     expect(input().value).toBe('api');
   });
 
@@ -590,7 +600,7 @@ describe('Query', () => {
     }
     await mount(<Controlled />);
     expect(onQueryChange).not.toHaveBeenCalled();
-    await press(byId('search--trigger') as Element);
+    await press(getId('search--trigger'));
     expect(onQueryChange).toHaveBeenCalledWith(
       '',
       expect.objectContaining({ reason: 'imperative' }),
@@ -648,13 +658,13 @@ describe('Nesting in a lab Drawer', () => {
   it('the positioner z follows --layer-index (SM-B12); the Drawer closing closes it (parent-close)', async () => {
     const onOpenChange = rs.fn();
     await mount(<InDrawer onOpenChange={onOpenChange} />);
-    const positioner = byId('search--content')?.parentElement as HTMLElement;
+    const positioner = ofType(getId('search--content').parentElement, HTMLElement, 'positioner');
     expect(positioner.getAttribute('data-slot')).toBe('dialog-positioner');
     expect(positioner.style.getPropertyValue('--layer-index')).toBe('1');
     expect(positioner.className).toContain(
       'z-[calc(var(--drawer-overlay-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio))+1)]',
     );
-    act(() => (byId('close-drawer') as HTMLElement).click());
+    act(() => getId('close-drawer').click());
     await flush();
     expect(onOpenChange).toHaveBeenCalledWith(
       false,
@@ -666,7 +676,7 @@ describe('Nesting in a lab Drawer', () => {
 
 describe('CommandInput pass-through', () => {
   it('ref, className, data-testid, analytics and onChange land on the <input>', async () => {
-    const ref = { current: null as HTMLInputElement | null };
+    const ref = createRef<HTMLInputElement>();
     const onChange = rs.fn();
     await mount(
       <Fixture
@@ -680,7 +690,7 @@ describe('CommandInput pass-through', () => {
         }}
       />,
     );
-    const field = byId('field') as HTMLInputElement;
+    const field = ofType(getId('field'), HTMLInputElement);
     expect(field.tagName).toBe('INPUT');
     expect(ref.current).toBe(field);
     expect(field.classList.contains('own')).toBe(true);
@@ -774,7 +784,7 @@ describe('Pattern', () => {
     act(() => byId('search--trigger')?.focus());
     await userEvent.keyboard('{Enter}');
     await flush();
-    await checkPattern(container.firstElementChild as Element, 'dialog', { act });
+    await checkPattern(defined(container.firstElementChild, 'the root'), 'dialog', { act });
     await key({ key: 'Escape' });
   });
 
@@ -788,9 +798,20 @@ describe('Pattern', () => {
 });
 
 // One fixture per DS story, written once over the lab or the DS parts (the same names).
-type Kit = typeof LabIndex;
-const LAB = LabIndex;
-const DS = DsIndex as unknown as Kit;
+type Kit = {
+  Command: ComponentType<{ 'data-testid'?: string; children: ReactNode }>;
+  CommandTrigger: ComponentType<{ children: ReactNode }>;
+  CommandContent: ComponentType<{ children: ReactNode }>;
+  CommandInput: ComponentType<{ placeholder?: string }>;
+  CommandBody: ComponentType<{ children: ReactNode }>;
+  CommandFooter: ComponentType<object>;
+  CommandGroup: ComponentType<{ children: ReactNode }>;
+  CommandGroupLabel: ComponentType<{ children: ReactNode }>;
+  CommandItem: ComponentType<{ children: ReactNode; disabled?: boolean }>;
+  CommandEmpty: ComponentType<{ children: ReactNode }>;
+};
+const LAB: Kit = LabIndex;
+const DS: Kit = DsIndex;
 const group = (K: Kit, label: string, items: ReactNode) => (
   <K.CommandGroup>
     <K.CommandGroupLabel>{label}</K.CommandGroupLabel>
@@ -937,6 +958,7 @@ describe('Public API', () => {
         Parameters<NonNullable<CommandProps['onOpenChange']>>,
         [boolean, CommandOpenChangeDetails]
       >,
+      // The DS reasons plus the dialog's `back`, `focus-out` and `imperative`.
       Equals<
         CommandOpenChangeReason,
         | 'trigger-press'
@@ -946,13 +968,19 @@ describe('Public API', () => {
         | 'close-press'
         | 'item-press'
         | 'parent-close'
+        | 'back'
+        | 'focus-out'
+        | 'imperative'
       >,
       Equals<CommandOpenChangeDetails['reason'], CommandOpenChangeReason>,
       Equals<
         Parameters<NonNullable<CommandProps['onQueryChange']>>,
         [string, CommandQueryChangeDetails]
       >,
-      Equals<CommandQueryChangeReason, 'input-change' | 'clear-press' | 'imperative'>,
+      Equals<
+        CommandQueryChangeReason,
+        'input-change' | 'clear-press' | 'imperative' | 'item-press'
+      >,
       Equals<CommandQueryChangeDetails['reason'], CommandQueryChangeReason>,
       Equals<CommandProps['autoHighlight'], boolean | undefined>,
       Equals<Parameters<NonNullable<CommandItemProps['onSelect']>>, [CommandItemSelectDetails]>,

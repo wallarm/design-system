@@ -307,15 +307,17 @@ const shallowEqualRecord = (a: Record<string, string>, b: Record<string, string>
   return aKeys.every(key => Object.hasOwn(b, key) && a[key] === b[key]);
 };
 
-const changedOptionKeys = (prev: EngineOptions, next: EngineOptions): Set<DepKey> => {
-  const changed = new Set<DepKey>();
-  for (const key of Object.keys(DERIVED_DEPS) as (keyof typeof DERIVED_DEPS)[]) {
-    if (DERIVED_DEPS[key](prev) !== DERIVED_DEPS[key](next)) changed.add(key);
+/** The `DepKey`s whose value differs between `prev` and `next`. */
+const changedOptionKeys = (prev: EngineOptions, next: EngineOptions): ReadonlySet<string> => {
+  const changed = new Set<string>();
+  for (const [key, derive] of Object.entries(DERIVED_DEPS)) {
+    if (derive(prev) !== derive(next)) changed.add(key);
   }
-  for (const key of Object.keys(next) as (keyof EngineOptions)[]) {
+  const before = new Map<string, unknown>(Object.entries(prev));
+  for (const [key, value] of new Map<string, unknown>(Object.entries(next))) {
     if (key === 'contentAttributes') {
       if (!shallowEqualRecord(prev.contentAttributes, next.contentAttributes)) changed.add(key);
-    } else if (prev[key] !== next[key]) {
+    } else if (before.get(key) !== value) {
       changed.add(key);
     }
   }
@@ -339,8 +341,12 @@ export const createEditor = (
   initialOptions: EngineOptions,
   callbacks: EngineCallbacks,
 ): EditorHandle => {
-  const compartments = {} as Record<SlotKey, Compartment>;
-  for (const key of SLOT_KEYS) compartments[key] = new Compartment();
+  const compartments = new Map(SLOT_KEYS.map(key => [key, new Compartment()] as const));
+  const compartment = (key: SlotKey): Compartment => {
+    const found = compartments.get(key);
+    if (!found) throw new Error(`[CodeEditor] no compartment for ${key}`);
+    return found;
+  };
 
   /** Per-documentId states (history, selection, feature state); dropped on destroy. */
   const cache = new Map<string, CachedDocument>();
@@ -393,7 +399,7 @@ export const createEditor = (
     const builders = slotExtensions(opts, callbacks);
     return EditorState.create({
       doc,
-      extensions: [baseExtensions, ...SLOT_KEYS.map(key => compartments[key].of(builders[key]()))],
+      extensions: [baseExtensions, ...SLOT_KEYS.map(key => compartment(key).of(builders[key]()))],
     });
   };
 
@@ -418,7 +424,7 @@ export const createEditor = (
     loadLanguageExtension(lang).then(
       extension => {
         if (destroyed || options.language !== lang) return;
-        view.dispatch({ effects: compartments.language.reconfigure(extension) });
+        view.dispatch({ effects: compartment('language').reconfigure(extension) });
       },
       error => {
         // biome-ignore lint/suspicious/noConsole: surfaced once per failed load; editor keeps working without structure
@@ -433,7 +439,7 @@ export const createEditor = (
     const changed = changedOptionKeys(prev, next);
     const builders = slotExtensions(next, callbacks);
     const effects = SLOT_KEYS.filter(key => SLOT_DEPS[key].some(dep => changed.has(dep))).map(key =>
-      compartments[key].reconfigure(builders[key]()),
+      compartment(key).reconfigure(builders[key]()),
     );
     if (effects.length > 0) view.dispatch({ effects });
   };

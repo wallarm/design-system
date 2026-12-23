@@ -39,12 +39,12 @@ export const PopoverContent: FC<PopoverContentProps> = ({
   const testId = useTestId('content', testIdProp);
   const container = usePortalContainer();
   if (container === undefined) return null;
-  const style = {
+  const style: CSSProperties & Record<`--${string}`, string | undefined> = {
     '--popover-min-height': minHeight,
     '--popover-max-height': maxHeight,
     '--popover-min-width': minWidth,
     '--popover-max-width': maxWidth,
-  } as CSSProperties;
+  };
 
   return (
     <Portal container={container}>

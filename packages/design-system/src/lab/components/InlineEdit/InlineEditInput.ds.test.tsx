@@ -2,6 +2,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { byTestId } from '../../testing/dom';
 import { InlineEdit } from './InlineEdit';
 import { InlineEditControl } from './InlineEditControl';
 import { InlineEditInput } from './InlineEditInput';
@@ -18,7 +19,7 @@ describe('InlineEditInput', () => {
         </InlineEditControl>
       </InlineEdit>,
     );
-    const input = screen.getByTestId('attr--input') as HTMLInputElement;
+    const input = byTestId('attr--input', HTMLInputElement);
     expect(input.value).toBe('ab');
     await userEvent.type(input, 'c');
     expect(onChange).toHaveBeenLastCalledWith('abc');

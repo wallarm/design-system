@@ -16,14 +16,14 @@ import {
   type VirtualOptions,
   VirtualWindows,
 } from '../../lib/virtual';
-import { useField, useFieldControl } from '../Field/FieldContext';
+import { controlAttr, useField, useFieldControl } from '../Field/FieldContext';
 import type { ListCollection, SelectDataItem, SelectSearch } from './collection';
 import { SelectContext } from './SelectContext';
 
 /**
  * Why the value changes: every word a `setValue` sender passes (`list-navigation`: an arrow,
  * Home, End or typeahead on a closed single trigger; `remove-press`: a `SelectInput` tag's close; `action`:
- * `SelectApply` with a changed draft).
+ * `SelectApply` with a changed draft; `imperative`: an agent's `setValue`).
  */
 export type SelectValueChangeReason = Extract<
   SelectReason,
@@ -34,11 +34,13 @@ export type SelectValueChangeReason = Extract<
   | 'remove-press'
   | 'content-commit'
   | 'reset'
+  | 'imperative'
 >;
 export type SelectValueChangeDetails = ChangeDetails<SelectValueChangeReason>;
 /**
  * Why it opens or closes: every word a `setOpen` / `openOn` / layer-dismiss sender passes
- * (`action`: `SelectApply` or `SelectCancel`; `parent-close`: its logical parent closed).
+ * (`action`: `SelectApply` or `SelectCancel`; `parent-close`: its logical parent closed; `back`:
+ * Android's back gesture; `imperative`: an agent's `setOpen`).
  */
 export type SelectOpenChangeReason = Extract<
   SelectReason,
@@ -50,13 +52,22 @@ export type SelectOpenChangeReason = Extract<
   | 'action'
   | 'content-commit'
   | 'parent-close'
+  | 'back'
+  | 'imperative'
 >;
 export type SelectOpenChangeDetails = ChangeDetails<SelectOpenChangeReason>;
 /** Why the highlight moves: every word a `highlight(` sender passes (`close`: the list closed;
- * `item-removed`: a search unmounted the highlighted row). */
+ * `item-removed`: a search unmounted the highlighted row; `imperative`: ArrowDown in a
+ * `FilterCascadeSearch` field hands the list over). */
 export type SelectHighlightChangeReason = Extract<
   SelectHighlightReason,
-  'item-hover' | 'item-press' | 'list-navigation' | 'trigger-press' | 'item-removed' | 'close'
+  | 'item-hover'
+  | 'item-press'
+  | 'list-navigation'
+  | 'trigger-press'
+  | 'item-removed'
+  | 'close'
+  | 'imperative'
 >;
 export type SelectHighlightChangeDetails = ChangeDetails<SelectHighlightChangeReason>;
 /** `onHighlight`'s details: the landed row's `index` in its list. */
@@ -66,11 +77,51 @@ export interface SelectLoadChildrenDetails {
   signal: AbortSignal;
 }
 
-type KernelOpenChange = (open: boolean, details: ChangeDetails<SelectReason>) => void;
-type KernelHighlightChange = (
-  value: string | null,
-  details: ChangeDetails<SelectHighlightReason>,
-) => void;
+// The kernel types each callback's details with the select's every reason; a change sends only
+// its own words, so these keep the rest (which no sender passes) away from the lab's callbacks.
+const VALUE_REASONS = {
+  'item-press': true,
+  'list-navigation': true,
+  action: true,
+  'clear-press': true,
+  'remove-press': true,
+  'content-commit': true,
+  reset: true,
+  imperative: true,
+} satisfies Record<SelectValueChangeReason, true>;
+const OPEN_REASONS = {
+  'trigger-press': true,
+  'item-press': true,
+  'escape-key': true,
+  'outside-press': true,
+  'focus-out': true,
+  action: true,
+  'content-commit': true,
+  'parent-close': true,
+  back: true,
+  imperative: true,
+} satisfies Record<SelectOpenChangeReason, true>;
+const HIGHLIGHT_REASONS = {
+  'item-hover': true,
+  'item-press': true,
+  'list-navigation': true,
+  'trigger-press': true,
+  'item-removed': true,
+  close: true,
+  imperative: true,
+} satisfies Record<SelectHighlightChangeReason, true>;
+const sentWith =
+  <R extends string>(reasons: Record<R, true>) =>
+  <D extends { reason: string }>(details: D): details is Extract<D, { reason: R }> =>
+    Object.hasOwn(reasons, details.reason);
+const isValueChange = sentWith<SelectValueChangeReason>(VALUE_REASONS);
+const isOpenChange = sentWith<SelectOpenChangeReason>(OPEN_REASONS);
+const isHighlightChange = sentWith<SelectHighlightChangeReason>(HIGHLIGHT_REASONS);
+// A content level's custom value as the lab value holds it (R77).
+const isCustom = (value: unknown): value is string | object =>
+  typeof value === 'string' || (typeof value === 'object' && value !== null);
+const isString = (item: unknown): item is string => typeof item === 'string';
+const isKeyPath = (item: unknown): item is string[] => Array.isArray(item) && item.every(isString);
 
 export type SelectValueMode = 'leaf' | 'path';
 
@@ -99,6 +150,26 @@ interface SelectValueProps<M extends boolean, V extends SelectValueMode> {
   /** Called before the change; `details.cancel()` keeps the current value. */
   onValueChange?: (value: SelectValue<M, V>, details: SelectValueChangeDetails) => void;
 }
+
+// The value props of a Select of known `multiple` and `valueMode`, as its runtime props tell:
+// `multiple` holds an `M` and `valueMode` a `V`, so `true` / `'path'` there says what they are.
+type Known<M extends boolean, V extends SelectValueMode> = SelectValueProps<M, V>;
+const multiplePath = <M extends boolean, V extends SelectValueMode>(
+  props: Known<M, V>,
+): props is Known<M, V> & Known<true, 'path'> =>
+  props.multiple === true && props.valueMode === 'path';
+const multipleLeaf = <M extends boolean, V extends SelectValueMode>(
+  props: Known<M, V>,
+): props is Known<M, V> & Known<true, 'leaf'> =>
+  props.multiple === true && props.valueMode !== 'path';
+const singlePath = <M extends boolean, V extends SelectValueMode>(
+  props: Known<M, V>,
+): props is Known<M, V> & Known<false, 'path'> =>
+  props.multiple !== true && props.valueMode === 'path';
+const singleLeaf = <M extends boolean, V extends SelectValueMode>(
+  props: Known<M, V>,
+): props is Known<M, V> & Known<false, 'leaf'> =>
+  props.multiple !== true && props.valueMode !== 'path';
 
 export type SelectProps<
   T extends SelectDataItem = SelectDataItem,
@@ -228,13 +299,16 @@ const toKernel = (
   if (value === undefined) return {};
   if (value === null) return { paths: [] };
   if (Array.isArray(value)) {
-    if (!path) return { paths: (value as string[]).map(key => pathTo(tree, key)) };
-    if (value.length === 0) return { paths: [] };
-    if (Array.isArray(value[0])) return { paths: value as string[][] };
-    const last: unknown = value.at(-1);
-    return typeof last === 'string'
-      ? { paths: [value as string[]] }
-      : { paths: [value.slice(0, -1) as string[]], custom: last };
+    const list: unknown[] = value;
+    if (!path) return { paths: list.filter(isString).map(key => pathTo(tree, key)) };
+    if (list.length === 0) return { paths: [] };
+    // The value's own arrays when they are all keys: the kernel compares paths by identity.
+    if (Array.isArray(list[0]))
+      return { paths: list.every(isKeyPath) ? list : list.filter(isKeyPath) };
+    const last = list.at(-1);
+    if (typeof last === 'string')
+      return { paths: [list.every(isString) ? list : list.filter(isString)] };
+    return { paths: [list.slice(0, -1).filter(isString)], custom: last };
   }
   if (typeof value === 'string') return { paths: [pathTo(tree, value)] };
   const at = contentPath(tree);
@@ -336,15 +410,13 @@ export const Select = <
   const isRequired = required ?? field?.required ?? false;
   const isReadOnly = readOnly ?? field?.readOnly ?? false;
   const labelledBy = control && field?.ariaLabelledby;
-  const triggerId = id ?? (control?.attrs.id as string | undefined);
+  const triggerId = id ?? controlAttr(control, 'id');
   // Ark gives the trigger no description, so FieldDescription is never heard: the lab adds it.
   const trigger = control && {
     'aria-labelledby': labelledBy,
-    'aria-describedby': control.attrs['aria-describedby'] as string | undefined,
+    'aria-describedby': controlAttr(control, 'aria-describedby'),
     // The Field's error, only while the Select itself is invalid (own `invalid` wins, R56).
-    'aria-errormessage': isInvalid
-      ? (control.attrs['aria-errormessage'] as string | undefined)
-      : undefined,
+    'aria-errormessage': isInvalid ? controlAttr(control, 'aria-errormessage') : undefined,
   };
 
   const handleValueChange = (
@@ -353,20 +425,20 @@ export const Select = <
   ) => {
     const next = picked.map(leaf);
     // R77: a content commit's custom value follows its path, or is the leaf value.
-    const { custom } = details;
-    const single = isPath
-      ? custom === undefined
-        ? (picked[0] ?? [])
-        : [...(picked[0] ?? []), custom]
-      : custom === undefined
-        ? (next[0] ?? null)
-        : custom;
-    const out = multiple ? (isPath ? picked : next) : single;
-    // `out` is the shape `SelectValue<M, V>` names for this `multiple` and `valueMode`; the
-    // kernel details pass through as is (`cancel()` works), typed to the senders' words. Read
-    // through `props`, as before: the destructured handler changes what React Compiler memoizes
-    // and broke the FilterCascade search parity test ("trims the query").
-    props.onValueChange?.(out as SelectValue<M, V>, details as SelectValueChangeDetails);
+    const custom = isCustom(details.custom) ? details.custom : undefined;
+    const singlePathValue =
+      custom === undefined ? (picked[0] ?? []) : [...(picked[0] ?? []), custom];
+    const singleLeafValue = custom === undefined ? (next[0] ?? null) : custom;
+    // The shape `SelectValue<M, V>` names for this `multiple` and `valueMode`, told by the props
+    // themselves; the kernel details pass through as is (`cancel()` works), typed to the senders'
+    // words. Called as a method of `props`, as before: a handler read into a local changes what
+    // React Compiler memoizes and broke the FilterCascade search parity test ("trims the query").
+    if (isValueChange(details)) {
+      if (multiplePath(props)) props.onValueChange?.(picked, details);
+      else if (multipleLeaf(props)) props.onValueChange?.(next, details);
+      else if (singlePath(props)) props.onValueChange?.(singlePathValue, details);
+      else if (singleLeaf(props)) props.onValueChange?.(singleLeafValue, details);
+    }
     // Uncontrolled: the kernel holds the value, so record it here (a controlled one comes back
     // through `value`).
     if (value === undefined && !details.canceled) {
@@ -446,8 +518,18 @@ export const Select = <
             custom={own.custom}
             defaultCustom={initial.custom}
             onValueChange={handleValueChange}
-            onOpenChange={onOpenChange as KernelOpenChange | undefined}
-            onHighlightChange={onHighlightChange as KernelHighlightChange | undefined}
+            onOpenChange={
+              onOpenChange &&
+              ((next: boolean, details: ChangeDetails<SelectReason>) => {
+                if (isOpenChange(details)) onOpenChange(next, details);
+              })
+            }
+            onHighlightChange={
+              onHighlightChange &&
+              ((next: string | null, details: ChangeDetails<SelectHighlightReason>) => {
+                if (isHighlightChange(details)) onHighlightChange(next, details);
+              })
+            }
             disabled={isDisabled}
             invalid={isInvalid}
             required={isRequired}

@@ -14,9 +14,10 @@ export function useToolbarMember<T extends HTMLElement>() {
   const inToolbar =
     toolbarScope !== undefined &&
     (el === null || el.parentElement?.closest('[role=toolbar]') != null);
+  // `null`: the React part would join the toolbar around on its own otherwise.
+  const scope: RovingScope | null = inToolbar ? toolbarScope : null;
   return {
-    // `null`: the React part would join the toolbar around on its own otherwise.
-    scope: inToolbar ? toolbarScope : (null as RovingScope | null),
+    scope,
     ref: setEl,
     key: inToolbar ? 'toolbar' : 'own',
   };

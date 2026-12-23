@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import type { ConfirmEntry, ConfirmOptions } from '@wallarm-org/behaviors';
+import { confirmQuestion, type HostedConfirm } from '@wallarm-org/behaviors';
 import { OverlayHost } from '@wallarm-org/behaviors/react';
 import { Button } from '../../../components/Button';
 import { DIALOG_SIZES } from '../../../components/Dialog/constants';
@@ -24,11 +24,11 @@ const PANEL: PanelContextValue = {
 
 // One `confirm()` question as the lab Dialog draws it: an alertdialog, which the primitive keeps modal,
 // open on an outside press, and focused on its first Close part (the header's close, then Cancel).
-function LabConfirm({ entry }: { entry: ConfirmEntry }): ReactElement {
+function LabConfirm({ entry }: { entry: HostedConfirm }): ReactElement {
   const testId = useTestId();
   const confirmId = useTestId('confirm');
   const cancelId = useTestId('cancel');
-  const question = (entry.payload ?? {}) as Partial<ConfirmOptions>;
+  const question = confirmQuestion(entry.payload);
   const handleOpenChangeComplete = (open: boolean) => {
     if (!open) entry.done();
   };

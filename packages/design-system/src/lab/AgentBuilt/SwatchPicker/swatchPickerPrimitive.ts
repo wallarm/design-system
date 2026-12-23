@@ -81,16 +81,15 @@ const gridMove = (event: KeyboardEvent, { from, items, rtl }: RovingFocusMoveCon
   if (row < 0 || column < 0) return undefined;
   const corner = event.ctrlKey || event.metaKey;
   const last = rows.length - 1;
-  const to = (
-    {
-      ArrowRight: [row, column + (rtl ? -1 : 1)],
-      ArrowLeft: [row, column + (rtl ? 1 : -1)],
-      ArrowDown: [row + 1, column],
-      ArrowUp: [row - 1, column],
-      Home: corner ? [0, 0] : [row, 0],
-      End: corner ? [last, Infinity] : [row, Infinity],
-    } as Record<string, [number, number]>
-  )[event.key];
+  const targets: Record<string, [number, number]> = {
+    ArrowRight: [row, column + (rtl ? -1 : 1)],
+    ArrowLeft: [row, column + (rtl ? 1 : -1)],
+    ArrowDown: [row + 1, column],
+    ArrowUp: [row - 1, column],
+    Home: corner ? [0, 0] : [row, 0],
+    End: corner ? [last, Infinity] : [row, Infinity],
+  };
+  const to = targets[event.key];
   if (!to) return undefined;
   const target = rows[to[0]];
   if (!target || to[1] < 0) return from.key;
@@ -159,7 +158,7 @@ export const swatchPicker = definePrimitive({
       focus: 'roving',
       props: slotProps<{ value: BadgeColor }>({ value: true }),
       attrs: (state, view) => ({
-        'aria-label': isColor(view.key) ? colorNames[view.key as BadgeColor] : undefined,
+        'aria-label': isColor(view.key) ? colorNames[view.key] : undefined,
         'aria-selected': state.value === view.key,
         tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
       }),

@@ -3,10 +3,12 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './OTPInput.stories';
 
-const cell = (index: number) => screen.getAllByRole('textbox')[index] as HTMLInputElement;
+const cell = (index: number) =>
+  ofType(screen.getAllByRole('textbox')[index], HTMLInputElement, `cell ${index}`);
 const open = async (story: unknown) => {
   const user = userEvent.setup();
   renderStory(story, Stories.default.args);

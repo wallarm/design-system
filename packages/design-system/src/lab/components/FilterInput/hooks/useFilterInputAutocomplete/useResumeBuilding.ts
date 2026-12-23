@@ -120,7 +120,7 @@ export const useResumeBuilding =
       side === 1 &&
       segment === SEGMENT_VARIANT.value &&
       field.pairedField &&
-      !isNoValueOperator(condition.operator!)
+      baseOperatorTakesValue
     ) {
       const pairOperator = condition.pair?.operator;
       const pairValueMissing =
