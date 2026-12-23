@@ -11,7 +11,7 @@ const DESCRIPTION = [
   'Same rules as `DateInput`: React Aria date objects, and order and hour cycle from `DateFormatProvider` rather than per input.',
 ].join(' ');
 
-const meta: Meta<typeof DateRangeInput> = {
+const meta = {
   title: 'Inputs Date/DateRangeInput',
   component: DateRangeInput,
   parameters: {
@@ -73,7 +73,7 @@ const meta: Meta<typeof DateRangeInput> = {
     showIcon: true,
     size: 'default',
   },
-};
+} satisfies Meta<typeof DateRangeInput>;
 
 export default meta;
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { Check } from '../../icons';
+import { cn } from '../../utils/cn';
 import { HStack, VStack } from '../Stack';
 import { NumericBadge } from './NumericBadge';
 
@@ -88,7 +89,10 @@ export const Types: StoryFn<typeof meta> = () => (
           {type} / {color}
         </span>
         <div
-          className={`inline-flex items-center gap-12 p-8 ${color === 'neutral-alt' ? 'bg-component-tooltip-bg' : ''}`}
+          className={cn(
+            'inline-flex items-center gap-12 p-8',
+            color === 'neutral-alt' && 'bg-component-tooltip-bg',
+          )}
         >
           <NumericBadge type={type} color={color} size='default'>
             1

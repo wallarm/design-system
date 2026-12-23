@@ -137,11 +137,8 @@ describe('HorizontalBarStack — header slot', () => {
   });
 
   it('renders no header slot when no children are composed', () => {
-    const { container } = render(
-      <HorizontalBarStack data-testid='hb' data={[{ name: 'A', value: 1 }]} />,
-    );
+    render(<HorizontalBarStack data-testid='hb' data={[{ name: 'A', value: 1 }]} />);
     expect(screen.queryByTestId('hb--header')).toBeNull();
-    expect(container.querySelector('[data-slot="horizontal-bar-stack-header"]')).toBeNull();
   });
 });
 

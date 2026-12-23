@@ -4,6 +4,7 @@ import { createListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { PanelRight } from '../../icons';
+import { cn } from '../../utils/cn';
 import { Attribute, AttributeLabel, AttributeValue } from '../Attribute';
 import { AgentItem, AvatarContent, AvatarName } from '../Avatar';
 import { Badge } from '../Badge';
@@ -112,7 +113,7 @@ const ContentPlaceholder = ({
   height?: number;
 }) => (
   <div
-    className={`w-full rounded-12 bg-bg-surface-5 ${fillHeight ? 'min-h-0 flex-1' : ''}`}
+    className={cn('w-full rounded-12 bg-bg-surface-5', fillHeight && 'min-h-0 flex-1')}
     style={height ? { height: `${height}px` } : fillHeight ? undefined : { height: '200px' }}
   />
 );

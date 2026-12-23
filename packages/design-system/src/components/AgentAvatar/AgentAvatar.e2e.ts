@@ -46,9 +46,10 @@ const framesIn = async (page: Page, ms: number) => {
 };
 
 // Every layer that shows has its baked image decoded (the veil only while the ghost or the crown shows).
+// Every avatar in the stories has an `agent-avatar…` test id; the stories' buttons share the prefix but have no layers.
 const waitForBakes = (page: Page) =>
   page.waitForFunction(() =>
-    [...document.querySelectorAll('[data-slot="agent-avatar"]')].every(svg => {
+    [...document.querySelectorAll('[data-testid^="agent-avatar"]')].every(svg => {
       const ghost = svg.hasAttribute('data-ghosting');
       return [...svg.querySelectorAll('[data-part~="ly"]')]
         .filter(g => ghost || !g.closest('[data-part~="veil"]'))

@@ -63,6 +63,7 @@ export const TreeViewItem: FC<TreeViewItemProps> = ({
   const depth = useTreeDepth();
   const testId = useTestId('item');
   const toggleTestId = useTestId('toggle');
+  const toggleSpacerTestId = useTestId('toggle-spacer');
   const groupTestId = useTestId('group');
   const { selectable, selectedIds, toggleSelect } = useTreeViewContext();
 
@@ -214,7 +215,12 @@ export const TreeViewItem: FC<TreeViewItemProps> = ({
               {isOpen ? <SquareMinus size='xs' /> : <SquarePlus size='xs' />}
             </button>
           ) : (
-            <span aria-hidden className='size-12 shrink-0' data-slot='tree-view-toggle-spacer' />
+            <span
+              aria-hidden
+              className='size-12 shrink-0'
+              data-slot='tree-view-toggle-spacer'
+              data-testid={toggleSpacerTestId}
+            />
           )}
 
           {content}

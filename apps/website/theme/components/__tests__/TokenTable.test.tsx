@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
 import { isColorToken, swatchColor, TokenTable } from '../TokenTable';
 
@@ -62,7 +62,7 @@ describe('TokenTable', () => {
   });
 
   it('TokenTable renders swatch for color tokens', () => {
-    const { container } = render(
+    render(
       <TokenTable
         category='colors-primary'
         tokens={[
@@ -73,7 +73,7 @@ describe('TokenTable', () => {
         <p>MD TABLE</p>
       </TokenTable>,
     );
-    const swatches = container.querySelectorAll<HTMLElement>('[data-slot="token-swatch"]');
+    const swatches = screen.getAllByTestId('token-swatch');
     expect(swatches).toHaveLength(1);
     expect(swatches[0]?.style.background).toBe('var(--color-a)');
   });

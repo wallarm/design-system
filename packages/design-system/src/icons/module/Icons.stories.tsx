@@ -17,6 +17,7 @@ import {
 import { HStack, VStack } from '../../components/Stack';
 import { Text } from '../../components/Text';
 import { ToggleButton } from '../../components/ToggleButton';
+import { cn } from '../../utils/cn';
 import * as iconExports from '../index';
 import type { SvgIconSize } from '../SvgIcon';
 import { categoryNames, iconToCategory } from './const';
@@ -60,7 +61,7 @@ const DESCRIPTION = [
   'An icon with no `title` is decorative and hidden from screen readers — give it one wherever the icon is the only thing carrying the meaning, an icon-only button above all.',
 ].join(' ');
 
-const meta: Meta = {
+const meta = {
   title: 'Primitives/Icons',
   parameters: {
     layout: 'padded',
@@ -73,7 +74,7 @@ const meta: Meta = {
       },
     },
   },
-};
+} satisfies Meta;
 
 export default meta;
 
@@ -252,7 +253,7 @@ export const IconsInText: Story = {
         <p className='sb-annotation'>inherit — scales with the text</p>
         <VStack gap={4} align='start'>
           {textSizes.map(({ label, className }) => (
-            <p key={label} className={`${className} text-text-primary`}>
+            <p key={label} className={cn(className, 'text-text-primary')}>
               Warning: {label} text <TriangleAlert size='inherit' /> with inherited icon
             </p>
           ))}
@@ -285,7 +286,7 @@ export const IconsInText: Story = {
                 {label}
               </span>
               {iconSizes.map(size => (
-                <p key={`${label}-${size}`} className={`${className} text-text-primary`}>
+                <p key={`${label}-${size}`} className={cn(className, 'text-text-primary')}>
                   <TriangleAlert size={size} /> Alert
                 </p>
               ))}
