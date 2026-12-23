@@ -160,12 +160,12 @@ export const useLineChartZoomState = ({
     });
   }, [data, xKey, cancelScheduledFlush]);
 
+  // The callback fires outside the state updater: updaters must stay pure, and
+  // StrictMode runs them twice.
   const confirmZoom = useCallback(() => {
-    setZoomPending(currentPending => {
-      if (currentPending) onZoomChangeRef.current?.(currentPending.range);
-      return null;
-    });
-  }, [onZoomChangeRef]);
+    if (zoomPending) onZoomChangeRef.current?.(zoomPending.range);
+    setZoomPending(null);
+  }, [zoomPending, onZoomChangeRef]);
 
   const cancelPending = useCallback(() => {
     setZoomPending(null);
