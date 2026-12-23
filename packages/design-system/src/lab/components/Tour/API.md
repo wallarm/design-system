@@ -34,10 +34,10 @@ function handleOpenChange(next: boolean, details: TourOpenChangeDetails) {
 ## Exports
 
 ```ts
-type TourStatus = 'completed' | 'skipped' | 'dismissed' | 'not-found';
+type TourStatus = 'started' | 'completed' | 'skipped' | 'dismissed' | 'not-found';   // 'started': only an agent's start reports it
 type TourOpenChangeReason = 'imperative' | 'close-press' | 'action' | 'escape-key' | 'outside-press' | 'focus-out' | 'anchor-hidden';
 type TourOpenChangeDetails = ChangeDetails<TourOpenChangeReason> & { status: TourStatus; step: string | null };
-type TourStepChangeReason = 'next-press' | 'previous-press' | 'keyboard' | 'action' | 'imperative';
+type TourStepChangeReason = 'next-press' | 'previous-press' | 'list-navigation' | 'action' | 'imperative';
 type TourStepChangeDetails = ChangeDetails<TourStepChangeReason> & { index: number; total: number };
 interface TourProps extends TestableProps {
   steps: TourStep[];
@@ -78,7 +78,7 @@ progress, actions, close) stay closed: the content is per-step data (spec §3.2)
 | What | Callback | Reason | Status |
 | --- | --- | --- | --- |
 | default Next / Start, Back | `onStepChange` | `next-press` / `previous-press` | — |
-| ArrowRight / ArrowLeft in the content (swapped in RTL) | `onStepChange` | `keyboard` | — |
+| ArrowRight / ArrowLeft in the content (swapped in RTL) | `onStepChange` | `list-navigation` | — |
 | a function action's `next` / `previous` / `goto` | `onStepChange` | `action` | — |
 | an effect's `show` / `next` / `goto` | `onStepChange` | `imperative` | — |
 | Skip (default first-step button, or `action: 'skip'`) | `onOpenChange` | `action` | `skipped` |
@@ -94,8 +94,8 @@ progress, actions, close) stay closed: the content is per-step data (spec §3.2)
 
 Every details object is the kernel's, passed as is: `details.cancel()` keeps the step or the open
 state (an uncontrolled tour does not move). `anchor-hidden` is a notification in practice: a
-`cancel()` is ignored and the tour closes anyway (tested). Opening never calls back: there is no
-`'started'` (T3). `index` / `total` count all `steps`, wait steps included; the progress text and
+`cancel()` is ignored and the tour closes anyway (tested). A user's start never calls back (T3); only an agent's start
+reports `started`. `index` / `total` count all `steps`, wait steps included; the progress text and
 the default buttons count the steps that show something (O7).
 
 ## Behavior

@@ -45,9 +45,9 @@ the calendar is inline.
 ```ts
 type CalendarMode = 'single' | 'range';
 type CalendarRangeValue = [start: string, end: string | null];   // end null while it is picked
-type CalendarValueChangeReason = 'item-press' | 'preset-press' | 'shortcut' | 'input-change' | 'step-key' | 'paste' | 'clear-press';
-type CalendarOpenChangeReason = 'trigger-press' | 'item-press' | 'action' | 'escape-key' | 'outside-press' | 'focus-out' | 'parent-close';
-type CalendarMonthChangeReason = 'previous-press' | 'next-press' | 'keyboard' | 'action' | 'preset-press' | 'input-change';
+type CalendarValueChangeReason = 'item-press' | 'preset-press' | 'shortcut' | 'input-change' | 'step-key' | 'paste' | 'clear-press' | 'imperative';
+type CalendarOpenChangeReason = PopoverReason;   // 'trigger-press' | 'close-press' | 'item-press' | 'action' | 'escape-key' | 'back' | 'outside-press' | 'focus-out' | 'parent-close' | 'imperative'
+type CalendarMonthChangeReason = 'previous-press' | 'next-press' | 'list-navigation' | 'action' | 'preset-press' | 'input-change' | 'imperative';
 
 interface CalendarBaseProps extends TestableProps {
   children: ReactNode;

@@ -38,7 +38,7 @@ on the kernel `dateRangeInput` parts (`internal/DateSegments.tsx` is bound to th
 
 ```ts
 type DateRangeInputValue = [start: string, end: string];
-type DateRangeInputValueChangeReason = 'input-change' | 'step-key' | 'paste' | 'item-press' | 'clear-press' | 'reset';
+type DateRangeInputValueChangeReason = DateRangeInputReason;   // 'input-change' | 'step-key' | 'paste' | 'item-press' | 'clear-press' | 'reset' | 'imperative'
 type DateRangeInputValueChangeDetails = ChangeDetails<DateRangeInputValueChangeReason> & { field: 'start' | 'end' | null };
 
 interface DateRangeInputProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, TestableProps {
@@ -62,7 +62,7 @@ interface DateRangeInputProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onCh
 `details.cancel()` keeps the value and the fields, controlled or not; `details.field` is the end
 whose segment changed (`null` for Clear and a form reset). `reason`: `input-change` (typing,
 Backspace, blur fitting a day), `step-key`, `paste`, `item-press` (a time from a field's list),
-`clear-press`, `reset`. No commit callback.
+`clear-press`, `reset`, `imperative` (an agent's `setValue`). No commit callback.
 
 Value boundary: a `value` / `defaultValue` that is not two ISO dates or date-times is `null`, a
 `timeStep` that is not a positive whole number 30; each with one dev `console.warn`. A reversed
