@@ -17,6 +17,7 @@ import { patternProblems } from '../../../testing';
 import { keys, settle, trustedEvent } from '../../../testing/input';
 import type { Equals } from '../../../testing/typeEquals';
 import { emulateAndroidBack, openCloseWatchers, pressBack } from '../../../tests/androidBack';
+import { defined, ofType, query } from '../../../tests/dom';
 import { Portal } from '../../Portal';
 import * as Tooltip from '../tooltip/Tooltip';
 import {
@@ -80,6 +81,10 @@ function Fixture({ body, logoutProps, children, ...props }: FixtureProps) {
 
 const trigger = () => screen.getByRole('button', { name: 'Actions' });
 const menu = () => screen.queryByRole('menu');
+// The element a content sits in: its positioner.
+const positionerOf = (content: Element) => ofType(content.parentElement, HTMLElement, 'positioner');
+// The open menu, or a thrown error when none is open.
+const openMenu = () => screen.getByRole('menu');
 const item = (name: string) => screen.getByRole('menuitem', { name });
 const highlighted = () => {
   const id = menu()?.getAttribute('aria-activedescendant');
@@ -106,7 +111,7 @@ async function openByKey(key = 'Enter') {
   await keys(document, [key]);
 }
 // For fake timers: `keys` waits on a real timer, so these press on the content at once.
-const press = (key: string) => fireEvent.keyDown(menu()!, { key });
+const press = (key: string) => fireEvent.keyDown(openMenu(), { key });
 const wait = (ms: number) => act(() => rs.advanceTimersByTime(ms));
 const fakeTimers = () => rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
@@ -190,7 +195,7 @@ describe('menu primitive', () => {
       </Root>,
     );
     await openByKey('ArrowDown');
-    const content = menu()!;
+    const content = openMenu();
     expect(content).toHaveAttribute('data-slot', 'field-menu');
     expect(content).toHaveAttribute('data-testid', 'menu--content');
     expect(content).toHaveClass('own');
@@ -211,7 +216,7 @@ describe('menu primitive', () => {
     expect(trigger()).not.toHaveAttribute('aria-controls');
     expect(menu()).toBe(null);
     await click(trigger());
-    const content = menu()!;
+    const content = openMenu();
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(trigger()).toHaveAttribute('aria-controls', content.id);
     expect(trigger()).toHaveAttribute('data-state', 'open');
@@ -547,7 +552,8 @@ describe('menu primitive', () => {
       const onClick = rs.fn();
       const onSelect = rs.fn();
       const targets: string[] = [];
-      const capture = (event: Event) => targets.push((event.target as Element).textContent ?? '');
+      const capture = (event: Event) =>
+        targets.push(ofType(event.target, Node, 'target').textContent ?? '');
       document.addEventListener('click', capture, true);
       try {
         render(<Fixture onSelect={onSelect} logoutProps={{ onClick }} />);
@@ -602,7 +608,7 @@ describe('menu primitive', () => {
   it('the trigger takes focus back in a microtask, as Zag `focusTrigger`, not a frame later', async () => {
     render(<Fixture />);
     await click(trigger());
-    const content = menu()!;
+    const content = openMenu();
     act(() => {
       fireEvent.keyDown(content, { key: 'Escape' });
     });
@@ -652,7 +658,7 @@ describe('menu primitive', () => {
     );
     await openByKey();
     const [one, two] = screen.getAllByRole('textbox');
-    act(() => one!.focus());
+    act(() => defined(one, 'the first textbox').focus());
     await keys(document, ['Tab']);
     expect(document.activeElement).toBe(two);
     await keys(document, ['Tab']);
@@ -731,7 +737,7 @@ describe('menu primitive', () => {
     expect(menu()).toBe(null);
     await click(trigger());
     await keys(document, ['Escape']);
-    const content = menu()!;
+    const content = openMenu();
     expect(content).toHaveAttribute('data-state', 'closed');
     expect(trigger()).toHaveAttribute('aria-controls', content.id);
     expect(topLayer()).toBe(undefined);
@@ -799,14 +805,14 @@ describe('menu primitive', () => {
     const { unmount } = render(<Fixture positioning={{ placement: 'bottom-start' }} />);
     await click(trigger());
     await act(settle);
-    expect(menu()!.parentElement).toHaveAttribute('data-side', 'bottom');
+    expect(openMenu().parentElement).toHaveAttribute('data-side', 'bottom');
     unmount();
     stubViewport();
     try {
       render(<Fixture anchorPoint={{ x: 430, y: 364 }} />);
       await click(trigger());
       await act(settle);
-      const positioner = menu()!.parentElement!;
+      const positioner = positionerOf(openMenu());
       expect(positioner.style.getPropertyValue('--x')).toBe('430px');
       // The gutter (default 8) applies at a point too, as Ark (Task 8 probe: with gutter 4 the
       // content top is the pointer's y + 4, and y - height - 4 when it flips up).
@@ -829,7 +835,7 @@ describe('menu primitive', () => {
       const fromTrigger = rs.spyOn(trigger(), 'getBoundingClientRect');
       await click(trigger());
       await act(settle);
-      const positioner = menu()!.parentElement!;
+      const positioner = positionerOf(openMenu());
       expect(fromTrigger).not.toHaveBeenCalled();
       expect(positioner.style.getPropertyValue('--x')).toBe('200px');
       expect(positioner.style.getPropertyValue('--y')).toBe('124px');
@@ -880,7 +886,7 @@ describe('menu primitive', () => {
     sheet.textContent = '[role=menu] { overflow-y: auto; }';
     return () => {
       for (const key of ['scrollHeight', 'clientHeight', 'scrollTop'] as const) {
-        delete (proto as unknown as Record<string, unknown>)[key];
+        Reflect.deleteProperty(proto, key);
         const descriptor = saved[key];
         if (descriptor) Object.defineProperty(Element.prototype, key, descriptor);
       }
@@ -894,14 +900,14 @@ describe('menu primitive', () => {
       render(<Fixture />);
       await openByKey();
       expect(highlighted()).toBe('Settings');
-      expect(menu()!.scrollTop).toBe(0);
+      expect(openMenu().scrollTop).toBe(0);
       // Settings, GitHub, Support, then Log out (API is disabled) at 120..150.
       await keys(document, ['ArrowDown', 'ArrowDown', 'ArrowDown']);
       expect(highlighted()).toBe('Log out');
-      expect(menu()!.scrollTop).toBe(50);
+      expect(openMenu().scrollTop).toBe(50);
       await keys(document, ['Home']);
       expect(highlighted()).toBe('Settings');
-      expect(menu()!.scrollTop).toBe(0);
+      expect(openMenu().scrollTop).toBe(0);
     } finally {
       restore();
     }
@@ -915,7 +921,7 @@ describe('menu primitive', () => {
       pointer('pointermove', item('Log out'));
       await act(settle);
       expect(highlighted()).toBe('Log out');
-      expect(menu()!.scrollTop).toBe(0);
+      expect(openMenu().scrollTop).toBe(0);
     } finally {
       restore();
     }
@@ -932,14 +938,14 @@ describe('menu primitive', () => {
       await click(trigger());
       await keys(document, ['End']);
       expect(highlighted()).toBe('Log out');
-      expect(menu()!.scrollTop).toBe(50);
-      menu()!.scrollTop = 0;
+      expect(openMenu().scrollTop).toBe(50);
+      openMenu().scrollTop = 0;
       pointer('pointermove', item('Settings'));
       await act(settle);
       pointer('pointermove', item('Log out'));
       await act(settle);
       expect(highlighted()).toBe('Log out');
-      expect(menu()!.scrollTop).toBe(0);
+      expect(openMenu().scrollTop).toBe(0);
     } finally {
       restore();
     }
@@ -956,7 +962,7 @@ describe('menu primitive', () => {
       await keys(document, ['End']);
       expect(onHighlightChange).toHaveBeenCalledWith('logout', expect.anything());
       expect(highlighted()).toBe('Support');
-      expect(menu()!.scrollTop).toBe(0);
+      expect(openMenu().scrollTop).toBe(0);
     } finally {
       restore();
     }
@@ -1022,7 +1028,7 @@ function Context(props: ComponentProps<typeof Root>) {
 
 const area = () => screen.getByText('Right click here');
 const position = () => {
-  const style = menu()!.parentElement!.style;
+  const style = positionerOf(openMenu()).style;
   return [style.getPropertyValue('--x'), style.getPropertyValue('--y')];
 };
 // A right press as a browser sends it: pointerdown (button 2), then contextmenu.
@@ -1077,7 +1083,8 @@ describe('menu checkbox and radio items', () => {
       const onCheckedChange = rs.fn();
       const onValueChange = rs.fn();
       const targets: string[] = [];
-      const capture = (event: Event) => targets.push((event.target as Element).textContent ?? '');
+      const capture = (event: Event) =>
+        targets.push(ofType(event.target, Node, 'target').textContent ?? '');
       document.addEventListener('click', capture, true);
       try {
         render(
@@ -1199,7 +1206,8 @@ describe('menu checkbox and radio items', () => {
   it('ItemIndicator shows only when its item is checked', async () => {
     render(<Options />);
     await click(trigger());
-    const indicator = (item: Element) => item.querySelector('[data-slot="menu-item-indicator"]')!;
+    const indicator = (item: Element) =>
+      query(item, '[data-slot="menu-item-indicator"]', HTMLElement);
     expect(indicator(checkbox())).toHaveAttribute('hidden');
     expect(indicator(checkbox())).toHaveAttribute('data-state', 'unchecked');
     expect(indicator(radio('Ascending'))).not.toHaveAttribute('hidden');
@@ -1213,7 +1221,8 @@ describe('menu checkbox and radio items', () => {
   it("ItemIndicator carries its item's data-highlighted and data-disabled, as Zag's", async () => {
     render(<Options checkboxProps={{ disabled: true }} />);
     await openByKey();
-    const indicator = (item: Element) => item.querySelector('[data-slot="menu-item-indicator"]')!;
+    const indicator = (item: Element) =>
+      query(item, '[data-slot="menu-item-indicator"]', HTMLElement);
     expect(indicator(checkbox())).toHaveAttribute('data-disabled');
     expect(indicator(radio('Ascending'))).not.toHaveAttribute('data-disabled');
     // The disabled checkbox is skipped, so the first radio is highlighted.
@@ -1297,7 +1306,7 @@ describe('menu context trigger', () => {
       </Root>,
     );
     await rightPress(area(), 430, 364);
-    expect(menu()!.parentElement).toHaveAttribute('data-placement', 'bottom-start');
+    expect(openMenu().parentElement).toHaveAttribute('data-placement', 'bottom-start');
   });
 
   it('Shift+F10 and the ContextMenu key open it at the area with the first item highlighted', async () => {
@@ -1419,6 +1428,8 @@ function Nested({ shareProps, ...props }: NestedProps) {
 }
 
 const level = (testId: string) => screen.queryByTestId(`${testId}--content`);
+// That level's open content, or a thrown error.
+const openLevel = (testId: string) => screen.getByTestId(`${testId}--content`);
 const highlightedIn = (testId: string) => {
   const id = level(testId)?.getAttribute('aria-activedescendant');
   return id ? document.getElementById(id)?.textContent : undefined;
@@ -1428,17 +1439,7 @@ const frame = () => act(() => new Promise<void>(resolve => requestAnimationFrame
 const at = (x: number, y: number) => ({ ...mouse, clientX: x, clientY: y });
 // Share is the item at 0..200 x 30..60; its submenu sits to the right at 200..400 x 20..220.
 const stubRect = (el: Element, left: number, top: number, right: number, bottom: number) => {
-  const rect = {
-    left,
-    top,
-    right,
-    bottom,
-    x: left,
-    y: top,
-    width: right - left,
-    height: bottom - top,
-  };
-  el.getBoundingClientRect = () => ({ ...rect, toJSON: () => rect }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(left, top, right - left, bottom - top);
 };
 // Opens the root by click, then Share by hovering it for the measured 200 ms (fake timers on).
 async function hoverOpenShare(onShareChange = rs.fn()) {
@@ -1448,7 +1449,7 @@ async function hoverOpenShare(onShareChange = rs.fn()) {
   fireEvent.pointerMove(item('Share'), at(100, 45));
   wait(200);
   await frame();
-  stubRect(level('share')!, 200, 20, 400, 220);
+  stubRect(openLevel('share'), 200, 20, 400, 220);
   return onShareChange;
 }
 
@@ -1479,7 +1480,7 @@ describe('menu submenus', () => {
     expect(highlightedIn('share')).toBe(undefined);
     expect(document.activeElement).toBe(level('share'));
     expect(share).toHaveAttribute('aria-expanded', 'true');
-    expect(share).toHaveAttribute('aria-controls', level('share')!.id);
+    expect(share).toHaveAttribute('aria-controls', openLevel('share').id);
     expect(share).toHaveAttribute('data-state', 'open');
     expect(level('share')).toHaveAttribute('aria-labelledby', share.id);
     expect(highlightedIn('menu')).toBe('Share');
@@ -1547,7 +1548,7 @@ describe('menu submenus', () => {
     expect(highlightedIn('menu')).toBe('Share');
     expect(item('New Team')).not.toHaveAttribute('data-highlighted');
     wait(30);
-    fireEvent.pointerEnter(level('share')!, at(205, 85));
+    fireEvent.pointerEnter(openLevel('share'), at(205, 85));
     wait(500);
     expect(level('share')).not.toBe(null);
     expect(highlightedIn('menu')).toBe('Share');
@@ -1587,7 +1588,7 @@ describe('menu submenus', () => {
     await frame();
     expect(level('share')).toBe(null);
     expect(highlightedIn('menu')).toBe('Share');
-    fireEvent.keyDown(level('menu')!, { key: 'ArrowRight' });
+    fireEvent.keyDown(openLevel('menu'), { key: 'ArrowRight' });
     await frame();
     expect(level('share')).not.toBe(null);
     // Inside the old area, but nothing holds it now: the move switches at once.
@@ -1673,7 +1674,7 @@ describe('menu submenus', () => {
   it('press inside a submenu keeps the parent open', async () => {
     render(<Nested />);
     await openByKey();
-    const rootLayer = topLayer()!;
+    const rootLayer = defined(topLayer(), 'the root layer');
     await keys(document, ['ArrowDown', 'ArrowRight']);
     // The submenu's layer is the root's logical child, wherever it portals.
     expect(rootLayer.contains(item('Email'))).toBe(true);
@@ -1703,7 +1704,7 @@ describe('menu submenus', () => {
       stubRect(item('Share'), 0, 30, 200, 60);
       await keys(document, ['ArrowDown', 'ArrowRight']);
       await act(settle);
-      const positioner = level('share')!.parentElement!;
+      const positioner = positionerOf(openLevel('share'));
       expect(positioner).toHaveAttribute('data-side', 'right');
       expect(positioner).toHaveAttribute('data-align', 'start');
       // Zag's `setSubmenuPlacement` sets gutter 0, so the submenu touches the item: 200, not 204.
@@ -1717,7 +1718,7 @@ describe('menu submenus', () => {
       stubRect(item('Share'), 0, 30, 200, 60);
       await keys(document, ['ArrowDown', 'ArrowRight']);
       await act(settle);
-      expect(level('share')!.parentElement).toHaveAttribute('data-side', 'right');
+      expect(openLevel('share').parentElement).toHaveAttribute('data-side', 'right');
       other.unmount();
       // With no positioning, a submenu still opens to the right of its item, as in Zag.
       render(<Nested />);
@@ -1725,7 +1726,7 @@ describe('menu submenus', () => {
       stubRect(item('Share'), 0, 30, 200, 60);
       await keys(document, ['ArrowDown', 'ArrowRight']);
       await act(settle);
-      expect(level('share')!.parentElement).toHaveAttribute('data-side', 'right');
+      expect(openLevel('share').parentElement).toHaveAttribute('data-side', 'right');
     } finally {
       unstubViewport();
     }
@@ -1741,14 +1742,14 @@ describe('menu submenus', () => {
       );
       await openByKey();
       // The portal leaves the rtl subtree; the positioner brings the direction along.
-      expect(level('menu')!.parentElement).toHaveAttribute('dir', 'rtl');
+      expect(openLevel('menu').parentElement).toHaveAttribute('dir', 'rtl');
       stubRect(item('Share'), 200, 30, 400, 60);
       await keys(document, ['ArrowDown', 'ArrowRight']);
       expect(level('share')).toBe(null);
       await keys(document, ['ArrowLeft']);
       await act(settle);
       expect(highlightedIn('share')).toBe('Email');
-      const positioner = level('share')!.parentElement!;
+      const positioner = positionerOf(openLevel('share'));
       expect(positioner).toHaveAttribute('dir', 'rtl');
       expect(positioner).toHaveAttribute('data-side', 'left');
       await keys(document, ['ArrowLeft']);
@@ -1774,15 +1775,15 @@ describe('menu submenus', () => {
     await openByKey();
     await keys(document, ['ArrowDown', 'ArrowLeft']);
     await act(settle);
-    expect(level('share')!.parentElement).toHaveAttribute('dir', 'rtl');
+    expect(openLevel('share').parentElement).toHaveAttribute('dir', 'rtl');
     await pressOutside(screen.getByRole('button', { name: 'outside' }));
-    (container.firstChild as HTMLElement).dir = 'ltr';
+    ofType(container.firstChild, HTMLElement, 'the wrapper').dir = 'ltr';
     await openByKey();
-    expect(level('menu')!.parentElement).toHaveAttribute('dir', 'ltr');
+    expect(openLevel('menu').parentElement).toHaveAttribute('dir', 'ltr');
     await keys(document, ['ArrowDown', 'ArrowRight']);
     await act(settle);
     expect(level('share')).toHaveAttribute('data-state', 'open');
-    expect(level('share')!.parentElement).toHaveAttribute('dir', 'ltr');
+    expect(openLevel('share').parentElement).toHaveAttribute('dir', 'ltr');
   });
 
   it("checkPattern(root, 'menu') with a submenu gives 0 problems", async () => {
@@ -1925,7 +1926,7 @@ describe('UI SDK 64223f12 menu fixes', () => {
   // (measured on the DS); the case also presses Escape with focus left on the parent, as upstream's.
   it('close a hover-opened submenu first on escape', async () => {
     await hoverOpenShare();
-    for (const from of [() => level('share')!, () => level('menu')!]) {
+    for (const from of [() => openLevel('share'), () => openLevel('menu')]) {
       act(() => from().focus());
       fireEvent.keyDown(from(), { key: 'Escape' });
       await frame();
@@ -1937,9 +1938,9 @@ describe('UI SDK 64223f12 menu fixes', () => {
       await frame();
       expect(level('share')).not.toBe(null);
     }
-    fireEvent.keyDown(level('share')!, { key: 'Escape' });
+    fireEvent.keyDown(openLevel('share'), { key: 'Escape' });
     await frame();
-    fireEvent.keyDown(level('menu')!, { key: 'Escape' });
+    fireEvent.keyDown(openLevel('menu'), { key: 'Escape' });
     await frame();
     expect(level('menu')).toBe(null);
   });
@@ -2002,15 +2003,31 @@ describe('UI SDK 64223f12 menu fixes', () => {
 
   // 26a13269, from packages/core/test/menu-lifecycle.test.ts: a stub parent counts its children.
   it('let go of a destroyed submenu in its parent menu', () => {
+    // A real menu's api, kept from a part inside it, with `adopt` counting the children.
+    const kept: { api?: MenuInternals } = {};
+    const ownApi = (_state: unknown, api: MenuInternals) => api;
+    function Keep() {
+      const api = useMenuState(ownApi);
+      useEffect(() => {
+        if (api) kept.api = api;
+      });
+      return null;
+    }
+    render(
+      <Root>
+        <Keep />
+      </Root>,
+    );
     const children = new Set<unknown>();
-    const parent = {
-      adopt: (child: unknown) => {
+    const parent: MenuInternals = {
+      ...defined(kept.api, 'the parent api'),
+      adopt: child => {
         children.add(child);
         return () => {
           children.delete(child);
         };
       },
-    } as unknown as ComponentProps<typeof Root>['parent'];
+    };
     for (let round = 0; round < 3; round++) {
       render(<Root parent={parent} />).unmount();
     }
@@ -2041,30 +2058,30 @@ describe('UI SDK c0159a7b menu fixes', () => {
 
   it('Escape on a menu whose controlled submenu stays open asks the submenu once, then closes the menu', async () => {
     const { reasons } = await openTree();
-    act(() => level('menu')!.focus());
-    await pressEscape(level('menu')!);
+    act(() => openLevel('menu').focus());
+    await pressEscape(openLevel('menu'));
     expect(reasons).toEqual(['false escape-key']);
     expect(level('menu')).not.toBe(null);
-    await pressEscape(level('menu')!);
+    await pressEscape(openLevel('menu'));
     expect(level('menu')).toBe(null);
   });
 
   it('Escape inside a controlled submenu that stays open lets the next Escape close the menu', async () => {
     const { reasons } = await openTree();
-    act(() => level('share')!.focus());
-    await pressEscape(level('share')!);
+    act(() => openLevel('share').focus());
+    await pressEscape(openLevel('share'));
     expect(reasons).toEqual(['false escape-key']);
     expect(level('menu')).not.toBe(null);
-    await pressEscape(document.activeElement!);
+    await pressEscape(defined(document.activeElement, 'the focused element'));
     expect(level('menu')).toBe(null);
   });
 
   it('Escape with focus back inside a controlled submenu that stays open closes the menu', async () => {
     const { reasons } = await openTree();
-    act(() => level('share')!.focus());
-    await pressEscape(level('share')!);
-    act(() => level('share')!.focus());
-    await pressEscape(level('share')!);
+    act(() => openLevel('share').focus());
+    await pressEscape(openLevel('share'));
+    act(() => openLevel('share').focus());
+    await pressEscape(openLevel('share'));
     expect(reasons.filter(reason => reason === 'false escape-key')).toEqual(['false escape-key']);
     expect(level('menu')).toBe(null);
   });
@@ -2080,9 +2097,9 @@ describe('UI SDK c0159a7b menu fixes', () => {
       },
     });
     reasons.length = 0;
-    act(() => level('menu')!.focus());
-    await pressEscape(level('menu')!);
-    await pressEscape(level('menu')!);
+    act(() => openLevel('menu').focus());
+    await pressEscape(openLevel('menu'));
+    await pressEscape(openLevel('menu'));
     expect(reasons).toEqual(['false escape-key', 'false escape-key']);
     expect(level('share')).not.toBe(null);
     expect(level('menu')).not.toBe(null);
@@ -2090,15 +2107,15 @@ describe('UI SDK c0159a7b menu fixes', () => {
 
   it('a controlled submenu asked by Escape is asked again once its menu closes and opens', async () => {
     const { reasons } = await openTree();
-    act(() => level('menu')!.focus());
-    await pressEscape(level('menu')!);
+    act(() => openLevel('menu').focus());
+    await pressEscape(openLevel('menu'));
     await click(trigger());
     expect(level('menu')).toBe(null);
     await click(trigger());
     await frame();
     reasons.length = 0;
-    act(() => level('menu')!.focus());
-    await pressEscape(level('menu')!);
+    act(() => openLevel('menu').focus());
+    await pressEscape(openLevel('menu'));
     expect(reasons).toEqual(['false escape-key']);
     expect(level('menu')).not.toBe(null);
   });
@@ -2351,16 +2368,15 @@ describe('UI SDK c6507be6 menu fixes', () => {
       }
       render(controlled ? <Controlled /> : <Fixture defaultOpen />);
       await act(settle);
-      const inside = menu()!;
+      const inside = openMenu();
       act(() => inside.focus());
       expect(document.activeElement).toBe(inside);
       const leftFor: (EventTarget | null)[] = [];
       const onFocusOut = (event: FocusEvent) => leftFor.push(event.relatedTarget);
       document.addEventListener('focusout', onFocusOut);
-      const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-      const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
+      const actEnv: unknown = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
       // React's own scheduling renders the close before the focus returns.
-      env.IS_REACT_ACT_ENVIRONMENT = false;
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
       try {
         inside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await new Promise(resolve => setTimeout(resolve, 50));
@@ -2368,7 +2384,7 @@ describe('UI SDK c6507be6 menu fixes', () => {
         expect(document.activeElement).toBe(trigger());
         expect(inside.isConnected).toBe(false);
       } finally {
-        env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+        Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnv);
         document.removeEventListener('focusout', onFocusOut);
       }
     },
@@ -2378,15 +2394,14 @@ describe('UI SDK c6507be6 menu fixes', () => {
     render(<Nested />);
     await openByKey();
     await keys(document, ['ArrowDown', 'ArrowRight']);
-    const sub = level('share')!;
+    const sub = openLevel('share');
     expect(document.activeElement).toBe(sub);
     const leftFor: (EventTarget | null)[] = [];
     const onFocusOut = (event: FocusEvent) => leftFor.push(event.relatedTarget);
     document.addEventListener('focusout', onFocusOut);
-    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-    const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
+    const actEnv: unknown = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
     // React's own scheduling renders the close before the frame gives focus back.
-    env.IS_REACT_ACT_ENVIRONMENT = false;
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
     try {
       sub.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
       await new Promise(resolve => setTimeout(resolve, 50));
@@ -2394,7 +2409,7 @@ describe('UI SDK c6507be6 menu fixes', () => {
       expect(document.activeElement).toBe(level('menu'));
       expect(sub.isConnected).toBe(false);
     } finally {
-      env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnv);
       document.removeEventListener('focusout', onFocusOut);
     }
   });

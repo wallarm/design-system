@@ -3,6 +3,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { OtpInputApi } from '../../../primitives/otpInput/otpInputPrimitive';
+import { byTestId, defined, ofType } from '../../../tests/dom';
 import { Control, HiddenInput, Input, Root, useOtpInputState } from './OTPInput';
 
 type RootProps = ComponentProps<typeof Root>;
@@ -21,15 +22,15 @@ function Otp(props: RootProps) {
   );
 }
 
-const cells = () => screen.getAllByTestId('otp--input') as HTMLInputElement[];
-const cell = (i: number) => cells()[i] as HTMLInputElement;
-const hidden = () => screen.getByTestId('otp--hidden-input') as HTMLInputElement;
+const cells = () => screen.getAllByTestId('otp--input').map(el => ofType(el, HTMLInputElement));
+const cell = (i: number) => defined(cells()[i], `cell ${i}`);
+const hidden = () => byTestId('otp--hidden-input', HTMLInputElement);
 /** The cells' DOM values, `_` for an empty one: `AC____`. */
 const shown = () =>
   cells()
     .map(el => el.value || '_')
     .join('');
-const focused = () => cells().indexOf(document.activeElement as HTMLInputElement);
+const focused = () => cells().findIndex(el => el === document.activeElement);
 const useOtpApi = () => useOtpInputState((_state, api) => api);
 const flush = () => act(async () => await Promise.resolve());
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));

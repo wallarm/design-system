@@ -9,6 +9,7 @@ import type {
   FileInputRejectDetails,
 } from '../../../primitives/fileInput/fileInputPrimitive';
 import type { Equals } from '../../../testing/typeEquals';
+import { byTestId, ofType } from '../../../tests/dom';
 import {
   Dropzone,
   HiddenInput,
@@ -55,7 +56,7 @@ function Upload(props: RootProps) {
 }
 
 const byId = (id: string) => screen.getByTestId(id);
-const input = () => byId('fi--hidden-input') as HTMLInputElement;
+const input = () => byTestId('fi--hidden-input', HTMLInputElement);
 const dropzone = () => byId('fi--dropzone');
 const makeFile = (name: string, size = 3, type = 'text/plain') =>
   new File(['x'.repeat(size)], name, { type });
@@ -85,12 +86,11 @@ function recordInputFiles() {
     readonly files: File[] = [];
     readonly items = { add: (file: File) => this.files.push(file) };
   }
-  const target = globalThis as { DataTransfer?: unknown };
-  const previous = target.DataTransfer;
-  target.DataTransfer = TestDataTransfer;
+  const previous: unknown = Reflect.get(globalThis, 'DataTransfer');
+  Reflect.set(globalThis, 'DataTransfer', TestDataTransfer);
   return () => {
     if (original) Object.defineProperty(HTMLInputElement.prototype, 'files', original);
-    target.DataTransfer = previous;
+    Reflect.set(globalThis, 'DataTransfer', previous);
   };
 }
 
@@ -349,7 +349,8 @@ describe('FileInput primitive', () => {
   });
 
   it('disabled and read-only are inert', async () => {
-    for (const props of [{ disabled: true }, { readOnly: true }] as RootProps[]) {
+    const inert: RootProps[] = [{ disabled: true }, { readOnly: true }];
+    for (const props of inert) {
       const onValueChange = rs.fn();
       const held = makeFile('held.txt');
       const { unmount } = render(
@@ -504,7 +505,7 @@ describe('FileInput from UI SDK c0159a7b', () => {
         <textarea id='prompt' />
       </>,
     );
-    const prompt = document.getElementById('prompt') as HTMLTextAreaElement;
+    const prompt = ofType(document.getElementById('prompt'), HTMLTextAreaElement);
     expect(paste(prompt, [makeFile('shot.png', 3, 'image/png')])).toBe(true);
     expect(shown()).toEqual(['Remove shot.png']);
     // Spreadsheet cells: text and HTML beside a picture of them.

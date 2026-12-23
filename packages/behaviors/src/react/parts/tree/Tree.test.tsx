@@ -17,6 +17,8 @@ import {
 } from '../../../collections/treeCollection';
 import { withSource } from '../../../kernel/source';
 import { checkPattern, patternProblems } from '../../../testing';
+import type { Assignable } from '../../../testing/typeEquals';
+import { queryAll } from '../../../tests/dom';
 import { Checkbox, Group, Item, Root, Row, Toggle, useTreeItem, useTreeState } from './Tree';
 
 interface Node {
@@ -437,7 +439,7 @@ describe('Tree primitive', () => {
 
   it('checks: each enabled checkbox is a tab stop after its row; Space checks it, Enter presses the row', async () => {
     render(<Fixture checks selectable defaultExpanded={['docs']} off={['api']} />);
-    const order = [...document.querySelectorAll<HTMLElement>('[tabindex="0"]')].filter(
+    const order = queryAll(document, '[tabindex="0"]', HTMLElement).filter(
       el => !el.closest('[inert]'),
     );
     expect(order.map(el => el.dataset.testid)).toEqual([
@@ -521,7 +523,8 @@ describe('Tree primitive', () => {
   it('forwards data-analytics-id and data-analytics-props to the treeitem', async () => {
     const captured = rs.fn();
     const listener = (event: Event) => {
-      const target = (event.target as Element).closest('[data-analytics-id]');
+      const target =
+        event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
       if (target) captured(target.getAttribute('data-analytics-id'));
     };
     document.addEventListener('click', listener, true);
@@ -570,14 +573,31 @@ describe('Tree primitive', () => {
   });
 
   it('types the value by multiple and requires an item value', () => {
+    const itemNeedsValue: Assignable<{ children: string }, ComponentProps<typeof Item>> = false;
+    const multipleTakesArray: Assignable<
+      { 'aria-label': string; multiple: true; defaultValue: 'a' },
+      ComponentProps<typeof Root>
+    > = false;
+    const itemWithValue: Assignable<
+      { value: string; children: string },
+      ComponentProps<typeof Item>
+    > = true;
+    const multipleWithArray: Assignable<
+      { 'aria-label': string; multiple: true; defaultValue: string[] },
+      ComponentProps<typeof Root>
+    > = true;
+    expect([itemNeedsValue, multipleTakesArray, itemWithValue, multipleWithArray]).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
     render(
       <>
         <Root aria-label='Single' defaultValue='a' onValueChange={(value: string | null) => value}>
-          {/* @ts-expect-error an item needs its value */}
-          <Item>a</Item>
+          <Item value='a'>a</Item>
         </Root>
-        {/* @ts-expect-error multiple takes an array */}
-        <Root aria-label='Multiple' multiple defaultValue='a' />
+        <Root aria-label='Multiple' multiple defaultValue={['a']} />
         <Root aria-label='Multiple' multiple onValueChange={(value: string[]) => value} />
         <Root aria-label='Expanded' onExpandedChange={(value: string[]) => value} />
       </>,
@@ -896,7 +916,7 @@ describe('Tree primitive', () => {
           clientHeight: { configurable: true, get: () => 200 },
           scrollHeight: { configurable: true, get: () => 400 },
         });
-        (el as HTMLElement).scrollTop = top;
+        el.scrollTop = top;
         fireEvent.scroll(el);
       };
 
@@ -1113,9 +1133,8 @@ describe('UI SDK 64223f12 tree fixes', () => {
     const container = document.body.appendChild(document.createElement('div'));
     container.innerHTML = renderToString(<App />);
     const errors = rs.spyOn(console, 'error').mockImplementation(() => undefined);
-    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-    const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
-    env.IS_REACT_ACT_ENVIRONMENT = false;
+    const actEnv: unknown = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
     let root: ReactRoot | undefined;
     try {
       startTransition(() => {
@@ -1124,7 +1143,7 @@ describe('UI SDK 64223f12 tree fixes', () => {
       await hydrated;
       expect(errors.mock.calls).toEqual([]);
     } finally {
-      env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnv);
       errors.mockRestore();
     }
     await userEvent.click(item('src-check'));
@@ -1344,7 +1363,7 @@ describe("navigation: 'apg' in the nested mode", () => {
   it('one tab stop, Up/Down/Home/End over the rows that show, Right/Left as the APG says', async () => {
     render(<Fixture navigation='apg' />);
     expect(stops().map(el => el.dataset.testid)).toEqual(['docs']);
-    expect((await keys('docs', '{ArrowDown}')) as HTMLElement).toBe(item('src'));
+    expect(await keys('docs', '{ArrowDown}')).toBe(item('src'));
     await userEvent.keyboard('{ArrowRight}');
     expect(item('src')).toHaveAttribute('aria-expanded', 'true');
     await userEvent.keyboard('{ArrowRight}');

@@ -55,7 +55,7 @@ type SlottedProps = Omit<ContentProps, 'dataSlot'> & { dataSlot: string; parentL
 
 // The content part under another data-slot: `usePart` takes one, a generated part does not.
 function SlottedContent({ dataSlot, parentLayer, ...props }: SlottedProps): ReactElement | null {
-  return usePart(menu, 'content', { parentLayer }, props as PartProps<'div'>, 'div', dataSlot);
+  return usePart(menu, 'content', { parentLayer }, props, 'div', dataSlot);
 }
 
 const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;

@@ -104,8 +104,12 @@ export type Parts<O, E extends Record<string, PartSpec>, Slots = unknown, A = un
 
 type RootOptions<O, E, A> = ForwardableOptions<O> & {
   ids?: Ids<keyof E & string>;
-  /** Drives this instance's api while it's mounted (`createController`). @experimental */
-  controller?: A;
+  /**
+   * Drives this instance's api while it's mounted (`createController`): a controller of the api or
+   * of a part of it, like the public api of a primitive whose own api has internals too.
+   * @experimental
+   */
+  controller?: Partial<A>;
 };
 
 type InputsOf<Slots, K extends string> =

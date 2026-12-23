@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server';
 import type { ChangeDetails } from '../../../kernel/types';
 import type { SwitchReason } from '../../../primitives/switch/switchPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
+import { byTestId, ofType, query } from '../../../tests/dom';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import { Control, Description, Input, Label, Root, Thumb, useSwitchState } from './Switch';
 
@@ -24,14 +25,15 @@ function Toggle({ children = 'Wi-Fi', ...props }: RootProps) {
 }
 
 const control = (name: string | RegExp = 'Wi-Fi') =>
-  screen.getByRole('switch', { name }) as HTMLInputElement;
+  ofType(screen.getByRole('switch', { name }), HTMLInputElement);
 const formValues = (form: HTMLFormElement, name: string) => new FormData(form).getAll(name);
 
 const listeners: ((event: Event) => void)[] = [];
 function captureAnalyticsClicks() {
   const captured = rs.fn();
   const listener = (event: Event) => {
-    const target = (event.target as Element).closest('[data-analytics-id]');
+    const target =
+      event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
     if (target) captured(target.getAttribute('data-analytics-id'));
   };
   document.addEventListener('click', listener, true);
@@ -231,7 +233,7 @@ describe('Switch primitive', () => {
         </Toggle>
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     expect(control()).toBeRequired();
     expect(form.checkValidity()).toBe(false);
     expect(formValues(form, 'wifi')).toEqual([]);
@@ -267,7 +269,7 @@ describe('Switch primitive', () => {
         <Controlled />
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     await userEvent.click(control('Uncontrolled'));
     await userEvent.click(control('Controlled'));
     expect(control('Uncontrolled')).not.toBeChecked();
@@ -295,7 +297,7 @@ describe('Switch primitive', () => {
   it('server render has the checked state and the switch role', () => {
     const html = document.createElement('div');
     html.innerHTML = renderToString(<Toggle defaultChecked name='wifi' />);
-    const input = html.querySelector('input') as HTMLInputElement;
+    const input = query(html, 'input', HTMLInputElement);
     expect(input.checked).toBe(true);
     expect(input).toHaveAttribute('role', 'switch');
     expect(input).toHaveAttribute('name', 'wifi');

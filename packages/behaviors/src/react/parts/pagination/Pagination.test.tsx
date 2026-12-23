@@ -166,7 +166,8 @@ describe('pagination primitive (api)', () => {
 
   it('an api step in the same task as a step link press goes from the new page', () => {
     const { api } = create({ pageCount: 5, getHref: page => `?page=${page}` });
-    const anchor = { matches: () => true } as unknown as HTMLElement;
+    const anchor = document.createElement('a');
+    anchor.href = '?page=2';
     api.press('next', { page: 2 }, undefined, anchor);
     expect(api.getPage()).toBe(2);
     expect(api.next()).toBe(true);

@@ -21,6 +21,7 @@ import {
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
 import { emulateAndroidBack, pressBack } from '../../../tests/androidBack';
+import { defined, ofType } from '../../../tests/dom';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import { Portal } from '../../Portal';
 import * as MenuParts from '../menu/Menu';
@@ -100,6 +101,7 @@ function Inner(props: ComponentProps<typeof Root>) {
 }
 
 const byId = (id: string) => screen.queryByTestId(id);
+const getById = (id: string) => screen.getByTestId(id);
 // An exit animation on the closed parts (jsdom runs none; `whenExitEnds` reads the name).
 const animateExit = (selector: string) => {
   const style = document.head.appendChild(document.createElement('style'));
@@ -110,6 +112,7 @@ afterEach(() => {
   for (const style of document.head.querySelectorAll('style[data-test]')) style.remove();
 });
 const content = (id = 'dialog') => byId(`${id}--content`);
+const getContent = (id = 'dialog') => getById(`${id}--content`);
 const button = (name: string) => screen.getByRole('button', { name, hidden: true });
 const flush = () => act(settle);
 
@@ -130,7 +133,7 @@ async function pressEscape() {
   await act(() => keys(document, ['Escape']));
 }
 async function open(id = 'dialog') {
-  fireEvent.click(byId(`${id}--trigger`)!);
+  fireEvent.click(getById(`${id}--trigger`));
   await flush();
 }
 
@@ -146,7 +149,7 @@ const pageClean = () => {
 describe('dialog primitive: ARIA', () => {
   it('trigger, content and the parts, open and closed', async () => {
     render(<Fixture description />);
-    const trigger = byId('dialog--trigger')!;
+    const trigger = getById('dialog--trigger');
     expect(trigger).toHaveAttribute('type', 'button');
     expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -154,7 +157,7 @@ describe('dialog primitive: ARIA', () => {
     expect(trigger).not.toHaveAttribute('aria-controls');
     expect(content()).toBe(null);
     await open();
-    const el = content()!;
+    const el = getContent();
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(trigger).toHaveAttribute('aria-controls', el.id);
     expect(el).toHaveAttribute('role', 'dialog');
@@ -162,8 +165,8 @@ describe('dialog primitive: ARIA', () => {
     expect(el).toHaveAttribute('tabindex', '-1');
     expect(el).toHaveAttribute('data-state', 'open');
     expect(el).toHaveAttribute('data-slot', 'dialog-content');
-    expect(el).toHaveAttribute('aria-labelledby', byId('dialog--title')!.id);
-    expect(el).toHaveAttribute('aria-describedby', byId('dialog--description')!.id);
+    expect(el).toHaveAttribute('aria-labelledby', getById('dialog--title').id);
+    expect(el).toHaveAttribute('aria-describedby', getById('dialog--description').id);
     expect(byId('dialog--close')).toHaveAttribute('type', 'button');
     expect(byId('dialog--backdrop')).toHaveAttribute('data-state', 'open');
     expect(el).not.toHaveAttribute('data-scope');
@@ -175,7 +178,7 @@ describe('dialog primitive: ARIA', () => {
     const more = <Description>More</Description>;
     const { rerender } = render(<Fixture description body={more} defaultOpen />);
     rerender(<Fixture body={more} defaultOpen />);
-    expect(content()).toHaveAttribute('aria-describedby', byId('dialog--description')!.id);
+    expect(content()).toHaveAttribute('aria-describedby', getById('dialog--description').id);
   });
 
   it('aria-labelledby only while a title part is bound', async () => {
@@ -187,7 +190,7 @@ describe('dialog primitive: ARIA', () => {
       '[behaviors] dialog.content has no accessible name. Add text, aria-label or aria-labelledby. (WDS-B010)',
     ]);
     rerender(<Fixture defaultOpen />);
-    expect(content()).toHaveAttribute('aria-labelledby', byId('dialog--title')!.id);
+    expect(content()).toHaveAttribute('aria-labelledby', getById('dialog--title').id);
     rerender(<Fixture title={false} defaultOpen />);
     expect(content()).not.toHaveAttribute('aria-labelledby');
   });
@@ -197,18 +200,18 @@ describe('dialog primitive: ARIA', () => {
     expect(content()).toHaveAttribute('role', 'alertdialog');
     rerender(<Fixture defaultOpen modal={false} />);
     expect(content()).toHaveAttribute('aria-modal', 'false');
-    expect(content()!.style.pointerEvents).toBe('auto');
-    expect(byId('dialog--positioner')!.style.pointerEvents).toBe('none');
+    expect(getContent().style.pointerEvents).toBe('auto');
+    expect(getById('dialog--positioner').style.pointerEvents).toBe('none');
     rerender(<Fixture defaultOpen />);
-    expect(content()!.style.pointerEvents).toBe('');
-    expect(byId('dialog--positioner')!.style.pointerEvents).toBe('');
+    expect(getContent().style.pointerEvents).toBe('');
+    expect(getById('dialog--positioner').style.pointerEvents).toBe('');
   });
 });
 
 describe('dialog primitive: focus', () => {
   it('initial focus one frame after open: the first tabbable', async () => {
     render(<Fixture />);
-    fireEvent.click(byId('dialog--trigger')!);
+    fireEvent.click(getById('dialog--trigger'));
     expect(document.activeElement).not.toBe(button('Close'));
     await flush();
     expect(document.activeElement).toBe(button('Close'));
@@ -252,7 +255,7 @@ describe('dialog primitive: focus', () => {
     await open();
     expect(document.activeElement).toBe(button('Close'));
     await act(() => keys(document, ['Shift+Tab']));
-    expect(content()!.contains(document.activeElement)).toBe(false);
+    expect(getContent().contains(document.activeElement)).toBe(false);
   });
 });
 
@@ -268,7 +271,7 @@ describe('dialog primitive: dismissal', () => {
     );
     expect(content()).toBe(null);
     await open();
-    await press(byId('dialog--backdrop')!);
+    await press(getById('dialog--backdrop'));
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
       expect.objectContaining({ reason: 'outside-press' }),
@@ -296,7 +299,7 @@ describe('dialog primitive: dismissal', () => {
   it('closeOnOutsidePress=false keeps it open', async () => {
     render(<Fixture closeOnOutsidePress={false} />);
     await open();
-    await press(byId('dialog--backdrop')!);
+    await press(getById('dialog--backdrop'));
     expect(content()).not.toBe(null);
   });
 
@@ -310,7 +313,7 @@ describe('dialog primitive: dismissal', () => {
     );
     await open();
     onClick.mockClear();
-    fireEvent.click(byId('dialog--close')!);
+    fireEvent.click(getById('dialog--close'));
     await flush();
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
@@ -328,7 +331,7 @@ describe('dialog primitive: dismissal', () => {
     act(() => button('before').focus());
     await flush();
     expect(onOpenChange).not.toHaveBeenCalled();
-    expect(content()!.contains(document.activeElement)).toBe(true);
+    expect(getContent().contains(document.activeElement)).toBe(true);
   });
 
   it('non-modal: focus-outside closes with focus-out', async () => {
@@ -347,12 +350,12 @@ describe('dialog primitive: dismissal', () => {
 describe('dialog primitive: freeze', () => {
   it('one frame after open: the page is inert and the scroll is locked; released after close', async () => {
     render(<Fixture />);
-    fireEvent.click(byId('dialog--trigger')!);
+    fireEvent.click(getById('dialog--trigger'));
     expect(button('before')).not.toHaveAttribute('inert');
     await flush();
     expect(button('before').closest('[inert]')).not.toBe(null);
-    expect(content()!.closest('[inert]')).toBe(null);
-    expect(byId('dialog--backdrop')!.closest('[inert]')).toBe(null);
+    expect(getContent().closest('[inert]')).toBe(null);
+    expect(getById('dialog--backdrop').closest('[inert]')).toBe(null);
     expect(document.documentElement.style.overflow).toBe('hidden');
     await pressEscape();
     pageClean();
@@ -361,7 +364,7 @@ describe('dialog primitive: freeze', () => {
   it('a modal keeps an inert the page writes while it is open', async () => {
     render(<Fixture />);
     await open();
-    const outside = button('before').closest('[inert]')!;
+    const outside = ofType(button('before').closest('[inert]'), HTMLElement, 'the inert parent');
     outside.setAttribute('inert', '');
     await pressEscape();
     expect(outside.hasAttribute('inert')).toBe(true);
@@ -372,11 +375,11 @@ describe('dialog primitive: freeze', () => {
     render(<Fixture body={<Inner />} />);
     await open();
     await open('d2');
-    expect(content()!.closest('[inert]')).not.toBe(null);
-    expect(content('d2')!.closest('[inert]')).toBe(null);
+    expect(getContent().closest('[inert]')).not.toBe(null);
+    expect(getContent('d2').closest('[inert]')).toBe(null);
     await pressEscape();
     expect(content('d2')).toBe(null);
-    expect(content()!.closest('[inert]')).toBe(null);
+    expect(getContent().closest('[inert]')).toBe(null);
     expect(button('before').closest('[inert]')).not.toBe(null);
     expect(document.documentElement.style.overflow).toBe('hidden');
     await pressEscape();
@@ -480,7 +483,7 @@ describe('dialog primitive: cascade', () => {
     render(<Fixture body={<Inner onOpenChange={onD2} />} />);
     await open();
     await open('d2');
-    fireEvent.click(byId('dialog--close')!);
+    fireEvent.click(getById('dialog--close'));
     await flush();
     expect(onD2).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'parent-close' }));
     pageClean();
@@ -595,11 +598,11 @@ describe('dialog primitive: return focus', () => {
     await pressEscape();
     expect(document.activeElement).toBe(byId('dialog--trigger'));
     await open();
-    fireEvent.click(byId('dialog--close')!);
+    fireEvent.click(getById('dialog--close'));
     await flush();
     expect(document.activeElement).toBe(byId('dialog--trigger'));
     await open();
-    await press(byId('dialog--backdrop')!);
+    await press(getById('dialog--backdrop'));
     expect(document.activeElement).toBe(byId('dialog--trigger'));
   });
 
@@ -695,13 +698,13 @@ describe('dialog primitive: return focus', () => {
 
   it('focusVisible only after a keyboard close', async () => {
     render(<Fixture />);
-    const trigger = byId('dialog--trigger')!;
+    const trigger = getById('dialog--trigger');
     const focus = rs.spyOn(trigger, 'focus');
     await open();
     await pressEscape();
     expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: true });
     await open();
-    await press(byId('dialog--backdrop')!);
+    await press(getById('dialog--backdrop'));
     expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: false });
   });
 
@@ -751,7 +754,7 @@ describe('dialog primitive: focus outside (Drawer.test.tsx:507-576)', () => {
     render(<Fixture />);
     await open();
     await pressEscape();
-    const leaving = content()!;
+    const leaving = getContent();
     expect(leaving).toHaveAttribute('data-state', 'closed');
     expect(insideExiting(button('One'))).toBe(true);
     fireEvent.animationEnd(leaving);
@@ -858,7 +861,7 @@ describe('dialog primitive: non-modal focus return', () => {
         </Positioner>
       </Root>,
     );
-    fireEvent.click(byId('drawer--trigger')!);
+    fireEvent.click(getById('drawer--trigger'));
     await flush();
     act(() => button('Close').focus());
     await pressEscape();
@@ -972,9 +975,9 @@ describe('dialog primitive: details', () => {
       render(<Fixture onOpenChange={cancels(reason)} defaultOpen={reason !== 'trigger-press'} />);
       await flush();
       if (reason === 'escape-key') await pressEscape();
-      if (reason === 'outside-press') await press(byId('dialog--backdrop')!);
-      if (reason === 'close-press') fireEvent.click(byId('dialog--close')!);
-      if (reason === 'trigger-press') fireEvent.click(byId('dialog--trigger')!);
+      if (reason === 'outside-press') await press(getById('dialog--backdrop'));
+      if (reason === 'close-press') fireEvent.click(getById('dialog--close'));
+      if (reason === 'trigger-press') fireEvent.click(getById('dialog--trigger'));
       await flush();
       expect(content() !== null).toBe(reason !== 'trigger-press');
     },
@@ -996,7 +999,7 @@ describe('dialog primitive: details', () => {
     await open('d2');
     // D1 stays mounted through its exit, so D2 (its React child) can show it stayed open.
     animateExit('[data-testid="dialog--content"][data-state="closed"]');
-    fireEvent.click(byId('dialog--close')!);
+    fireEvent.click(getById('dialog--close'));
     await flush();
     expect(onD2).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'parent-close' }));
     expect(content('d2')).toHaveAttribute('data-state', 'open');
@@ -1056,20 +1059,20 @@ describe('dialog primitive: exit', () => {
     );
     render(<Fixture />);
     await open();
-    const index = byId('dialog--positioner')!.style.getPropertyValue('--layer-index');
+    const index = getById('dialog--positioner').style.getPropertyValue('--layer-index');
     expect(index).toBe('0');
-    expect(byId('dialog--backdrop')!.style.getPropertyValue('--layer-index')).toBe('0');
+    expect(getById('dialog--backdrop').style.getPropertyValue('--layer-index')).toBe('0');
     await pressEscape();
     expect(content()).toHaveAttribute('data-state', 'closed');
     expect(byId('dialog--backdrop')).toHaveAttribute('data-state', 'closed');
-    expect(byId('dialog--positioner')!.style.pointerEvents).toBe('none');
-    expect(byId('dialog--positioner')!.style.getPropertyValue('--layer-index')).toBe(index);
-    expect(byId('dialog--backdrop')!.style.getPropertyValue('--layer-index')).toBe(index);
-    fireEvent.animationEnd(byId('dialog--backdrop')!);
+    expect(getById('dialog--positioner').style.pointerEvents).toBe('none');
+    expect(getById('dialog--positioner').style.getPropertyValue('--layer-index')).toBe(index);
+    expect(getById('dialog--backdrop').style.getPropertyValue('--layer-index')).toBe(index);
+    fireEvent.animationEnd(getById('dialog--backdrop'));
     await flush();
     expect(byId('dialog--backdrop')).toBe(null);
     expect(content()).not.toBe(null);
-    fireEvent.animationEnd(content()!);
+    fireEvent.animationEnd(getContent());
     await flush();
     expect(content()).toBe(null);
     expect(byId('dialog--positioner')).toBe(null);
@@ -1079,7 +1082,7 @@ describe('dialog primitive: exit', () => {
     const { rerender } = render(<Fixture backdrop={false} defaultOpen />);
     await flush();
     rerender(<Fixture defaultOpen />);
-    expect(byId('dialog--backdrop')!.style.getPropertyValue('--layer-index')).toBe('0');
+    expect(getById('dialog--backdrop').style.getPropertyValue('--layer-index')).toBe('0');
   });
 
   it('no animation: unmounts at once', async () => {
@@ -1110,7 +1113,7 @@ describe('UI SDK 64223f12 dialog fixes', () => {
     render(<Fixture />);
     await open();
     await pressEscape();
-    const backdrop = byId('dialog--backdrop')!;
+    const backdrop = getById('dialog--backdrop');
     expect(backdrop).toHaveAttribute('data-state', 'closed');
     expect(getComputedStyle(backdrop).pointerEvents).toBe('none');
   });
@@ -1119,7 +1122,7 @@ describe('UI SDK 64223f12 dialog fixes', () => {
   it('show a nested popup above one shown in the same commit', async () => {
     render(<Fixture defaultOpen body={<Inner defaultOpen />} />);
     await flush();
-    const index = (id: string) => content(id)!.style.getPropertyValue('--layer-index');
+    const index = (id: string) => getContent(id).style.getPropertyValue('--layer-index');
     expect([index('dialog'), index('d2')]).toEqual(['0', '1']);
     expect(document.activeElement).toBe(button('Close inner'));
     await pressEscape();
@@ -1130,7 +1133,7 @@ describe('UI SDK 64223f12 dialog fixes', () => {
   // 08e15380, from tests/specs/dialog.spec.ts.
   it('follow a set initialFocus when touch opens a popup', async () => {
     render(<Fixture initialFocus={() => button('Two')} />);
-    const trigger = byId('dialog--trigger')!;
+    const trigger = getById('dialog--trigger');
     const touch = { pointerType: 'touch' };
     fireEvent.pointerDown(trigger, touch);
     fireEvent.pointerUp(trigger, touch);
@@ -1149,7 +1152,7 @@ describe('UI SDK 64223f12 dialog fixes', () => {
       />,
     );
     await open();
-    const input = screen.getByRole<HTMLInputElement>('textbox');
+    const input = ofType(screen.getByRole('textbox'), HTMLInputElement);
     expect(document.activeElement).toBe(input);
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 11]);
   });
@@ -1163,7 +1166,7 @@ describe('UI SDK 64223f12 dialog fixes', () => {
       />,
     );
     await open();
-    const input = screen.getByRole<HTMLInputElement>('combobox');
+    const input = ofType(screen.getByRole('combobox'), HTMLInputElement);
     expect(document.activeElement).toBe(input);
     expect(input.selectionStart).toBe(input.selectionEnd);
   });
@@ -1205,8 +1208,9 @@ describe('dialog primitive: actions', () => {
     );
     return {
       action,
-      finish: (at = 0) => act(async () => settles[at]!.finish()),
-      fail: (error: unknown, at = 0) => act(async () => settles[at]!.fail(error)),
+      finish: (at = 0) => act(async () => defined(settles[at], 'the press').finish()),
+      fail: (error: unknown, at = 0) =>
+        act(async () => defined(settles[at], 'the press').fail(error)),
     };
   }
   const silence = () => {
@@ -1226,7 +1230,7 @@ describe('dialog primitive: actions', () => {
     render(<Fixture defaultOpen onOpenChange={onOpenChange} body={<Save action={action} />} />);
     const before = save().outerHTML;
     act(() => withSource('agent', () => save().click()));
-    expect(action.mock.calls[0]![1]).toEqual({ source: 'agent' });
+    expect(defined(action.mock.calls[0], 'the call')[1]).toEqual({ source: 'agent' });
     expect(save()).toHaveAttribute('aria-busy', 'true');
     expect(save()).toHaveAttribute('data-pending', '');
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -1435,10 +1439,9 @@ describe('UI SDK dialog fixes after c0159a7b', () => {
       const leftFor: (EventTarget | null)[] = [];
       const onFocusOut = (event: FocusEvent) => leftFor.push(event.relatedTarget);
       document.addEventListener('focusout', onFocusOut);
-      const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-      const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
+      const actEnv: unknown = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
       // React's own scheduling renders the close before the focus returns.
-      env.IS_REACT_ACT_ENVIRONMENT = false;
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
       try {
         inside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await new Promise(resolve => setTimeout(resolve, 50));
@@ -1447,7 +1450,7 @@ describe('UI SDK dialog fixes after c0159a7b', () => {
         expect(document.activeElement).toBe(trigger);
         expect(inside.isConnected).toBe(false);
       } finally {
-        env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+        Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnv);
         document.removeEventListener('focusout', onFocusOut);
       }
     },

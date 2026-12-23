@@ -13,6 +13,7 @@ import { setAnnouncer } from '../../../behaviors/platform/announce';
 import { createController } from '../../../kernel/controller';
 import { fromText } from '../../../primitives/tokenInput/tokenInputModel';
 import type { TokenInputApi } from '../../../primitives/tokenInput/tokenInputPrimitive';
+import { byTestId } from '../../../tests/dom';
 import type { Token } from '../../../text/textEditor';
 import { Editor, FormInput, Root, Token as TokenPart, TokenRemove } from './TokenInput';
 
@@ -87,8 +88,10 @@ test('tokens changed, removed and added after mount show only what renderToken r
       <Editor aria-label='Prompt' />
     </Root>,
   );
-  const [token] = controller.getValue().filter(segment => typeof segment !== 'string');
-  const id = (token as Token).id ?? '';
+  const [token] = controller
+    .getValue()
+    .flatMap(segment => (typeof segment === 'string' ? [] : [segment]));
+  const id = token?.id ?? '';
   act(() => {
     controller.updateToken(id, { label: 'router.ts' });
   });
@@ -180,7 +183,7 @@ describe('ours', () => {
     expect(tokenParts()).toHaveLength(1);
     expect(tokenParts()[0]?.getAttribute('data-token-type')).toBe('mention');
     expect(screen.getByTestId('tokens--token-remove').getAttribute('aria-hidden')).toBe('true');
-    expect((screen.getByTestId('tokens--form-input') as HTMLTextAreaElement).value).toBe(
+    expect(byTestId('tokens--form-input', HTMLTextAreaElement).value).toBe(
       'Ask [@Ada](mention:ada)',
     );
   });

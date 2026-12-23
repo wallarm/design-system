@@ -2,6 +2,7 @@
 // The `toggle` cases of packages/core/test/toggle.test.ts and the toggle half of
 // packages/react/test/toggle-ssr.test.tsx, on React parts; the tooltip composition, the icon and
 // the rest are ours.
+import type { FormEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -109,9 +110,9 @@ describe('Toggle primitive (ours)', () => {
   afterEach(() => offPage.clear());
 
   it('Enter and Space toggle it; it never submits a form', async () => {
-    const onSubmit = rs.fn((event: SubmitEvent) => event.preventDefault());
+    const onSubmit = rs.fn((event: FormEvent) => event.preventDefault());
     render(
-      <form onSubmit={onSubmit as never}>
+      <form onSubmit={onSubmit}>
         <Root>Wrap</Root>
       </form>,
     );
