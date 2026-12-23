@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { useControlled } from '../../hooks/useControlled';
+import { useSyncRef } from '../../hooks/useSyncRef';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import {
@@ -107,8 +108,8 @@ export function InlineEdit<T = unknown>({
   const [autoStatus, setAutoStatus] = useState<InlineEditStatus>('idle');
   const [autoError, setAutoError] = useState<string | undefined>(undefined);
   const [submitModeOverride, setSubmitModeOverride] = useState<SubmitModeOverride | null>(null);
-  const overrideRef = useRef<SubmitModeOverride | null>(null);
-  overrideRef.current = submitModeOverride;
+  const overrideRef = useRef(submitModeOverride);
+  useSyncRef(overrideRef, submitModeOverride);
 
   const registerSubmitModeOverride = useCallback((mode: InlineEditSubmitMode) => {
     const prev = overrideRef.current;
@@ -135,11 +136,11 @@ export function InlineEdit<T = unknown>({
   // Latest-ref pattern (see draftRef/overrideRef): async continuations must
   // see the consumer's current bindings, not those captured at submit time.
   const onValueCommitRef = useRef(onValueCommit);
-  onValueCommitRef.current = onValueCommit;
+  useSyncRef(onValueCommitRef, onValueCommit);
   const onBeforeValueCommitRef = useRef(onBeforeValueCommit);
-  onBeforeValueCommitRef.current = onBeforeValueCommit;
+  useSyncRef(onBeforeValueCommitRef, onBeforeValueCommit);
   const savedDurationRef = useRef(savedDuration);
-  savedDurationRef.current = savedDuration;
+  useSyncRef(savedDurationRef, savedDuration);
 
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);

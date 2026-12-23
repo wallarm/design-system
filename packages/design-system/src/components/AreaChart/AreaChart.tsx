@@ -9,6 +9,7 @@ import {
 
 import type { SyncMethod } from 'recharts/types/synchronisation/types';
 
+import { useSyncRef } from '../../hooks/useSyncRef';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { useLineChartActiveKey } from '../LineChart/hooks/useLineChartActiveKey';
@@ -91,7 +92,7 @@ export function AreaChart<T extends LineChartDatum = LineChartDatum>({
   });
 
   const onZoomChangeRef = useRef(onZoomChange);
-  onZoomChangeRef.current = onZoomChange;
+  useSyncRef(onZoomChangeRef, onZoomChange);
   const emitZoom = useCallback((range: LineChartZoomRange | null) => {
     onZoomChangeRef.current?.(range);
   }, []);

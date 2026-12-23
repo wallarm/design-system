@@ -51,6 +51,7 @@ export const FilterInputConnectorChip: FC<FilterInputConnectorChipProps> = ({
   // Reset local open when autocomplete opens — prevents flash during flushSync
   // close→field transitions where menuOpen briefly goes false.
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- menuOpen lives in FilterInput context, not in an event this chip handles; `open && !menuOpen` already hides the menu in the same render, so the effect only drops the stale request.
     if (menuOpen) setOpen(false);
   }, [menuOpen]);
 

@@ -1,6 +1,7 @@
 // FeedbackPulseProgress.tsx  — mirrors Toast/ToastProgress, decoupled from the toast DOM scope.
 import { type FC, useEffect, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../hooks/useSyncRef';
 import { cn } from '../../utils/cn';
 
 export interface FeedbackPulseProgressProps {
@@ -21,9 +22,9 @@ export const FeedbackPulseProgress: FC<FeedbackPulseProgressProps> = ({
   const lastTickRef = useRef(0);
   const rafRef = useRef(0);
   const pausedRef = useRef(paused);
+  useSyncRef(pausedRef, paused);
   const onCompleteRef = useRef(onComplete);
-  pausedRef.current = paused;
-  onCompleteRef.current = onComplete;
+  useSyncRef(onCompleteRef, onComplete);
 
   useEffect(() => {
     lastTickRef.current = performance.now();

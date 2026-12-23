@@ -284,20 +284,22 @@ export const useFilterInputAutocomplete = ({
     inputRef,
   });
 
+  const { handleChipClick: editChip, handlePairChipClick: editPairChip } = editing;
+
   const handleChipClick = useCallback(
     (chipId: string, segment: ChipSegment, anchorEl: HTMLElement) => {
       if (tryResumeBuilding(chipId, segment, 0)) return;
-      editing.handleChipClick(chipId, segment, anchorEl);
+      editChip(chipId, segment, anchorEl);
     },
-    [tryResumeBuilding, editing.handleChipClick],
+    [tryResumeBuilding, editChip],
   );
 
   const handlePairChipClick = useCallback(
     (chipId: string, segment: ChipSegment, anchorEl: HTMLElement) => {
       if (tryResumeBuilding(chipId, segment, 1)) return;
-      editing.handlePairChipClick(chipId, segment, anchorEl);
+      editPairChip(chipId, segment, anchorEl);
     },
-    [tryResumeBuilding, editing.handlePairChipClick],
+    [tryResumeBuilding, editPairChip],
   );
 
   const { isBuilding, buildingChipData, editingMultiValues, editingSingleValue, editingDateRange } =

@@ -1,5 +1,6 @@
 import { createContext, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../../hooks/useSyncRef';
 import { getScrollRoot, isWindowScrollRoot, type ScrollRoot } from '../lib';
 
 /** The `virtualized='window'` scroll root, shared from the table shell to its body. */
@@ -35,7 +36,7 @@ export const useWindowScrollRoot = (
   const scrollRootRef = useRef<ScrollRoot | null>(scrollRoot);
   const [isSettled, setIsSettled] = useState(false);
   const hasRowsRef = useRef(hasRows);
-  hasRowsRef.current = hasRows;
+  useSyncRef(hasRowsRef, hasRows);
   const trySettleRef = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {

@@ -1,5 +1,6 @@
 import { type FC, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../../hooks/useSyncRef';
 import { CommandContext } from './CommandContext';
 import type { CommandContextValue } from './types';
 
@@ -20,15 +21,17 @@ export const CommandProvider: FC<CommandProviderProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState<HTMLElement[]>([]);
 
   const onQueryChangeRef = useRef(onQueryChange);
-  onQueryChangeRef.current = onQueryChange;
+  useSyncRef(onQueryChangeRef, onQueryChange);
 
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useSyncRef(onCloseRef, onClose);
 
   useEffect(() => {
     if (open) {
+      // oxlint-disable-next-line react/set-state-in-effect -- reset the query and highlight each time the palette opens.
       setQueryState('');
       setActiveIndex(0);
     }
@@ -62,10 +65,12 @@ export const CommandProvider: FC<CommandProviderProps> = ({
       setActiveIndex,
       close,
       getItems,
+      items,
+      setItems,
       inputRef,
       listRef,
     }),
-    [query, activeIndex, setQuery, close, getItems],
+    [query, activeIndex, setQuery, close, getItems, items],
   );
 
   return <CommandContext.Provider value={contextValue}>{children}</CommandContext.Provider>;

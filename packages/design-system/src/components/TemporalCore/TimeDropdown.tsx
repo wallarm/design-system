@@ -123,6 +123,7 @@ export const TimeDropdown: FC<TimeDropdownProps> = ({
 
   // Update selected index when value or options change
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- re-sync the keyboard highlight when the value or the step changes.
     setSelectedIndex(findClosestIndex(allOptions, value));
   }, [value, allOptions]);
 

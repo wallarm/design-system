@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../../../hooks/useSyncRef';
 import {
   type AnchorBounds,
   MENU_BASE_GUTTER,
@@ -57,15 +58,18 @@ export const useMenuPositioning = ({
   const resetMenuAnchor = useCallback(() => setMenuAnchor(null), []);
 
   useAutoCleanupDetachedElement(editingEl, resetMenuAnchor);
-  useFloatingRecomputeOn(chipsCount, isMenuOpen);
 
-  const tick = useResizeTracker(editingEl, buildingChipRef.current, containerRef.current);
+  const tick = useResizeTracker(editingEl, isBuilding ? buildingChipRef : null, containerRef);
 
   // Ark UI / zag.js captures `getAnchorRect` on first menu attach and reuses
   // it across repositions — closures of reactive state would go stale.
   // Read everything dynamic through this ref so the function stays stable.
   const anchorStateRef = useRef({ editingEl, isBuilding, chipsCount });
-  anchorStateRef.current = { editingEl, isBuilding, chipsCount };
+  useSyncRef(anchorStateRef, { editingEl, isBuilding, chipsCount });
+  // Must stay after useSyncRef above: the resize it dispatches makes floating-ui
+  // read anchorStateRef synchronously. Descendant layout effects (FieldMenuPopover,
+  // NestedValueMenu) run before this hook's and still see the previous anchor.
+  useFloatingRecomputeOn(chipsCount, isMenuOpen);
 
   // MENU_CHIP_GUTTER_OFFSET added to anchor.bottom in the chip-anchored
   // branches: positioning.gutter alone can't switch reactively (Ark UI captures

@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../../../hooks/useSyncRef';
 import type { FilterInputDropdownItem } from '../../types';
 import { useKeyboardNav } from '../hooks/useKeyboardNav';
 import type { ValueOption } from './FilterInputValueMenu';
@@ -44,7 +45,7 @@ export const useValueMenuState = ({
 }: UseValueMenuStateOptions) => {
   const [checkedValues, setCheckedValues] = useState<ConditionValue[]>(initialValues);
   const checkedValuesRef = useRef(checkedValues);
-  checkedValuesRef.current = checkedValues;
+  useSyncRef(checkedValuesRef, checkedValues);
 
   // Reset checkedValues only when the editing context changes (initialValues
   // serial changes). Resetting on every open false→true transition would wipe
@@ -71,7 +72,7 @@ export const useValueMenuState = ({
   };
 
   const onCommitRef = useRef(onCommit);
-  onCommitRef.current = onCommit;
+  useSyncRef(onCommitRef, onCommit);
 
   // Re-entry guard: blurCommitRef is read by both handleAreaClick and
   // handleBlur in the same event sequence. Cleanup that nulls the ref runs in

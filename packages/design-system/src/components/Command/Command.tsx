@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import { Dialog } from '@ark-ui/react/dialog';
 
+import { useSyncRef } from '../../hooks/useSyncRef';
 import type { TestableProps } from '../../utils/testId';
 import { TestIdProvider } from '../../utils/testId';
 import { CommandProvider } from './CommandContext';
@@ -22,10 +23,10 @@ export const Command: FC<CommandProps> = ({
   'data-testid': testId,
 }) => {
   const onOpenChangeRef = useRef(onOpenChange);
-  onOpenChangeRef.current = onOpenChange;
+  useSyncRef(onOpenChangeRef, onOpenChange);
 
   const openRef = useRef(open);
-  openRef.current = open;
+  useSyncRef(openRef, open);
 
   const handleOpenChange = useCallback(({ open }: Dialog.OpenChangeDetails) => {
     onOpenChangeRef.current?.(open);
