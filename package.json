@@ -18,6 +18,7 @@
     "lint:fix": "oxlint --fix . && oxfmt --write .",
     "format": "oxfmt --write .",
     "typecheck": "turbo run typecheck",
+    "compiler:audit": "pnpm --filter @wallarm-org/design-system compiler:audit",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
     "test:run": "turbo run test:run",
