@@ -5,7 +5,14 @@
 import { describe, expect, it } from '@rstest/core';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { type Allowed, castsInAst, judge, PLANTED, scan } from '../../scripts/castScan';
+import {
+  type Allowed,
+  castsInAst,
+  fragmentCasts,
+  judge,
+  PLANTED,
+  scan,
+} from '../../scripts/castScan';
 import { isRecord } from '../kernel/narrow';
 
 const ROOT = resolve(__dirname, '../..');
@@ -98,6 +105,23 @@ describe('no casts (behaviors)', () => {
     expect(castsIn(PLANTED.code, 'planted.ts')).toEqual(PLANTED.casts);
     expect(castsIn('const p = <div>{value!}</div>;', 'planted.tsx')).toEqual([
       { line: 1, kind: 'non-null' },
+    ]);
+  });
+
+  it('reads a fence that does not parse line by line', () => {
+    const fragment = [
+      '  bind: (el, ctx) => ctx.api.bindInput(el as HTMLInputElement),',
+      '  depth: rows[index]!.depth,',
+      '  // @ts-expect-error a note',
+      '  value: (event.target as any).value,',
+      "  ok: x !== y && s === 'as Text' && done(), // as Comment",
+      '  keys: KEYS as const,',
+    ].join('\n');
+    expect(fragmentCasts(fragment)).toEqual([
+      { line: 1, kind: 'as' },
+      { line: 2, kind: 'non-null' },
+      { line: 3, kind: 'ts-comment' },
+      { line: 4, kind: 'as' },
     ]);
   });
 

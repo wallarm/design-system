@@ -312,14 +312,17 @@ What each check asks:
 
 ```tsx
 parts: {
-  FormatItem: (extra, part) =>
-    render(
+  FormatItem: (extra, part) => {
+    const rendered = render(
       <ToggleGroupRoot aria-label='Format' {...extra}>
         <ToggleGroupItem value='b' {...part}>
           Bold
         </ToggleGroupItem>
       </ToggleGroupRoot>,
-    ).container.firstElementChild as Element,
+    ).container.firstElementChild;
+    if (!rendered) throw new Error('Nothing rendered');
+    return rendered;
+  },
 },
 ```
 

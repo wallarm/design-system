@@ -115,7 +115,7 @@ root: {
   role: 'radiogroup',
   on: {
     focusout: (event, { el, api }) => {
-      if (el.contains(event.relatedTarget as Node | null)) return;
+      if (event.relatedTarget instanceof Node && el.contains(event.relatedTarget)) return;
       api.preview.clear({ reason: 'focus-out', event });
     },
   },
@@ -156,7 +156,8 @@ The slide prevents the press's default, so the option doesn't take focus by itse
 A slide measures the options once, when the press starts. Letting go over an option chooses it. Letting go over the chosen one, or away from them all, only ends the preview, and so does Escape. While the pointer is down, `dragging()` returns `true`. Check it in `focusout`, so a slide's preview stays until the press ends:
 
 ```ts
-if (api.preview.dragging() || el.contains(event.relatedTarget as Node | null)) return;
+const { relatedTarget } = event;
+if (api.preview.dragging() || (relatedTarget instanceof Node && el.contains(relatedTarget))) return;
 ```
 
 The lab's [Preview primitive](?path=/docs/primitives_behaviors-primitives-preview--overview) is built this way, and lets an agent suggest an option too.

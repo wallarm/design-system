@@ -4,7 +4,6 @@ import { TooltipRoot, useTooltipState } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { SuppressTooltipsContext } from './SuppressTooltipsContext';
 
-/** Why it opens or closes. The kernel's `imperative` is not reported: only HoldClosed sends it. */
 /** The kernel's reasons; `imperative` comes from an agent's `setOpen`. */
 export type TooltipOpenChangeReason = TooltipReason;
 export type TooltipOpenChangeDetails = ChangeDetails<TooltipOpenChangeReason>;
