@@ -7,7 +7,10 @@ import {
 } from '../primitives/checkbox/checkboxPrimitive';
 import { slider } from '../primitives/slider/sliderPrimitive';
 import { tabs } from '../primitives/tabs/tabsPrimitive';
+import type { Assignable, HasKey } from '../testing/typeEquals';
 import { definePrimitive, type Primitive } from './definePrimitive';
+import { prop } from './narrow';
+import type { OptionSchema, PropSpec } from './types';
 
 // What each primitive kept off the DOM before the schema (its `options` array, plus `ids`), and
 // `controller`: the schema must not let a prop start or stop reaching the DOM (R249).
@@ -396,7 +399,7 @@ const KEPT: Record<string, string[]> = {
   ],
 };
 
-const isPrimitive = (value: unknown): value is Primitive<unknown, unknown, unknown, unknown> =>
+const isPrimitive = (value: unknown): boolean =>
   typeof value === 'object' && value !== null && 'config' in value && 'create' in value;
 
 describe('option schema', () => {
@@ -404,13 +407,12 @@ describe('option schema', () => {
     const primitives = Object.entries(entry).filter(([, value]) => isPrimitive(value));
     expect(primitives.map(([name]) => name).sort()).toEqual(Object.keys(KEPT).sort());
     for (const [name, value] of primitives) {
-      const primitive = value as Primitive<unknown, unknown, unknown, unknown>;
-      expect([name, primitive.options]).toEqual([
-        name,
-        [...(KEPT[name] ?? []), 'ids', 'controller'],
-      ]);
-      for (const key of primitive.config.controlled ?? []) {
-        expect([name, primitive.options.includes(key)]).toEqual([name, false]);
+      const options = prop(value, 'options');
+      const controlled = prop(prop(value, 'config'), 'controlled');
+      expect([name, options]).toEqual([name, [...(KEPT[name] ?? []), 'ids', 'controller']]);
+      const keys: unknown[] = Array.isArray(controlled) ? controlled : [];
+      for (const key of keys) {
+        expect([name, Array.isArray(options) && options.includes(key)]).toEqual([name, false]);
       }
     }
   });
@@ -430,11 +432,17 @@ describe('option schema', () => {
   });
 
   it('a misspelled option is a type error', () => {
+    const typo: Assignable<
+      { orientaton: 'string' },
+      OptionSchema<{ orientation?: string }, { open: boolean }>
+    > = false;
+    expect(typo).toBe(false);
+    // An untyped caller's schema still reaches the primitive as it is.
+    const untyped: Readonly<Record<string, PropSpec>> = { orientaton: 'string' };
     const misspelled = definePrimitive({
       name: 'misspelled',
       state: (_options: { orientation?: string }) => ({ open: false }),
-      // @ts-expect-error `orientaton` is not an option or a state key
-      options: { orientaton: 'string' },
+      options: untyped,
       api: () => ({}),
       slots: { root: {} },
     });
@@ -450,12 +458,16 @@ describe('option schema', () => {
       agent: {
         actions: {
           show: api => api.show(),
-          // @ts-expect-error the api has no `hide`
-          hide: api => api.hide(),
+          hide: api => {
+            const hasHide: HasKey<typeof api, 'hide'> = false;
+            return hasHide;
+          },
         },
         read: state => ({ open: state.open }),
-        // @ts-expect-error the state has no `expanded`
-        shown: state => state.expanded,
+        shown: state => {
+          const hasExpanded: HasKey<typeof state, 'expanded'> = false;
+          return hasExpanded;
+        },
       },
       slots: { root: {} },
     });

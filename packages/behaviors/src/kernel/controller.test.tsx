@@ -9,6 +9,7 @@ import { createParts } from '../react/createParts';
 import * as Dialog from '../react/parts/dialog/Dialog';
 import { createController, isControllerAttached } from './controller';
 import { definePrimitive } from './definePrimitive';
+import { prop } from './narrow';
 
 interface TabsApi {
   getValue(): string;
@@ -152,7 +153,7 @@ it('a primitive that takes a controller connects it to whatever its api returns'
 
 it('an instance its framework may throw away connects its controller only once kept', () => {
   const controller = createController<{ count: () => number }>();
-  const instance = counter.create({ controller } as object, 'c2');
+  const instance = counter.create({ controller }, 'c2');
   expect(isControllerAttached(controller)).toBe(false);
   instance.connect();
   expect(controller.count()).toBe(1);
@@ -174,10 +175,10 @@ it("a controller's methods can be called before it attaches and once it detaches
 
 it('a method called before its controller attaches warns once in development, and reads never do', () => {
   const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const controller = createTabsController();
+  const controller = createController<TabsApi & { payload(): unknown }>();
   controller.getValue();
   // A dialog controller's `payload()` is a read too.
-  (controller as unknown as { payload(): unknown }).payload();
+  controller.payload();
   controller.select('b');
   controller.select('c');
   expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
@@ -191,12 +192,12 @@ it('a method called before its controller attaches warns once in development, an
 });
 
 it("a controller that isn't attached is never taken for a promise, a ref or a React element", async () => {
-  const controller = createTabsController() as unknown as Record<string, unknown>;
-  expect(controller.then).toBeUndefined();
-  expect(controller.toJSON).toBeUndefined();
-  expect(controller.__v_isRef).toBeUndefined();
-  expect(controller.$$typeof).toBeUndefined();
-  expect(controller.constructor).toBeUndefined();
+  const controller: unknown = createTabsController();
+  expect(prop(controller, 'then')).toBeUndefined();
+  expect(prop(controller, 'toJSON')).toBeUndefined();
+  expect(prop(controller, '__v_isRef')).toBeUndefined();
+  expect(prop(controller, '$$typeof')).toBeUndefined();
+  expect(prop(controller, 'constructor')).toBeUndefined();
   expect(await Promise.resolve(controller)).toBe(controller);
 });
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+import { ofType } from '../tests/dom';
 import { dispatchChange, writeValue } from './writeValue';
 
 function Field() {
@@ -26,7 +27,7 @@ function Area() {
 describe('writeValue', () => {
   it('a user write reaches a controlled React input’s onChange', () => {
     render(<Field />);
-    const el = screen.getByTestId('f') as HTMLInputElement;
+    const el = ofType(screen.getByTestId('f'), HTMLInputElement);
     act(() => writeValue(el, 'abc', { asUser: true }));
     expect(el.value).toBe('abc');
     expect(screen.getByTestId('state').textContent).toBe('abc');
@@ -34,7 +35,7 @@ describe('writeValue', () => {
 
   it('the same for a textarea', () => {
     render(<Area />);
-    const el = screen.getByTestId('f') as HTMLTextAreaElement;
+    const el = ofType(screen.getByTestId('f'), HTMLTextAreaElement);
     act(() => writeValue(el, 'abc', { asUser: true }));
     expect(el.value).toBe('abc');
     expect(screen.getByTestId('state').textContent).toBe('abc');
@@ -51,7 +52,7 @@ describe('writeValue', () => {
 
   it('a plain write goes past React’s tracker, so the next input event still reaches onChange', () => {
     render(<Field />);
-    const el = screen.getByTestId('f') as HTMLInputElement;
+    const el = ofType(screen.getByTestId('f'), HTMLInputElement);
     writeValue(el, 'abc');
     act(() => {
       el.dispatchEvent(new Event('input', { bubbles: true }));

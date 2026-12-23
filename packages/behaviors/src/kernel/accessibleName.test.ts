@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { afterEach, expect, it, rs } from '@rstest/core';
+import { defined } from '../tests/dom';
 import { accessibleName, hasAccessibleName } from './accessibleName';
 
 afterEach(() => document.body.replaceChildren());
@@ -7,7 +8,7 @@ afterEach(() => document.body.replaceChildren());
 // The name of the element with id "target" in `markup`.
 function nameIn(markup: string) {
   document.body.innerHTML = markup;
-  return accessibleName(document.getElementById('target')!);
+  return accessibleName(defined(document.getElementById('target')));
 }
 
 it('an input with only a title is named by it', () => {
@@ -80,7 +81,7 @@ it('aria-labelledby inside a shadow root finds its label there', () => {
   document.body.append(host);
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<span id="region">Region</span><div id="list" role="listbox" aria-labelledby="region"></div>`;
-  expect(accessibleName(root.getElementById('list')!)).toBe('Region');
+  expect(accessibleName(defined(root.getElementById('list')))).toBe('Region');
 });
 
 // Chromium walks the whole page for a control's labels, so a page of named
@@ -88,14 +89,14 @@ it('aria-labelledby inside a shadow root finds its label there', () => {
 it('asking whether a button its text names has a name reads no labels', () => {
   document.body.innerHTML = `<button id="target">Save</button>`;
   const labels = rs.spyOn(HTMLButtonElement.prototype, 'labels', 'get');
-  expect(hasAccessibleName(document.getElementById('target')!)).toBe(true);
+  expect(hasAccessibleName(defined(document.getElementById('target')))).toBe(true);
   expect(labels).not.toHaveBeenCalled();
   labels.mockRestore();
 });
 
 it('a button only its label names has a name', () => {
   expect(nameIn(`<label for="target">Save</label><button id="target"></button>`)).toBe('Save');
-  expect(hasAccessibleName(document.getElementById('target')!)).toBe(true);
+  expect(hasAccessibleName(defined(document.getElementById('target')))).toBe(true);
 });
 
 it("children that aren't plain inline read as separate words, inline ones run together", () => {
@@ -121,7 +122,7 @@ it("children that aren't plain inline read as separate words, inline ones run to
 it('a label of plain text names without reading styles', () => {
   document.body.innerHTML = `<span id="label">Category</span><div id="target" role="listbox" aria-labelledby="label"></div>`;
   const styles = rs.spyOn(window, 'getComputedStyle');
-  expect(accessibleName(document.getElementById('target')!)).toBe('Category');
+  expect(accessibleName(defined(document.getElementById('target')))).toBe('Category');
   expect(styles).not.toHaveBeenCalled();
   styles.mockRestore();
 });
@@ -144,7 +145,7 @@ it('a fieldset is named by its first legend', () => {
 // Ours (a3bc191b): a custom element can hold its own value in `labels`.
 it('an element whose labels is not the dom label list reads no labels', () => {
   document.body.innerHTML = `<div id="target" role="group" title="Mixer"></div>`;
-  const el = document.getElementById('target')!;
+  const el = defined(document.getElementById('target'));
   Object.defineProperty(el, 'labels', { value: { a: 'Channel A' } });
   expect(accessibleName(el)).toBe('Mixer');
 });

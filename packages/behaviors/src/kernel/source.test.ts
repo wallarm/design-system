@@ -2,14 +2,17 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { type MenuInternals, menu } from '../primitives/menu/menuPrimitive';
 import { trustedEvent } from '../testing/input';
+import { defined } from '../tests/dom';
 import { createChange } from './createChange';
 import { definePrimitive } from './definePrimitive';
 import { changeSource, currentCause, PROGRAMMATIC_REASONS, withCause, withSource } from './source';
 import type { ChangeDetails, ChangeSource } from './types';
 
-// Stand-ins for DOM events, since `changeSource` reads only their fields.
-const event = (type: string, init: Record<string, unknown> = {}) =>
-  ({ type, isTrusted: true, ...init }) as unknown as Event;
+// Trusted events with the fields `changeSource` reads, set on a plain `Event`.
+const event = (type: string, { isTrusted, ...init }: Record<string, unknown> = {}) => {
+  const made = Object.assign(new Event(type), init);
+  return isTrusted === false ? made : trustedEvent(made);
+};
 
 const key = (key: string) =>
   trustedEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
@@ -161,10 +164,10 @@ describe('menu', () => {
   });
 
   it("a cancel in an item's onSelect stops the close and the root onSelect sees it", () => {
-    const onSelect = rs.fn();
+    const onSelect = rs.fn<(value: string, details: ChangeDetails) => void>();
     const root = menu.create({ onSelect }, 'root');
     root.connect();
-    const api = root.api as MenuInternals;
+    const { api } = root;
     const el = document.createElement('div');
     document.body.append(el);
     const stop = api.registerItem('copy', el, () => ({
@@ -173,7 +176,7 @@ describe('menu', () => {
     }));
     api.setOpen(true, 'trigger-press', key('ArrowDown'));
     api.select('copy', trustedEvent(new MouseEvent('click', { detail: 1 })));
-    const details = onSelect.mock.lastCall?.[1] as ChangeDetails;
+    const [, details] = defined(onSelect.mock.lastCall, 'the onSelect call');
     expect(details.canceled).toBe(true);
     expect(root.store.get().open).toBe(true);
     stop();
