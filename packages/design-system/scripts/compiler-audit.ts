@@ -9,6 +9,9 @@
  * uncompiled — but it means no automatic memoization there.
  *
  * Usage: pnpm compiler:audit [--json <out.json>]
+ *
+ * CI fails when the bailout count grows past MAX_BAILOUTS. Fixed one? Lower the ceiling to
+ * the new count in the same change, so it never grows back.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -39,6 +42,8 @@ interface Bailout {
 }
 
 const firstLine = (text: string | undefined): string => (text ?? '').split('\n')[0] ?? '';
+
+const MAX_BAILOUTS = 25;
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -150,3 +155,14 @@ for (const [k, v] of Object.entries(report.byCategory)) {
 }
 console.log('\nBy file:');
 for (const b of bailouts) console.log(`  ${b.file}:${b.line ?? '?'}  [${b.category}] ${b.reason}`);
+
+if (report.bailouts > MAX_BAILOUTS) {
+  console.error(
+    `\n${report.bailouts} bailouts, the ceiling is ${MAX_BAILOUTS}: make the new code follow the Rules of React (see the list above).`,
+  );
+  process.exitCode = 1;
+} else if (report.bailouts < MAX_BAILOUTS) {
+  console.warn(
+    `\n${report.bailouts} bailouts, below the ceiling of ${MAX_BAILOUTS}: lower MAX_BAILOUTS in scripts/compiler-audit.ts to ${report.bailouts}.`,
+  );
+}
