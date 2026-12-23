@@ -1,3 +1,9 @@
+## [5.12.2](https://github.com/wallarm/design-system/compare/v5.12.1...v5.12.2) (2026-12-23)
+
+### Bug Fixes
+
+* **react:** correct callback lifetimes and compiler diagnostics ([#622](https://github.com/wallarm/design-system/issues/622)) ([8672322](https://github.com/wallarm/design-system/commit/8672322f79f377c5eabaa75905c68cb39b5465fc))
+
 ## [5.12.1](https://github.com/wallarm/design-system/compare/v5.12.0...v5.12.1) (2026-12-23)
 
 ### Bug Fixes
