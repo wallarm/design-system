@@ -12,13 +12,7 @@ import type { Layer } from '../../behaviors/popups-and-layers/layers';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { createCommit } from '../../kernel/dispatch';
-import type {
-  ChangeDetails,
-  CommitDetails,
-  PrimitiveContext,
-  SlotDefinition,
-  SlotInputs,
-} from '../../kernel/types';
+import type { ChangeDetails, CommitDetails, SlotDefinition, SlotInputs } from '../../kernel/types';
 import {
   type DialogApi,
   type DialogOptions,
@@ -187,7 +181,7 @@ const present = (on: boolean) => (on ? '' : undefined);
 type AsDrawerSlots<T> = {
   [K in keyof T]: SlotDefinition<DrawerState, DrawerApi, unknown, SlotInputs<T[K]>>;
 };
-const shared = dialog.config.slots as unknown as AsDrawerSlots<typeof dialog.config.slots>;
+const shared: AsDrawerSlots<typeof dialog.config.slots> = dialog.config.slots;
 
 /**
  * Drawer: a dialog that slides in from an edge as a sheet that rests on snap points, follows a
@@ -198,7 +192,7 @@ const shared = dialog.config.slots as unknown as AsDrawerSlots<typeof dialog.con
 export const drawer = definePrimitive({
   name: 'drawer',
   state: (options: DrawerOptions): DrawerState => {
-    const base = dialog.config.state(options as DialogOptions);
+    const base = dialog.config.state(options);
     return {
       ...base,
       side: physicalSide(options.side ?? 'bottom', false),
@@ -219,7 +213,7 @@ export const drawer = definePrimitive({
     };
   },
   sync: (options, stored) => ({
-    ...dialog.config.sync?.(options as DialogOptions, stored),
+    ...dialog.config.sync?.(options, stored),
     side: physicalSide(options.side ?? 'bottom', stored.rtl),
     minSize: options.minSize ?? 0,
     maxSize: options.maxSize,
@@ -242,7 +236,7 @@ export const drawer = definePrimitive({
     maxSize: 'number',
   },
   api: (ctx): DrawerApi => {
-    const base = dialog.config.api(ctx as unknown as PrimitiveContext<DialogOptions, DialogState>);
+    const base = dialog.config.api(ctx);
     const { store, options } = ctx;
     const change = createChange(ctx);
     const commit = createCommit(ctx);
@@ -253,7 +247,7 @@ export const drawer = definePrimitive({
     let entrance = !store.get().open;
     // Whether the snap point was set while closed, so it's where it opens next.
     let chosenWhileClosed = false;
-    const setOpen = base.setOpen as DrawerApi['setOpen'];
+    const setOpen: DrawerApi['setOpen'] = base.setOpen;
     // A swipe is a dismissal `dismissible` refuses; so is any close while a Close action runs.
     const swipe = createDismissal(options, {
       refusal: reason => (store.get().running && reason !== 'parent-close' ? 'silent' : undefined),
@@ -506,7 +500,7 @@ export const drawer = definePrimitive({
       },
       bind: (el, ctx) => {
         // The dialog content's bind, then the sheet on it.
-        const props = ctx.props as { parentLayer?: () => Layer | null };
+        const { props } = ctx;
         return ctx.api.bindDrawerContent(el, () => props.parentLayer?.() ?? null);
       },
     },

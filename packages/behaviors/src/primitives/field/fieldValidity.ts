@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { afterReset, onValidityChange } from '../../behaviors/fields-and-forms/form';
+import { viewOf } from '../../kernel/narrow';
 
 /**
  * The browser's validity flags, as `ValidityState` names them.
@@ -88,7 +89,8 @@ export function bindValidity(
     // back and lose the keystroke, so the field listens on the document, after
     // React's root, and reads validity a microtask after React updates.
     const onChange = (event: Event) => {
-      if (root.contains(event.target as Node)) check();
+      const { target } = event;
+      if (target instanceof viewOf(root).Node && root.contains(target)) check();
     };
     // A form reset hides the browser's validation again.
     const onReset = (event: Event) => {
@@ -129,7 +131,8 @@ export function bindValidity(
   };
   // A submit, or reportValidity(), found a control invalid. It doesn't bubble.
   const onInvalid = (event: Event) => {
-    if (!owns(event.target as HTMLElement)) return;
+    const { target } = event;
+    if (!(target instanceof viewOf(root).HTMLElement) || !owns(target)) return;
     if (!unwatch) watch();
     read();
   };

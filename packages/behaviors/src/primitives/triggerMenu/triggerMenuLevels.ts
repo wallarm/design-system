@@ -16,7 +16,6 @@ import {
   type TriggerRule,
 } from './triggerMatch';
 import type {
-  TriggerArgument,
   TriggerMenuDataItem,
   TriggerMenuOpenChangeReason,
   TriggerMenuQueryChangeReason,
@@ -39,7 +38,7 @@ type TriggerLevel = {
 
 // The argument a level asks for, if it's an argument level.
 const argumentOf = (level: TriggerLevel | null) =>
-  level?.item?.arguments?.[level.starts.length - 1] as TriggerArgument | undefined;
+  level?.item?.arguments?.[level.starts.length - 1];
 
 // The level for a match the trigger itself makes.
 const triggerLevel = (found: { rule: number; match: TriggerMatch }): TriggerLevel => ({
@@ -154,7 +153,7 @@ function createTriggerLevels({
       return;
     }
     if (current?.item || current?.continued) {
-      return followLevel(change.user);
+      return followLevel(current, change.user);
     }
     const found = matchAtCaret();
     const isDismissed =
@@ -179,38 +178,35 @@ function createTriggerLevels({
   }
 
   // An argument level or a continued level follows the caret from where it started.
-  function followLevel(user: boolean) {
-    const level = current!;
+  function followLevel(level: TriggerLevel, user: boolean) {
     const at = caret();
     if (at === null) {
       return end('input-change');
     }
     if (at < level.queryStart) {
-      return user ? stepBack() : end('input-change');
+      return user ? stepBack(level) : end('input-change');
     }
     const query = textFrom(level.queryStart) ?? '';
-    if (
-      query.includes('\n') ||
-      // Ours: `!` for noUncheckedIndexedAccess; a level's rule always exists.
-      (level.continued && !isValidQuery(query, rules()[level.rule]!))
-    ) {
+    // A level's rule always exists; without one the query is no valid one.
+    const rule = rules()[level.rule];
+    if (query.includes('\n') || (level.continued && !(rule && isValidQuery(query, rule)))) {
       return end('input-change');
     }
     enter({ ...level, match: { ...level.match, end: at } }, query, 'input-change', 'input-change');
   }
 
   // Backspace past an argument's start goes back to the previous argument, or to the item.
-  function stepBack() {
-    const level = current!;
+  function stepBack(level: TriggerLevel) {
     if (level.continued) {
       return end('input-change');
     }
     if (level.starts.length > 1) {
       const starts = level.starts.slice(0, -1);
       const values = { ...level.values };
-      // Ours: `!` for noUncheckedIndexedAccess; a level has an argument per start.
-      delete values[level.item!.arguments![starts.length - 1]!.name];
-      const queryStart = starts.at(-1)!;
+      // A level has an argument per start.
+      const name = argumentOf({ ...level, starts })?.name;
+      if (name !== undefined) delete values[name];
+      const queryStart = starts.at(-1) ?? level.queryStart;
       return enter(
         { ...level, starts, values, queryStart },
         textFrom(queryStart) ?? '',

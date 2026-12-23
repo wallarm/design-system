@@ -7,6 +7,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, rstest, test } from '@rstest/core';
 import { setAnnouncer } from '../../behaviors/platform/announce';
 import { type Mounted, mount } from '../../testing/mount';
+import { defined, ofType } from '../../tests/dom';
 import type { Token } from '../../text/textEditor';
 import type { TokenInputValue } from './tokenInputModel';
 import {
@@ -38,7 +39,7 @@ afterEach(() => {
 describe('pending tokens', () => {
   test('a token removed while it loads comes back settled on undo', async () => {
     const instance = create({});
-    let settle = () => undefined as void;
+    let settle = (): void => undefined;
     const loaded = new Promise<void>(resolve => {
       settle = resolve;
     });
@@ -168,7 +169,7 @@ describe('setValue', () => {
     expect(users).toEqual([true, false]);
   });
 
-  test.each([
+  test.each<['setValue' | 'insert', unknown]>([
     ['setValue', [{ type: 'mention', value: 'ada' }]],
     ['setValue', [3]],
     ['insert', { type: 'mention', value: 'ada' }],
@@ -180,8 +181,10 @@ describe('setValue', () => {
       defaultValue: ['Ask '],
       onValueChange: next => seen.push(next),
     });
-    const call = instance.api[method as 'setValue' | 'insert'] as (value: unknown) => unknown;
-    expect(() => call(value)).toThrow(TypeError);
+    // An untyped caller's value: past the types on purpose.
+    expect(() => {
+      Reflect.apply(instance.api[method], instance.api, [value]);
+    }).toThrow(TypeError);
     expect(instance.api.getValue()).toEqual(['Ask ']);
     expect(seen).toEqual([]);
   });
@@ -240,7 +243,7 @@ describe('typed before bind', () => {
 
   test("text typed into the server's markup reads, with its tokens", () => {
     serverRender(value);
-    (editor.firstChild as Node).textContent = 'Hello ';
+    defined(editor.firstChild, 'the first text').textContent = 'Hello ';
     expect(viewOf(editor).typedBeforeBind(value)).toEqual(['Hello ', ada, ' there\n']);
   });
 
@@ -262,12 +265,12 @@ describe('typed before bind', () => {
 
   test('checking for text typed before bind neither writes nor reads markup', () => {
     serverRender(value);
-    const typedInto = editor.cloneNode(true) as HTMLElement;
-    (typedInto.firstChild as Node).textContent = 'Hello ';
-    const descriptor = Object.getOwnPropertyDescriptor(
-      Element.prototype,
+    const typedInto = ofType(editor.cloneNode(true), HTMLElement, 'the copy');
+    defined(typedInto.firstChild, 'the first text').textContent = 'Hello ';
+    const descriptor = defined(
+      Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'),
       'innerHTML',
-    ) as PropertyDescriptor;
+    );
     const set = rstest.fn();
     const get = rstest.fn();
     Object.defineProperty(Element.prototype, 'innerHTML', { ...descriptor, set, get });
@@ -300,15 +303,15 @@ describe('static markup', () => {
 describe('insert announcements', () => {
   const ada = { type: 'mention', value: 'ada', label: '@ada' };
 
-  test.each([
+  test.each<[string, Token | (string | Token)[]]>([
     ['a token', ada],
     ['a value holding a token', [ada, ' ']],
-  ] as const)('inserting %s announces the token', (_, content) => {
+  ])('inserting %s announces the token', (_, content) => {
     const view = create({
       defaultValue: ['Hi '],
       getTokenDescription: () => 'mention of Ada',
     });
-    view.api.insert(content as Token | (string | Token)[], undefined, undefined, { at: 'end' });
+    view.api.insert(content, undefined, undefined, { at: 'end' });
     expect(view.announced.at(-1)).toBe('Inserted mention of Ada @ada');
   });
 });
@@ -338,7 +341,7 @@ describe('the editor (ours)', () => {
         heard.push(details);
       },
     });
-    const editor = view.part('editor') as HTMLElement;
+    const editor = ofType(view.part('editor'), HTMLElement, 'editor');
     editor.focus();
     view.api.internal.view()?.select({ start: 5, end: 5 });
     editor.dispatchEvent(
@@ -363,7 +366,7 @@ describe('the editor (ours)', () => {
     ['rtl', 'ArrowLeft'],
   ])('%s: %s before a token moves past it in one press', (dir, key) => {
     const view = create({ defaultValue: ['Ask ', ada, ' now'] });
-    const editor = view.part('editor') as HTMLElement;
+    const editor = ofType(view.part('editor'), HTMLElement, 'editor');
     editor.style.direction = dir;
     editor.focus();
     const tokenView = view.api.internal.view();
@@ -377,11 +380,13 @@ describe('the editor (ours)', () => {
   test("an agent's insert and removeToken go through the api, and a bad value throws first", () => {
     const view = create({ defaultValue: ['Ask '] });
     const { actions = {} } = tokenInput.config.agent ?? {};
-    actions.insert?.(view.api, ada as never);
+    // An action's arguments are the agent's, untyped: applied as it calls them.
+    Reflect.apply(defined(actions.insert, 'insert'), undefined, [view.api, ada]);
     expect(view.api.getValue()).toEqual(['Ask ', ada, ' ']);
-    actions.removeToken?.(view.api, 'ada' as never);
+    Reflect.apply(defined(actions.removeToken, 'removeToken'), undefined, [view.api, 'ada']);
     expect(view.api.getValue()).toEqual(['Ask  ']);
-    expect(() => actions.setValue?.(view.api, [{ type: 'mention' }] as never)).toThrow(
+    const setValue = defined(actions.setValue, 'setValue');
+    expect(() => Reflect.apply(setValue, undefined, [view.api, [{ type: 'mention' }]])).toThrow(
       "A token input's value is a list of text and tokens",
     );
     actions.clear?.(view.api);

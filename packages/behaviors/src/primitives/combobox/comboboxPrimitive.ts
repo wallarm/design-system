@@ -87,11 +87,12 @@ import {
   opensIntoList,
 } from '../../collections/listboxSearch';
 import { selectAllId, selectAllPart, toggledAll } from '../../collections/listboxSelectAll';
-import { formatLabels, listOf, shapedForMultiple } from '../../collections/listboxValue';
+import { formatLabels, listOf } from '../../collections/listboxValue';
 import type { ListData } from '../../collections/listData';
 import { labelElements } from '../../kernel/accessibleName';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { restoreFocus } from '../../kernel/modality';
+import { viewOf } from '../../kernel/narrow';
 import type {
   ChangeDetails,
   ListHighlightDetails,
@@ -163,6 +164,21 @@ export type ComboboxOpenChangeReason =
   | 'window-blur'
   | 'anchor-hidden'
   | 'imperative';
+
+// Every reason an open can close with, so `open()` resolves with one of them.
+const COMBOBOX_OPEN_CHANGE_REASONS = {
+  'trigger-press': 0,
+  'input-change': 0,
+  'item-press': 0,
+  'outside-press': 0,
+  'escape-key': 0,
+  back: 0,
+  'close-press': 0,
+  'focus-out': 0,
+  'window-blur': 0,
+  'anchor-hidden': 0,
+  imperative: 0,
+} satisfies Record<ComboboxOpenChangeReason, 0>;
 
 /**
  * The options `combobox` takes. A component takes them as props on its root.
@@ -311,9 +327,16 @@ type CreateProps = {
 
 // Whether a handler returned a Promise, which marks its part pending (upstream `kernel/action`).
 const isPromise = (value: unknown): value is PromiseLike<unknown> =>
-  !!value && typeof (value as PromiseLike<unknown>).then === 'function';
+  (typeof value === 'object' || typeof value === 'function') &&
+  !!value &&
+  'then' in value &&
+  typeof value.then === 'function';
 
 const toKey = (value: unknown) => itemKey(value);
+
+// The element as the input it is meant to be, of its own frame, else undefined.
+const inputOf = (el: HTMLElement | undefined) =>
+  el instanceof viewOf(el).HTMLInputElement ? el : undefined;
 
 // A single combobox's text for its value, on the server too: from the items
 // data, the items rendered so far, then the value itself.
@@ -334,14 +357,35 @@ function initialQuery(
   );
 }
 
+type ComboboxValue = ComboboxState['value'];
+
+// The list control's value, typed for a combobox: its options hold strings (`initialListControlState`).
+const emptyValue = (multiple?: boolean): ComboboxValue => (multiple ? [] : null);
+
+// `shapedForMultiple`'s shape for a combobox's string values: a list with `multiple`, else one.
+const shapedValue = (multiple: boolean, value: ComboboxValue): ComboboxValue =>
+  multiple
+    ? Array.isArray(value)
+      ? value
+      : value === null
+        ? []
+        : [value]
+    : Array.isArray(value)
+      ? (value[0] ?? null)
+      : value;
+
 function initialComboboxState(options: ComboboxOptions): ComboboxState {
   const base = initialListControlState(options);
+  const value =
+    options.value !== undefined
+      ? options.value
+      : (options.defaultValue ?? emptyValue(options.multiple));
   return {
     ...base,
     open: options.open ?? options.defaultOpen ?? false,
-    value: base.value as ComboboxState['value'],
-    initial: base.initial as ComboboxState['initial'],
-    query: options.query ?? options.defaultQuery ?? initialQuery(options, base.value),
+    value,
+    initial: options.defaultValue ?? emptyValue(options.multiple),
+    query: options.query ?? options.defaultQuery ?? initialQuery(options, value),
     dirty: false,
     labeled: false,
     fieldName: null,
@@ -353,16 +397,26 @@ function initialComboboxState(options: ComboboxOptions): ComboboxState {
   };
 }
 
-function syncComboboxState(options: ComboboxOptions, stored: ComboboxState) {
-  const synced = syncListControlState(options);
+function syncComboboxState(
+  options: ComboboxOptions,
+  stored: ComboboxState,
+): Partial<ComboboxState> {
+  // The list control's value and initial, typed from the options they come from.
+  const { value: _value, initial: _initial, ...synced } = syncListControlState(options);
+  const multiple = !!options.multiple;
   return {
     ...synced,
+    ...(options.defaultValue === undefined ? {} : { initial: options.defaultValue }),
+    ...(options.value === undefined ? {} : { value: options.value }),
     // Ours (upstream `deriveFromOptions`): a `multiple` flip keeps the value in its new shape.
-    ...shapedForMultiple(synced, stored, options),
+    ...(multiple !== stored.multiple && {
+      initial: shapedValue(multiple, stored.initial),
+      ...(options.value === undefined && { value: shapedValue(multiple, stored.value) }),
+    }),
     maxSelected: options.maxSelected,
     // A controlled close clears the highlight in the same pass (upstream `deriveOpen`).
     ...(options.open === false ? { highlighted: null, focusInList: false } : {}),
-  } as Partial<ComboboxState>;
+  };
 }
 
 // Says that a value was removed, like a chip, which leaves the screen with no other trace.
@@ -415,7 +469,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
   // Ours: why the list is closing, for the clean-up the open subscriber runs.
   let closing: ComboboxOpenChangeReason | null = null;
 
-  const inputElement = () => element('input') as HTMLInputElement | undefined;
+  const inputElement = () => inputOf(element('input'));
   // The list aligns with the whole box around the input when there is one, as Ark's positioner does.
   const anchorElement = () => element('control') ?? element('chips') ?? inputElement();
   const contentElement = () => content ?? undefined;
@@ -865,7 +919,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
     };
   });
 
-  const keyboard = createComboboxKeyboard<ComboboxOpenChangeReason, ComboboxQueryChangeReason>({
+  const keyboard = createComboboxKeyboard({
     store,
     listbox,
     selection,
@@ -1086,7 +1140,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       return changed;
     },
     setOpen,
-    ...overlayOpen<ComboboxOpenChangeReason>(ctx, setOpen),
+    ...overlayOpen<ComboboxOpenChangeReason>(ctx, setOpen, COMBOBOX_OPEN_CHANGE_REASONS),
     clear: (event?: Event) => {
       if (!editable()) {
         return;
@@ -1128,7 +1182,13 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       onCompositionEnd: (input: HTMLInputElement, event: Event) => {
         const text = input.value;
         if (text === store.get().query) {
-          endComposition(store, change as never, 'query', text, event);
+          endComposition(
+            store,
+            (_key, value, details, force) => change('query', value, details, force),
+            'query',
+            text,
+            event,
+          );
           settleHighlight();
         } else {
           typed(text, event);
@@ -1361,10 +1421,7 @@ export const combobox = definePrimitive({
         api.internal.inputElement()?.focus();
       },
       bind: (el, ctx) => {
-        const unflag = flagWhileBound(
-          ctx.store as unknown as Parameters<typeof flagWhileBound<'labeled'>>[0],
-          'labeled',
-        );
+        const unflag = flagWhileBound(ctx.store, 'labeled');
         const unbind = bindElement('label')(el, ctx);
         return () => {
           unflag();
@@ -1402,10 +1459,15 @@ export const combobox = definePrimitive({
         };
       },
       on: {
-        input: (event, { api, el }) => api.internal.typed((el as HTMLInputElement).value, event),
+        input: (event, { api, el }) => {
+          const input = inputOf(el);
+          if (input) api.internal.typed(input.value, event);
+        },
         // Browsers differ on whether an `input` follows the end of a composition.
-        compositionend: (event, { api, el }) =>
-          api.internal.onCompositionEnd(el as HTMLInputElement, event),
+        compositionend: (event, { api, el }) => {
+          const input = inputOf(el);
+          if (input) api.internal.onCompositionEnd(input, event);
+        },
         keydown: (event, { api }) => {
           api.internal.onInputKeyDown(event);
           // Escape closes the list before the field's ancestors hear the key (UI SDK f29cbc41).
@@ -1422,7 +1484,7 @@ export const combobox = definePrimitive({
       },
       bind: (el, ctx) => {
         const { api, store, id } = ctx;
-        const input = el as HTMLInputElement;
+        const input = inputOf(el);
         bindPageLocale(el, pageLocale => store.set({ pageLocale }));
         const offFieldName = bindFieldName(el, store, id('label'));
         // The DOM property, since an input's value attribute stops applying once someone types.
@@ -1435,7 +1497,7 @@ export const combobox = definePrimitive({
             return;
           }
           shown = query;
-          if (input.value !== query) {
+          if (input && input.value !== query) {
             input.value = query;
           }
         };
@@ -1451,10 +1513,11 @@ export const combobox = definePrimitive({
         // A native label's click reaches the input as a click of its own, which only focuses, like a select.
         const doc = el.ownerDocument;
         const onClick = (event: Event) => {
-          const target = event.composedPath()[0] as Element;
+          const [target] = event.composedPath();
           if (
             target !== el &&
-            (target.closest?.('label') as HTMLLabelElement | null)?.control === el
+            target instanceof viewOf(el).Element &&
+            target.closest('label')?.control === el
           ) {
             labelClicked.add(el);
             setTimeout(() => labelClicked.delete(el));
@@ -1463,7 +1526,7 @@ export const combobox = definePrimitive({
         doc.addEventListener('click', onClick, { capture: true });
         // A form reset puts the default value back.
         const onReset = (event: Event) => {
-          if (event.target !== input.form) {
+          if (event.target !== input?.form) {
             return;
           }
           afterReset(event, () => api.internal.reset(event));
@@ -1504,7 +1567,7 @@ export const combobox = definePrimitive({
         pointerdown: keepFocus,
         mousedown: keepFocus,
         keydown: (event, { api, store }) => {
-          const key = (event as KeyboardEvent).key;
+          const { key } = event;
           if (store.get().open || (key !== 'ArrowDown' && key !== 'ArrowUp')) {
             return;
           }
@@ -1593,8 +1656,8 @@ export const combobox = definePrimitive({
         pointerdown: keepFocus,
         mousedown: keepFocus,
         keydown: (event, { api, el }) => {
-          api.internal.onListKeyDown(event as KeyboardEvent);
-          escapeLayer(el, event as KeyboardEvent);
+          api.internal.onListKeyDown(event);
+          escapeLayer(el, event);
         },
       },
       props: slotProps<ContentProps>({ parentLayer: true }),
@@ -1655,8 +1718,7 @@ export const combobox = definePrimitive({
       on: {
         pointerdown: keepFocus,
         mousedown: keepFocus,
-        pointermove: (event, { api, key }) =>
-          api.internal.hover(String(key), event as PointerEvent),
+        pointermove: (event, { api, key }) => api.internal.hover(String(key), event),
       },
       press: ({ api, key }, event) => api.internal.choose(String(key), event),
       bind: (el, { api, key, props }) => {
@@ -1738,10 +1800,7 @@ export const combobox = definePrimitive({
         pointerdown: keepFocus,
         mousedown: keepFocus,
         pointermove: (event, { api, store }) => {
-          if (
-            (event as PointerEvent).pointerType === 'touch' ||
-            store.get().highlighted === CREATE
-          ) {
+          if (event.pointerType === 'touch' || store.get().highlighted === CREATE) {
             return;
           }
           api.listbox.highlight(CREATE, { event });
@@ -1946,7 +2005,7 @@ export const combobox = definePrimitive({
       }),
       bind: (el, { api, store, props }) => {
         // The chips around it bind after it in some frameworks, so measuring starts a microtask later.
-        let unbind = () => undefined as void;
+        let unbind: () => void = () => undefined;
         let active = true;
         queueMicrotask(() => {
           const container = api.internal.chipsElement();
@@ -1993,12 +2052,12 @@ export const combobox = definePrimitive({
       }),
       bind: (el, ctx) => {
         const { api, store } = ctx;
-        const input = el as HTMLInputElement;
+        const input = inputOf(el);
         // Ours (upstream `bindValueInput`): the DOM property, so React leaves it uncontrolled.
         const write = () => {
           const keys = api.internal.selection.keys();
           const value = store.get().multiple ? keys.join(',') : (keys[0] ?? '');
-          if (input.value !== value) {
+          if (input && input.value !== value) {
             input.value = value;
           }
         };

@@ -25,7 +25,7 @@ export interface PaginationRangeOptions {
 
 // Counts are whole and never negative.
 const count = (value: number | undefined, fallback: number) =>
-  Number.isFinite(value) ? Math.max(0, Math.floor(value as number)) : fallback;
+  typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : fallback;
 
 const span = (start: number, end: number) =>
   Array.from({ length: end - start + 1 }, (_, index) => start + index);

@@ -16,6 +16,7 @@ import type { ISODate } from '../../date/plainDate';
 import { dateOf, type HourCycle, hourCycleOf, timeParts } from '../../date/time';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeDetails } from '../../kernel/types';
 import { dispatchChange } from '../../kernel/writeValue';
 import { userLocale } from '../../text/locale';
@@ -255,7 +256,7 @@ export function describeValue(value: string, format: Format): string {
     formatter = new Intl.DateTimeFormat(format.locale, options);
     descriptionFormatters.set(key, formatter);
   }
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
   // An explicit UTC instant, built field by field so years below 100 stay themselves.
   const instant = new Date(0);
   instant.setUTCFullYear(year, month - 1, day);
@@ -669,7 +670,8 @@ function segmentContext(
           value: currentOf(state) ?? '',
           disabled: state.disabled || undefined,
         }),
-        bind: (el, ctx) => ctx.api.bindHidden(el as HTMLInputElement),
+        bind: (el, ctx) =>
+          el instanceof viewOf(el).HTMLInputElement ? ctx.api.bindHidden(el) : undefined,
       },
     },
   });

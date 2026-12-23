@@ -99,11 +99,11 @@ export function segmentAttrs(
 ): Record<string, string | number | boolean | undefined> {
   // Behavior: react-aria useDateSegment segmentProps (recon date-input.md §2.5); read-only keeps the
   // spin button with aria-readonly and leaves the Tab order (OB-DI15).
-  const type = segment.type as EditableType;
+  const { type } = segment;
   const editable = !ctx.disabled && !ctx.readOnly;
   return {
     role: 'spinbutton',
-    'aria-label': labelOf(type, ctx.locale),
+    'aria-label': type === 'literal' || type === 'era' ? undefined : labelOf(type, ctx.locale),
     'aria-valuenow': segment.value ?? undefined,
     'aria-valuemin': segment.min,
     'aria-valuemax': segment.max,
@@ -228,7 +228,7 @@ export function bindSegment(
     }
   };
   const input = (event: Event) => {
-    const { inputType, data } = event as InputEvent;
+    const { inputType, data }: Partial<InputEvent> = event;
     if (inputType !== 'insertCompositionText' || composed === null) return;
     // React renders a single text child; writing the same string back leaves it in charge.
     el.textContent = composed;
@@ -286,7 +286,8 @@ export function focusLast(root: HTMLElement, target: EventTarget | null): void {
       el =>
         !el.contains(node) && el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    if (before.length) at = list.indexOf(before[before.length - 1] as HTMLElement);
+    const last = before.at(-1);
+    if (last) at = list.indexOf(last);
   }
   while (at > 0 && list[at]?.hasAttribute('data-placeholder')) {
     if (!list[at - 1]?.hasAttribute('data-placeholder')) break;

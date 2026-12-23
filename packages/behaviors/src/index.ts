@@ -177,6 +177,8 @@ export {
   type InlineEditOptions,
   type InlineEditReason,
   type InlineEditSubmitOn,
+  type InlineEditValueOptions,
+  type InlineEditValues,
 } from './behaviors/lists/inlineEdit';
 export {
   createListbox,
@@ -812,8 +814,10 @@ export {
   type ConfirmEntry,
   type ConfirmOptions,
   confirm,
+  confirmQuestion,
   createAlertDialogController,
   createConfirm,
+  type HostedConfirm,
 } from './primitives/dialog/confirm';
 export {
   type DialogApi,

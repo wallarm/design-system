@@ -9,6 +9,7 @@
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
 import type { ListData } from '../../collections/listData';
 import { mount } from '../../testing/mount';
+import { defined, ofType } from '../../tests/dom';
 import { type AutocompleteOptions, autocomplete } from './autocompletePrimitive';
 
 afterEach(() => document.body.replaceChildren());
@@ -33,25 +34,15 @@ type Instance = ReturnType<typeof create>;
 
 // The text field as the core reads it, with the caret at the end.
 function field(value: string) {
-  const input = {
-    value,
-    selectionStart: value.length,
-    selectionEnd: value.length,
-    setSelectionRange(start: number, end: number) {
-      input.selectionStart = start;
-      input.selectionEnd = end;
-    },
-    matches: () => false,
-  };
+  const input = document.createElement('input');
+  input.value = value;
+  input.setSelectionRange(value.length, value.length);
   return input;
 }
 
 function type(instance: Instance, text: string, inputType = 'insertText') {
   const input = field(text);
-  instance.api.internal.typed(
-    input as unknown as HTMLInputElement,
-    new InputEvent('input', { inputType }),
-  );
+  instance.api.internal.typed(input, new InputEvent('input', { inputType }));
   return input;
 }
 
@@ -266,10 +257,10 @@ describe('autocomplete composition', () => {
     const view = mount(
       autocomplete,
       { autoHighlight: true, defaultOpen: true },
-      '<root><input aria-label="Letter"></input><content><list><item value="a">Alpha</item><item value="b">Beta</item></list></content></root>',
+      '<root><input as="input" aria-label="Letter"></input><content><list><item value="a">Alpha</item><item value="b">Beta</item></list></content></root>',
     );
     await flush();
-    const input = view.part('input') as HTMLInputElement;
+    const input = ofType(view.part('input'), HTMLInputElement, 'input');
     compose(input, 'B');
     expect(view.state.highlighted).toBe(null);
     endCompose(input, 'B');
@@ -291,11 +282,11 @@ describe('autocomplete composition', () => {
       onHighlight,
     };
     const instance = create(options);
-    const input = { value: 'sx', matches: () => false } as unknown as HTMLInputElement;
+    const input = field('sx');
     instance.api.internal.typed(input, composingInputEvent('sx'));
     expect(onHighlight).not.toHaveBeenCalled();
     instance.setOptions({ ...options, value: 'set' });
-    (input as { value: string }).value = 'set';
+    input.value = 'set';
     const end = new CompositionEvent('compositionend');
     instance.api.internal.onCompositionEnd(input, end);
     expect(onValueChange).toHaveBeenLastCalledWith(
@@ -309,10 +300,10 @@ describe('autocomplete composition', () => {
     const view = mount(
       autocomplete,
       { items: ['Alpha', 'Beta', 'Gamma'], emptyItems: ['Recent'], defaultOpen: true },
-      '<root><input aria-label="Letter"></input><content><list></list></content></root>',
+      '<root><input as="input" aria-label="Letter"></input><content><list></list></content></root>',
     );
     await flush();
-    const input = view.part('input') as HTMLInputElement;
+    const input = ofType(view.part('input'), HTMLInputElement, 'input');
     const listed = () => view.api.listbox.entries().map(entry => entry.label);
     expect(listed()).toEqual(['Recent']);
     compose(input, 'が');
@@ -325,10 +316,10 @@ describe('autocomplete composition', () => {
     const view = mount(
       autocomplete,
       { defaultOpen: true, onValueChange },
-      '<root><input aria-label="City"></input><content><list><item value="東京">東京</item><item value="大阪">大阪</item><item value="京都">京都</item></list></content></root>',
+      '<root><input as="input" aria-label="City"></input><content><list><item value="東京">東京</item><item value="大阪">大阪</item><item value="京都">京都</item></list></content></root>',
     );
     await flush();
-    const input = view.part('input') as HTMLInputElement;
+    const input = ofType(view.part('input'), HTMLInputElement, 'input');
     const shown = () => view.api.listbox.entries().map(entry => entry.key);
     expect(shown()).toEqual(['東京', '大阪', '京都']);
     input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
@@ -362,7 +353,7 @@ describe('autocomplete trigger', () => {
       '<root><input as="input" aria-label="Fruit"></input><trigger as="button" aria-label="Show fruits"></trigger><content><list><item value="Apple">Apple</item><item value="Pear">Pear</item></list></content></root>',
     );
     await flush();
-    const button = view.part('trigger') as HTMLElement;
+    const button = defined(view.part('trigger'), 'trigger');
     const expanded: boolean[] = [];
     for (let i = 0; i < 3; i++) {
       button.click();

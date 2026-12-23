@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@rstest/core';
 import type { ImageCrop } from '../../image/cropImage';
+import { defined } from '../../tests/dom';
 import {
   clampCrop,
   coverSize,
@@ -379,10 +380,9 @@ describe('Zag equivalence (R186)', () => {
     },
   } satisfies Record<string, Fixture>;
 
-  it.each(Object.keys(fixtures) as (keyof typeof fixtures)[])(
+  it.each(Object.entries(fixtures))(
     '%s: 200 random sequences paint as Zag within 1e-9',
-    name => {
-      const f = fixtures[name];
+    (name, f) => {
       const aspect = f.frame.width / f.frame.height;
       const { viewport, crop: sel } = world(f);
       const scale = f.natural.width / viewport.width;
@@ -432,7 +432,7 @@ describe('Zag equivalence (R186)', () => {
               shiftKey: rand() < 0.3,
               ctrlKey: rand() < 0.2,
             });
-            const d = nudge(event, false) as Point;
+            const d = defined(nudge(event, false), 'nudge');
             ref = refMove(f, ref, d);
             crop = panBy(crop, f.natural, d, scale, zoom);
           } else if (op === 3) {

@@ -186,12 +186,23 @@ export const listbox = definePrimitive({
   api: (ctx): ListboxInternals => {
     // R334/R348: the engine knows the options (order, labels, disabled); roving focus keeps the
     // tab stop, so the engine never writes, focuses or scrolls.
+    // The `items` option with a label on each, as the engine reads it: one without a label is
+    // named by its value, as roving names it. Rebuilt only for a new array, so the memo holds.
+    let given: readonly ListboxItemData[] | undefined;
+    let labeled: ListData | undefined;
+    const engineItems = () => {
+      const { items } = ctx.options();
+      if (items !== given) {
+        given = items;
+        labeled = items?.map(item => ({ ...item, label: item.label ?? item.value }));
+      }
+      return labeled;
+    };
     const listbox = createListboxEngine(
       {
         store: { get: () => ({ highlighted: ctx.store.get().stop }), set: () => undefined },
         focus: 'virtual',
-        // The `items` option as is (same array, same memo); a missing label is read below.
-        items: () => ctx.options().items as ListData | undefined,
+        items: engineItems,
         toKey: String,
         filter: () => false,
         query: () => '',
@@ -317,10 +328,9 @@ export const listbox = definePrimitive({
       },
       press: (ctx, event) => {
         if (isOff(ctx.store.get(), ctx.props)) return;
-        const modifiers = event as Partial<MouseEvent> | undefined;
         ctx.api.selection.press(String(ctx.key), event, {
-          shift: Boolean(modifiers?.shiftKey),
-          meta: Boolean(modifiers?.metaKey || modifiers?.ctrlKey),
+          shift: Boolean(event?.shiftKey),
+          meta: Boolean(event?.metaKey || event?.ctrlKey),
         });
       },
       on: {

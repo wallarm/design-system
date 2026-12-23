@@ -320,12 +320,12 @@ function createRegion(
   const closingUnderPointer = new Set<string>();
   let pointerLeft = false;
   // The bound region's leave, run once the last toast closing under the pointer is gone.
-  let leave = () => undefined as void;
+  let leave = (): void => undefined;
   let timers: ReturnType<typeof createToastTimers> | undefined;
   let ignoring = false;
   let ignoreFrame = 0;
   // The bound region's check for focus lost with a removed toast (no focusout on removal).
-  let afterRemoval = () => undefined as void;
+  let afterRemoval = (): void => undefined;
 
   const toastStore = () => options().store;
 
@@ -436,7 +436,7 @@ function createRegion(
   }
 
   function sync() {
-    const toasts = toastStore().toasts() as readonly ToastRecord[];
+    const toasts = toastStore().toasts();
     const previous = store.get().toasts;
     const max = options().max ?? 3;
     const waited = new Set(previous.slice(max).map(toast => toast.id));
@@ -752,7 +752,7 @@ export const toastRegion = definePrimitive({
   state: (options: ToastRegionOptions): ToastRegionState => ({
     expanded: false,
     paused: false,
-    toasts: options.store.toasts() as readonly ToastRecord[],
+    toasts: options.store.toasts(),
     held: [],
     titled: [],
     described: [],
@@ -792,7 +792,7 @@ export const toastRegion = definePrimitive({
       role: 'region',
       attrs: (state, { props }) => ({
         tabIndex: -1,
-        'aria-label': (props.label as string | undefined) ?? 'Notifications',
+        'aria-label': typeof props.label === 'string' ? props.label : 'Notifications',
         'aria-keyshortcuts': 'Alt+T',
         'aria-live': 'polite',
         'aria-relevant': 'additions text',

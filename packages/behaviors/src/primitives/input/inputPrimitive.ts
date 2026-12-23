@@ -15,9 +15,17 @@ import { isApple } from '../../behaviors/focus-and-keys/shortcut';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeOptions, InputValueChangeReason } from '../../kernel/reasons';
 import type { PrimitiveContext } from '../../kernel/types';
-import type { TextControl } from '../../kernel/writeValue';
+
+// The native input or textarea a root slot renders on.
+const textControl = (el: HTMLElement) => {
+  const view = viewOf(el);
+  return el instanceof view.HTMLInputElement || el instanceof view.HTMLTextAreaElement
+    ? el
+    : undefined;
+};
 
 /**
  * What a controller of a text field can do.
@@ -178,7 +186,10 @@ export const input = definePrimitive({
       focus: 'native',
       state: (state, { props }) => textState(state, props),
       attrs: (state, { props }) => textAttrs(state, props),
-      bind: (el, { api }) => api.internal.bind(el as TextControl),
+      bind: (el, { api }) => {
+        const control = textControl(el);
+        return control && api.internal.bind(control);
+      },
     },
   },
 });
@@ -232,7 +243,7 @@ function textareaApi(ctx: PrimitiveContext<TextareaOptions, TextareaStore>) {
       shortcut === 'enter' ? !event.shiftKey && !mod && !event.altKey : mod && !event.shiftKey;
     if (!submits) return;
     const { onSubmit } = options();
-    const form = (field.internal.control() as HTMLTextAreaElement | undefined)?.form;
+    const form = field.internal.control()?.form;
     if (!onSubmit && !form) return;
     event.preventDefault();
     if (onSubmit) onSubmit(store.get().value, { event });
@@ -279,11 +290,12 @@ export const textarea = definePrimitive({
       attrs: (state, { props }) => textAttrs(state, props),
       on: { keydown: (event, { api }) => api.internal.submitKey(event) },
       bind: (el, { api, store }) => {
-        const unbind = api.internal.bind(el as TextControl);
+        if (!(el instanceof viewOf(el).HTMLTextAreaElement)) return;
+        const unbind = api.internal.bind(el);
         let unfit: (() => void) | undefined;
         const follow = () => {
           const { autoResize } = store.get();
-          if (autoResize && !unfit) unfit = fitContent(el as HTMLTextAreaElement);
+          if (autoResize && !unfit) unfit = fitContent(el);
           else if (!autoResize && unfit) {
             unfit();
             unfit = undefined;

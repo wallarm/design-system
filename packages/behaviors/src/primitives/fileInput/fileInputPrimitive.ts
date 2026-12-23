@@ -22,6 +22,7 @@ import {
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { notify } from '../../kernel/dispatch';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeDetails, ChangeSource } from '../../kernel/types';
 
 /** @stable */
@@ -143,8 +144,13 @@ export function fileKey(file: File): string {
 function isActiveItem(state: FileInputState, key: string) {
   const active = state.activeItem;
   if (active && state.value.some(file => fileKey(file) === active)) return active === key;
-  return state.value.length > 0 && fileKey(state.value[0] as File) === key;
+  const [first] = state.value;
+  return first !== undefined && fileKey(first) === key;
 }
+
+// The hidden native input the `input` slot renders on.
+const nativeInput = (el: HTMLElement) =>
+  el instanceof viewOf(el).HTMLInputElement ? el : undefined;
 
 // A paste reaches the zone and its paste target, and nested zones: only the first takes it.
 const claimed = new WeakSet<Event>();
@@ -193,12 +199,13 @@ function setInputFiles(input: HTMLInputElement, files: File[]) {
 // UI SDK c0159a7b `agent.ts`: a step's text isn't a file, so it fails the step.
 const agentFiles = (files: unknown): File[] => {
   const list = [files].flat();
-  if (list.some(file => !(file instanceof File))) {
+  const picked = list.filter((file): file is File => file instanceof File);
+  if (picked.length < list.length) {
     throw new Error(
       "It takes files, and a step's text isn't one. Leave choosing a file to the person. remove and clear take the files it holds.",
     );
   }
-  return list as File[];
+  return picked;
 };
 
 /**
@@ -470,13 +477,17 @@ export const fileInput = definePrimitive({
         // which would open the picker again.
         click: (event, ctx) => {
           event.stopPropagation();
-          (ctx.el as HTMLInputElement).value = '';
+          const input = nativeInput(ctx.el);
+          if (input) input.value = '';
         },
         // Zag listens to `input`, as the DS tests do.
         input: (event, ctx) =>
-          ctx.api.addFiles(Array.from((ctx.el as HTMLInputElement).files ?? []), 'picker', event),
+          ctx.api.addFiles(Array.from(nativeInput(ctx.el)?.files ?? []), 'picker', event),
       },
-      bind: (el, ctx) => ctx.api.bindInput(el as HTMLInputElement),
+      bind: (el, ctx) => {
+        const input = nativeInput(el);
+        return input && ctx.api.bindInput(input);
+      },
     },
     trigger: {
       attrs: (state, view) => ({
@@ -516,7 +527,9 @@ export const fileInput = definePrimitive({
           const target = resolvePasteTarget(ctx.props.pasteTarget, doc);
           if (
             target === 'document' ||
-            (target instanceof Node && target.contains(event.target as Node))
+            (target instanceof Node &&
+              event.target instanceof Node &&
+              target.contains(event.target))
           )
             ctx.api.paste(event);
         };

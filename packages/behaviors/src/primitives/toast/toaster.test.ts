@@ -92,6 +92,14 @@ describe('the toast store', () => {
     });
   });
 
+  it('update of a missing toast without content creates nothing: it has nothing to show', () => {
+    const store = createToastStore<Content>();
+    expect(store.update('missing', { duration: 1 })).toBe('missing');
+    expect(store.toasts()).toEqual([]);
+    expect(store.update('missing', { duration: 1, content: { title: 'Here' } })).toBe('missing');
+    expect(store.toasts()).toMatchObject([{ id: 'missing', content: { title: 'Here' } }]);
+  });
+
   it('dismiss sets closed, then removes after the remove delay', () => {
     const store = createToastStore<Content>();
     const listener = rs.fn();

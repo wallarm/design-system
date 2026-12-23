@@ -55,8 +55,18 @@ const epsilon = 1e-6;
 
 const sameSize = (a: number, b: number) => Math.abs(a - b) < epsilon;
 
+/**
+ * `list[index]`, for an index the caller knows is in range: a layout, its panels and their ids
+ * line up one to one. Throws when it isn't, instead of computing with `undefined`.
+ */
+function at<T>(list: readonly T[], index: number): T {
+  const value = list[index];
+  if (value === undefined) throw new RangeError(`No entry ${index}`);
+  return value;
+}
+
 function sameLayout(a: readonly number[], b: readonly number[]) {
-  return a.length === b.length && a.every((size, index) => sameSize(size, b[index]!));
+  return a.length === b.length && a.every((size, index) => sameSize(size, at(b, index)));
 }
 
 const sum = (sizes: readonly number[]) => sizes.reduce((total, size) => total + size, 0);
@@ -67,8 +77,10 @@ const sum = (sizes: readonly number[]) => sizes.reduce((total, size) => total + 
 const isAbsolute = (size: ResizableSize | undefined) =>
   typeof size === 'string' && /(px|r?em|v[wh])\s*$/.test(size);
 
-const unitOf = (size: string) =>
-  size.trim().match(/(rem|em|vw|vh)$/)?.[1] as keyof SizeUnits | undefined;
+const unitOf = (size: string): keyof SizeUnits | undefined => {
+  const unit = size.trim().match(/(rem|em|vw|vh)$/)?.[1];
+  return unit === 'rem' || unit === 'em' || unit === 'vw' || unit === 'vh' ? unit : undefined;
+};
 
 // A plain number is the rem size alone, as UI SDK passes it.
 const unitsOf = (units: number | Partial<SizeUnits> = 16): SizeUnits =>
@@ -92,13 +104,13 @@ function toPercent(
   if (Number.isNaN(value)) {
     return undefined;
   }
-  if (!isAbsolute(size)) {
+  if (typeof size === 'number' || !isAbsolute(size)) {
     return value;
   }
   if (space <= 0) {
     return undefined;
   }
-  const unit = unitOf(size as string);
+  const unit = unitOf(size);
   return ((unit ? value * unitsOf(units)[unit] : value) / space) * 100;
 }
 
@@ -179,13 +191,13 @@ function resizeAt(
   const forward = delta > 0;
   const pivot = forward ? handle : handle + 1;
   const shrinking = shrinkable(layout.length, handle, forward, locked);
-  const start = layout[pivot]!;
-  const room = panels[pivot]!.max - start;
+  const start = at(layout, pivot);
+  const room = at(panels, pivot).max - start;
   const capacity = sum(
-    shrinking.map(index => Math.max(0, layout[index]! - lowest(panels[index]!))),
+    shrinking.map(index => Math.max(0, at(layout, index) - lowest(at(panels, index)))),
   );
   const asked = Math.min(Math.abs(delta), room, capacity);
-  const wanted = settle(panels[pivot]!, start + asked, start, threshold) - start;
+  const wanted = settle(at(panels, pivot), start + asked, start, threshold) - start;
   if (wanted <= epsilon) {
     return layout;
   }
@@ -197,8 +209,8 @@ function resizeAt(
     if (remaining <= epsilon) {
       break;
     }
-    const size = layout[index]!;
-    const panel = panels[index]!;
+    const size = at(layout, index);
+    const panel = at(panels, index);
     let settled = Math.min(size, settle(panel, size - remaining, size, threshold));
     // A collapse that frees more than the growing panel can take stops at the minimum instead.
     if (given + size - settled > room + epsilon) {
@@ -208,7 +220,7 @@ function resizeAt(
     given += size - settled;
   }
   // Too little freed to open a collapsed panel, or to reach a size it allows.
-  if (given <= epsilon || !allowed(panels[pivot]!, start + given)) {
+  if (given <= epsilon || !allowed(at(panels, pivot), start + given)) {
     return layout;
   }
   next[pivot] = start + given;
@@ -241,11 +253,11 @@ const homeDelta = (
   layout: readonly number[],
   panels: readonly PanelConstraints[],
   handle: number,
-) => lowest(panels[handle]!) - layout[handle]!;
+) => lowest(at(panels, handle)) - at(layout, handle);
 
 /** How far a handle moves for End: its panel up to its largest. */
 const endDelta = (layout: readonly number[], panels: readonly PanelConstraints[], handle: number) =>
-  panels[handle]!.max - layout[handle]!;
+  at(panels, handle).max - at(layout, handle);
 
 /** The range a handle's panel can take from here, for `aria-valuemin` and `aria-valuemax`. */
 function handleBounds(
@@ -255,8 +267,8 @@ function handleBounds(
   locked: readonly boolean[] = [],
 ) {
   return {
-    min: resizeAt(layout, panels, handle, homeDelta(layout, panels, handle), 1, locked)[handle]!,
-    max: resizeAt(layout, panels, handle, endDelta(layout, panels, handle), 1, locked)[handle]!,
+    min: at(resizeAt(layout, panels, handle, homeDelta(layout, panels, handle), 1, locked), handle),
+    max: at(resizeAt(layout, panels, handle, endDelta(layout, panels, handle), 1, locked), handle),
   };
 }
 
@@ -272,7 +284,7 @@ function allHandleBounds(
   locked: readonly boolean[] = [],
 ) {
   const handles = layout.slice(1).map((_, handle) => handle);
-  if (!panels.every((panel, index) => !panel.collapsible && allowed(panel, layout[index]!))) {
+  if (!panels.every((panel, index) => !panel.collapsible && allowed(panel, at(layout, index)))) {
     return handles.map(handle => handleBounds(layout, panels, handle, locked));
   }
   // What the panels from each one to the next locked handle can give, summed
@@ -280,16 +292,16 @@ function allHandleBounds(
   const spare: number[] = [];
   for (let index = layout.length - 1; index >= 0; index--) {
     spare[index] =
-      Math.max(0, layout[index]! - panels[index]!.min) +
-      (locked[index] ? 0 : (spare[index + 1]! ?? 0));
+      Math.max(0, at(layout, index) - at(panels, index).min) +
+      (locked[index] ? 0 : (spare[index + 1] ?? 0));
   }
   return handles.map(handle => {
-    const size = layout[handle]!;
+    const size = at(layout, handle);
     const shrink = Math.min(
-      size - panels[handle]!.min,
-      panels[handle + 1]!.max - layout[handle + 1]!,
+      size - at(panels, handle).min,
+      at(panels, handle + 1).max - at(layout, handle + 1),
     );
-    const grow = Math.min(panels[handle]!.max - size, spare[handle + 1]!);
+    const grow = Math.min(at(panels, handle).max - size, at(spare, handle + 1));
     return { min: size - Math.max(0, shrink), max: size + Math.max(0, grow) };
   });
 }
@@ -302,43 +314,43 @@ function allHandleBounds(
 function fitLayout(layout: readonly number[], panels: readonly PanelConstraints[]) {
   const total = sum(layout);
   const scale = total > epsilon && !sameSize(total, 100) ? 100 / total : 1;
-  const next = layout.map((size, index) => settle(panels[index]!, size * scale, size * scale));
+  const next = layout.map((size, index) => settle(at(panels, index), size * scale, size * scale));
   let left = 100 - sum(next);
   for (let index = 0; index < next.length && Math.abs(left) > epsilon; index++) {
-    const panel = panels[index]!;
-    if (isCollapsed(panel, next[index]!)) {
+    const panel = at(panels, index);
+    if (isCollapsed(panel, at(next, index))) {
       continue;
     }
     const change =
       left > 0
-        ? Math.min(left, panel.max - next[index]!)
-        : Math.max(left, panel.min - next[index]!);
-    next[index] = next[index]! + change;
+        ? Math.min(left, panel.max - at(next, index))
+        : Math.max(left, panel.min - at(next, index));
+    next[index] = at(next, index) + change;
     left -= change;
   }
   // The rest goes to the last panel it fits, which can open a collapsed one.
   // When it fits none, the last open panel takes it so collapsed ones stay so.
   if (Math.abs(left) > epsilon && next.length) {
     let target = next.length - 1;
-    while (target >= 0 && !allowed(panels[target]!, next[target]! + left)) {
+    while (target >= 0 && !allowed(at(panels, target), at(next, target) + left)) {
       target--;
     }
     if (target < 0) {
       target = next.length - 1;
-      while (target >= 0 && isCollapsed(panels[target]!, next[target]!)) {
+      while (target >= 0 && isCollapsed(at(panels, target), at(next, target))) {
         target--;
       }
     }
-    const at = target >= 0 ? target : next.length - 1;
-    next[at] = next[at]! + left;
+    const last = target >= 0 ? target : next.length - 1;
+    next[last] = at(next, last) + left;
   }
   return next;
 }
 
 /** Where panels start: their `defaultSize`, and what's left shared by the panels without one. */
 function initialLayout(panels: readonly PanelConstraints[]) {
-  const given = panels.filter(panel => panel.initial !== undefined);
-  const left = Math.max(0, 100 - sum(given.map(panel => panel.initial!)));
+  const given = panels.flatMap(panel => (panel.initial === undefined ? [] : [panel.initial]));
+  const left = Math.max(0, 100 - sum(given));
   const share = panels.length > given.length ? left / (panels.length - given.length) : 0;
   return fitLayout(
     panels.map(panel => panel.initial ?? share),
@@ -356,12 +368,12 @@ function carryLayout(
   ids: readonly string[],
   panels: readonly PanelConstraints[],
 ) {
-  const kept = new Map(previous.ids.map((id, index) => [id, previous.layout[index]!] as const));
+  const kept = new Map(previous.ids.map((id, index) => [id, previous.layout[index] ?? 0] as const));
   if (!ids.some(id => kept.has(id))) {
     return initialLayout(panels);
   }
   const fresh = ids.map((id, index) =>
-    kept.has(id) ? undefined : (panels[index]!.initial ?? 100 / ids.length),
+    kept.has(id) ? undefined : (at(panels, index).initial ?? 100 / ids.length),
   );
   const keptTotal = sum(ids.map(id => kept.get(id) ?? 0));
   const room = Math.max(0, 100 - sum(fresh.map(size => size ?? 0)));
@@ -383,7 +395,7 @@ function resizePanel(
   threshold = 0.5,
   locked: readonly boolean[] = [],
 ) {
-  const delta = target - layout[index]!;
+  const delta = target - at(layout, index);
   const candidates: (readonly number[])[] = [];
   if (index < layout.length - 1 && !locked[index]) {
     candidates.push(resizeAt(layout, panels, index, delta, threshold, locked));
@@ -393,7 +405,7 @@ function resizePanel(
   }
   let best = layout;
   for (const candidate of candidates) {
-    if (Math.abs(candidate[index]! - target) < Math.abs(best[index]! - target) - epsilon) {
+    if (Math.abs(at(candidate, index) - target) < Math.abs(at(best, index) - target) - epsilon) {
       best = candidate;
     }
   }
@@ -453,6 +465,7 @@ function keyDelta(
 
 export {
   allHandleBounds,
+  at,
   carryLayout,
   constraintsOf,
   endDelta,

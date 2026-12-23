@@ -34,8 +34,9 @@ export interface NativeFieldApi {
 // Whether `value` can go in as one native edit, which Cmd+Z undoes. Only in the field that already
 // has focus, since the edit focuses its field, and the person's focus stays theirs (R265). An email,
 // number or date field has no selection to replace (`null`), and an edit past `maxlength` is cut.
-const editable = (el: TextControl, value: string) =>
-  (el.getRootNode() as Document).activeElement === el &&
+const editable = (el: TextControl, value: string, root = el.getRootNode()) =>
+  'activeElement' in root &&
+  root.activeElement === el &&
   el.selectionStart !== null &&
   typeof el.ownerDocument.execCommand === 'function' &&
   (el.maxLength < 0 || value.length <= el.maxLength);

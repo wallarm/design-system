@@ -105,8 +105,7 @@ function createPendingReason<R extends string>(none: R) {
 // Safari doesn't focus buttons on click, so the next Tab would start from the page. A key press
 // lands on a focused trigger, so this is a pointer's.
 function focusPressedTrigger(el: HTMLElement) {
-  if (document.activeElement !== el)
-    el.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+  if (document.activeElement !== el) el.focus({ preventScroll: true, focusVisible: false });
 }
 
 type PanelInputs = { keepMounted?: boolean; hiddenUntilFound?: boolean };

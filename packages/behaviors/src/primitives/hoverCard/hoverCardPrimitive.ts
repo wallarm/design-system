@@ -48,6 +48,20 @@ export type HoverCardReason =
   | 'disabled'
   | 'imperative';
 
+// Every reason an open can close with, so `open()` resolves with one of them.
+const HOVER_CARD_REASONS = {
+  'trigger-hover': 0,
+  'trigger-focus': 0,
+  'focus-out': 0,
+  'escape-key': 0,
+  'outside-press': 0,
+  'parent-close': 0,
+  'window-blur': 0,
+  'anchor-hidden': 0,
+  disabled: 0,
+  imperative: 0,
+} satisfies Record<HoverCardReason, 0>;
+
 /** @experimental */
 export interface HoverCardOptions {
   /** Whether it is open; pass it with `onOpenChange` to control it. */
@@ -213,10 +227,14 @@ export const hoverCard = definePrimitive({
       clear();
       store.set({ pointer: false });
     };
-    const { take, ...opens } = overlayOpen<HoverCardReason>(ctx, (open, reason) => {
-      clear();
-      return setOpen(open, reason);
-    });
+    const { take, ...opens } = overlayOpen<HoverCardReason>(
+      ctx,
+      (open, reason) => {
+        clear();
+        return setOpen(open, reason);
+      },
+      HOVER_CARD_REASONS,
+    );
     // `closed` to `opening`; a reopen while the content still fades out waits 0 ms.
     const open = (
       reason: 'trigger-hover' | 'trigger-focus',

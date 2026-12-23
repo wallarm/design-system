@@ -25,12 +25,11 @@ import {
 import type { TokenInputInternals } from './tokenInputPrimitive';
 import type { TokenView } from './tokenInputView';
 
+const ENTITIES: Partial<Record<string, string>> = { quot: '"', amp: '&', lt: '<', gt: '>' };
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, char => `&#${char.charCodeAt(0)};`);
 const unescapeHtml = (text: string) =>
-  text.replace(/&(#\d+|quot|amp|lt|gt);/g, (_, code: string) =>
-    code[0] === '#'
-      ? String.fromCharCode(Number(code.slice(1)))
-      : ({ quot: '"', amp: '&', lt: '<', gt: '>' } as Record<string, string>)[code]!,
+  text.replace(/&(#\d+|quot|amp|lt|gt);/g, (match, code: string) =>
+    code[0] === '#' ? String.fromCharCode(Number(code.slice(1))) : (ENTITIES[code] ?? match),
   );
 
 // How many offsets a character before or after `offset` spans: two for a surrogate pair.
@@ -122,7 +121,7 @@ function bindTokenEditing(el: HTMLElement, view: TokenView, api: TokenInputInter
   // One keystroke on a token: removes it, selects it first, or turns it back into its text.
   function removeToken(token: Token, offset: number, event: InputEvent, inputType: string) {
     const current = value();
-    const tokenId = token.id!;
+    const tokenId = token.id ?? null;
     const policy = internal.options().tokenDeletion ?? 'whole';
     const range = { start: offset, end: offset + 1 };
     if (policy === 'select' && armed !== tokenId) {
@@ -135,10 +134,9 @@ function bindTokenEditing(el: HTMLElement, view: TokenView, api: TokenInputInter
     }
     armed = null;
     // Reverted, a token is its trigger and label again, so a trigger menu opens on it.
+    const trigger = token.data?.trigger;
     const text =
-      policy === 'revert'
-        ? `${(token.data?.trigger as string | undefined) ?? ''}${token.label}`
-        : '';
+      policy === 'revert' ? `${typeof trigger === 'string' ? trigger : ''}${token.label}` : '';
     const replacement = text ? [text] : [];
     const end = offset + text.length;
     edit(replaceRange(current, range, replacement), internal.caretAt(end), {
@@ -219,13 +217,13 @@ function bindTokenEditing(el: HTMLElement, view: TokenView, api: TokenInputInter
   // Typing the browser applied: read it back.
   function onInput(event: Event) {
     // Ours: through `isComposing`, the one composition check (conventions test).
-    if (internal.composing() || isComposing(event as InputEvent)) {
+    if (internal.composing() || isComposing(event)) {
       return;
     }
-    reconcile(event as InputEvent);
+    reconcile(event);
   }
 
-  function reconcile(event?: InputEvent) {
+  function reconcile(event?: Event & Partial<InputEvent>) {
     // What an input method committed into a read-only input comes back out.
     if (!internal.editable()) {
       return view.render(value());
@@ -427,14 +425,7 @@ function bindTokenEditing(el: HTMLElement, view: TokenView, api: TokenInputInter
 
   // The DOM point under the pointer, in whichever form the engine offers.
   function pointFrom(event: DragEvent): [Node, number] | null {
-    const position = (
-      doc as Document & {
-        caretPositionFromPoint?: (
-          x: number,
-          y: number,
-        ) => { offsetNode: Node; offset: number } | null;
-      }
-    ).caretPositionFromPoint?.(event.clientX, event.clientY);
+    const position = doc.caretPositionFromPoint?.(event.clientX, event.clientY);
     if (position) {
       return [position.offsetNode, position.offset];
     }
@@ -487,32 +478,34 @@ function bindTokenEditing(el: HTMLElement, view: TokenView, api: TokenInputInter
     internal.setFocused(false);
   }
 
-  const listeners: [EventTarget, string, EventListener][] = [
-    [el, 'beforeinput', onBeforeInput as EventListener],
-    [el, 'input', onInput],
-    [el, 'keydown', onKeyDown as EventListener],
-    [el, 'copy', onCopy as EventListener],
-    [el, 'cut', onCut as EventListener],
-    [el, 'paste', onPaste as EventListener],
-    [el, 'dragstart', onDragStart as EventListener],
-    [el, 'dragend', onDragEnd],
-    [el, 'drop', onDrop as EventListener],
-    [el, 'compositionstart', onCompositionStart],
-    [el, 'compositionend', onCompositionEnd],
-    [el, 'focus', onFocus],
-    [el, 'blur', onBlur],
-    [doc, 'selectionchange', onSelectionChange],
-  ];
-  for (const [target, type, listener] of listeners) {
-    target.addEventListener(type, listener);
-  }
+  const offs: (() => void)[] = [];
+  const on = <K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (event: HTMLElementEventMap[K]) => void,
+  ) => {
+    el.addEventListener(type, listener);
+    offs.push(() => el.removeEventListener(type, listener));
+  };
+  on('beforeinput', onBeforeInput);
+  on('input', onInput);
+  on('keydown', onKeyDown);
+  on('copy', onCopy);
+  on('cut', onCut);
+  on('paste', onPaste);
+  on('dragstart', onDragStart);
+  on('dragend', onDragEnd);
+  on('drop', onDrop);
+  on('compositionstart', onCompositionStart);
+  on('compositionend', onCompositionEnd);
+  on('focus', onFocus);
+  on('blur', onBlur);
+  doc.addEventListener('selectionchange', onSelectionChange);
   if (doc.activeElement === el) {
     onFocus();
   }
   return () => {
-    for (const [target, type, listener] of listeners) {
-      target.removeEventListener(type, listener);
-    }
+    for (const off of offs) off();
+    doc.removeEventListener('selectionchange', onSelectionChange);
   };
 }
 

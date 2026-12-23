@@ -4,6 +4,8 @@
 // a layout for each set of panels it has had, so panels that come and go
 // each get back the sizes they were left at.
 
+import { isRecord } from '../../kernel/narrow';
+
 /**
  * Where layouts are saved: `localStorage` by default. Anything with the same
  * two methods works, like `sessionStorage` or a cookie, which a server can
@@ -33,8 +35,8 @@ function defaultStorage(): ResizableStorage | undefined {
 
 function entries(storage: ResizableStorage, key: string) {
   try {
-    const saved = JSON.parse(storage.getItem(key) ?? '{}') as unknown;
-    return saved && typeof saved === 'object' ? (saved as Record<string, unknown>) : {};
+    const saved: unknown = JSON.parse(storage.getItem(key) ?? '{}');
+    return isRecord(saved) ? saved : {};
   } catch {
     return {};
   }
@@ -46,11 +48,13 @@ function loadLayout(autoSaveId: string, ids: readonly string[], storage = defaul
     return undefined;
   }
   const layout = entries(storage, storageKey(autoSaveId))[ids.join(',')];
-  const valid =
-    Array.isArray(layout) &&
-    layout.length === ids.length &&
-    layout.every(size => typeof size === 'number' && Number.isFinite(size));
-  return valid ? (layout as number[]) : undefined;
+  if (!Array.isArray(layout) || layout.length !== ids.length) {
+    return undefined;
+  }
+  const sizes = layout.filter(
+    (size): size is number => typeof size === 'number' && Number.isFinite(size),
+  );
+  return sizes.length === ids.length ? sizes : undefined;
 }
 
 function saveLayout(

@@ -67,6 +67,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import { restoreFocus } from '../../kernel/modality';
+import { viewOf } from '../../kernel/narrow';
 import type {
   ChangeDetails,
   ListHighlightDetails,
@@ -118,6 +119,23 @@ export type AutocompleteOpenChangeReason =
   | 'window-blur'
   | 'anchor-hidden'
   | 'imperative';
+
+// Every reason an open can close with, so `open()` resolves with one of them.
+const AUTOCOMPLETE_OPEN_CHANGE_REASONS = {
+  'trigger-press': 0,
+  'trigger-focus': 0,
+  'input-change': 0,
+  'input-commit': 0,
+  'item-press': 0,
+  'outside-press': 0,
+  'escape-key': 0,
+  back: 0,
+  'close-press': 0,
+  'focus-out': 0,
+  'window-blur': 0,
+  'anchor-hidden': 0,
+  imperative: 0,
+} satisfies Record<AutocompleteOpenChangeReason, 0>;
 
 /**
  * What `onValueChange` receives after the text.
@@ -248,15 +266,6 @@ export interface AutocompleteApi {
   highlight(value: string | null): void;
 }
 
-type AutocompleteItemMeta = {
-  value: string;
-  label?: string;
-  keywords?: string[];
-  disabled?: boolean;
-  index?: number;
-  group?: string;
-};
-
 // The parts around the list. Presses on them don't dismiss it, and focus moving among them doesn't close it.
 const controlSlots = ['control', 'input', 'trigger', 'clear', 'label'] as const;
 
@@ -319,7 +328,10 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
   let content: HTMLElement | null = null;
   let list: HTMLElement | null = null;
 
-  const inputElement = () => [...(controls.get('input') ?? [])][0] as HTMLInputElement | undefined;
+  const inputElement = () => {
+    const [el] = controls.get('input') ?? [];
+    return el instanceof viewOf(el).HTMLInputElement ? el : undefined;
+  };
   const contentElement = () => content ?? undefined;
   const editable = () => {
     const state = store.get();
@@ -469,7 +481,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
       return;
     }
     const text = input.value;
-    const insertion = event as InputEvent | undefined;
+    const insertion: Partial<InputEvent> | undefined = event;
     const completing =
       completes() &&
       !(insertion && isComposing(insertion)) &&
@@ -711,7 +723,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
       event?: Event,
     ) => value !== store.get().value && setValue(value, reason, { event }),
     setOpen,
-    ...overlayOpen<AutocompleteOpenChangeReason>(ctx, setOpen),
+    ...overlayOpen<AutocompleteOpenChangeReason>(ctx, setOpen, AUTOCOMPLETE_OPEN_CHANGE_REASONS),
     clear: (event?: Event) => {
       if (store.get().value !== '') {
         setValue('', event ? 'clear-press' : 'imperative', { event });
@@ -732,7 +744,13 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
       typed,
       onCompositionEnd: (input: HTMLInputElement, event: Event) => {
         if (input.value === store.get().value) {
-          endComposition(store, change as never, 'value', input.value, event);
+          endComposition(
+            store,
+            (_key, value, details, force) => change('value', value, details, force),
+            'value',
+            input.value,
+            event,
+          );
         } else {
           typed(input, event);
         }
@@ -743,7 +761,6 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
       inputElement,
       contentElement,
       text: (state: AutocompleteState) => state.value,
-      itemProps: (key: string) => core.itemProps(key) as AutocompleteItemMeta | undefined,
       // Ours: the parts around the list keep their elements here (upstream `elements`).
       bindControl(slot: string, el: HTMLElement) {
         let set = controls.get(slot);
@@ -760,10 +777,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
       bindFieldset,
       bindList(el: HTMLElement) {
         list = el;
-        const unflag = flagWhileBound(
-          store as unknown as Parameters<typeof flagWhileBound<'listed'>>[0],
-          'listed',
-        );
+        const unflag = flagWhileBound(store, 'listed');
         return () => {
           unflag();
           if (list === el) list = null;
@@ -918,10 +932,7 @@ export const autocomplete = definePrimitive({
         api.internal.inputElement()?.focus();
       },
       bind: (el, ctx) => {
-        const unflag = flagWhileBound(
-          ctx.store as unknown as Parameters<typeof flagWhileBound<'labeled'>>[0],
-          'labeled',
-        );
+        const unflag = flagWhileBound(ctx.store, 'labeled');
         const unbind = bindControl('label')(el, ctx);
         return () => {
           unflag();
@@ -973,12 +984,11 @@ export const autocomplete = definePrimitive({
         api.internal.show(event, 'trigger-press');
       },
       bind: (el, ctx) => {
-        const input = el as HTMLInputElement;
         const cleanups = [
           field.bind(el, ctx),
           bindControl('input')(el, ctx),
-          ctx.api.internal.bindReset(input),
-          ctx.api.internal.bindFieldset(input),
+          ...(el instanceof viewOf(el).HTMLInputElement ? [ctx.api.internal.bindReset(el)] : []),
+          ctx.api.internal.bindFieldset(el),
         ];
         return () => {
           for (const cleanup of cleanups) cleanup();
@@ -1053,7 +1063,7 @@ export const autocomplete = definePrimitive({
         mousedown: keepFocus,
         keydown: (event, { api, el }) => {
           api.internal.onListKeyDown(event);
-          escapeLayer(el, event as KeyboardEvent);
+          escapeLayer(el, event);
         },
       },
       props: slotProps<ContentProps>({ parentLayer: true }),

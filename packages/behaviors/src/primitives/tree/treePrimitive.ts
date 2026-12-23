@@ -31,6 +31,7 @@ import {
 } from '../../collections/treeCollection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { viewOf } from '../../kernel/narrow';
 import { createOrder } from '../../kernel/order';
 import { changeSource } from '../../kernel/source';
 import type { ChangeDetails, ChangeSource, ListHighlightDetails } from '../../kernel/types';
@@ -333,7 +334,10 @@ export const tree = definePrimitive({
     const rowOrder = createOrder<{ key: string; el: HTMLElement }>();
     const ordered = (): [string, TreeRowData][] => {
       const list = rowOrder.list();
-      const all = list.map(({ key }): [string, TreeRowData] => [key, rows.get(key) as TreeRowData]);
+      const all = list.flatMap(({ key }): [string, TreeRowData][] => {
+        const row = rows.get(key);
+        return row ? [[key, row]] : [];
+      });
       if (list.length < rows.size)
         for (const entry of rows) if (!entry[1].el.isConnected) all.push(entry);
       return all;
@@ -440,9 +444,11 @@ export const tree = definePrimitive({
     // `navigation: 'apg'` in the nested mode: the mounted rows whose branches are all open.
     const mountedRows = (): TreeRow[] => {
       const open = new Set(store.get().expanded);
-      const shows = (row: TreeRowData): boolean =>
-        row.parent === null ||
-        (open.has(row.parent) && !!rows.get(row.parent) && shows(rows.get(row.parent)!));
+      const shows = (row: TreeRowData): boolean => {
+        if (row.parent === null) return true;
+        const parent = rows.get(row.parent);
+        return open.has(row.parent) && !!parent && shows(parent);
+      };
       return ordered()
         .filter(([, row]) => shows(row))
         .map(([key, row], index) => ({
@@ -858,7 +864,9 @@ export const tree = definePrimitive({
       on: {
         click: (event, ctx) => {
           // Clicks in the subtree bubble here; only one on this item's own row presses it.
-          const row = (event.target as Element | null)?.closest?.('[data-slot$="-row"]');
+          const { target } = event;
+          const row =
+            target instanceof viewOf(ctx.el).Element ? target.closest('[data-slot$="-row"]') : null;
           if (row?.closest('[role="treeitem"]') !== ctx.el) return;
           const state = ctx.store.get();
           if (isActive(state, ctx.api.flags(state, String(ctx.key), ctx.props)))
@@ -871,8 +879,11 @@ export const tree = definePrimitive({
           }
           if (apg(ctx.store.get())) {
             // Nested rows: a key bubbling from a row inside this one is that row's.
-            const target = event.target as Element | null;
-            if (target?.closest?.('[role="treeitem"]') === ctx.el)
+            const { target } = event;
+            if (
+              target instanceof viewOf(ctx.el).Element &&
+              target.closest('[role="treeitem"]') === ctx.el
+            )
               ctx.api.keydownFlat(String(ctx.key), event);
             return;
           }

@@ -3,6 +3,7 @@
 // upstream's goes on: strings and atomic tokens, with offsets where a token
 // counts as one, the codec that turns a value into text and back, and edits by
 // range. Pure, so the round trip and every edit rule are unit tested.
+import { isRecord } from '../../kernel/narrow';
 import type { TextRange, Token } from '../../text/textEditor';
 
 /**
@@ -49,10 +50,8 @@ const isToken = (segment: string | Token | undefined): segment is Token =>
 function checkValue(value: unknown) {
   const valid = (segment: unknown) =>
     typeof segment === 'string' ||
-    (isToken(segment as Token) &&
-      ['type', 'value', 'label'].every(
-        key => typeof (segment as Record<string, unknown>)[key] === 'string',
-      ));
+    (isRecord(segment) &&
+      ['type', 'value', 'label'].every(key => typeof segment[key] === 'string'));
   if (!Array.isArray(value) || !value.every(valid)) {
     throw new TypeError(
       "A token input's value is a list of text and tokens, each token with a type, a value and a label.",
@@ -73,8 +72,9 @@ function normalizeValue(value: readonly (string | Token)[]) {
   const result: TokenInputValue = [];
   for (const segment of value) {
     if (isToken(segment)) {
-      const token = segment.id && !ids.has(segment.id) ? segment : { ...segment, id: nextId() };
-      ids.add(token.id!);
+      const id = segment.id && !ids.has(segment.id) ? segment.id : nextId();
+      const token = id === segment.id ? segment : { ...segment, id };
+      ids.add(id);
       result.push(token);
       continue;
     }
@@ -250,7 +250,7 @@ const defaultCodec: TokenCodec = {
   // A run of backslashes at the end of text before a token doubles too.
   escape(text, next) {
     const parts = text.split('[@');
-    const last = parts.pop()!;
+    const last = parts.pop() ?? '';
     return (
       parts.map(part => `${part}${trailingSlashes(part)}\\[@`).join('') +
       last +

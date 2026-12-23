@@ -137,11 +137,11 @@ const member = (state: ToggleState) => ({
 // Joins the scope: registers, and follows its stop and disabled into the toggle's state.
 function joinScope(
   current: () => RovingScope | null | undefined,
+  joined: RovingScope,
   key: string,
   el: HTMLElement,
   store: { get(): ToggleState; set(patch: Partial<ToggleState>): void },
 ) {
-  const joined = current() as RovingScope;
   // Read the scope live: a ToolbarGroup whose `disabled` flips hands a new one over the same toolbar.
   const follow = () => {
     const scope = current() ?? joined;
@@ -250,8 +250,9 @@ export const toggle = definePrimitive({
       bind: (el, ctx) => {
         const unwatch = watchFieldsets(el, formDisabled => ctx.store.set({ formDisabled }));
         // ponytail: joined once here (only its disabled is read live); another toolbar needs a remount.
-        const leave = ctx.api.scope()
-          ? joinScope(ctx.api.scope, ctx.id('root'), el, ctx.store)
+        const scope = ctx.api.scope();
+        const leave = scope
+          ? joinScope(ctx.api.scope, scope, ctx.id('root'), el, ctx.store)
           : undefined;
         return () => {
           leave?.();

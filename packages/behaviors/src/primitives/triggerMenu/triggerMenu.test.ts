@@ -8,8 +8,9 @@
 // writes are positional (R337). The last describe is ours: `after`, arguments and the agent.
 import { afterEach, beforeEach, describe, expect, rstest, test } from '@rstest/core';
 import { setAnnouncer } from '../../behaviors/platform/announce';
-import type { SlotDefinition } from '../../kernel/types';
+import type { AnySlots } from '../../kernel/definePrimitive';
 import { mount } from '../../testing/mount';
+import { defined } from '../../tests/dom';
 import type { EditorChange, TextEditorAdapter, TokenInsert } from '../../text/textEditor';
 import {
   type TriggerDefinition,
@@ -81,7 +82,7 @@ function fakeEditor() {
 
 // Upstream `kept`: an instance connected as a framework keeps it.
 function kept(options: Partial<TriggerMenuOptions> & { triggers: TriggerDefinition[] }) {
-  const instance = triggerMenu.create(options as TriggerMenuOptions, 'menu');
+  const instance = triggerMenu.create(options, 'menu');
   instance.connect();
   return instance;
 }
@@ -449,7 +450,7 @@ describe('iframe keys', () => {
 
   function frameField() {
     const frame = document.body.appendChild(document.createElement('iframe'));
-    const doc = frame.contentDocument as Document;
+    const doc = defined(frame.contentDocument, 'the frame document');
     return doc.body.appendChild(doc.createElement('textarea'));
   }
 
@@ -464,7 +465,7 @@ describe('iframe keys', () => {
   }
 
   function enter(field: HTMLElement) {
-    const view = field.ownerDocument.defaultView as Window & typeof globalThis;
+    const view = defined(field.ownerDocument.defaultView, 'the frame window');
     field.dispatchEvent(
       new view.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
     );
@@ -487,7 +488,7 @@ describe('iframe keys', () => {
     const { instance, onSelect } = open(editor);
     Object.assign(editor, { element: frameField() });
     editor.type('@');
-    enter(editor.element as HTMLElement);
+    enter(defined(editor.element, 'the editor element'));
     expect(onSelect).toHaveBeenCalledWith('ada', expect.anything());
     instance.disconnect();
   });
@@ -500,23 +501,28 @@ describe('iframe keys', () => {
     const { instance, onSelect } = open(editor);
     Object.assign(editor, { element: frameField() });
     editor.type('@');
-    enter(editor.element as HTMLElement);
+    enter(defined(editor.element, 'the editor element'));
     expect(onSelect).toHaveBeenCalledWith('ada', expect.anything());
     instance.disconnect();
   });
 });
 
 // Ours (upstream `bind(instance.part(slot, props), el)`): runs a slot's `bind` on an element.
-function bindPart(instance: Instance, slot: string, el: HTMLElement, props: object = {}) {
-  const def = (
-    triggerMenu.config.slots as unknown as Record<string, SlotDefinition<TriggerMenuState, unknown>>
-  )[slot];
-  const value = (props as { value?: string }).value;
+// The slots by name, for the tests that run one.
+const slots = (): AnySlots<TriggerMenuState, Instance['api']> => triggerMenu.config.slots;
+
+function bindPart(
+  instance: Instance,
+  slot: string,
+  el: HTMLElement,
+  props: Record<string, unknown> = {},
+) {
+  const def = slots()[slot];
   const cleanup = def?.bind?.(el, {
     el,
     id: (target: string, key?: string) => `menu-${target}${key ? `-${key}` : ''}`,
-    key: value,
-    props: props as Record<string, unknown>,
+    key: typeof props.value === 'string' ? props.value : undefined,
+    props,
     api: instance.api,
     store: instance.store,
   });
@@ -674,15 +680,13 @@ describe('levels', () => {
   test("the agent's insert writes at the caret, and its setOpen reopens a match", () => {
     const { editor, api, state } = setup([{ char: '@', items: people }]);
     editor.type('hi ');
-    const actions = triggerMenu.config.agent?.actions as Record<
-      string,
-      (...args: unknown[]) => unknown
-    >;
-    actions.insert?.(api, 'there');
+    const { actions = {} } = triggerMenu.config.agent ?? {};
+    // An action's arguments are the agent's, untyped: applied as it calls them.
+    Reflect.apply(defined(actions.insert, 'insert'), undefined, [api, 'there']);
     expect(editor.text).toBe('hi there');
     editor.type(' @al');
     api.close();
-    actions.setOpen?.(api, true);
+    Reflect.apply(defined(actions.setOpen, 'setOpen'), undefined, [api, true]);
     expect(state().open).toBe(true);
   });
 });
@@ -738,19 +742,14 @@ describe('highlight', () => {
   });
 
   function itemAttrs(instance: Instance, props: Record<string, unknown>) {
-    const def = (
-      triggerMenu.config.slots as unknown as Record<
-        string,
-        SlotDefinition<TriggerMenuState, unknown>
-      >
-    ).item;
-    return def?.attrs?.(instance.store.get(), {
-      id: (target: string, key?: string) => `menu-${target}${key ? `-${key}` : ''}`,
-      key: props.value,
-      props,
-      api: instance.api,
-      store: instance.store,
-    } as never) as Record<string, string | undefined>;
+    return (
+      slots().item?.attrs?.(instance.store.get(), {
+        id: (target: string, key?: string) => `menu-${target}${key ? `-${key}` : ''}`,
+        key: typeof props.value === 'string' ? props.value : undefined,
+        props,
+        api: instance.api,
+      }) ?? {}
+    );
   }
 
   function mountItem(triggers: TriggerDefinition[], props: Record<string, unknown>) {
@@ -851,7 +850,7 @@ describe('exit query', () => {
     views.push(mounted);
     const shown = () =>
       guests
-        .filter(({ value }) => !(mounted.part('item', value) as HTMLElement).hidden)
+        .filter(({ value }) => !defined(mounted.part('item', value), value).hidden)
         .map(({ label }) => label);
     return { editor, view: mounted, shown };
   }
@@ -861,14 +860,14 @@ describe('exit query', () => {
     editor.type('@hol');
     await frames();
     expect(shown()).toEqual(['Hollis Grant']);
-    const end = exitPending(mounted.part('content') as Element);
+    const end = exitPending(defined(mounted.part('content'), 'content'));
     mounted.api.internal.choose('hollis');
     await frames();
     expect(mounted.state.open).toBe(false);
     expect(mounted.state.query).toBe('');
     expect(mounted.state.mounted).toBe(true);
     expect(shown()).toEqual(['Hollis Grant']);
-    expect((mounted.part('separator') as HTMLElement).hidden).toBe(true);
+    expect(defined(mounted.part('separator'), 'separator').hidden).toBe(true);
     end();
     await frames();
     expect(mounted.state.mounted).toBe(false);
@@ -884,7 +883,7 @@ describe('exit query', () => {
     ]);
     editor.type('@hol');
     await frames();
-    const end = exitPending(mounted.part('content') as Element);
+    const end = exitPending(defined(mounted.part('content'), 'content'));
     mounted.api.close();
     expect(mounted.state.open).toBe(false);
     expect(mounted.state.mounted).toBe(true);

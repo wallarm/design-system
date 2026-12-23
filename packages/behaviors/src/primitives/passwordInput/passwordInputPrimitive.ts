@@ -11,9 +11,9 @@ import {
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeOptions, InputValueChangeReason } from '../../kernel/reasons';
 import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';
-import type { TextControl } from '../../kernel/writeValue';
 
 /**
  * Why a password input's password wants to be shown or hidden.
@@ -216,7 +216,10 @@ function passwordInputApi(ctx: PrimitiveContext<PasswordInputOptions, PasswordIn
   const { store } = ctx;
   const change = createChange(ctx);
   const text = textFieldApi(ctx, change, 'control');
-  const control = () => text.internal.control() as HTMLInputElement | undefined;
+  const control = () => {
+    const el = text.internal.control();
+    return el instanceof viewOf(el).HTMLInputElement ? el : undefined;
+  };
   // Where the caret was when the field last lost focus, for a toggle press that brings focus back.
   let selection: [number, number, 'forward' | 'backward' | 'none'] | undefined;
 
@@ -294,7 +297,7 @@ function passwordInputApi(ctx: PrimitiveContext<PasswordInputOptions, PasswordIn
         doc.addEventListener('submit', onSubmit, true);
         doc.addEventListener('reset', onReset, true);
         const cleanups = [
-          text.internal.bind(el as TextControl),
+          text.internal.bind(el),
           // Only a change of visibility, not every keystroke, which also reaches subscribers.
           store.subscribe(() => {
             if (store.get().visible === shown) return;
@@ -401,9 +404,13 @@ export const passwordInput = definePrimitive({
         keydown: (event, { api }) => api.internal.capsLock(event),
         keyup: (event, { api }) => api.internal.capsLock(event),
         mousedown: (event, { api }) => api.internal.capsLock(event),
-        focusout: (event, { api }) => api.internal.blurred(event.target as HTMLInputElement | null),
+        focusout: (event, { api, el }) => {
+          const { target } = event;
+          api.internal.blurred(target instanceof viewOf(el).HTMLInputElement ? target : null);
+        },
       },
-      bind: (el, { api }) => api.internal.bindControl(el as HTMLInputElement),
+      bind: (el, { api }) =>
+        el instanceof viewOf(el).HTMLInputElement ? api.internal.bindControl(el) : undefined,
     },
     toggle: {
       focus: 'tab-stop',

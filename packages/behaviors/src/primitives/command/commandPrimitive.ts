@@ -21,6 +21,7 @@ import { announceResults, type ListAnnouncement } from '../../collections/listbo
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
+import { viewOf } from '../../kernel/narrow';
 import { clickForKey } from '../../kernel/source';
 import type { ChangeDetails } from '../../kernel/types';
 
@@ -165,7 +166,8 @@ const present = (flag: unknown) => (flag ? '' : undefined);
 // was canceled, so both are held.
 const fields = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 function holdFocus(event: Event, el: HTMLElement) {
-  const field = (event.target as Element).closest(fields);
+  const { target } = event;
+  const field = target instanceof viewOf(el).Element ? target.closest(fields) : null;
   if (field && !field.contains(el)) return;
   event.preventDefault();
 }
@@ -401,8 +403,11 @@ export const command = definePrimitive({
           state.highlighted === null ? undefined : view.id('item', state.highlighted),
       }),
       on: {
-        change: (event, ctx) =>
-          ctx.api.setQuery((event.target as HTMLInputElement).value, 'input-change', event),
+        change: (event, ctx) => {
+          const { target } = event;
+          if (target && 'value' in target && typeof target.value === 'string')
+            ctx.api.setQuery(target.value, 'input-change', event);
+        },
         keydown: (event, ctx) => ctx.api.keydown(event),
       },
       // A list that hasn't bound a microtask after the field isn't there.

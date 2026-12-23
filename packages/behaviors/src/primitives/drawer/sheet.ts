@@ -80,8 +80,12 @@ function scrollAreaAt(target: Element, sheet: HTMLElement, side: PhysicalSide) {
       ? node.scrollHeight > node.clientHeight + 1
       : node.scrollWidth > node.clientWidth + 1;
     const style = view.getComputedStyle(node);
-    if (scrollable && /auto|scroll/.test(vertical ? style.overflowY : style.overflowX)) {
-      return node as HTMLElement;
+    if (
+      scrollable &&
+      node instanceof view.HTMLElement &&
+      /auto|scroll/.test(vertical ? style.overflowY : style.overflowX)
+    ) {
+      return node;
     }
     node = node.parentElement;
   }

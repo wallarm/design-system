@@ -11,39 +11,50 @@ import {
 } from '../../react/parts/popover/Popover';
 import type { PopoverApi } from '../popover/popoverPrimitive';
 
+// The part of an `Animation` (a `CSSTransition` with `transitionProperty`) presence reads.
+interface FakeAnimation {
+  finished: Promise<void>;
+  effect: { getComputedTiming(): { endTime: number; localTime: number } };
+  transitionProperty?: string;
+}
+
 interface Running {
-  animation: Animation;
+  animation: FakeAnimation;
   resolve(): void;
 }
 
 function animation({ transition = false } = {}): Running {
-  let resolve = () => undefined as void;
+  let resolve: () => void = () => undefined;
   const finished = new Promise<void>(yes => {
     resolve = yes;
   });
-  const fake = {
+  const fake: FakeAnimation = {
     finished,
     // A minute long: the timeout (its end plus 50 ms) never beats the test on a slow runner.
     effect: { getComputedTiming: () => ({ endTime: 60_000, localTime: 0 }) },
     ...(transition ? { transitionProperty: 'opacity' } : {}),
-  } as unknown as Animation;
+  };
   return { animation: fake, resolve };
 }
 
 // What the content's (or panel's) `getAnimations` returns; everything else animates nothing.
-let running: Animation[] = [];
+let running: FakeAnimation[] = [];
 // jsdom has no pseudo-element styles (`::backdrop`): read the element's own instead.
 const computed = window.getComputedStyle.bind(window);
 function stubAnimations() {
   rs.spyOn(window, 'getComputedStyle').mockImplementation(el => computed(el));
-  HTMLElement.prototype.getAnimations = function getAnimations(this: HTMLElement) {
-    return this.dataset.testid === 'content' ? running : [];
-  };
+  Object.defineProperty(HTMLElement.prototype, 'getAnimations', {
+    configurable: true,
+    writable: true,
+    value(this: HTMLElement) {
+      return this.dataset.testid === 'content' ? running : [];
+    },
+  });
 }
 
 afterEach(() => {
   rs.restoreAllMocks();
-  delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+  Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations');
   running = [];
 });
 
@@ -99,7 +110,7 @@ function accordionGoneOnClose() {
     </Accordion.Root>,
   );
   act(() => fireEvent.click(screen.getByTestId('accordion-trigger')));
-  const hidden = (screen.getByTestId('content') as HTMLElement).hidden;
+  const { hidden } = screen.getByTestId('content');
   unmount();
   return hidden;
 }

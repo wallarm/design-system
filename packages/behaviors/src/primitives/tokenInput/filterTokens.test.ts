@@ -1,4 +1,5 @@
 import { describe, expect, test } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import type { Token } from '../../text/textEditor';
 import {
   type FilterField,
@@ -71,7 +72,9 @@ describe('filter tokens', () => {
     // A value that starts with `=` is quoted, so `>` and `=x` don't read back as `>=`.
     const token = filterToken({ field: 'code', operator: '>', value: '=1' }, FIELDS);
     expect(codec.format(token)).toBe('code>"=1"');
-    expect(filterTokenParts(tokensOf(codec.parse(codec.format(token)))[0] as Token)).toEqual({
+    expect(
+      filterTokenParts(defined(tokensOf(codec.parse(codec.format(token)))[0], 'token')),
+    ).toEqual({
       field: 'code',
       operator: '>',
       value: '=1',
@@ -90,7 +93,7 @@ describe('filter tokens', () => {
     const codec = filterCodec(FIELDS);
     const value = codec.parse('[@Ada](mention:ada) status:active');
     expect(tokensOf(value).map(t => t.type)).toEqual(['mention', 'filter']);
-    expect(codec.format(tokensOf(value)[0] as Token)).toBe('[@Ada](mention:ada)');
+    expect(codec.format(defined(tokensOf(value)[0], 'token'))).toBe('[@Ada](mention:ada)');
   });
 
   test('a link whose label holds a filter round-trips whole, and a filter right after a link tokenizes', () => {

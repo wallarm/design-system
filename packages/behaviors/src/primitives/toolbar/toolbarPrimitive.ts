@@ -6,6 +6,7 @@ import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
 import { createRovingScope, disabledScope } from '../../behaviors/focus-and-keys/rovingScope';
 import { stepFor } from '../../collections/collection';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { viewOf } from '../../kernel/narrow';
 import type { SlotEventContext, SlotView } from '../../kernel/types';
 
 /** @experimental */
@@ -94,11 +95,10 @@ function bindItem(el: HTMLElement, ctx: ItemContext) {
     const state = ctx.store.get();
     if (!isOff(state, ctx.props) || !isFocusable(state, ctx.props)) return;
     if (event.type === 'keydown') {
-      const keyEvent = event as KeyboardEvent;
-      if (!USING_KEYS.has(keyEvent.key)) return;
-      ctx.api.keydown(keyEvent);
+      if (!(event instanceof viewOf(el).KeyboardEvent) || !USING_KEYS.has(event.key)) return;
+      ctx.api.keydown(event);
       // A disabled field still moves its caret for the arrows it keeps, as a read-only one.
-      if (!keeps(keyEvent, el)) event.preventDefault();
+      if (!keeps(event, el)) event.preventDefault();
     } else if (event.type !== 'pointerdown') {
       // A press still focuses the item, like any focusable disabled control.
       event.preventDefault();

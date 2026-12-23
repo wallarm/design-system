@@ -254,7 +254,7 @@ export const timeList = definePrimitive({
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') listbox.keydown(event);
       else if (event.key === 'Enter') {
         event.preventDefault();
-        if (state.highlighted !== null) pick(state.highlighted as ISOTime, event);
+        if (state.highlighted !== null) pick(state.highlighted, event);
       } else if (event.key === 'Escape') {
         event.preventDefault();
         setOpen(false, 'escape-key', event);
@@ -344,7 +344,7 @@ export const timeList = definePrimitive({
         };
       },
       on: {
-        click: (event, ctx) => ctx.api.pick(ctx.props.value as ISOTime, event),
+        click: (event, ctx) => ctx.api.pick(ctx.props.value, event),
       },
       bind: (el, ctx) => ctx.api.listbox.bind(el, ctx),
     },

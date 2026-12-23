@@ -3,6 +3,7 @@
 // `[start, null]` anchor value; the Zag override rows pin recon kernel-fit.md §4.2 (written fresh,
 // behavior sources cited per row).
 import { describe, expect, it } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import {
   addMonthsTo,
   gridWeeks,
@@ -136,21 +137,30 @@ describe('the calendar model', () => {
     const options = { weekStartsOn: 0, fixedWeeks: false, months: 2 };
     const left = gridWeeks('2026-07', { ...options, offset: 0 });
     const right = gridWeeks('2026-08', { ...options, offset: 1 });
-    expect(left[0]!.slice(0, 4).map(cell => cell.hidden)).toEqual([false, false, false, false]);
-    expect(left[0]![0]).toEqual({ date: '2026-06-28', outside: true, hidden: false });
-    expect(left.at(-1)!.at(-1)).toEqual({ date: '2026-08-01', outside: true, hidden: true });
-    expect(right[0]!.filter(cell => cell.hidden).map(cell => cell.date)).toEqual([
-      '2026-07-26',
-      '2026-07-27',
-      '2026-07-28',
-      '2026-07-29',
-      '2026-07-30',
-      '2026-07-31',
-    ]);
-    expect(right.at(-1)!.filter(cell => cell.outside && !cell.hidden).length).toBe(5);
+    expect(
+      defined(left[0])
+        .slice(0, 4)
+        .map(cell => cell.hidden),
+    ).toEqual([false, false, false, false]);
+    expect(defined(left[0])[0]).toEqual({ date: '2026-06-28', outside: true, hidden: false });
+    expect(defined(left.at(-1)).at(-1)).toEqual({
+      date: '2026-08-01',
+      outside: true,
+      hidden: true,
+    });
+    expect(
+      defined(right[0])
+        .filter(cell => cell.hidden)
+        .map(cell => cell.date),
+    ).toEqual(['2026-07-26', '2026-07-27', '2026-07-28', '2026-07-29', '2026-07-30', '2026-07-31']);
+    expect(defined(right.at(-1)).filter(cell => cell.outside && !cell.hidden).length).toBe(5);
     const one = gridWeeks('2026-07', { ...options, months: 1, offset: 0 });
     expect(one.flat().some(cell => cell.hidden)).toBe(false);
-    expect(one.at(-1)!.at(-1)).toEqual({ date: '2026-08-01', outside: true, hidden: false });
+    expect(defined(one.at(-1)).at(-1)).toEqual({
+      date: '2026-08-01',
+      outside: true,
+      hidden: false,
+    });
   });
 
   it('visibleRange spans the first day of the first month to the last of the last', () => {
@@ -225,12 +235,12 @@ describe('Zag overrides (recon kernel-fit.md §4.2)', () => {
   it('leaving the visible range forward aligns the target month first, backward last', () => {
     const to = moveDate({ key: 'ArrowRight' }, '2026-07-31', { ...single, first: '2026-07' });
     expect(to).toBe('2026-08-01');
-    expect(monthToShow(to!, '2026-07', 1)).toBe('2026-08');
+    expect(monthToShow(defined(to), '2026-07', 1)).toBe('2026-08');
     expect(monthToShow('2026-08-15', '2026-07', 2)).toBe('2026-07');
     expect(monthToShow('2026-09-01', '2026-07', 2)).toBe('2026-09');
     const back = moveDate({ key: 'ArrowLeft' }, '2026-07-01', { ...single, first: '2026-07' });
     expect(back).toBe('2026-06-30');
-    expect(monthToShow(back!, '2026-07', 2)).toBe('2026-05');
+    expect(monthToShow(defined(back), '2026-07', 2)).toBe('2026-05');
     expect(monthToShow('2026-06-30', '2026-07', 1)).toBe('2026-06');
   });
 

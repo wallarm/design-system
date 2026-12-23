@@ -15,15 +15,18 @@ import {
   releaseHandle,
 } from './resizableHandles';
 import type { PanelSizes, SizeUnits } from './resizableLayout';
-import type { ResizableOptions } from './resizablePrimitive';
+import type { ResizableHandleProps, ResizableOptions } from './resizablePrimitive';
 
 /** A bound panel or handle: its element, its key and its latest props. */
-type Entry = { el: HTMLElement; key: string; readonly props: Record<string, unknown> };
+type Entry<P = Record<string, unknown>> = { el: HTMLElement; key: string; readonly props: P };
+
+/** What the group reads of a panel's props: its sizes, and ours, whether it's disabled. */
+type PanelProps = PanelSizes & { disabled?: boolean };
 
 // What the DOM side needs from the group, read lazily, since the group's api
 // is built after this.
 type Group = {
-  setPanels: (ids: string[], sizes: PanelSizes[], space: number) => void;
+  setPanels: (ids: string[], sizes: PanelProps[], space: number) => void;
   setHandles: (handles: Record<string, number>) => void;
   relock: () => void;
   setSpace: (space: number) => void;
@@ -48,13 +51,13 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
   // The pixels panels share, as last measured.
   let space = 0;
   let root: HTMLElement | undefined;
-  const panels = new Map<HTMLElement, Entry>();
-  const handles = new Map<HTMLElement, Entry>();
-  const inOrder = (entries: Map<HTMLElement, Entry>) =>
+  const panels = new Map<HTMLElement, Entry<PanelProps>>();
+  const handles = new Map<HTMLElement, Entry<ResizableHandleProps>>();
+  const inOrder = <P>(entries: Map<HTMLElement, Entry<P>>) =>
     [...entries.values()]
       .filter(entry => entry.el.isConnected)
       .sort((a, b) => documentOrder(a.el, b.el));
-  const propsOf = (entries: Map<HTMLElement, Entry>, key: string) => {
+  const propsOf = <P>(entries: Map<HTMLElement, Entry<P>>, key: string) => {
     for (const entry of entries.values()) if (entry.key === key) return entry.props;
     return undefined;
   };
@@ -95,7 +98,7 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
     space = spaceOf();
     group().setPanels(
       list.map(panel => panel.key),
-      list.map(panel => (panel.props ?? {}) as PanelSizes),
+      list.map(panel => panel.props ?? {}),
       space,
     );
     return list;
@@ -111,7 +114,7 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
     const { ids } = store.get();
     group().setPanels(
       ids,
-      ids.map(id => (propsOf(panels, id) ?? {}) as PanelSizes),
+      ids.map(id => propsOf(panels, id) ?? {}),
       space,
     );
   }
@@ -125,7 +128,7 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
     const found: Record<string, number> = {};
     let before = -1;
     for (const { el, key } of inOrder(handles)) {
-      while (before + 1 < list.length && isAfter((list[before + 1] as Entry).el, el)) {
+      for (let next = list[before + 1]; next && isAfter(next.el, el); next = list[before + 1]) {
         before++;
       }
       found[key] = before;
@@ -202,7 +205,7 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
 
   // The props each part had when its group last read them, so an `update`
   // that keeps them reads nothing.
-  const lastSizes = new WeakMap<HTMLElement, PanelSizes>();
+  const lastSizes = new WeakMap<HTMLElement, PanelProps>();
   const lastDisabled = new WeakMap<HTMLElement, boolean>();
 
   const bindings = {
@@ -231,9 +234,9 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
         if (root === el) root = undefined;
       };
     },
-    bindPanel(entry: Entry) {
+    bindPanel(entry: Entry<PanelProps>) {
       panels.set(entry.el, entry);
-      lastSizes.set(entry.el, { ...entry.props } as PanelSizes);
+      lastSizes.set(entry.el, { ...entry.props });
       schedule();
       return () => {
         panels.delete(entry.el);
@@ -244,8 +247,8 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
     updatePanel(el: HTMLElement) {
       const entry = panels.get(el);
       if (!entry) return;
-      const sizes = (lastSizes.get(el) ?? {}) as PanelSizes & { disabled?: boolean };
-      const next = entry.props as PanelSizes & { disabled?: boolean };
+      const sizes: PanelProps = lastSizes.get(el) ?? {};
+      const next = entry.props;
       if (
         sizeProps.every(name => next[name] === sizes[name]) &&
         !next.disabled === !sizes.disabled
@@ -260,7 +263,7 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
       }
       schedule();
     },
-    bindHandle(entry: Entry) {
+    bindHandle(entry: Entry<ResizableHandleProps>) {
       const { el, key } = entry;
       handles.set(el, entry);
       schedule();
@@ -340,4 +343,4 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
   };
 }
 
-export { type Entry, resizableDom };
+export { type Entry, type PanelProps, resizableDom };

@@ -16,6 +16,7 @@ import type { ISODate } from '../../date/plainDate';
 import { compareTemporal } from '../../date/time';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeDetails } from '../../kernel/types';
 import { dispatchChange } from '../../kernel/writeValue';
 import { userLocale } from '../../text/locale';
@@ -756,7 +757,10 @@ export const dateRangeInput = definePrimitive({
           disabled: state.disabled || undefined,
         };
       },
-      bind: (el, ctx) => ctx.api.bindHidden(el as HTMLInputElement, ctx.props.end ?? false),
+      bind: (el, ctx) =>
+        el instanceof viewOf(el).HTMLInputElement
+          ? ctx.api.bindHidden(el, ctx.props.end ?? false)
+          : undefined,
     },
   },
 });

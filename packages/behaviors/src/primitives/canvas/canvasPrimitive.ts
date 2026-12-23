@@ -301,8 +301,12 @@ export const canvas = definePrimitive({
         move.pointerdown(event, key, el);
       },
       rootPointerdown(event: PointerEvent, el: HTMLElement) {
-        const target = event.target as HTMLElement;
-        if (target !== el && !target.hasAttribute('data-canvas-empty')) return;
+        const { target } = event;
+        if (
+          target !== el &&
+          !(target instanceof Element && target.hasAttribute('data-canvas-empty'))
+        )
+          return;
         if (event.shiftKey) return lasso.pointerdown(event, el);
         if (selection().length) change('selection', [], { reason: 'item-press', event });
         viewport.pointerdown(event);

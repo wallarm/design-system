@@ -12,6 +12,7 @@ import { type ControllerSubscription, createController } from '../../kernel/cont
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';
+import { viewOf } from '../../kernel/narrow';
 import { inDocumentOrder } from '../../kernel/order';
 import type { ChangeOptions } from '../../kernel/reasons';
 import { changeSource, createDetails } from '../../kernel/source';
@@ -40,14 +41,17 @@ export type CheckboxChangeOptions = ChangeOptions<CheckboxReason>;
  */
 export type CheckboxGroupChangeOptions = ChangeOptions<CheckboxGroupReason>;
 
-/** @experimental */
-export interface CheckboxOptions {
+/**
+ * `Mixed` is `'indeterminate'` for a checkbox, `never` for a control that is only on or off.
+ * @experimental
+ */
+export interface CheckboxOptions<Mixed extends 'indeterminate' = 'indeterminate'> {
   /** Checked, unchecked or `indeterminate`; pass it with `onCheckedChange` to control it. */
-  checked?: CheckedState;
+  checked?: boolean | Mixed;
   /** The checked state at first, uncontrolled. */
-  defaultChecked?: CheckedState;
+  defaultChecked?: boolean | Mixed;
   /** Called before the change; `details.cancel()` keeps the current state. */
-  onCheckedChange?: (checked: CheckedState, details: ChangeDetails<CheckboxReason>) => void;
+  onCheckedChange?: (checked: boolean | Mixed, details: ChangeDetails<CheckboxReason>) => void;
   /** Disables the input; `data-disabled` on the parts. */
   disabled?: boolean;
   /** `required` on the input; `data-required` on the parts. */
@@ -73,8 +77,8 @@ export interface CheckboxOptions {
 }
 
 /** @experimental */
-export interface CheckboxState {
-  checked: CheckedState;
+export interface CheckboxState<Mixed extends 'indeterminate' = 'indeterminate'> {
+  checked: boolean | Mixed;
   disabled: boolean;
   required: boolean;
   invalid: boolean;
@@ -138,147 +142,162 @@ function bindInput(
 }
 
 /**
+ * A checkbox primitive named `name`, tri-state with `Mixed` = `'indeterminate'`, on or off only
+ * with `never` (a switch).
+ * @internal
+ */
+/*! @__NO_SIDE_EFFECTS__ */ export function checkboxWith<Mixed extends 'indeterminate'>(
+  name: string,
+) {
+  return definePrimitive({
+    name,
+    state: (options: CheckboxOptions<Mixed>): CheckboxState<Mixed> => ({
+      checked: options.checked ?? options.defaultChecked ?? false,
+      disabled: false,
+      required: false,
+      invalid: false,
+      readOnly: false,
+      name: undefined,
+      formValue: 'on',
+      form: undefined,
+      controls: undefined,
+      hover: false,
+      active: false,
+      focusVisible: false,
+      labelled: false,
+      described: false,
+    }),
+    sync: options => ({
+      disabled: options.disabled ?? false,
+      required: options.required ?? false,
+      invalid: options.invalid ?? false,
+      readOnly: options.readOnly ?? false,
+      name: options.name,
+      formValue: options.value ?? 'on',
+      form: options.form,
+      controls: options.controls,
+    }),
+    controlled: ['checked'],
+    options: { value: 'string', checked: 'boolean', parent: 'boolean' },
+    api: ctx => {
+      const change = createChange(ctx);
+      // What a form reset goes back to: the first render's state (controlled or default).
+      const initial = ctx.store.get().checked;
+      const api = {
+        /** Whether it's checked: `true`, `false` or `"indeterminate"`. */
+        getChecked: () => ctx.store.get().checked,
+        /** Sets it, as a user would (reason `imperative` by default); disabled or read-only ignores it. */
+        setChecked(
+          checked: boolean | Mixed,
+          { reason = 'imperative', event }: CheckboxChangeOptions = {},
+        ): boolean {
+          const { disabled, readOnly } = ctx.store.get();
+          return !disabled && !readOnly && change('checked', checked, { reason, event });
+        },
+        /** Checks it, or unchecks it; an indeterminate checkbox becomes checked. */
+        toggle: (options?: CheckboxChangeOptions) =>
+          api.setChecked(nextChecked(ctx.store.get().checked), options),
+        /** Moves focus to its input. */
+        focus: () => {
+          for (const part of ctx.parts()) if (part.slot === 'input') part.el.focus();
+        },
+        reset: () => change('checked', initial, { reason: 'reset' }),
+        /** @internal The browser's restored checkedness; applies while disabled or read-only, as a native input's. */
+        restore: (checked: boolean) => change('checked', checked, { reason: 'restore' }),
+      };
+      return api;
+    },
+    agent: {
+      actions: { setChecked: (api, checked: boolean | Mixed) => api.setChecked(checked) },
+      // After UI SDK cdc84c2c: the value it submits, which the agent leaves out while it's "on".
+      read: state => ({ value: state.formValue }),
+    },
+    slots: {
+      root: {
+        attrs: look,
+        // ponytail: hover/press tracked per checkbox; a shared interaction behavior (hover, press,
+        // focus-visible) replaces it when more primitives draw these states.
+        on: {
+          pointerenter: (_event, ctx) => ctx.store.set({ hover: !ctx.store.get().disabled }),
+          pointerleave: (_event, ctx) => ctx.store.set({ hover: false, active: false }),
+          pointerdown: (_event, ctx) => ctx.store.set({ active: !ctx.store.get().disabled }),
+          pointerup: (_event, ctx) => ctx.store.set({ active: false }),
+          click: (_event, ctx) => labelInput(ctx.el, ctx.id('input')),
+        },
+        bind: (el, ctx) => labelInput(el, ctx.id('input')),
+        update: (el, ctx) => labelInput(el, ctx.id('input')),
+      },
+      control: {
+        attrs: state => ({
+          'aria-hidden': true,
+          ...look(state),
+          'data-hover': present(state.hover),
+          'data-active': present(state.active),
+          'data-focus-visible': present(state.focusVisible),
+        }),
+      },
+      // Ark's: inside the control, `hidden` unless the state is checked (or, with `indeterminate`,
+      // indeterminate).
+      indicator: {
+        props: slotProps<{ indeterminate?: boolean }>({ indeterminate: 'boolean' }),
+        attrs: (state, { props }) => ({
+          'aria-hidden': true,
+          hidden:
+            (props.indeterminate ? state.checked !== 'indeterminate' : state.checked !== true) ||
+            undefined,
+          ...look(state),
+        }),
+      },
+      label: {
+        attrs: (state, view) => ({ id: view.id('label'), ...look(state) }),
+        bind: (_el, ctx) => mounted(ctx.store, 'labelled'),
+      },
+      description: {
+        attrs: (_state, view) => ({ id: view.id('description') }),
+        bind: (_el, ctx) => mounted(ctx.store, 'described'),
+      },
+      input: {
+        attrs: (state, view) => ({
+          type: 'checkbox',
+          checked: state.checked === true,
+          disabled: state.disabled || undefined,
+          required: state.required || undefined,
+          'aria-readonly': state.readOnly ? 'true' : undefined,
+          name: state.name,
+          value: state.formValue,
+          form: state.form,
+          'aria-controls': state.controls,
+          'aria-labelledby': state.labelled ? view.id('label') : undefined,
+          'aria-describedby': state.described ? view.id('description') : undefined,
+          'aria-invalid': state.invalid ? 'true' : undefined,
+        }),
+        on: {
+          change: (event, ctx) => {
+            ctx.api.toggle({ reason: 'press', event });
+            // A canceled or ignored change (read-only too): the click already flipped the DOM.
+            const { checked } = ctx.store.get();
+            const { el } = ctx;
+            if (el instanceof viewOf(el).HTMLInputElement)
+              el.indeterminate = checked === 'indeterminate';
+          },
+          focus: (_event, ctx) => ctx.store.set({ focusVisible: ctx.el.matches(':focus-visible') }),
+          blur: (_event, ctx) => ctx.store.set({ focusVisible: false }),
+        },
+        bind: (el, ctx) =>
+          // A controlled checkbox (a group's item too) hears the restore, and its owner decides.
+          el instanceof viewOf(el).HTMLInputElement
+            ? bindInput(el, ctx.store, ctx.api.reset, ctx.api.restore)
+            : undefined,
+      },
+    },
+  });
+}
+
+/**
  * Checkbox (APG): a native `input type="checkbox"` inside a label, tri-state.
  * @experimental
  */
-export const checkbox = definePrimitive({
-  name: 'checkbox',
-  state: (options: CheckboxOptions): CheckboxState => ({
-    checked: options.checked ?? options.defaultChecked ?? false,
-    disabled: false,
-    required: false,
-    invalid: false,
-    readOnly: false,
-    name: undefined,
-    formValue: 'on',
-    form: undefined,
-    controls: undefined,
-    hover: false,
-    active: false,
-    focusVisible: false,
-    labelled: false,
-    described: false,
-  }),
-  sync: options => ({
-    disabled: options.disabled ?? false,
-    required: options.required ?? false,
-    invalid: options.invalid ?? false,
-    readOnly: options.readOnly ?? false,
-    name: options.name,
-    formValue: options.value ?? 'on',
-    form: options.form,
-    controls: options.controls,
-  }),
-  controlled: ['checked'],
-  options: { value: 'string', checked: 'boolean', parent: 'boolean' },
-  api: ctx => {
-    const change = createChange(ctx);
-    // What a form reset goes back to: the first render's state (controlled or default).
-    const initial = ctx.store.get().checked;
-    const api = {
-      /** Whether it's checked: `true`, `false` or `"indeterminate"`. */
-      getChecked: () => ctx.store.get().checked,
-      /** Sets it, as a user would (reason `imperative` by default); disabled or read-only ignores it. */
-      setChecked(
-        checked: CheckedState,
-        { reason = 'imperative', event }: CheckboxChangeOptions = {},
-      ): boolean {
-        const { disabled, readOnly } = ctx.store.get();
-        return !disabled && !readOnly && change('checked', checked, { reason, event });
-      },
-      /** Checks it, or unchecks it; an indeterminate checkbox becomes checked. */
-      toggle: (options?: CheckboxChangeOptions) =>
-        api.setChecked(nextChecked(ctx.store.get().checked), options),
-      /** Moves focus to its input. */
-      focus: () => {
-        for (const part of ctx.parts()) if (part.slot === 'input') part.el.focus();
-      },
-      reset: () => change('checked', initial, { reason: 'reset' }),
-      /** @internal The browser's restored checkedness; applies while disabled or read-only, as a native input's. */
-      restore: (checked: boolean) => change('checked', checked, { reason: 'restore' }),
-    };
-    return api;
-  },
-  agent: {
-    actions: { setChecked: (api, checked: CheckedState) => api.setChecked(checked) },
-    // After UI SDK cdc84c2c: the value it submits, which the agent leaves out while it's "on".
-    read: state => ({ value: state.formValue }),
-  },
-  slots: {
-    root: {
-      attrs: look,
-      // ponytail: hover/press tracked per checkbox; a shared interaction behavior (hover, press,
-      // focus-visible) replaces it when more primitives draw these states.
-      on: {
-        pointerenter: (_event, ctx) => ctx.store.set({ hover: !ctx.store.get().disabled }),
-        pointerleave: (_event, ctx) => ctx.store.set({ hover: false, active: false }),
-        pointerdown: (_event, ctx) => ctx.store.set({ active: !ctx.store.get().disabled }),
-        pointerup: (_event, ctx) => ctx.store.set({ active: false }),
-        click: (_event, ctx) => labelInput(ctx.el, ctx.id('input')),
-      },
-      bind: (el, ctx) => labelInput(el, ctx.id('input')),
-      update: (el, ctx) => labelInput(el, ctx.id('input')),
-    },
-    control: {
-      attrs: state => ({
-        'aria-hidden': true,
-        ...look(state),
-        'data-hover': present(state.hover),
-        'data-active': present(state.active),
-        'data-focus-visible': present(state.focusVisible),
-      }),
-    },
-    // Ark's: inside the control, `hidden` unless the state is checked (or, with `indeterminate`,
-    // indeterminate).
-    indicator: {
-      props: slotProps<{ indeterminate?: boolean }>({ indeterminate: 'boolean' }),
-      attrs: (state, { props }) => ({
-        'aria-hidden': true,
-        hidden:
-          (props.indeterminate ? state.checked !== 'indeterminate' : state.checked !== true) ||
-          undefined,
-        ...look(state),
-      }),
-    },
-    label: {
-      attrs: (state, view) => ({ id: view.id('label'), ...look(state) }),
-      bind: (_el, ctx) => mounted(ctx.store, 'labelled'),
-    },
-    description: {
-      attrs: (_state, view) => ({ id: view.id('description') }),
-      bind: (_el, ctx) => mounted(ctx.store, 'described'),
-    },
-    input: {
-      attrs: (state, view) => ({
-        type: 'checkbox',
-        checked: state.checked === true,
-        disabled: state.disabled || undefined,
-        required: state.required || undefined,
-        'aria-readonly': state.readOnly ? 'true' : undefined,
-        name: state.name,
-        value: state.formValue,
-        form: state.form,
-        'aria-controls': state.controls,
-        'aria-labelledby': state.labelled ? view.id('label') : undefined,
-        'aria-describedby': state.described ? view.id('description') : undefined,
-        'aria-invalid': state.invalid ? 'true' : undefined,
-      }),
-      on: {
-        change: (event, ctx) => {
-          ctx.api.toggle({ reason: 'press', event });
-          // A canceled or ignored change (read-only too): the click already flipped the DOM.
-          const { checked } = ctx.store.get();
-          (ctx.el as HTMLInputElement).indeterminate = checked === 'indeterminate';
-        },
-        focus: (_event, ctx) => ctx.store.set({ focusVisible: ctx.el.matches(':focus-visible') }),
-        blur: (_event, ctx) => ctx.store.set({ focusVisible: false }),
-      },
-      bind: (el, ctx) =>
-        // A controlled checkbox (a group's item too) hears the restore, and its owner decides.
-        bindInput(el as HTMLInputElement, ctx.store, ctx.api.reset, ctx.api.restore),
-    },
-  },
-});
+export const checkbox = checkboxWith<'indeterminate'>('checkbox');
 
 type ItemCallback = (checked: CheckedState, details: ChangeDetails<CheckboxReason>) => void;
 
@@ -583,7 +602,8 @@ export const checkboxGroup = definePrimitive({
         style: VISUALLY_HIDDEN,
       }),
       bind: (el, ctx) => {
-        const input = el as HTMLInputElement;
+        const input = el;
+        if (!(input instanceof viewOf(input).HTMLInputElement)) return;
         const sync = () => {
           const { value, inPage, locked } = ctx.store.get();
           input.checked = value.some(key => inPage.includes(key) && !locked.includes(key));

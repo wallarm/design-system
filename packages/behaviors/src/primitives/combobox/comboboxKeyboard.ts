@@ -13,6 +13,7 @@ import { listKeyDown, listStep } from '../../collections/listboxKeyboard';
 import type { ValueSelection } from '../../collections/listboxValue';
 import { isRTL } from '../../kernel/env';
 import { isComposing } from '../../kernel/events';
+import { viewOf } from '../../kernel/narrow';
 import type { Store } from '../../kernel/types';
 
 type KeyboardState = {
@@ -23,7 +24,7 @@ type KeyboardState = {
   focusInList: boolean;
 };
 
-function createComboboxKeyboard<OpenReason extends string, QueryReason extends string>({
+function createComboboxKeyboard({
   store,
   listbox,
   selection,
@@ -45,12 +46,12 @@ function createComboboxKeyboard<OpenReason extends string, QueryReason extends s
   listbox: Listbox;
   selection: ValueSelection;
   show: (event?: Event) => unknown;
-  hide: (reason: OpenReason, event?: Event) => unknown;
+  hide: (reason: 'escape-key' | 'focus-out' | 'item-press', event?: Event) => unknown;
   choose: (key: string, event?: Event) => void;
   create: (event?: Event) => void;
   remove: (value: unknown, event?: Event) => void;
   itemLabelled: (query: string, candidates: ListEntry[]) => ListEntry | undefined;
-  commitCustom: (reason: QueryReason, event?: Event) => boolean;
+  commitCustom: (reason: 'input-change', event?: Event) => boolean;
   hasCreate: () => boolean;
   allowCustomValue: () => boolean;
   // The chips, in order.
@@ -67,7 +68,8 @@ function createComboboxKeyboard<OpenReason extends string, QueryReason extends s
       return;
     }
     const { open } = store.get();
-    const input = event.target as HTMLInputElement;
+    const { target } = event;
+    const input = target instanceof viewOf(inputElement()).HTMLInputElement ? target : undefined;
     // Alt+ArrowDown opens without moving the highlight, and Alt+ArrowUp closes, as the APG asks.
     if (event.altKey && event.key === 'ArrowDown' && !open) {
       event.preventDefault();
@@ -76,7 +78,7 @@ function createComboboxKeyboard<OpenReason extends string, QueryReason extends s
     }
     if (event.altKey && event.key === 'ArrowUp') {
       event.preventDefault();
-      hide('escape-key' as OpenReason, event);
+      hide('escape-key', event);
       return;
     }
     // Ours: while the list is open, Home and End reach the first and last item, as the DS
@@ -84,7 +86,11 @@ function createComboboxKeyboard<OpenReason extends string, QueryReason extends s
     // Shift+Home/End select text, as in Zag, which returns on shiftKey before Home and End.
     const edge =
       open && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey
-        ? ({ Home: 'first', End: 'last' } as const)[event.key as 'Home' | 'End']
+        ? event.key === 'Home'
+          ? 'first'
+          : event.key === 'End'
+            ? 'last'
+            : undefined
         : undefined;
     const step = edge ?? listStep(event, { apple: isApple() });
     if (step !== undefined) {
@@ -102,14 +108,14 @@ function createComboboxKeyboard<OpenReason extends string, QueryReason extends s
       }
       case 'Tab':
         if (open) {
-          hide('focus-out' as OpenReason, event);
+          hide('focus-out', event);
         }
         return;
       case 'Backspace':
         // Backspace in an empty input removes the last chip.
         if (
           store.get().multiple &&
-          input.value === '' &&
+          input?.value === '' &&
           input.selectionStart === 0 &&
           selection.values().length
         ) {
@@ -119,7 +125,7 @@ function createComboboxKeyboard<OpenReason extends string, QueryReason extends s
         return;
       case 'ArrowLeft':
       case 'ArrowRight':
-        return focusLastChip(event, input);
+        return input && focusLastChip(event, input);
       default:
     }
     // Escape closes an open list through its layer. A closed one with chosen text has nothing to do.
@@ -157,8 +163,8 @@ function createComboboxKeyboard<OpenReason extends string, QueryReason extends s
     if (hasCreate()) {
       return create(event);
     }
-    if (allowCustomValue() && commitCustom('input-change' as QueryReason, event) && !multiple) {
-      hide('item-press' as OpenReason, event);
+    if (allowCustomValue() && commitCustom('input-change', event) && !multiple) {
+      hide('item-press', event);
     }
   }
 

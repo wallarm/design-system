@@ -1,10 +1,12 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { describe, expect, test } from '@rstest/core';
 import { createUndoStack } from '../../kernel/undoStack';
+import { defined } from '../../tests/dom';
 import type { Token } from '../../text/textEditor';
 import {
   defaultCodec,
   fromText,
+  isToken,
   lineBoundary,
   normalizeValue,
   offsetOfToken,
@@ -33,31 +35,32 @@ describe('values and offsets', () => {
     const value = normalizeValue(['a', '', 'b', { type: 'x', value: '1', label: 'One' }, '', 'c']);
     expect(value).toHaveLength(3);
     expect(value[0]).toBe('ab');
-    expect((value[1] as Token).id).toMatch(/^t\d+$/);
+    const [, token] = value;
+    expect(isToken(token) && token.id).toMatch(/^t\d+$/);
     expect(normalizeValue([alice])[0]).toBe(alice);
   });
 
   test('a repeated id stays with the first token, and the next gets a new one', () => {
-    const [first, second] = normalizeValue([alice, alice]) as Token[];
+    const [first, second] = normalizeValue([alice, alice]).filter(isToken);
     expect(first).toBe(alice);
     expect(second?.id).not.toBe('a');
   });
 
   test('a generated id skips one a token supplies', () => {
-    const [generated] = normalizeValue([{ ...file, id: undefined }]) as Token[];
+    const [generated] = normalizeValue([{ ...file, id: undefined }]).filter(isToken);
     const next = `t${Number(generated?.id?.slice(1)) + 1}`;
     const [made, supplied] = normalizeValue([
       { ...file, id: undefined },
       { ...file, id: next },
-    ]) as Token[];
+    ]).filter(isToken);
     expect(supplied?.id).toBe(next);
     expect(made?.id).not.toBe(next);
   });
 
   test('a supplied id too large to count past leaves generated ids unique', () => {
     normalizeValue([{ ...file, id: 't99999999999999999999' }]);
-    const [first] = normalizeValue([{ ...file, id: undefined }]) as Token[];
-    const [second] = normalizeValue([{ ...file, id: undefined }]) as Token[];
+    const [first] = normalizeValue([{ ...file, id: undefined }]).filter(isToken);
+    const [second] = normalizeValue([{ ...file, id: undefined }]).filter(isToken);
     expect(first?.id).not.toBe(second?.id);
   });
 
@@ -159,7 +162,8 @@ describe('codec', () => {
       '[@',
       '\\[@',
     ];
-    const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)] as T;
+    const pick = <T>(list: readonly T[]) =>
+      defined(list[Math.floor(random() * list.length)], 'a pick');
     const text = () =>
       Array.from({ length: Math.floor(random() * 8) }, () => pick(alphabet)).join('');
     const types = ['mention', 'file', 'skill-run', 'a_b'];

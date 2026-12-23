@@ -125,7 +125,7 @@ function listen(doc: Document) {
     if (event.button !== 0 || !event.isPrimary || event.defaultPrevented || !targets.size) {
       return;
     }
-    const top = event.target as Element | null;
+    const top = event.target instanceof view.Element ? event.target : null;
     const mouse = event.pointerType === 'mouse';
     const hits = hitTest(event.clientX, event.clientY, !mouse, top);
     if (
@@ -234,7 +234,8 @@ function updateCursor(doc: Document) {
   if (!shown.length || (active.length && activeTouch)) {
     return setPageStyle(doc, '');
   }
-  const cursor = shown.length > 1 ? 'move' : shown[0]!.cursor();
+  const [only] = shown;
+  const cursor = shown.length === 1 && only ? only.cursor() : 'move';
   const dragging = active.length
     ? 'user-select:none!important;-webkit-user-select:none!important}iframe{pointer-events:none!important'
     : '';
@@ -265,9 +266,10 @@ function setPageStyle(doc: Document, css: string) {
 }
 
 function pageSheet(doc: Document) {
-  const View = doc.defaultView as (Window & { CSSStyleSheet: typeof CSSStyleSheet }) | null;
+  const view = doc.defaultView;
   try {
-    const sheet = new View!.CSSStyleSheet();
+    if (!view) throw new TypeError('No window to construct a style sheet in');
+    const sheet = new view.CSSStyleSheet();
     doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
     return (css: string) => sheet.replaceSync(css);
   } catch {

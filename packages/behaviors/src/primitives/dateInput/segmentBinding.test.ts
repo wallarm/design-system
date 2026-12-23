@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { byTestId, defined, ofType } from '../../tests/dom';
 import { bindSegment, focusLast, type SegmentHandlers } from './segmentBinding';
 
 afterEach(() => {
@@ -15,9 +16,8 @@ function fixture(placeholders: boolean[] = [false, false, false]) {
     '<span data-testid="lit2" aria-hidden="true">/</span>' +
     '<span data-testid="year" role="spinbutton" tabindex="0" contenteditable="true">2026</span>';
   document.body.append(root);
-  const get = (id: string) =>
-    root.querySelector<HTMLElement>(`[data-testid="${id}"]`) as HTMLElement;
-  const segments = [get('month'), get('day'), get('year')];
+  const get = (id: string) => byTestId(id, HTMLElement, root);
+  const segments: [HTMLElement, HTMLElement, HTMLElement] = [get('month'), get('day'), get('year')];
   placeholders.forEach((on, i) => {
     if (on) segments[i]?.setAttribute('data-placeholder', '');
   });
@@ -34,9 +34,13 @@ function handlersFor(order: () => HTMLElement[]) {
   } satisfies SegmentHandlers;
 }
 
-const input = (el: HTMLElement, init: InputEventInit & { dataTransfer?: DataTransfer }) => {
-  const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, ...init });
-  if (init.dataTransfer) Object.defineProperty(event, 'dataTransfer', { value: init.dataTransfer });
+const input = (
+  el: HTMLElement,
+  init: Omit<InputEventInit, 'dataTransfer'> & { dataTransfer?: Pick<DataTransfer, 'getData'> },
+) => {
+  const { dataTransfer, ...rest } = init;
+  const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, ...rest });
+  if (dataTransfer) Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
   el.dispatchEvent(event);
   return event;
 };
@@ -44,7 +48,7 @@ const input = (el: HTMLElement, init: InputEventInit & { dataTransfer?: DataTran
 describe('bindSegment', () => {
   it('prevents every beforeinput and routes it', () => {
     const { segments } = fixture();
-    const day = segments[1] as HTMLElement;
+    const day = segments[1];
     const handlers = handlersFor(() => segments);
     const release = bindSegment(day, () => 'day', handlers);
 
@@ -56,7 +60,7 @@ describe('bindSegment', () => {
       expect(input(day, { inputType }).defaultPrevented).toBe(true);
     }
     expect(handlers.remove).toHaveBeenCalledTimes(3);
-    const dataTransfer = { getData: () => ' 2026-03-15 ' } as unknown as DataTransfer;
+    const dataTransfer = { getData: () => ' 2026-03-15 ' };
     expect(input(day, { inputType: 'insertFromPaste', dataTransfer }).defaultPrevented).toBe(true);
     expect(handlers.paste).toHaveBeenCalledWith('2026-03-15', expect.any(Event));
     expect(input(day, { inputType: 'insertLineBreak' }).defaultPrevented).toBe(true);
@@ -68,7 +72,7 @@ describe('bindSegment', () => {
 
   it('Backspace and Delete remove from the key alone, unless something prevented them', () => {
     const { segments } = fixture();
-    const day = segments[1] as HTMLElement;
+    const day = segments[1];
     const handlers = handlersFor(() => segments);
     bindSegment(day, () => 'day', handlers);
     const key = (key: string, prevent = false) => {
@@ -85,7 +89,7 @@ describe('bindSegment', () => {
 
   it('puts the text back after a composition', () => {
     const { segments } = fixture();
-    const day = segments[1] as HTMLElement;
+    const day = segments[1];
     const handlers = handlersFor(() => segments);
     bindSegment(day, () => 'day', handlers);
     day.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
@@ -98,7 +102,7 @@ describe('bindSegment', () => {
         cancelable: false,
       }),
     );
-    (day.firstChild as Text).data = '025';
+    ofType(day.firstChild, Text, 'the text').data = '025';
     day.dispatchEvent(
       new InputEvent('input', { inputType: 'insertCompositionText', data: '5', bubbles: true }),
     );
@@ -108,13 +112,13 @@ describe('bindSegment', () => {
 
   it('collapses a selection made inside a segment', () => {
     const { segments } = fixture();
-    const day = segments[1] as HTMLElement;
+    const day = segments[1];
     bindSegment(
       day,
       () => 'day',
       handlersFor(() => segments),
     );
-    const selection = window.getSelection() as Selection;
+    const selection = defined(window.getSelection(), 'the selection');
     selection.selectAllChildren(day);
     expect(selection.isCollapsed).toBe(false);
     document.dispatchEvent(new Event('selectionchange'));
@@ -123,7 +127,7 @@ describe('bindSegment', () => {
 
   it('collapses the selection on focus', () => {
     const { segments } = fixture();
-    const day = segments[1] as HTMLElement;
+    const day = segments[1];
     bindSegment(
       day,
       () => 'day',
@@ -136,7 +140,7 @@ describe('bindSegment', () => {
 
   it('moves focus to the previous segment when the focused one unmounts, else the next', () => {
     const { segments } = fixture();
-    const [month, day, year] = segments as [HTMLElement, HTMLElement, HTMLElement];
+    const [month, day, year] = segments;
     const releaseDay = bindSegment(
       day,
       () => 'day',

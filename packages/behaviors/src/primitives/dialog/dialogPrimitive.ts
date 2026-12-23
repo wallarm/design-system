@@ -67,6 +67,20 @@ export type DialogReason =
   | 'item-press'
   | 'imperative';
 
+// Every reason an open can close with, so `open()` resolves with one of them.
+const DIALOG_REASONS = {
+  'trigger-press': 0,
+  'close-press': 0,
+  'escape-key': 0,
+  back: 0,
+  'outside-press': 0,
+  'focus-out': 0,
+  'parent-close': 0,
+  shortcut: 0,
+  'item-press': 0,
+  imperative: 0,
+} satisfies Record<DialogReason, 0>;
+
 /** @stable */
 export interface DialogOptions extends DismissOptions {
   /** Whether it is open; pass it with `onOpenChange` to control it. */
@@ -621,7 +635,7 @@ export const dialog = definePrimitive({
           },
         });
       },
-      ...overlayOpen<DialogReason>(ctx, setOpen),
+      ...overlayOpen<DialogReason>(ctx, setOpen, DIALOG_REASONS),
       settled: presence.settled,
       layer: () => layer,
       bindClose: el => {

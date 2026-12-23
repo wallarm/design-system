@@ -20,6 +20,7 @@ import { writeStyle } from '../../behaviors/popups-and-layers/modal';
 import { isDisabled } from '../../collections/listboxParts';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';
 import { createUndoStack, type UndoStackOptions } from '../../kernel/undoStack';
 import { textDiff } from '../../text/caret';
@@ -308,8 +309,8 @@ function selectedIds(value: TokenInputValue, range: TextRange | null) {
   let at = 0;
   const ids: string[] = [];
   for (const segment of value) {
-    if (isToken(segment) && at >= range.start && at < range.end) {
-      ids.push(segment.id!);
+    if (isToken(segment) && segment.id !== undefined && at >= range.start && at < range.end) {
+      ids.push(segment.id);
     }
     at += isToken(segment) ? 1 : segment.length;
   }
@@ -344,11 +345,11 @@ function ownerForm(el: Element | null | undefined, formId: string | undefined) {
   if (formId === undefined) {
     return el.closest('form');
   }
-  const root = el.getRootNode() as Document | ShadowRoot;
-  const named =
-    'getElementById' in root
-      ? root.getElementById(formId)
-      : el.ownerDocument.getElementById(formId);
+  const root = el.getRootNode();
+  const { Document, DocumentFragment } = viewOf(el);
+  const named = (
+    root instanceof Document || root instanceof DocumentFragment ? root : el.ownerDocument
+  ).getElementById(formId);
   return named instanceof HTMLFormElement ? named : null;
 }
 
@@ -557,7 +558,10 @@ function tokenInputApi(ctx: PrimitiveContext<TokenInputOptions, TokenInputState>
       return true;
     }
     // An id the value already had is given to its first token, so read the one it ended up with.
-    const tokenId = tokenAt(next, range.start)!.id!;
+    const tokenId = tokenAt(next, range.start)?.id;
+    if (tokenId === undefined) {
+      return true;
+    }
     pending.then(
       patch => updateToken(tokenId, { ...(patch ?? {}), status: patch?.status }),
       () => {
@@ -943,10 +947,10 @@ export const tokenInput = definePrimitive({
             return;
           }
           selected = state.selected;
-          for (const token of tokensOf(held(state))) {
-            view
-              .hostElement(token.id!)
-              ?.toggleAttribute('data-selected', isSelected(state, token.id!));
+          for (const { id } of tokensOf(held(state))) {
+            if (id !== undefined) {
+              view.hostElement(id)?.toggleAttribute('data-selected', isSelected(state, id));
+            }
           }
         };
         // A framework can turn custom content on after the hosts exist, or off.
@@ -1022,7 +1026,8 @@ export const tokenInput = definePrimitive({
         style: VISUALLY_HIDDEN,
       }),
       bind: (el, { api, store }) => {
-        const input = el as HTMLTextAreaElement;
+        if (!(el instanceof viewOf(el).HTMLTextAreaElement)) return;
+        const input = el;
         // Ours (upstream `bindValueInput`): the DOM property, so React leaves it uncontrolled.
         const write = () => {
           const next = api.internal.text();
