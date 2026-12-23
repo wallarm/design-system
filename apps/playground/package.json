@@ -16,7 +16,7 @@
     "build:doctor": "RSDOCTOR=true rsbuild build",
     "dev": "rsbuild dev --port 3000",
     "format": "oxfmt --write .",
-    "lint": "oxlint . && oxfmt --check .",
+    "lint": "oxlint --deny-warnings . && oxfmt --check .",
     "lint:fix": "oxlint --fix . && oxfmt --write .",
     "preview": "rsbuild preview",
     "typecheck": "tsc --build --noEmit",
