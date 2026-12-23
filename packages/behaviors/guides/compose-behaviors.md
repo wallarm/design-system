@@ -222,7 +222,7 @@ export const fruitSearch = definePrimitive({
         'aria-autocomplete': 'list',
       }),
       on: {
-        input: (event, { api }) => api.search((event.target as HTMLInputElement).value),
+        input: (_, { api, el }) => el instanceof HTMLInputElement && api.search(el.value),
         keydown(event, { api, store }) {
           const { highlighted } = store.get();
           if (event.key === 'Enter' && highlighted !== null) api.choose(highlighted, event);

@@ -1,24 +1,79 @@
-// Gate: no type casts anywhere in the package (src, stories, scripts, .storybook), tests and
-// stories included. A cast is `x as T` (but `as const`), `<T>x`, a non-null `x!`, a definite
-// assignment (`let a!: T`, a class field `b!: T`), the `any` type and a `@ts-` suppression
-// comment. Babel parses the files: TypeScript 7 has no JS API.
+// Gate: no type casts anywhere in the package (src, stories, scripts, .storybook, and the code
+// in guides/ and skills/), tests and stories included. What counts as a cast, laundered forms
+// included: `scripts/castScan.ts`. Babel parses the files: TypeScript 7 has no JS API.
 
 import { describe, expect, it } from '@rstest/core';
-import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, relative, resolve } from 'node:path';
+import { resolve } from 'node:path';
+import { type Allowed, castsInAst, judge, PLANTED, scan } from '../../scripts/castScan';
 import { isRecord } from '../kernel/narrow';
 
 const ROOT = resolve(__dirname, '../..');
-const DIRS = ['src', 'stories', 'scripts', '.storybook'];
+const DIRS = ['src', 'stories', 'scripts', '.storybook', 'guides', 'skills'];
 
-/**
- * The one cast left, which needs an API decision: a Proxy that forwards to whatever api attaches
- * can't be typed `Api` without one. Shrink-only: an entry no cast matches fails the gate.
- */
-const ALLOWED = [{ at: 'src/kernel/controller.ts', kind: 'as', count: 1 }];
-
-type Cast = { line: number; kind: string };
+/** The casts left, each with why. Shrink-only: an entry no cast matches fails the gate. */
+const ALLOWED: Allowed[] = [
+  {
+    at: 'src/kernel/controller.ts',
+    kind: 'as',
+    count: 1,
+    why: "a Proxy that forwards to whatever api attaches can't be typed `Api` without an API decision",
+  },
+  {
+    at: 'src/kernel/source.ts',
+    kind: 'as',
+    count: 2,
+    why: '`createDetails`: one object for every reason; callers hold an `Event` for a reason and `checkEvent` checks the pair in development',
+  },
+  {
+    at: 'src/kernel/types.ts',
+    kind: 'bivariance',
+    count: 3,
+    why: 'slot handlers, slot focus and agent adapters: a primitive with a concrete `A` must fit `Primitive<O, S, unknown, unknown>`',
+  },
+  {
+    at: 'src/agent/agent.ts',
+    kind: 'bivariance',
+    count: 1,
+    why: "a step's arguments (the model's) reach the adapter unchecked: checking them needs each of ~80 adapters to narrow its own",
+  },
+  {
+    at: 'src/react/createParts.tsx',
+    kind: 'bivariance',
+    count: 1,
+    why: "a slot's `keydown` handler gets the event React's `onKeyDown` brings: REACT_EVENTS ties the event to its type",
+  },
+  {
+    at: 'src/testing/mount.ts',
+    kind: 'bivariance',
+    count: 1,
+    why: 'as createParts: the DOM dispatches a listener only the events of the type it was added for',
+  },
+  {
+    at: 'src/behaviors/motion/disclosure.ts',
+    kind: 'bivariance',
+    count: 1,
+    why: "`Key` is a field a `string[]` can be written to (`FieldOf`), which TS can't see through `S[Key]`",
+  },
+  {
+    at: 'src/collections/listboxControl.ts',
+    kind: 'bivariance',
+    count: 1,
+    why: "a component's narrower `value` (a combobox's) takes what lands here, its items' own values (R333)",
+  },
+  {
+    at: 'src/react/createParts.tsx',
+    kind: 'free-generic',
+    count: 1,
+    why: "`isParts`: a mapped type over runtime-built keys; it checks each slot's component, the props are the primitive's",
+  },
+  {
+    at: 'src/rstest-env.d.ts',
+    kind: 'any',
+    count: 1,
+    why: "interface merging must repeat @rstest/core's `Matchers<T = any>` exactly",
+  },
+];
 
 // Babel has no types in this package: its exports are read as unknown and checked.
 const load = createRequire(__filename);
@@ -36,113 +91,19 @@ function parse(code: string, filename: string): unknown {
   return ast;
 }
 
-const SUPPRESSION = new RegExp(`@ts-${'(ignore|expect-error|nocheck)'}\\b`);
-
-const lineOf = (node: Record<PropertyKey, unknown>) => {
-  const { loc } = node;
-  const start = isRecord(loc) ? loc.start : undefined;
-  return isRecord(start) && typeof start.line === 'number' ? start.line : 0;
-};
-
-const isAsConst = (node: Record<PropertyKey, unknown>) => {
-  const annotation = node.typeAnnotation;
-  if (!isRecord(annotation) || annotation.type !== 'TSTypeReference') return false;
-  const name = annotation.typeName;
-  return isRecord(name) && name.type === 'Identifier' && name.name === 'const';
-};
-
-/** What kind of cast `node` is, if any. */
-function castKind(node: Record<PropertyKey, unknown>): string | undefined {
-  if (node.type === 'TSAsExpression') return isAsConst(node) ? undefined : 'as';
-  if (node.type === 'TSTypeAssertion') return 'angle-bracket';
-  if (node.type === 'TSNonNullExpression') return 'non-null';
-  if (node.type === 'TSAnyKeyword') return 'any';
-  if (node.definite === true) return 'definite';
-  return undefined;
-}
-
-/** Every cast in a TypeScript source, by line and kind. */
-export function castsIn(code: string, filename: string): Cast[] {
-  const ast = parse(code, filename);
-  const found: Cast[] = [];
-  const visit = (value: unknown) => {
-    if (Array.isArray(value)) {
-      for (const each of value) visit(each);
-      return;
-    }
-    if (!isRecord(value)) return;
-    const kind = typeof value.type === 'string' ? castKind(value) : undefined;
-    if (kind) found.push({ line: lineOf(value), kind });
-    for (const [key, child] of Object.entries(value)) {
-      if (key !== 'loc' && key !== 'leadingComments' && key !== 'trailingComments') visit(child);
-    }
-  };
-  const program = isRecord(ast) ? ast.program : undefined;
-  visit(program);
-  const comments = isRecord(ast) && Array.isArray(ast.comments) ? ast.comments : [];
-  for (const comment of comments) {
-    if (isRecord(comment) && typeof comment.value === 'string' && SUPPRESSION.test(comment.value))
-      found.push({ line: lineOf(comment), kind: 'ts-comment' });
-  }
-  return found.sort((a, b) => a.line - b.line);
-}
-
-const sources = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory())
-      return /^(node_modules|dist|storybook-static)$/.test(entry.name) ? [] : sources(path);
-    return /\.(ts|tsx|mts|cts)$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [path] : [];
-  });
+const castsIn = (code: string, filename: string) => castsInAst(parse(code, filename));
 
 describe('no casts (behaviors)', () => {
   it('finds every kind of cast, and leaves `as const`, `satisfies` and renames alone', () => {
-    const suppress = `// @ts-${'expect-error'} planted`;
-    const planted = [
-      'const a = value as string;',
-      'const b = value as unknown as number;',
-      'const c = <string>value;',
-      'const d = maybe!.length;',
-      'let e!: string;',
-      'class F { g!: number; }',
-      'let h: any;',
-      suppress,
-      'const i = [1] as const;',
-      'const j = { k: 1 } satisfies Record<string, number>;',
-      "import { l as m } from 'n';",
-      'export { m as o };',
-    ].join('\n');
-    expect(castsIn(planted, 'planted.ts')).toEqual([
-      { line: 1, kind: 'as' },
-      { line: 2, kind: 'as' },
-      { line: 2, kind: 'as' },
-      { line: 3, kind: 'angle-bracket' },
-      { line: 4, kind: 'non-null' },
-      { line: 5, kind: 'definite' },
-      { line: 6, kind: 'definite' },
-      { line: 7, kind: 'any' },
-      { line: 8, kind: 'ts-comment' },
-    ]);
+    expect(castsIn(PLANTED.code, 'planted.ts')).toEqual(PLANTED.casts);
     expect(castsIn('const p = <div>{value!}</div>;', 'planted.tsx')).toEqual([
       { line: 1, kind: 'non-null' },
     ]);
   });
 
   it('the package has none', () => {
-    const found = DIRS.flatMap(dir => sources(join(ROOT, dir))).flatMap(path => {
-      const at = relative(ROOT, path);
-      return castsIn(readFileSync(path, 'utf8'), path).map(cast => ({ at, ...cast }));
-    });
-    const allowed = (cast: { at: string; kind: string }) =>
-      ALLOWED.find(entry => entry.at === cast.at && entry.kind === cast.kind);
-    // An allowed cast passes only while its file has exactly as many of its kind.
-    const counts = ALLOWED.map(
-      entry => found.filter(cast => cast.at === entry.at && cast.kind === entry.kind).length,
-    );
+    const { counts, casts } = judge(scan(ROOT, DIRS, parse), ALLOWED);
     expect(counts).toEqual(ALLOWED.map(entry => entry.count));
-    const casts = found
-      .filter(cast => !allowed(cast))
-      .map(({ at, line, kind }) => `${at}:${line} ${kind}`);
     expect(casts).toEqual([]);
   });
 });

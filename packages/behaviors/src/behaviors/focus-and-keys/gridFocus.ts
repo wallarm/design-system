@@ -8,7 +8,8 @@
 
 import { isRTL } from '../../kernel/env';
 import { isRecord, prop } from '../../kernel/narrow';
-import type { PrimitiveContext } from '../../kernel/types';
+import { fieldEntry } from '../../kernel/store';
+import type { FieldOf, PrimitiveContext } from '../../kernel/types';
 import { watchMoveWait } from './moveWait';
 
 /**
@@ -32,7 +33,7 @@ type GridFocusReason = 'list-navigation' | 'item-press' | 'imperative';
  */
 type GridFocusOptions<State extends object> = {
   /** The state key that holds the active `GridCell`, or `null` before the grid is entered. */
-  key: keyof State & string;
+  key: FieldOf<State, GridCell | null>;
   /** How many rows the grid has, header rows included when they hold cells. */
   rows: () => number;
   /** How many columns. */
@@ -100,12 +101,9 @@ function createGridFocus<State extends object>(
     const cell = prop(state, options.key);
     return isCell(cell) ? cell : null;
   };
-  // `GridFocusOptions.key` names any key of the state, so the patch is written by name.
-  const setActive = (cell: GridCell | null) => {
-    const patch: Partial<State> = {};
-    Reflect.set(patch, options.key, cell);
-    store.set(patch);
-  };
+  // `GridFocusOptions.key` names a `GridCell | null` field of the state, written by name.
+  const setActive = (cell: GridCell | null) =>
+    store.set(fieldEntry<State, GridCell | null>(options.key, cell));
   // Each element that joined, with the cell it joined as.
   const cells = new Map<HTMLElement, GridCell>();
   const active = () => cellIn(store.get());

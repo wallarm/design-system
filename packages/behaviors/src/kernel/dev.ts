@@ -54,7 +54,12 @@ const history = shared(
 
 // The layer stack's record (`behaviors/layers.ts`), read here so the kernel imports no behavior.
 type Layer = { owner?: string; index(): number };
-const isLayer = (layer: unknown): layer is Layer => typeof prop(layer, 'index') === 'function';
+const isLayer = (layer: unknown): layer is Layer => {
+  const owner = prop(layer, 'owner');
+  return (
+    typeof prop(layer, 'index') === 'function' && (owner === undefined || typeof owner === 'string')
+  );
+};
 const layers = (): Layer[] => {
   const list = prop(prop(globalThis, Symbol.for('wds.layers@1')), 'layers');
   return Array.isArray(list) ? list.filter(isLayer) : [];

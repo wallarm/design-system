@@ -168,7 +168,7 @@ export function OriginFields() {
 A control that isn't a native element — a primitive's input part, or a composite — reads the field's state and registers itself, so the root stops writing to the DOM and the control renders the attributes itself:
 
 ```tsx title="TokenInput.tsx"
-import type { ComponentProps, Ref } from 'react';
+import type { ComponentProps } from 'react';
 import { fieldControlAttrs } from '@wallarm-org/behaviors';
 import { useFieldState } from '@wallarm-org/behaviors/react';
 
@@ -179,9 +179,9 @@ export function TokenInput(props: ComponentProps<'input'>) {
   }));
   return (
     <input
-      {...(field?.attrs as ComponentProps<'input'>)}
+      {...field?.attrs}
       {...props}
-      ref={field?.adopt as Ref<HTMLInputElement>}
+      ref={el => (el && field ? field.adopt(el) : undefined)}
     />
   );
 }

@@ -52,7 +52,11 @@ Give the root a name with `aria-label` or `aria-labelledby`. Render `DateRangeIn
 ## Usage
 
 ```tsx
-import type { DateInputSegmentData, EditableType } from '@wallarm-org/behaviors';
+import type {
+  DateInputSegmentData,
+  DateInputSegmentType,
+  EditableType,
+} from '@wallarm-org/behaviors';
 import {
   DateRangeInputClear,
   DateRangeInputDescription,
@@ -69,14 +73,18 @@ const selectSegments = (state: { segments: Record<'start' | 'end', DateInputSegm
   state.segments;
 const selectDescription = (state: { description: string }) => state.description;
 
+// The editable segments: every type but the text between them.
+const isEditable = (type: DateInputSegmentType): type is EditableType =>
+  type !== 'literal' && type !== 'era';
+
 function Fields() {
   const segments = useDateRangeInputState(selectSegments);
   const description = useDateRangeInputState(selectDescription);
   const renderField = (end: boolean) => (
     <DateRangeInputField end={end}>
       {(segments?.[end ? 'end' : 'start'] ?? []).map((item, index) =>
-        item.editable ? (
-          <DateRangeInputSegment key={item.type} type={item.type as EditableType} end={end}>
+        item.editable && isEditable(item.type) ? (
+          <DateRangeInputSegment key={item.type} type={item.type} end={end}>
             {item.text}
           </DateRangeInputSegment>
         ) : (

@@ -120,7 +120,7 @@ A Select inside a Field is its control: the label names the trigger and the desc
 A control that isn't a native element reads the field's state with `useFieldState` and registers itself with `adopt`. The root then stops writing to a found control, and the control renders `fieldControlAttrs(state, id)` itself, with its own props after them:
 
 ```tsx
-import type { ComponentProps, Ref } from 'react';
+import type { ComponentProps } from 'react';
 import { fieldControlAttrs } from '@wallarm-org/behaviors';
 import { useFieldState } from '@wallarm-org/behaviors/react';
 
@@ -131,9 +131,9 @@ export function TokenInput(props: ComponentProps<'input'>) {
   }));
   return (
     <input
-      {...(field?.attrs as ComponentProps<'input'>)}
+      {...field?.attrs}
       {...props}
-      ref={field?.adopt as Ref<HTMLInputElement>}
+      ref={el => (el && field ? field.adopt(el) : undefined)}
     />
   );
 }

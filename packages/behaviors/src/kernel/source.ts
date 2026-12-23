@@ -4,7 +4,6 @@
 // the source of an event.
 import { sourceOf } from './modality';
 import { isRecord, shared } from './narrow';
-import type { EventOf } from './reasons';
 import type { ChangeDetails, ChangeSource } from './types';
 
 /**
@@ -129,11 +128,14 @@ export function clickForKey(el: HTMLElement, event: Event, later = false): void 
  * a notification's are `{ ...given, source }`, since those can't be canceled.
  */
 // Outside any component: React Compiler bails out on object getters.
-export function createDetails<R extends string, G extends { reason: R; event?: EventOf<R> }>(
-  given: G & { reason: R },
+export function createDetails<G extends { reason: string; event?: Event }>(
+  given: G,
   source: ChangeSource,
-): Omit<G, 'source'> & ChangeDetails<R> {
+): Omit<G, 'source'> & ChangeDetails<G['reason']> {
   let canceled = false;
+  // One object for every reason. The per-reason union only narrows for readers, so it can't be
+  // built from a generic reason, and the cast happens once, here (as UI SDK's): callers hold an
+  // `Event` for a reason, and `checkEvent` checks the pair in development (allowlisted).
   return {
     ...given,
     source,
@@ -143,5 +145,5 @@ export function createDetails<R extends string, G extends { reason: R; event?: E
     get canceled() {
       return canceled;
     },
-  };
+  } as unknown as Omit<G, 'source'> & ChangeDetails<G['reason']>;
 }

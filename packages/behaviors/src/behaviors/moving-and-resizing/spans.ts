@@ -8,6 +8,7 @@
 // changes, and only the drop commits, so a drag is one change and one undo.
 // From the keyboard each arrow commits at once, as a slider's does.
 import { createSettle } from '../../kernel/draft';
+import { targetElement, viewOf } from '../../kernel/narrow';
 import { documentOrder } from '../../kernel/order';
 import { entry } from '../../kernel/store';
 import type { PrimitiveContext, StateKey, Store } from '../../kernel/types';
@@ -584,7 +585,7 @@ function createSpans<
      */
     trackPointerdown(event: PointerEvent, track: string) {
       const el = tracks.get(track);
-      const target = event.target instanceof Element ? event.target : null;
+      const target = targetElement(event, el);
       if (!el || !drags.accepts(event) || !options.create || target?.closest('[data-span-id]')) {
         return;
       }
@@ -634,10 +635,9 @@ function createSpans<
       if (!el || !span || !drags.accepts(event) || options.disabled?.(span)) {
         return;
       }
-      const edge =
-        event.target instanceof Element
-          ? event.target.closest('[data-span-edge]')?.getAttribute('data-span-edge')
-          : undefined;
+      const edge = targetElement(event, el)
+        ?.closest('[data-span-edge]')
+        ?.getAttribute('data-span-edge');
       const grabbed = valueAt(span.track, event.clientX, event.clientY) - span.start;
       if (edge === 'start' || edge === 'end') {
         drag(el, event, id, 'resize', (x, y) => {
@@ -673,7 +673,8 @@ function createSpans<
         return false;
       }
       // Keys typed in a field inside the span, like its title, are the field's.
-      const target = event.target instanceof HTMLElement ? event.target : null;
+      const found = targetElement(event, elements.get(id));
+      const target = found instanceof viewOf(found).HTMLElement ? found : null;
       if (
         options.disabled?.(span) ||
         target?.isContentEditable ||

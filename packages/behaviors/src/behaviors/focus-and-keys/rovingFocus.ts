@@ -13,14 +13,15 @@ import {
 import { isComposing } from '../../kernel/events';
 import { prop } from '../../kernel/narrow';
 import { createOrder } from '../../kernel/order';
-import type { ListHighlightDetails, PrimitiveContext } from '../../kernel/types';
+import { fieldEntry } from '../../kernel/store';
+import type { FieldOf, ListHighlightDetails, PrimitiveContext } from '../../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { watchMoveWait } from './moveWait';
 
 /** @experimental */
 export interface RovingFocusOptions<S> {
   /** The state field holding the stop key (`string | null`). */
-  key: keyof S & string;
+  key: FieldOf<S, string | null>;
   /** Which arrows move focus. Defaults to `'vertical'`. */
   orientation?: () => 'horizontal' | 'vertical' | 'both';
   /** Whether moving past either end wraps. Defaults to `false`. */
@@ -283,16 +284,13 @@ export function createRovingFocus<O, S>(
       for (const entry of entries.values()) if (!entry.el.isConnected) all.push([entry.key, entry]);
     return all;
   };
-  // `options.key` names any key of the state, so the stop is read and written by name.
+  // `options.key` names a `string | null` field of the state, read and written by name.
   const getStop = () => {
     const stop = prop(store.get(), options.key);
     return typeof stop === 'string' ? stop : null;
   };
-  const setStop = (stop: string | null) => {
-    const patch: Partial<S> = {};
-    Reflect.set(patch, options.key, stop);
-    store.set(patch);
-  };
+  const setStop = (stop: string | null) =>
+    store.set(fieldEntry<S, string | null>(options.key, stop));
 
   // The registered, focusable item that holds focus right now, if any.
   function focusedKey() {

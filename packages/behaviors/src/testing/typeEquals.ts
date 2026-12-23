@@ -9,5 +9,16 @@ export type Equals<A, B> =
  */
 export type Assignable<From, To> = [From] extends [To] ? true : false;
 
-/** `true` when `T` has the key `K`: `const gone: HasKey<TabsProps, 'lazyMount'> = false`. */
-export type HasKey<T, K extends PropertyKey> = K extends keyof T ? true : false;
+/**
+ * `true` when `T` has the key `K`: `const gone: HasKey<TabsProps, 'lazyMount'> = false`. On a union,
+ * `true` when any member has it (`keyof` alone sees only the keys every member shares).
+ */
+export type HasKey<T, K extends PropertyKey> = true extends (
+  T extends unknown
+    ? K extends keyof T
+      ? true
+      : false
+    : never
+)
+  ? true
+  : false;

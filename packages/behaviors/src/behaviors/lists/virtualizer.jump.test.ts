@@ -32,7 +32,7 @@ function scroller(contentSize: () => number, horizontal = false) {
   });
   // A smooth scroll only notes where it's headed, and the test moves it.
   el.scrollTo = (options?: ScrollToOptions | number) => {
-    if (typeof options !== 'object') return;
+    if (typeof options !== 'object') throw new Error('scrollTo(x, y) is not mocked');
     const to = (horizontal ? options.left : options.top) ?? at;
     const view = defined(el.ownerDocument.defaultView, 'window');
     if (

@@ -1,7 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // A control and the form around it: a form reset puts its default back, a
 // disabled fieldset disables it, and its own check can make it invalid.
-import { shared } from '../../kernel/narrow';
+import { shared, viewOf } from '../../kernel/narrow';
 
 /**
  * Runs once a form reset has put every control back, unless it was canceled.
@@ -158,7 +158,8 @@ function hideOnLeave(el: HTMLElement, hide: () => void): () => void {
     hide();
   };
   const ownForm = (event: Event) =>
-    event.target === ((el instanceof HTMLInputElement ? el.form : null) ?? el.closest('form'));
+    event.target ===
+    ((el instanceof viewOf(el).HTMLInputElement ? el.form : null) ?? el.closest('form'));
   // Captured, so the field is a password field before the page's own
   // submit handlers run, and before the browser decides whether to offer to save it.
   const onSubmit = (event: Event) => {

@@ -39,7 +39,11 @@ import { checkComponent, fixture, formatReport } from '@wallarm-org/behaviors/te
 import { Rating, RatingStar } from './index';
 
 const radios = '<radio value="1"></radio><radio value="2"></radio><radio value="3"></radio>';
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = ({ container }: { container: Element }) => {
+  const el = container.firstElementChild;
+  if (!el) throw new Error('Nothing rendered');
+  return el;
+};
 
 it('Rating passes checkComponent', async () => {
   const report = await checkComponent(

@@ -93,9 +93,19 @@ describe('slotAttrs', () => {
         item: { role: 'menuitem', focus: 'roving' },
       },
     });
-    // Role "button" is focusable, so a slot needs `focus` with it.
-    const buttonNeedsFocus: Assignable<{ role: 'button' }, SlotDefinition<unknown, null>> = false;
-    expect([missing, searchNeedsFocus, buttonNeedsFocus]).toEqual([false, false, false]);
+    // Role "button" is focusable, so a slot needs `focus` with it: in the slots definePrimitive
+    // takes, as a literal there is typed.
+    type Slots = Parameters<
+      typeof definePrimitive<Record<never, never>, object, null, { root: unknown }>
+    >[0]['slots'];
+    const buttonNeedsFocus: Assignable<{ root: { role: 'button' } }, Slots> = false;
+    const buttonWithFocus: Assignable<{ root: { role: 'button'; focus: 'native' } }, Slots> = true;
+    expect([missing, searchNeedsFocus, buttonNeedsFocus, buttonWithFocus]).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
     expect([declared, plain]).toHaveLength(2);
   });
 

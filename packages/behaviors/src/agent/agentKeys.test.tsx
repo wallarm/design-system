@@ -153,9 +153,8 @@ describe("a primitive's agent surface", () => {
       for (const [action, adapter] of Object.entries(actions)) {
         const instance = primitive.create(sample.options ?? {}, `${name}-${action}`);
         try {
-          // Method syntax, as the `agent` key declares adapters: each takes its own arguments.
-          const call: { run(api: unknown, ...args: unknown[]): unknown }['run'] = adapter;
-          call(instance.api, ...(sample.args[action] ?? []));
+          // The sample's arguments, as an agent's step passes them: untyped, past the adapter's types.
+          Reflect.apply(adapter, undefined, [instance.api, ...(sample.args[action] ?? [])]);
         } catch (error) {
           expect([name, action, String(error)]).not.toEqual([
             name,

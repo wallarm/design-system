@@ -1,5 +1,6 @@
 import type { TreeRow } from '../../collections/treeCollection';
 import { isComposing } from '../../kernel/events';
+import { targetElement } from '../../kernel/narrow';
 import type { RovingFocus } from '../focus-and-keys/rovingFocus';
 import type { Disclosure } from '../motion/disclosure';
 
@@ -62,8 +63,8 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
     const at = rows.findIndex(row => row.item.value === key);
     const row = rows[at];
     if (!row) return undefined;
-    const { target } = event;
-    const rtl = target instanceof Element && getComputedStyle(target).direction === 'rtl';
+    const target = targetElement(event);
+    const rtl = !!target && getComputedStyle(target).direction === 'rtl';
     const open = isBranch(row) && expanded.isOpen(key);
     switch (event.key) {
       case rtl ? 'ArrowLeft' : 'ArrowRight':

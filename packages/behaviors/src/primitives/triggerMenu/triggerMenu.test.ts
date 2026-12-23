@@ -742,14 +742,12 @@ describe('highlight', () => {
   });
 
   function itemAttrs(instance: Instance, props: Record<string, unknown>) {
-    return (
-      slots().item?.attrs?.(instance.store.get(), {
-        id: (target: string, key?: string) => `menu-${target}${key ? `-${key}` : ''}`,
-        key: typeof props.value === 'string' ? props.value : undefined,
-        props,
-        api: instance.api,
-      }) ?? {}
-    );
+    return defined(slots().item?.attrs, 'the item attrs')(instance.store.get(), {
+      id: (target: string, key?: string) => `menu-${target}${key ? `-${key}` : ''}`,
+      key: typeof props.value === 'string' ? props.value : undefined,
+      props,
+      api: instance.api,
+    });
   }
 
   function mountItem(triggers: TriggerDefinition[], props: Record<string, unknown>) {

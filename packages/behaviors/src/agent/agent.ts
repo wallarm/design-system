@@ -464,8 +464,8 @@ const openable = (entry: Entry) => takes(entry, 'setOpen');
 function adapterOf(entry: Entry, instance: PrimitiveInstance, action: string) {
   const adapter = takes(entry, action) ? entry.agent?.actions?.[action] : undefined;
   if (!adapter) return undefined;
-  // Method syntax, as the `agent` key declares its adapters: a step's arguments are the agent's,
-  // and each adapter checks its own.
+  // Method syntax, as the `agent` key declares its adapters: a step's arguments are the model's
+  // and reach the adapter's typed parameters unchecked (allowlisted in the no-casts gate).
   const call: { run(api: unknown, ...args: unknown[]): unknown }['run'] = adapter;
   return (...args: unknown[]) => call(instance.api, ...args);
 }

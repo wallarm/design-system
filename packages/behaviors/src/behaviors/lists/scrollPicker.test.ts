@@ -99,7 +99,8 @@ describe('bindScrollPicker', () => {
     });
     list.getBoundingClientRect = () => rect(0, height);
     list.scrollTo = (options?: ScrollToOptions | number) => {
-      if (typeof options === 'object') list.scrollTop = options.top ?? 0;
+      if (typeof options !== 'object') throw new Error('scrollTo(x, y) is not mocked');
+      list.scrollTop = options.top ?? 0;
     };
     options.forEach((option, index) => {
       option.getBoundingClientRect = () => rect(72 + index * 36 - list.scrollTop, 36);
@@ -155,7 +156,8 @@ describe('bindScrollPicker', () => {
     const options = queryAll(list, '[role="option"]', HTMLElement);
     layOut(list);
     list.scrollTo = (options?: ScrollToOptions | number) => {
-      if (typeof options === 'object' && options.behavior !== 'smooth') {
+      if (typeof options !== 'object') throw new Error('scrollTo(x, y) is not mocked');
+      if (options.behavior !== 'smooth') {
         list.scrollTop = options.top ?? 0;
       }
     };
@@ -174,7 +176,8 @@ describe('bindScrollPicker', () => {
     const options = queryAll(list, '[role="option"]', HTMLElement);
     layOut(list);
     list.scrollTo = (options?: ScrollToOptions | number) => {
-      if (typeof options === 'object' && options.behavior !== 'smooth') {
+      if (typeof options !== 'object') throw new Error('scrollTo(x, y) is not mocked');
+      if (options.behavior !== 'smooth') {
         list.scrollTop = options.top ?? 0;
       }
     };
@@ -194,7 +197,8 @@ describe('bindScrollPicker', () => {
     const options = queryAll(list, '[role="option"]', HTMLElement);
     layOut(list);
     list.scrollTo = (options?: ScrollToOptions | number) => {
-      if (typeof options === 'object' && options.behavior !== 'smooth') {
+      if (typeof options !== 'object') throw new Error('scrollTo(x, y) is not mocked');
+      if (options.behavior !== 'smooth') {
         list.scrollTop = options.top ?? 0;
       }
     };
