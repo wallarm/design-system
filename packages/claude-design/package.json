@@ -49,6 +49,8 @@
     "@types/react-dom": "catalog:",
     "@wallarm-org/design-system": "workspace:*",
     "@wallarm-org/mcp-core": "workspace:*",
+    "@wallarm-org/oxfmt-config": "workspace:*",
+    "@wallarm-org/oxlint-config": "workspace:*",
     "@wallarm-org/typescript-config": "workspace:*",
     "jsdom": "catalog:",
     "postcss": "catalog:",

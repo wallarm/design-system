@@ -66,7 +66,9 @@
     "test:run": "rstest run",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "prepare-publish",
-    "postpublish": "restore-package"
+    "postpublish": "restore-package",
+    "lint": "oxlint --deny-warnings . && oxfmt --check .",
+    "lint:fix": "oxlint --fix . && oxfmt --write ."
   },
   "dependencies": {
     "@a2ui/agent": "0.4.0",
@@ -87,6 +89,8 @@
     "@types/prismjs": "catalog:",
     "@types/react": "catalog:",
     "@wallarm-org/design-system": "workspace:*",
+    "@wallarm-org/oxfmt-config": "workspace:*",
+    "@wallarm-org/oxlint-config": "workspace:*",
     "@wallarm-org/publish-scripts": "workspace:*",
     "@wallarm-org/rstest-config": "workspace:*",
     "@wallarm-org/typescript-config": "workspace:*",

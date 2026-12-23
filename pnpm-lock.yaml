@@ -163,6 +163,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:packages/configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:packages/configs/oxlint-config
       commitizen:
         specifier: 6.1.0
         version: 6.1.0(@types/node@26.6.12)
@@ -172,9 +178,6 @@ importers:
       cz-conventional-changelog:
         specifier: 6.1.3
         version: 6.1.3(@types/node@26.6.12)(typescript@7.0.2)
-      eslint-plugin-better-tailwindcss:
-        specifier: 'catalog:'
-        version: 4.12.0(oxlint@1.99.0)(tailwindcss@4.3.5)(typescript@7.0.2)
       http-server:
         specifier: 14.1.1
         version: 14.1.1
@@ -248,6 +251,12 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../../packages/configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../../packages/configs/oxlint-config
       '@wallarm-org/playwright-config':
         specifier: workspace:*
         version: link:../../packages/configs/playwright-config
@@ -327,6 +336,12 @@ importers:
       '@wallarm-org/mcp-core':
         specifier: workspace:*
         version: link:../../packages/mcp-core
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../../packages/configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../../packages/configs/oxlint-config
       '@wallarm-org/rsbuild-config':
         specifier: workspace:*
         version: link:../../packages/configs/rsbuild-config
@@ -384,6 +399,12 @@ importers:
       '@wallarm-org/mcp-core':
         specifier: workspace:*
         version: link:../mcp-core
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/typescript-config':
         specifier: workspace:*
         version: link:../configs/typescript-config
@@ -426,6 +447,21 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+
+  packages/configs/oxfmt-config:
+    dependencies:
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.84.0
+
+  packages/configs/oxlint-config:
+    dependencies:
+      eslint-plugin-better-tailwindcss:
+        specifier: 'catalog:'
+        version: 4.12.0(oxlint@1.99.0)(tailwindcss@4.3.5)(typescript@7.0.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.99.0
 
   packages/configs/playwright-config:
     dependencies:
@@ -716,6 +752,12 @@ importers:
       '@wallarm-org/mcp-core':
         specifier: workspace:*
         version: link:../mcp-core
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/playwright-config':
         specifier: workspace:*
         version: link:../configs/playwright-config
@@ -825,6 +867,12 @@ importers:
       '@wallarm-org/design-system':
         specifier: workspace:*
         version: link:../design-system
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/publish-scripts':
         specifier: workspace:*
         version: link:../configs/publishing
@@ -871,6 +919,12 @@ importers:
       '@wallarm-org/mcp-core':
         specifier: workspace:*
         version: link:../mcp-core
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/publish-scripts':
         specifier: workspace:*
         version: link:../configs/publishing
@@ -896,6 +950,12 @@ importers:
       '@rslib/core':
         specifier: 'catalog:'
         version: 1.1.3(core-js@3.47.0)(typescript@7.0.2)
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/typescript-config':
         specifier: workspace:*
         version: link:../configs/typescript-config
@@ -924,6 +984,12 @@ importers:
       '@types/semver':
         specifier: 7.8.0
         version: 7.8.0
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/publish-scripts':
         specifier: workspace:*
         version: link:../configs/publishing

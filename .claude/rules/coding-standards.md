@@ -27,12 +27,12 @@
 
 - Oxfmt handles formatting — do not argue about style
 - Run `pnpm lint:fix` to auto-fix issues
-- Single quotes, semicolons required, trailing commas (configured in `.oxfmtrc.json`)
+- Single quotes, semicolons required, trailing commas (shared `@wallarm-org/oxfmt-config`, spread into each package's `oxfmt.config.mts`)
 
 ## Linting
 
-- Oxlint rules live in `oxlint.config.mts`; `pnpm lint` fails on any error or warning (`--deny-warnings`) and on stale suppressions
-- When a diagnostic is wrong for a recurring pattern, tune or disable the rule there with a one-line reason
+- Oxlint rules live in the shared `@wallarm-org/oxlint-config` (`packages/configs/oxlint-config`); each app or package extends it in its own `oxlint.config.mts` and overrides only what is its own; `pnpm lint` fails on any error or warning (`--deny-warnings`) and on stale suppressions
+- When a diagnostic is wrong for a recurring pattern, tune or disable the rule with a one-line reason: in the shared config when it holds everywhere, in the package's config when it is local
 - Use `// oxlint-disable-next-line <rule> -- <reason>` only for a one-off exception
 
 ## Git
