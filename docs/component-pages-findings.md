@@ -100,7 +100,6 @@ here was fixed: the pass only wrote guides. Sort into tickets in a batch.
 - `Breadcrumbs` WithTruncation story ships a tooltip that says "WIP". `Tour` story: "Welcome on a board!".
 - Toast position: three sources say three things (bottom right, bottom center, the Toaster classes).
 - British spelling and em dashes in story descriptions (`AgentLookBuilder`, the display family, `Chat`, the filter family); `Chat` story text has Figma node ids. `FileUpload` and `FilterCascade` product copy has em dashes.
-- `OverflowTooltipTrigger.tsx` uses `any` three times.
 - `FilterInput` metadata merges five story files, so `Default` repeats four times.
 - Old agent guides on `origin/llm-design-context` are stale for: `Table` (recommends an actions column), `NumericBadge`, `NumberInput`, `InputOTP`, `Input`, `InputGroup`, `Textarea`, `Select`, `Field`, `Popover`, `Tour`, `EmptyState`, `Skeleton`, `FormatDateTime`, `Attribute`, `CodeSnippet`.
 

@@ -1,4 +1,6 @@
 import {
+  useState,
+  useEffect,
   type ButtonHTMLAttributes,
   type FC,
   type MouseEvent,
@@ -15,6 +17,7 @@ import { mergeRefs } from '../../utils/mergeRefs';
 import { useTestId } from '../../utils/testId';
 import { commandItemVariants } from './classes';
 import { useCommandContext } from './CommandContext';
+import { observeCommandItems } from './observeCommandItems';
 
 export interface CommandItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   ref?: Ref<HTMLButtonElement>;
@@ -42,7 +45,7 @@ export const CommandItem: FC<CommandItemProps> = ({
   ...props
 }) => {
   const testId = useTestId('item');
-  const { activeIndex, setActiveIndex, getItems, close } = useCommandContext();
+  const { activeIndex, setActiveIndex, getItems, close, listRef } = useCommandContext();
   const itemRef = useRef<HTMLElement | null>(null);
 
   const getOwnIndex = useCallback(() => {
@@ -51,7 +54,12 @@ export const CommandItem: FC<CommandItemProps> = ({
     return items.indexOf(itemRef.current);
   }, [getItems]);
 
-  const ownIndex = getOwnIndex();
+  const [ownIndex, setOwnIndex] = useState(-1);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    return observeCommandItems(list, itemRef, setOwnIndex);
+  }, [listRef]);
   const active = ownIndex >= 0 && ownIndex === activeIndex;
 
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
