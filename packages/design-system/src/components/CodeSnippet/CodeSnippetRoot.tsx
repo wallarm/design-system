@@ -163,11 +163,10 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
   const [collapsedFolds, setCollapsedFolds] = useState(() => computeCollapsedFolds(foldsProp));
 
   // Re-initialize when folds prop identity changes (e.g. tab switch)
-  const [previousFolds, setPreviousFolds] = useState(foldsProp);
-  if (foldsProp !== previousFolds) {
-    setPreviousFolds(foldsProp);
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- reset local fold state when the consumer passes a new folds set (tab switch).
     setCollapsedFolds(computeCollapsedFolds(foldsProp));
-  }
+  }, [foldsProp, computeCollapsedFolds]);
 
   const toggleFold = useCallback((foldId: string) => {
     setCollapsedFolds(prev => {

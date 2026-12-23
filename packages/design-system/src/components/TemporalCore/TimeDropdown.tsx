@@ -122,11 +122,10 @@ export const TimeDropdown: FC<TimeDropdownProps> = ({
   const selectedItemRef = useRef<HTMLButtonElement>(null);
 
   // Update selected index when value or options change
-  const [previousSelection, setPreviousSelection] = useState({ value, timeStep });
-  if (previousSelection.value !== value || previousSelection.timeStep !== timeStep) {
-    setPreviousSelection({ value, timeStep });
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- re-sync the keyboard highlight when the value or the step changes.
     setSelectedIndex(findClosestIndex(allOptions, value));
-  }
+  }, [value, allOptions]);
 
   // Scroll to selected item when dropdown opens
   useEffect(() => {

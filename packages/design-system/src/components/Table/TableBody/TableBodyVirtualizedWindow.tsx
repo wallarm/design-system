@@ -52,10 +52,6 @@ const observeRootOffset = (
     : observeElementOffset(instance, cb);
 
 export const TableBodyVirtualizedWindow: FC = () => {
-  'use no memo';
-  // TanStack Virtual mutates a stable instance; its getters must run on every render.
-  // https://react.dev/reference/eslint-plugin-react-hooks/lints/incompatible-library
-
   const { table, estimateRowHeight, overscan, tbodyRef, virtualizerRef } = useTableContext();
 
   const scrollRoot = useContext(WindowScrollRootContext);
