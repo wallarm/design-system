@@ -15,6 +15,15 @@ export interface CommandProps extends TestableProps {
   onQueryChange?: (query: string) => void;
 }
 
+/**
+ * The palette is modal, so focus leaves it only programmatically: a palette that closed a moment
+ * ago returns focus to its page trigger a frame later, and when Cmd/Ctrl+K reopens it in between,
+ * that focus landing outside would close the new one.
+ */
+const ignoreFocusOutside = (event: Dialog.FocusOutsideEvent) => {
+  event.preventDefault();
+};
+
 export const Command: FC<CommandProps> = ({
   children,
   open,
@@ -58,6 +67,7 @@ export const Command: FC<CommandProps> = ({
           onOpenChange={handleOpenChange}
           closeOnEscape
           closeOnInteractOutside
+          onFocusOutside={ignoreFocusOutside}
           lazyMount
           unmountOnExit
         >
