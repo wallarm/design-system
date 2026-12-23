@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { checkPattern, patternProblems } from '../../../testing';
 import { trustedEvent } from '../../../testing/input';
+import { byTestId, defined, ofType, query } from '../../../tests/dom';
 import { TestIdProvider } from '../../testId';
 import {
   Group as ToolbarGroup,
@@ -54,8 +55,11 @@ function Fixture({ keys = KEYS, off = [], inputProps, children, ...props }: Fixt
 }
 
 const radio = (key: string) =>
-  screen.getByRole('radio', { name: `Radio ${key}` }) as HTMLInputElement;
-const radios = () => screen.getAllByRole('radio') as HTMLInputElement[];
+  ofType(screen.getByRole('radio', { name: `Radio ${key}` }), HTMLInputElement);
+const radios = () => screen.getAllByRole('radio').map(el => ofType(el, HTMLInputElement));
+// The item at `index`, by its test id.
+const nthItem = (index: number) =>
+  defined(screen.getAllByTestId('group--item')[index], `item ${index}`);
 const stops = () => radios().filter(el => el.tabIndex === 0);
 const checked = () =>
   radios()
@@ -72,7 +76,7 @@ const listeners: ((event: Event) => void)[] = [];
 function captureAnalyticsClicks() {
   const captured = rs.fn();
   const listener = (event: Event) => {
-    const target = (event.target as Element).closest('[data-analytics-id]');
+    const target = ofType(event.target, Element, 'target').closest('[data-analytics-id]');
     if (target) captured(target.getAttribute('data-analytics-id'));
   };
   document.addEventListener('click', listener, true);
@@ -245,11 +249,7 @@ describe('RadioGroup primitive', () => {
   it('itemTabStops: arrows on an item do nothing; Space and Enter check it and focus its input, where arrows move, check and wrap', async () => {
     const onValueChange = rs.fn();
     render(<Fixture itemTabStops defaultValue='a' onValueChange={onValueChange} />);
-    const [first, second, third] = screen.getAllByTestId('group--item') as [
-      HTMLElement,
-      HTMLElement,
-      HTMLElement,
-    ];
+    const [first, second, third] = [nthItem(0), nthItem(1), nthItem(2)];
     act(() => second.focus());
     await userEvent.keyboard('{ArrowRight}{ArrowDown}{Home}');
     expect(second).toHaveFocus();
@@ -279,7 +279,7 @@ describe('RadioGroup primitive', () => {
   it('itemTabStops: Space on a disabled item does nothing', async () => {
     const onValueChange = rs.fn();
     render(<Fixture itemTabStops defaultValue='a' off={['b']} onValueChange={onValueChange} />);
-    const item = screen.getAllByTestId('group--item')[1] as HTMLElement;
+    const item = nthItem(1);
     act(() => item.focus());
     await userEvent.keyboard(' {Enter}');
     expect(onValueChange).not.toHaveBeenCalled();
@@ -392,7 +392,7 @@ describe('RadioGroup primitive', () => {
     await userEvent.click(radio('c'));
     expect(onValueChange).not.toHaveBeenCalled();
     expect(checked()).toEqual(['a']);
-    const data = new FormData(screen.getByTestId('form') as HTMLFormElement);
+    const data = new FormData(byTestId('form', HTMLFormElement));
     expect([...data.entries()]).toEqual([['size', 'a']]);
   });
 
@@ -459,7 +459,7 @@ describe('RadioGroup primitive', () => {
     const names = new Set(radios().map(el => el.name));
     expect(names.size).toBe(1);
     expect([...names][0]).not.toBe('');
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = query(container, 'form', HTMLFormElement);
     expect([...new FormData(form).values()]).toEqual(['b']);
     unmount();
     // Two unnamed groups do not share one.
@@ -518,8 +518,8 @@ describe('RadioGroup primitive', () => {
 
   it('the control shows hover, press and keyboard focus of its item', async () => {
     render(<Fixture />);
-    const [control] = screen.getAllByTestId('group--item-control') as [HTMLElement];
-    const [item] = screen.getAllByTestId('group--item') as [HTMLElement];
+    const control = defined(screen.getAllByTestId('group--item-control')[0], 'item control');
+    const item = nthItem(0);
     await userEvent.hover(item);
     expect(control).toHaveAttribute('data-hover', '');
     fireEvent.pointerDown(item, { button: 2 });
@@ -549,7 +549,7 @@ describe('RadioGroup primitive', () => {
 
   it('a disabled item shows no hover or press', async () => {
     render(<Fixture off={['a']} />);
-    const [item] = screen.getAllByTestId('group--item') as [HTMLElement];
+    const item = nthItem(0);
     await userEvent.hover(item);
     fireEvent.pointerDown(item, { button: 0 });
     const [control] = screen.getAllByTestId('group--item-control');
@@ -563,7 +563,7 @@ describe('RadioGroup primitive', () => {
         <Fixture name='size' required />
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
     for (const el of radios()) {
       expect(el).toHaveAttribute('name', 'size');
@@ -601,7 +601,7 @@ describe('RadioGroup primitive', () => {
         <Controlled />
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     await userEvent.click(radio('b'));
     await userEvent.click(screen.getByRole('radio', { name: 'Controlled a' }));
     expect(new FormData(form).getAll('u')).toEqual(['b']);
@@ -744,7 +744,7 @@ describe('label with a button inside', () => {
       </Root>,
     );
     await userEvent.click(screen.getByText('Radio a'));
-    expect((screen.getByRole('radio') as HTMLInputElement).checked).toBe(true);
+    expect(ofType(screen.getByRole('radio'), HTMLInputElement).checked).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
     expect(screen.getByRole('button')).toHaveAccessibleName('info');
   });
@@ -763,8 +763,8 @@ describe('key source', () => {
   it("itemTabStops: Space on an item reports the person's keyboard, not the input click it makes", () => {
     const onValueChange = rs.fn();
     render(<Fixture itemTabStops defaultValue='a' onValueChange={onValueChange} />);
-    const [, second] = screen.getAllByTestId('group--item') as HTMLElement[];
-    act(() => second?.focus());
+    const second = nthItem(1);
+    act(() => second.focus());
     personKey(' ');
     expect(onValueChange).toHaveBeenLastCalledWith(
       'b',
@@ -833,7 +833,7 @@ describe('RadioGroup indicator (ours)', () => {
 
 describe('UI SDK c0159a7b: a radio group in a toolbar (2d80edd8)', () => {
   const TOOLS = ['select', 'draw', 'erase'];
-  const tool = (key: string) => screen.getByTestId(`tool-${key}`) as HTMLInputElement;
+  const tool = (key: string) => byTestId(`tool-${key}`, HTMLInputElement);
   const allStops = () => [...document.querySelectorAll('[tabindex="0"]')];
 
   function Bar({

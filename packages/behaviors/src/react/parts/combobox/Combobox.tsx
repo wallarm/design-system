@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useId } from 'react';
+import { useId } from 'react';
 import { markText } from '../../../collections/listboxSearch';
 import {
   type ComboboxApi,
@@ -6,7 +6,14 @@ import {
   type ComboboxState,
   combobox,
 } from '../../../primitives/combobox/comboboxPrimitive';
-import { createParts, type PartSpec, type Parts, type PartsRoot } from '../../createParts';
+import {
+  createPartSet,
+  type PartInput,
+  type PartSpec,
+  type Parts,
+  type PartsRoot,
+  rawPart,
+} from '../../createParts';
 import { useLayerParent } from '../../LayerParentContext';
 
 type ComboboxSlots = (typeof combobox)['config']['slots'];
@@ -21,8 +28,6 @@ export type ComboboxElements = { [K in keyof ComboboxSlots]: PartSpec };
 export type ComboboxParts<E extends ComboboxElements> = Parts<ComboboxOptions, E, ComboboxSlots> &
   PartsRoot<ComboboxState, ComboboxApi>;
 
-type Inner = (props: Record<string, unknown>) => ReactElement;
-
 /**
  * Combobox parts on the kernel `combobox` primitive. A `Group` without an `id` gets one of its own
  * (`useId`), which its items and its `GroupLabel` take.
@@ -31,17 +36,17 @@ type Inner = (props: Record<string, unknown>) => ReactElement;
 /*! @__NO_SIDE_EFFECTS__ */ export function createComboboxParts<E extends ComboboxElements>(
   elements: E,
 ): ComboboxParts<E> {
-  const parts = createParts(combobox, elements);
-  const GroupPart = parts.Group as unknown as Inner;
-  function Group(props: Record<string, unknown> & { id?: string }) {
+  const { parts, raw } = createPartSet(combobox, elements);
+  const GroupPart = rawPart(raw, 'Group');
+  function Group(props: PartInput & { id?: string }) {
     const own = useId();
     return <GroupPart {...props} id={props.id ?? own} />;
   }
   Group.displayName = parts.Group.displayName;
-  const ItemTextPart = parts.ItemText as unknown as Inner;
+  const ItemTextPart = rawPart(raw, 'ItemText');
   // The item's text with what the input's text matched in `<mark>`: its string content is marked
   // here, in render; other content renders as it is.
-  function ItemText(props: Record<string, unknown> & { children?: ReactNode }) {
+  function ItemText(props: PartInput) {
     const { children, ...rest } = props;
     const text = typeof children === 'string' ? children : undefined;
     const marked = parts.useRoot((_state, api) =>
@@ -65,14 +70,14 @@ type Inner = (props: Record<string, unknown>) => ReactElement;
     );
   }
   ItemText.displayName = parts.ItemText.displayName;
-  const ContentPart = parts.Content as unknown as Inner;
+  const ContentPart = rawPart(raw, 'Content');
   // Nests its layer in the overlay it renders in, like a popover around the field.
-  function Content(props: Record<string, unknown>) {
+  function Content(props: PartInput) {
     const parentLayer = useLayerParent();
     return <ContentPart {...props} parentLayer={parentLayer} />;
   }
   Content.displayName = parts.Content.displayName;
-  return Object.assign({}, parts, { Group, ItemText, Content }) as unknown as ComboboxParts<E>;
+  return Object.assign({}, parts, { Group, ItemText, Content });
 }
 
 const parts = createComboboxParts({

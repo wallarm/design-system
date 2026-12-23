@@ -21,7 +21,9 @@ describe('mergeProps', () => {
           },
         },
       );
-      (merged.onClick as (event: unknown) => void)(fakeEvent());
+      const { onClick } = merged;
+      if (typeof onClick !== 'function') throw new Error('No merged onClick');
+      onClick(fakeEvent());
     };
 
     run(false);
@@ -81,7 +83,10 @@ describe('mergeProps', () => {
       },
       { ref: object },
     );
-    const cleanup = (merged.ref as (node: unknown) => () => void)('el');
+    const { ref } = merged;
+    if (typeof ref !== 'function') throw new Error('No merged ref');
+    const cleanup: unknown = ref('el');
+    if (typeof cleanup !== 'function') throw new Error('No ref cleanup');
     expect(object.current).toBe('el');
     cleanup();
     expect(object.current).toBe(null);

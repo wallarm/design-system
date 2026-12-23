@@ -64,9 +64,10 @@ describe('Separator primitive', () => {
   });
 
   it('an unknown orientation falls back to horizontal', () => {
-    const { orientation } = separator.config.state({
-      orientation: 'diagonal' as 'vertical',
-    });
+    // An untyped caller's value: the type only takes the two orientations.
+    const options: Parameters<typeof separator.config.state>[0] = {};
+    Reflect.set(options, 'orientation', 'diagonal');
+    const { orientation } = separator.config.state(options);
     expect(orientation).toBe('horizontal');
   });
 

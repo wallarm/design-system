@@ -6,6 +6,7 @@ import { createController } from '../../../kernel/controller';
 import type { TooltipApi } from '../../../primitives/tooltip/tooltipPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
+import { defined } from '../../../tests/dom';
 import { LayerParentContext } from '../../LayerParentContext';
 import { Portal } from '../../Portal';
 import * as Popover from '../popover/Popover';
@@ -39,6 +40,7 @@ function Fixture(props: TipProps) {
 const trigger = (name = 'Copy') => screen.getByRole('button', { name });
 const tooltip = (text = 'Copies the link') =>
   screen.queryAllByRole('tooltip').find(el => el.textContent === text) ?? null;
+const shownTooltip = (text?: string) => defined(tooltip(text), 'the tooltip');
 const mouse = { pointerType: 'mouse' };
 
 // A person's hover, as Ark reads it: moves over the trigger, then leaves it.
@@ -71,7 +73,7 @@ describe('tooltip primitive', () => {
     expect(tooltip()).toBe(null);
     hover(trigger());
     wait(1);
-    const tip = tooltip()!;
+    const tip = shownTooltip();
     expect(onOpenChange).toHaveBeenCalledWith(
       true,
       expect.objectContaining({ reason: 'trigger-hover' }),
@@ -170,7 +172,7 @@ describe('tooltip primitive', () => {
     wait(400);
     leave(trigger());
     wait(150);
-    const tip = tooltip()!;
+    const tip = shownTooltip();
     expect(tip).toHaveAttribute('data-state', 'closed');
     expect(trigger()).not.toHaveAttribute('aria-describedby');
     expect(topLayer()).toBe(undefined);
@@ -204,7 +206,7 @@ describe('tooltip primitive', () => {
     act(() => screen.getByRole('button', { name: 'before' }).focus());
     act(() => nativeFocus.call(trigger()));
     expect(tooltip()).toHaveAttribute('data-state', 'open');
-    expect(trigger()).toHaveAttribute('aria-describedby', tooltip()!.id);
+    expect(trigger()).toHaveAttribute('aria-describedby', shownTooltip().id);
   });
 
   it('Escape closes; it opens again only after the pointer leaves and comes back', () => {
@@ -315,7 +317,7 @@ describe('tooltip primitive', () => {
     render(<Fixture interactive />);
     hover(trigger());
     wait(400);
-    const tip = tooltip()!;
+    const tip = shownTooltip();
     expect(tip.style.pointerEvents).toBe('auto');
     leave(trigger());
     wait(100);
@@ -334,7 +336,7 @@ describe('tooltip primitive', () => {
     hover(trigger());
     wait(400);
     leave(trigger());
-    fireEvent.pointerEnter(tooltip()!, mouse);
+    fireEvent.pointerEnter(shownTooltip(), mouse);
     wait(150);
     expect(tooltip()).toBe(null);
   });
@@ -474,7 +476,7 @@ describe('tooltip primitive', () => {
     render(<Fixture />);
     lastInputKeyboard();
     act(() => trigger().focus());
-    const tip = tooltip()!;
+    const tip = shownTooltip();
     expect(tip).not.toHaveAttribute('tabindex');
     expect(document.activeElement).toBe(trigger());
   });
@@ -484,7 +486,7 @@ describe('tooltip primitive', () => {
     hover(trigger());
     wait(400);
     expect(topLayer()?.preset).toBe('tooltip');
-    expect(tooltip()!.style.getPropertyValue('--layer-index')).toBe('0');
+    expect(shownTooltip().style.getPropertyValue('--layer-index')).toBe('0');
   });
 });
 

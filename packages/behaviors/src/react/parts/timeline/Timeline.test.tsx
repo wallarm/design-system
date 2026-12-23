@@ -22,7 +22,10 @@ describe('timeline', () => {
   });
 
   test('an unknown orientation is vertical', () => {
-    const root = partAttrs(make({ orientation: 'Horizontal' as 'horizontal' }), 'root');
+    // An untyped caller's value: the type only takes the two orientations.
+    const options: Parameters<typeof make>[0] = {};
+    Reflect.set(options, 'orientation', 'Horizontal');
+    const root = partAttrs(make(options), 'root');
     expect(root['data-orientation']).toBe('vertical');
   });
 
@@ -167,11 +170,12 @@ describe('timeline, ours', () => {
     );
     await settle();
     const [a, b] = screen.getAllByRole('listitem');
+    if (!a || !b) throw new Error('No items');
     act(() => controller.focus('a'));
     expect(a).toHaveFocus();
-    fireEvent.keyDown(a as HTMLElement, { key: 'ArrowDown' });
+    fireEvent.keyDown(a, { key: 'ArrowDown' });
     expect(b).toHaveFocus();
-    fireEvent.keyDown(b as HTMLElement, { key: 'ArrowDown' });
+    fireEvent.keyDown(b, { key: 'ArrowDown' });
     expect(a).toHaveFocus();
   });
 

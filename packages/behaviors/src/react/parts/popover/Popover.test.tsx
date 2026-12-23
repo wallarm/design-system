@@ -7,6 +7,7 @@ import type { PopoverApi } from '../../../primitives/popover/popoverPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
 import { emulateAndroidBack, openCloseWatchers, pressBack } from '../../../tests/androidBack';
+import { ofType } from '../../../tests/dom';
 import { LayerParentContext } from '../../LayerParentContext';
 import { Portal } from '../../Portal';
 import { Close, Content, Positioner, Root, Trigger, usePopoverState } from './Popover';
@@ -43,7 +44,47 @@ function Fixture({ body = BODY, children, ...props }: FixtureProps) {
 }
 
 const trigger = () => screen.getByRole('button', { name: 'Open' });
+// An effect 300 ms long that hasn't started.
+class StuckEffect implements AnimationEffect {
+  getComputedTiming(): ComputedEffectTiming {
+    return { endTime: 300, localTime: 0 };
+  }
+  getTiming() {
+    return {};
+  }
+  updateTiming = () => undefined;
+}
+
+// An animation that never finishes (jsdom has no `Animation`).
+class StuckAnimation extends EventTarget implements Animation {
+  id = '';
+  currentTime: CSSNumberish | null = null;
+  overallProgress: number | null = null;
+  effect: AnimationEffect | null = new StuckEffect();
+  pending = false;
+  playState: AnimationPlayState = 'running';
+  playbackRate = 1;
+  replaceState: AnimationReplaceState = 'active';
+  startTime: CSSNumberish | null = null;
+  timeline: AnimationTimeline | null = null;
+  oncancel = null;
+  onfinish = null;
+  onremove = null;
+  readonly finished = new Promise<Animation>(() => undefined);
+  readonly ready: Promise<Animation> = Promise.resolve(this);
+  cancel = () => undefined;
+  commitStyles = () => undefined;
+  finish = () => undefined;
+  pause = () => undefined;
+  persist = () => undefined;
+  play = () => undefined;
+  reverse = () => undefined;
+  updatePlaybackRate = () => undefined;
+}
+
 const dialog = () => screen.queryByRole('dialog');
+// The open dialog, or a thrown error when none is open.
+const openDialog = () => screen.getByRole('dialog');
 const button = (name: string) => screen.getByRole('button', { name });
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 
@@ -80,7 +121,7 @@ describe('popover primitive', () => {
     await openByClick();
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(trigger()).toHaveAttribute('data-state', 'open');
-    const content = dialog()!;
+    const content = openDialog();
     expect(trigger()).toHaveAttribute('aria-controls', content.id);
     expect(content).toHaveAttribute('data-state', 'open');
     expect(content).toHaveAttribute('data-floating-content');
@@ -318,7 +359,7 @@ describe('popover primitive', () => {
     render(<Fixture />);
     await openByClick();
     await keys(document, ['Escape']);
-    const content = dialog()!;
+    const content = openDialog();
     expect(content).toHaveAttribute('data-state', 'closed');
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
     expect(trigger()).toHaveAttribute('aria-controls', content.id);
@@ -336,7 +377,7 @@ describe('popover primitive', () => {
     render(<Fixture />);
     await openByClick();
     await keys(document, ['Escape']);
-    const content = dialog()!;
+    const content = openDialog();
     await openByClick();
     expect(dialog()).toBe(content);
     expect(content).toHaveAttribute('data-state', 'open');
@@ -356,7 +397,7 @@ describe('popover primitive', () => {
   it('pushes its layer and sets --layer-index on the content', async () => {
     render(<Fixture />);
     await openByClick();
-    expect(dialog()!.style.getPropertyValue('--layer-index')).toBe('0');
+    expect(openDialog().style.getPropertyValue('--layer-index')).toBe('0');
   });
 
   it('a nested popover is a logical child: a press in it keeps the outer one, Escape closes it first', async () => {
@@ -398,7 +439,7 @@ describe('popover primitive', () => {
     render(<Fixture />);
     await openByClick();
     await frame();
-    const positioner = dialog()!.parentElement!;
+    const positioner = ofType(openDialog().parentElement, HTMLElement, 'positioner');
     expect(positioner).toHaveAttribute('data-side', 'bottom');
     expect(dialog()).toHaveAttribute('data-side', 'bottom');
     expect(positioner.style.position).toBe('absolute');
@@ -549,7 +590,7 @@ describe('UI SDK 64223f12 popover fixes', () => {
   it("release a closed popup's content when its exit has nothing to animate", async () => {
     render(<Fixture />);
     await openByClick();
-    const removed = rs.spyOn(dialog()!, 'removeEventListener');
+    const removed = rs.spyOn(openDialog(), 'removeEventListener');
     fireEvent.click(trigger());
     await act(settle);
     expect(dialog()).toBe(null);
@@ -653,12 +694,7 @@ describe('UI SDK popover fixes after c0159a7b', () => {
     const onOpenChangeComplete = (open: boolean) => completed.push(open);
     const { unmount } = render(<Fixture defaultOpen onOpenChangeComplete={onOpenChangeComplete} />);
     await act(settle);
-    const stuck = [
-      {
-        finished: new Promise(() => undefined),
-        effect: { getComputedTiming: () => ({ endTime: 300, localTime: 0 }) },
-      },
-    ] as unknown as Animation[];
+    const stuck: Animation[] = [new StuckAnimation()];
     const getAnimations = rs.fn(() => stuck);
     Element.prototype.getAnimations = getAnimations;
     try {
@@ -692,10 +728,9 @@ describe('UI SDK popover fixes after c0159a7b', () => {
       const leftFor: (EventTarget | null)[] = [];
       const onFocusOut = (event: FocusEvent) => leftFor.push(event.relatedTarget);
       document.addEventListener('focusout', onFocusOut);
-      const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-      const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
+      const actEnv: unknown = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
       // React's own scheduling renders the close before a frame runs.
-      env.IS_REACT_ACT_ENVIRONMENT = false;
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
       try {
         inside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await new Promise(resolve => setTimeout(resolve, 50));
@@ -703,7 +738,7 @@ describe('UI SDK popover fixes after c0159a7b', () => {
         expect(document.activeElement).toBe(trigger());
         expect(inside.isConnected).toBe(false);
       } finally {
-        env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+        Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnv);
         document.removeEventListener('focusout', onFocusOut);
       }
     },

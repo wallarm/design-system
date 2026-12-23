@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { setComponentValidity } from '../../../behaviors/fields-and-forms/form';
 import { field, fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
 import { mount } from '../../../testing/mount';
+import { byTestId, ofType, query } from '../../../tests/dom';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import * as FileParts from '../fileInput/FileInput';
 import {
@@ -44,7 +45,7 @@ function NativeMessage() {
   );
 }
 
-const input = () => screen.getByRole('textbox') as HTMLInputElement;
+const input = () => ofType(screen.getByRole('textbox'), HTMLInputElement);
 // Every idref on the page names an element.
 function danglingRefs() {
   const refs = ['aria-describedby', 'aria-errormessage', 'aria-labelledby', 'for'];
@@ -68,8 +69,8 @@ describe('field primitive', () => {
         </Root>
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
-    const control = screen.getByTestId('control') as HTMLInputElement;
+    const form = byTestId('form', HTMLFormElement);
+    const control = byTestId('control', HTMLInputElement);
     const message = () => screen.getByTestId('message').textContent;
     // Not before a submit finds it invalid.
     expect(message()).toBe('null');
@@ -107,7 +108,7 @@ describe('field primitive', () => {
       </Root>,
     );
     act(() => {
-      (screen.getByTestId('control') as HTMLInputElement).checkValidity();
+      byTestId('control', HTMLInputElement).checkValidity();
     });
     expect(screen.getByTestId('message')).toHaveTextContent('null');
   });
@@ -141,7 +142,7 @@ describe('field primitive', () => {
         </form>,
       );
       act(() => {
-        (screen.getByTestId('form') as HTMLFormElement).checkValidity();
+        byTestId('form', HTMLFormElement).checkValidity();
       });
       expect(screen.queryByText('Choose a plan.')).not.toBe(null);
     },
@@ -736,7 +737,7 @@ describe('Field label activation', () => {
 // `mount`) and packages/react/test/field-description-ids.test.tsx (81943edd, opt in by `value`).
 describe('UI SDK c0159a7b field', () => {
   const submit = () => {
-    const form = document.querySelector('form') as HTMLFormElement;
+    const form = query(document, 'form', HTMLFormElement);
     act(() => {
       form.requestSubmit();
     });
@@ -792,7 +793,7 @@ describe('UI SDK c0159a7b field', () => {
     fireEvent.input(input(), { target: { value: 'ada@example.com' } });
     await waitFor(() => expect(root).toHaveAttribute('data-valid', ''));
     expect(screen.getByText('Email')).toHaveAttribute('data-valid', '');
-    act(() => (document.querySelector('form') as HTMLFormElement).reset());
+    act(() => query(document, 'form', HTMLFormElement).reset());
     await waitFor(() => expect(root).not.toHaveAttribute('data-valid'));
   });
 
@@ -894,7 +895,7 @@ describe('UI SDK c0159a7b field', () => {
     await userEvent.type(input(), 'ada');
     await act(async () => undefined);
     expect(input()).toHaveAttribute('name', 'email');
-    expect(new FormData(screen.getByTestId('form') as HTMLFormElement).get('email')).toBe('ada');
+    expect(new FormData(byTestId('form', HTMLFormElement)).get('email')).toBe('ada');
   });
 
   describe('a found control takes the field name', () => {
@@ -907,8 +908,7 @@ describe('UI SDK c0159a7b field', () => {
       mounts.push(view);
       return view;
     }
-    const control = (view: { root: HTMLElement }) =>
-      view.root.querySelector('input') as HTMLInputElement;
+    const control = (view: { root: HTMLElement }) => query(view.root, 'input', HTMLInputElement);
     function replaceControl(view: { root: HTMLElement }, name?: string) {
       const next = document.createElement('input');
       if (name !== undefined) next.name = name;

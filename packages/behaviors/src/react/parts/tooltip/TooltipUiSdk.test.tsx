@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createController } from '../../../kernel/controller';
 import type { TooltipApi } from '../../../primitives/tooltip/tooltipPrimitive';
+import { query } from '../../../tests/dom';
 import { Portal } from '../../Portal';
 import { Content, Positioner, Root, Trigger } from './Tooltip';
 
@@ -27,7 +28,8 @@ function Tip({ triggers, ...props }: Props) {
 
 const mouse = { pointerType: 'mouse' };
 const wait = (ms: number) => act(() => rs.advanceTimersByTime(ms));
-const tip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
+const tip = () => document.querySelector('[role="tooltip"]');
+const shownTip = () => query(document, '[role="tooltip"]', HTMLElement);
 const button = (name: string) => screen.getByRole('button', { name });
 
 beforeEach(() => {
@@ -46,7 +48,7 @@ describe('tooltip type', () => {
 
   it("'description' describes the trigger from the first render; the content is hidden while closed", () => {
     render(<Tip type='description' />);
-    const content = tip()!;
+    const content = shownTip();
     expect(content).toHaveAttribute('hidden');
     expect(content.parentElement).toHaveAttribute('hidden');
     expect(button('Save')).toHaveAttribute('aria-describedby', content.id);
@@ -55,7 +57,7 @@ describe('tooltip type', () => {
 
   it("'label' names the trigger instead, while closed and open", () => {
     render(<Tip type='label' triggers={<Trigger>💾</Trigger>} />);
-    const content = tip()!;
+    const content = shownTip();
     const trigger = screen.getByRole('button', { name: 'Saves the file' });
     expect(trigger).toHaveAttribute('aria-labelledby', content.id);
     fireEvent.pointerMove(trigger, mouse);
@@ -165,7 +167,7 @@ describe('tooltip payload changes', () => {
       'Ada',
       expect.objectContaining({ reason: 'trigger-hover' }),
     );
-    expect(button('A')).toHaveAttribute('aria-describedby', tip()!.id);
+    expect(button('A')).toHaveAttribute('aria-describedby', shownTip().id);
     fireEvent.pointerLeave(button('A'), mouse);
     fireEvent.pointerMove(button('B'), mouse);
     expect(onPayloadChange).toHaveBeenLastCalledWith(
@@ -175,7 +177,7 @@ describe('tooltip payload changes', () => {
     expect(onOpenChange).toHaveBeenCalledOnce();
     expect(controller.payload()).toBe('Grace');
     expect(button('A')).not.toHaveAttribute('aria-describedby');
-    expect(button('B')).toHaveAttribute('aria-describedby', tip()!.id);
+    expect(button('B')).toHaveAttribute('aria-describedby', shownTip().id);
     // Leaving the trigger that took it over closes it, after the delay.
     fireEvent.pointerLeave(button('B'), mouse);
     wait(150);

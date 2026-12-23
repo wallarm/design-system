@@ -116,7 +116,7 @@ describe('ListItems', () => {
     view.rerender(
       <Listbox.Root aria-label='All' data-testid='list'>
         <ListItems
-          items={[{ type: 'group', label: 'Fruit', items: [fruit[1] as string] }]}
+          items={[{ type: 'group', label: 'Fruit', items: fruit.slice(1, 2) }]}
           parts={listboxParts}
         />
       </Listbox.Root>,
@@ -169,13 +169,14 @@ describe('ListItems', () => {
   it('malformed data from a model renders what it can and names every bad entry', () => {
     const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
     const error = rs.spyOn(console, 'error').mockImplementation(() => undefined);
-    const items = [
-      'a',
-      { value: 'a', label: 'A2' },
-      { type: 'group' },
-      { value: 2, label: 'Two' },
-      { type: 'seperator' },
-    ] as unknown as ListData;
+    // A model's data breaks the types: valid entries, then broken the way a model breaks them.
+    const group = { type: 'group' as const, items: [] };
+    Reflect.deleteProperty(group, 'items');
+    const two = { value: '2', label: 'Two' };
+    Reflect.set(two, 'value', 2);
+    const separator = { type: 'separator' as const };
+    Reflect.set(separator, 'type', 'seperator');
+    const items: ListData = ['a', { value: 'a', label: 'A2' }, group, two, separator];
     expect(() =>
       render(
         <StrictMode>

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { checkPattern, patternProblems } from '../../../testing';
+import { queryAll } from '../../../tests/dom';
 import { Item as ToggleItem, Root as ToggleRoot } from '../toggleGroup/ToggleGroup';
 import { Item, Root, Separator, useToolbarState } from './Toolbar';
 
@@ -60,7 +61,7 @@ function Nested({ off = [], ...props }: ComponentProps<typeof Root> & { off?: st
 const control = (name: string) =>
   screen.queryByRole('button', { name }) ?? screen.getByRole('link', { name });
 const item = (key: string) => control(`Item ${key}`);
-const all = () => [...screen.getByTestId('bar').querySelectorAll<HTMLElement>('button, a')];
+const all = () => queryAll(screen.getByTestId('bar'), 'button, a', HTMLElement);
 const stops = () => all().filter(el => el.tabIndex === 0);
 
 async function keys(start: HTMLElement, sequence: string) {
@@ -73,7 +74,8 @@ const listeners: ((event: Event) => void)[] = [];
 function captureAnalyticsClicks() {
   const captured = rs.fn();
   const listener = (event: Event) => {
-    const target = (event.target as Element).closest('[data-analytics-id]');
+    const target =
+      event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
     if (target)
       captured(
         target.getAttribute('data-analytics-id'),

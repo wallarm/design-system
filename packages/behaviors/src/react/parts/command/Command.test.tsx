@@ -8,13 +8,13 @@ import { currentCause } from '../../../kernel/source';
 import type { ChangeDetails } from '../../../kernel/types';
 import {
   type CommandApi,
-  type CommandInternals,
   type CommandReason,
   command,
 } from '../../../primitives/command/commandPrimitive';
 import { checkPattern } from '../../../testing';
 import { trustedEvent } from '../../../testing/input';
 import { mount as mountMarkup } from '../../../testing/mount';
+import { byTestId, defined, query } from '../../../tests/dom';
 import { useShortcut } from '../../useShortcut';
 import {
   Empty,
@@ -72,7 +72,7 @@ function Fixture({ rows = ROWS, onItemClick, onApi, ...props }: FixtureProps) {
   );
 }
 
-const input = () => screen.getByTestId('cmd--input') as HTMLInputElement;
+const input = () => byTestId('cmd--input', HTMLInputElement);
 const items = () => screen.getAllByRole('option');
 const highlighted = () =>
   items()
@@ -88,7 +88,7 @@ beforeEach(() => {
   };
 });
 afterEach(() => {
-  delete (Element.prototype as Partial<Element>).scrollIntoView;
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
 });
 
 async function mount(props: FixtureProps = {}) {
@@ -179,7 +179,7 @@ describe('Command', () => {
 
   it('ArrowDown and ArrowUp wrap and skip disabled items; a keyboard move scrolls into view', async () => {
     await mount({
-      rows: [ROWS[0] as Row, { value: 'off', label: 'Off', disabled: true }, ROWS[1] as Row],
+      rows: [defined(ROWS[0]), { value: 'off', label: 'Off', disabled: true }, defined(ROWS[1])],
     });
     await userEvent.keyboard('{ArrowDown}');
     expect(highlighted()).toEqual(['Cloud WAF']);
@@ -261,16 +261,16 @@ describe('Command', () => {
   it('pointermove highlights without scrolling; pointerenter alone does not', async () => {
     await mount();
     const [, waf, api] = items();
-    fireEvent.pointerEnter(api as HTMLElement);
+    fireEvent.pointerEnter(defined(api, 'the api item'));
     expect(highlighted()).toEqual(['Scanner']);
-    fireEvent.pointerMove(waf as HTMLElement);
+    fireEvent.pointerMove(defined(waf, 'the waf item'));
     expect(highlighted()).toEqual(['Cloud WAF']);
     expect(scrolled).toEqual([]);
   });
 
   it('a disabled item takes no pointer highlight', async () => {
-    await mount({ rows: [ROWS[0] as Row, { value: 'off', label: 'Off', disabled: true }] });
-    const off = items()[1] as HTMLElement;
+    await mount({ rows: [defined(ROWS[0]), { value: 'off', label: 'Off', disabled: true }] });
+    const off = defined(items()[1]);
     expect(off.getAttribute('aria-disabled')).toBe('true');
     expect(off.hasAttribute('data-disabled')).toBe(true);
     fireEvent.pointerMove(off);
@@ -279,17 +279,17 @@ describe('Command', () => {
 
   it('pointerdown on an item keeps focus in the input', async () => {
     await mount();
-    const down = fireEvent.pointerDown(items()[1] as HTMLElement);
-    const mouse = fireEvent.mouseDown(items()[1] as HTMLElement);
+    const down = fireEvent.pointerDown(defined(items()[1]));
+    const mouse = fireEvent.mouseDown(defined(items()[1]));
     expect(down).toBe(false);
     expect(mouse).toBe(false);
-    await userEvent.click(items()[1] as HTMLElement);
+    await userEvent.click(defined(items()[1]));
     expect(document.activeElement).toBe(input());
   });
 
   it('a click on a disabled link is prevented', async () => {
     await mount({ rows: [{ value: 'docs', label: 'Docs', href: '#docs', disabled: true }] });
-    expect(fireEvent.click(items()[0] as HTMLElement)).toBe(false);
+    expect(fireEvent.click(defined(items()[0]))).toBe(false);
   });
 
   it('items with no value get distinct keys; highlighted() and highlight(key) use them', async () => {
@@ -418,7 +418,7 @@ describe('UI SDK 64223f12 command fixes', () => {
     it("a command's search field controls its list in the server's HTML", () => {
       const html = document.createElement('div');
       html.innerHTML = renderToString(<Fixture />);
-      const list = html.querySelector('[role="listbox"]') as HTMLElement;
+      const list = query(html, '[role="listbox"]', HTMLElement);
       expect(html.querySelector('input')?.getAttribute('aria-controls')).toBe(list.id);
     });
 
@@ -453,10 +453,7 @@ describe('Command on the listbox engine', () => {
     const view = mountMarkup(command, {}, markup);
     views.push(view);
     await flush();
-    expect((view.api as CommandInternals).listbox.entries().map(e => e.key)).toEqual([
-      'copy',
-      'paste',
-    ]);
+    expect(view.api.listbox.entries().map(e => e.key)).toEqual(['copy', 'paste']);
   });
 
   it('an item that mounts later is reachable by ArrowDown', async () => {
@@ -475,7 +472,7 @@ describe('Command on the listbox engine', () => {
     const view = mountMarkup(command, {}, markup);
     views.push(view);
     await flush();
-    const field = view.part('input') as HTMLElement;
+    const field = defined(view.part('input'), 'the input');
     field.focus();
     expect(view.state.highlighted).toBe('copy');
     view.api.setDisabled('paste', true);
@@ -583,7 +580,7 @@ describe('UI SDK c0159a7b: value, index, paging and announcements', () => {
       'waf',
       expect.objectContaining({ reason: 'list-navigation', index: 1 }),
     );
-    fireEvent.pointerMove(items()[2] as HTMLElement);
+    fireEvent.pointerMove(defined(items()[2]));
     expect(onValueChange).toHaveBeenLastCalledWith(
       'api',
       expect.objectContaining({ reason: 'item-hover', index: 2 }),

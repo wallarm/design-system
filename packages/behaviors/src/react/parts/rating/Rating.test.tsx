@@ -12,6 +12,7 @@ import {
   ratingItemValues,
 } from '../../../primitives/rating/ratingPrimitive';
 import { checkPattern } from '../../../testing/checkPattern';
+import { ofType } from '../../../tests/dom';
 import { Item, Root } from './Rating';
 
 const radio = (name: string) => screen.getByRole('radio', { name });
@@ -20,6 +21,14 @@ const items = (root: HTMLElement) => [
 ];
 const fills = (root: HTMLElement) =>
   items(root).map(el => Number(el.style.getPropertyValue('--rating-fill')));
+// What a form submits, as a query string.
+const submitted = (form: HTMLFormElement) =>
+  new URLSearchParams(
+    [...new FormData(form)].map(([key, value]) => [
+      key,
+      typeof value === 'string' ? value : value.name,
+    ]),
+  ).toString();
 const group = (name = 'Quality') => screen.getByRole('radiogroup', { name });
 
 function Quality(props: ComponentProps<typeof Root>) {
@@ -192,10 +201,10 @@ describe('rating (UI SDK tests/specs/rating.spec.ts)', () => {
         <Root aria-label='Value' name='value' step={0.5} />
       </form>,
     );
-    const form = screen.getByRole('form') as HTMLFormElement;
-    expect(new URLSearchParams(new FormData(form) as never).toString()).toBe('quality=3');
+    const form = ofType(screen.getByRole('form'), HTMLFormElement);
+    expect(submitted(form)).toBe('quality=3');
     await userEvent.click(radio('2.5 stars'));
-    expect(new URLSearchParams(new FormData(form) as never).toString()).toBe('quality=3&value=2.5');
+    expect(submitted(form)).toBe('quality=3&value=2.5');
     await userEvent.click(within(group()).getByRole('radio', { name: '5 stars' }));
     act(() => form.reset());
     expect(within(group()).getByRole('radio', { name: '3 stars' })).toBeChecked();
@@ -215,8 +224,8 @@ describe('rating (UI SDK tests/specs/rating.spec.ts)', () => {
     screen.getByRole('button', { name: 'Before' }).focus();
     await userEvent.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
-    const form = screen.getByRole('form') as HTMLFormElement;
-    expect(new URLSearchParams(new FormData(form) as never).toString()).toBe('');
+    const form = ofType(screen.getByRole('form'), HTMLFormElement);
+    expect(submitted(form)).toBe('');
   });
 });
 

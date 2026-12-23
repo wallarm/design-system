@@ -4,7 +4,6 @@
 import {
   type ComponentType,
   createContext,
-  type ReactElement,
   type ReactNode,
   useContext,
   useLayoutEffect,
@@ -16,6 +15,7 @@ import { devError } from '#dev';
 import type { ForwardableOptions } from '../../../kernel/types';
 import {
   type TokenInputApi,
+  type TokenInputInternals,
   type TokenInputOptions,
   type TokenInputState,
   tokenInput,
@@ -23,10 +23,12 @@ import {
 import { renderStaticHtml } from '../../../primitives/tokenInput/tokenInputView';
 import type { Token as TextToken } from '../../../text/textEditor';
 import {
-  createParts,
+  createPartSet,
+  type PartInput,
   type PartSpec,
   type Parts,
   type PartsRoot,
+  rawPart,
   useNearest,
 } from '../../createParts';
 
@@ -44,7 +46,7 @@ export type TokenInputElements = { [K in keyof TokenInputSlots]: PartSpec };
  * @experimental
  */
 export type TokenInputParts<E extends TokenInputElements> = Omit<
-  Generated<E>,
+  Generated<E, TokenInputInternals>,
   'Root' | 'Token' | 'TokenRemove'
 > & {
   Root: ComponentType<
@@ -60,14 +62,13 @@ export type TokenInputParts<E extends TokenInputElements> = Omit<
 
 type PropsAt<G, K extends string> = G extends Record<K, ComponentType<infer P>> ? P : never;
 
-type Generated<E extends TokenInputElements> = Parts<
+// The api only types the Root's `controller`: the other parts are the same under either.
+type Generated<E extends TokenInputElements, A = TokenInputApi> = Parts<
   TokenInputOptions,
   E,
   TokenInputSlots,
-  TokenInputApi
+  A
 >;
-
-type Inner = (props: Record<string, unknown>) => ReactElement | null;
 
 // The token whose content renders here: `Token` and `TokenRemove` read it.
 const TokenContext = createContext<string | null>(null);
@@ -107,22 +108,21 @@ const noSubscribe = () => () => undefined;
 /*! @__NO_SIDE_EFFECTS__ */ export function createTokenInputParts<E extends TokenInputElements>(
   elements: E,
 ): TokenInputParts<E> {
-  const parts = createParts(tokenInput, elements);
-  const RootPart = parts.Root as unknown as Inner;
-  function Root(
-    props: Record<string, unknown> & { renderToken?: (token: TextToken) => ReactNode },
-  ) {
+  const { parts, raw } = createPartSet(tokenInput, elements);
+  const RootPart = raw.root;
+  function Root(props: PartInput & { renderToken?: (token: TextToken) => ReactNode }) {
     const { renderToken, children, ...rest } = props;
+    if (!RootPart) throw new Error('No TokenInput root');
     return (
       <RootPart {...rest}>
-        {children as ReactNode}
+        {children}
         <Tokens renderToken={renderToken} />
       </RootPart>
     );
   }
   Root.displayName = parts.Root.displayName;
-  const EditorPart = parts.Editor as unknown as Inner;
-  function Editor(props: Record<string, unknown>) {
+  const EditorPart = rawPart(raw, 'Editor');
+  function Editor(props: PartInput) {
     const handle = useNearest(tokenInput);
     // The first value as markup. React never touches it again, and leaves anything typed into it
     // before hydration to the core.
@@ -133,13 +133,13 @@ const noSubscribe = () => () => undefined;
     return <EditorPart {...props} dangerouslySetInnerHTML={html} suppressHydrationWarning />;
   }
   Editor.displayName = parts.Editor.displayName;
-  const TokenPart = parts.Token as unknown as Inner;
-  function Token(props: Record<string, unknown>) {
+  const TokenPart = rawPart(raw, 'Token');
+  function Token(props: PartInput) {
     return <TokenPart {...props} token={useTokenId(parts.Token.displayName ?? 'Token')} />;
   }
   Token.displayName = parts.Token.displayName;
-  const TokenRemovePart = parts.TokenRemove as unknown as Inner;
-  function TokenRemove(props: Record<string, unknown>) {
+  const TokenRemovePart = rawPart(raw, 'TokenRemove');
+  function TokenRemove(props: PartInput) {
     const token = useTokenId(parts.TokenRemove.displayName ?? 'TokenRemove');
     return <TokenRemovePart {...props} token={token} />;
   }
@@ -149,7 +149,7 @@ const noSubscribe = () => () => undefined;
     Editor,
     Token,
     TokenRemove,
-  }) as unknown as TokenInputParts<E>;
+  });
 }
 
 const parts = createTokenInputParts({

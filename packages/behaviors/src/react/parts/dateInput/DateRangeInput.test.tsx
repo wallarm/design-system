@@ -5,16 +5,15 @@ import { type ComponentProps, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type {
-  DateInputSegmentData,
-  EditableType,
-} from '../../../primitives/dateInput/dateInputModel';
+import { prop } from '../../../kernel/narrow';
+import type { DateInputSegmentData } from '../../../primitives/dateInput/dateInputModel';
 import type {
   DateRangeInputApi,
   DateRangeInputChangeDetails,
   DateRangeInputValue,
 } from '../../../primitives/dateInput/dateRangeInputPrimitive';
 import { checkPattern } from '../../../testing';
+import { byTestId, ofType } from '../../../tests/dom';
 import {
   DateRangeInputClear,
   DateRangeInputDescription,
@@ -35,10 +34,10 @@ function Field({ end }: { end?: boolean }) {
   return (
     <DateRangeInputField end={end} data-testid={`dr--${side}`}>
       {segments.map((segment: DateInputSegmentData, index: number) =>
-        segment.editable ? (
+        segment.editable && segment.type !== 'literal' && segment.type !== 'era' ? (
           <DateRangeInputSegment
             key={segment.type}
-            type={segment.type as EditableType}
+            type={segment.type}
             end={end}
             data-testid={`dr--${side}-${segment.type}`}
           >
@@ -85,15 +84,10 @@ function Range({ children, ...props }: RootProps) {
 const root = () => screen.getByTestId('dr');
 const seg = (name: string) => screen.getByTestId(`dr--${name}`);
 const fieldText = (side: 'start' | 'end') => seg(side).textContent;
-const hidden = (side: 'start' | 'end') =>
-  (screen.getByTestId(`dr--hidden-${side}`) as HTMLInputElement).value;
+const hidden = (side: 'start' | 'end') => byTestId(`dr--hidden-${side}`, HTMLInputElement).value;
 const focused = () => document.activeElement?.getAttribute('data-testid')?.replace('dr--', '');
 const calls = (fn: ReturnType<typeof rs.fn>) =>
-  fn.mock.calls.map(([value, details]) => [
-    value,
-    (details as DateRangeInputChangeDetails).reason,
-    (details as DateRangeInputChangeDetails).field,
-  ]);
+  fn.mock.calls.map(([value, details]) => [value, prop(details, 'reason'), prop(details, 'field')]);
 const user = () => userEvent.setup();
 const filled: DateRangeInputValue = ['2026-01-01', '2026-01-16'];
 
@@ -518,7 +512,7 @@ describe('form', () => {
         <Range name='period' defaultValue={filled} />
       </form>,
     );
-    const data = new FormData(screen.getByTestId('form') as HTMLFormElement);
+    const data = new FormData(byTestId('form', HTMLFormElement));
     expect(data.getAll('period')).toEqual(filled);
   });
 
@@ -528,7 +522,7 @@ describe('form', () => {
         <Range name='period' startName='from' endName='to' defaultValue={filled} />
       </form>,
     );
-    const data = new FormData(screen.getByTestId('form') as HTMLFormElement);
+    const data = new FormData(byTestId('form', HTMLFormElement));
     expect(data.get('from')).toBe('2026-01-01');
     expect(data.get('to')).toBe('2026-01-16');
     expect(data.getAll('period')).toEqual([]);
@@ -545,7 +539,7 @@ describe('form', () => {
     await u.click(seg('end-day'));
     await u.keyboard('{ArrowUp}');
     expect(hidden('end')).toBe('2026-01-17');
-    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    act(() => byTestId('form', HTMLFormElement).reset());
     expect(hidden('end')).toBe('2026-01-16');
     expect(calls(onValueChange)).toEqual([
       [['2026-01-01', '2026-01-17'], 'step-key', 'end'],
@@ -564,11 +558,11 @@ describe('form events', () => {
         <Range name='period' defaultValue={filled} granularity='minute' />
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     const heard: string[] = [];
     for (const type of ['input', 'change']) {
       form.addEventListener(type, event => {
-        heard.push(`${type} ${(event.target as HTMLInputElement).name}`);
+        heard.push(`${type} ${ofType(event.target, HTMLInputElement).name}`);
       });
     }
     const settle = () => act(() => Promise.resolve());
