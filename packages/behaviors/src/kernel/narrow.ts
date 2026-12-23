@@ -1,0 +1,37 @@
+// Honest narrowing for code that reads values whose type the compiler can't know: options,
+// apis and controllers passed through generic plumbing, cross-bundle globals.
+
+/** Whether `value` is a non-null object, so each of its keys reads as `unknown`. @internal */
+export const isRecord = (value: unknown): value is Record<PropertyKey, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/** `value[key]` when `value` is an object, else `undefined`. @internal */
+export const prop = (value: unknown, key: PropertyKey): unknown =>
+  isRecord(value) ? value[key] : undefined;
+
+/**
+ * The value every bundle shares on `globalThis` under `Symbol.for(key)`: the one there when `is`
+ * accepts it, else a new one from `create`, stored for the next reader. @internal
+ */
+export function shared<T>(key: string, is: (value: unknown) => value is T, create: () => T): T {
+  const symbol = Symbol.for(key);
+  const found = prop(globalThis, symbol);
+  if (is(found)) return found;
+  const made = create();
+  Reflect.set(globalThis, symbol, made);
+  return made;
+}
+
+/**
+ * The window whose DOM classes `node` is made of (an iframe's own), else this one, for a check
+ * that holds across frames: `target instanceof viewOf(el).HTMLElement`. @internal
+ */
+export const viewOf = (node: Node | null | undefined): typeof globalThis =>
+  node?.ownerDocument?.defaultView ?? globalThis;
+
+/**
+ * Whether `event` is a press: a click (`MouseEvent`, a `PointerEvent` too) or a key
+ * (`KeyboardEvent`), told by their own fields so an event of another frame passes. @internal
+ */
+export const isPressEvent = (event: Event): event is MouseEvent | KeyboardEvent =>
+  'button' in event || 'key' in event;

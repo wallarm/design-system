@@ -3,6 +3,7 @@
 
 import { checkBoth, DEV, devWarn, forgetControlled, heardControlled } from '#dev';
 import { connectController } from './controller';
+import { isRecord, prop } from './narrow';
 import { currentCause, withCause } from './source';
 import { createStore } from './store';
 import type {
@@ -53,7 +54,7 @@ export interface Instance<O, S, A> {
   /** The primitive's `name`. @experimental */
   name: string;
   /** The primitive it was created from. @experimental */
-  primitive: Primitive<O, S, A, unknown>;
+  primitive: Primitive<O, S, A, AnySlots<S, A>>;
   store: Store<S>;
   api: A;
   /** Its bound parts, by `${slot}:${key}` (the key a string `value` prop, else `''`). @experimental */
@@ -80,6 +81,12 @@ export interface Primitive<O, S, A, Slots> {
   config: PrimitiveConfig<O, S, A, Slots>;
   create(options: O, id: string): Instance<O, S, A>;
 }
+
+/**
+ * The slots of any primitive: each slot's definition by name, its input props untyped.
+ * @experimental
+ */
+export type AnySlots<S, A> = Readonly<Record<string, SlotDefinition<S, A>>>;
 
 /**
  * Each slot's definition, typed by its declared input props (`P[K]`, `unknown` when untyped).
@@ -113,7 +120,7 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
   P extends Record<string, unknown>,
 >(config: PrimitiveConfig<O, S, A, SlotsOf<S, A, P>>): Primitive<O, S, A, SlotsOf<S, A, P>> {
   type Self = Primitive<O, S, A, SlotsOf<S, A, P>>;
-  const schema = (config.options ?? {}) as Readonly<Record<string, PropSpec>>;
+  const schema: Readonly<Record<string, PropSpec>> = { ...config.options };
   // `controlled` when given, else the default keys: a schema names only those the state has.
   const controlled: readonly string[] = config.controlled ?? DEFAULT_CONTROLLED;
   const primitive: Self = {
@@ -135,10 +142,10 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
       const parts = new Map<string, Part>();
       // First setup: the watchers hear the instance while it's connected (kept, upstream).
       setups.push(
-        watchWhileKept(() => instance as Instance<unknown, unknown, unknown>, parts, {
+        watchWhileKept(() => instance, parts, {
           controlled: controlledKeys(config.controlled, store.get()),
           commits: config.commits ?? [],
-          agent: config.agent as AgentSurface<unknown, unknown> | undefined,
+          agent: config.agent,
           schema,
         }),
       );
@@ -178,7 +185,7 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
       if (DEV) {
         const paired = config.formField ? ['value', 'checked'] : [];
         const keys = ctx.controlled.filter(key => !paired.includes(key));
-        checkBoth(config.name, keys, options as object);
+        checkBoth(config.name, keys, options);
       }
       const api = config.api(ctx);
       // Every primitive takes a `controller` option, which drives its api while it's connected.
@@ -194,7 +201,7 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
         setOptions(next) {
           if (DEV) {
             warnUncontrolled(primitive, store.get(), options, next, warned);
-            heardControlled(ctx, next as object);
+            heardControlled(ctx, next);
           }
           options = next;
           const synced = optionState(primitive, store.get(), next);
@@ -231,7 +238,7 @@ function controlledKeys<S>(
 ): readonly (keyof S & string)[] {
   return (
     controlled ??
-    DEFAULT_CONTROLLED.filter((key): key is keyof S & string => key in (state as object))
+    DEFAULT_CONTROLLED.filter((key): key is keyof S & string => isRecord(state) && key in state)
   );
 }
 
@@ -243,10 +250,9 @@ function warnUncontrolled<O, S>(
   next: O,
   warned: Set<string>,
 ) {
-  const before = previous as Record<string, unknown>;
-  const after = next as Record<string, unknown>;
   for (const key of controlledKeys(primitive.config.controlled, stored)) {
-    if (before[key] === undefined || after[key] !== undefined || warned.has(key)) continue;
+    if (prop(previous, key) === undefined || prop(next, key) !== undefined || warned.has(key))
+      continue;
     warned.add(key);
     devWarn(
       'WDS-B001',
@@ -262,12 +268,14 @@ function optionState<O, S>(
   stored: S,
   options: O,
 ): Partial<S> {
-  const given = options as Record<string, unknown>;
-  const patch: Record<string, unknown> = { ...primitive.config.sync?.(options, stored) };
+  // A controlled option holds its state key's value (`value` for `value`), by the primitive's own
+  // types: written over the state as it is.
+  const given: Record<string, unknown> = {};
   for (const key of controlledKeys(primitive.config.controlled, stored)) {
-    if (given[key] !== undefined) patch[key] = given[key];
+    const value = prop(options, key);
+    if (value !== undefined) given[key] = value;
   }
-  return patch as Partial<S>;
+  return { ...primitive.config.sync?.(options, stored), ...given };
 }
 
 /**

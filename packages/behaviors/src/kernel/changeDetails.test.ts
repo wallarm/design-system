@@ -5,7 +5,7 @@ import type { ChangeDetails } from './types';
 
 describe('changeDetails', () => {
   it('carries the reason and the event, not canceled yet', () => {
-    const event = new Event('click');
+    const event = new MouseEvent('click');
     const details = changeDetails('item-press', event);
     expect(details.reason).toBe('item-press');
     expect(details.event).toBe(event);

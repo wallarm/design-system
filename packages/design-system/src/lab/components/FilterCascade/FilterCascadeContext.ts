@@ -19,7 +19,7 @@ export interface FilterCascadeContextValue {
   /** The picked path, top level first; `[]` while unset. */
   value: string[];
   /** Clears the path (`clear-press`). */
-  clear: (event?: Event) => void;
+  clear: (event?: MouseEvent | KeyboardEvent) => void;
   query: string;
   setQuery: (query: string) => void;
   /** Whether the top level is long enough for `FilterCascadeSearch` to render. */
