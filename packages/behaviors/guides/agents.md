@@ -87,18 +87,22 @@ Every change an agent makes carries `details.source === 'agent'` into `on<Key>Ch
 For analytics, every `act` step dispatches `wds:agent-action` (`AGENT_ACTION_EVENT`) from the component's element, bubbling and composed. Its detail is `{ source: 'agent', component, action, reason, ok, canceled }` — never the step's arguments or values — and `event.target.closest('[data-analytics-id]')` finds the app's own analytics attributes. A press the bridge makes is a real click, so document-level click capture must skip it with `isAgentEvent(event)`; otherwise an agent's press counts as a person's:
 
 ```ts title="analytics.ts"
-import { AGENT_ACTION_EVENT, type AgentActionDetail, isAgentEvent } from '@wallarm-org/behaviors/agent';
+import { AGENT_ACTION_EVENT, isAgentEvent } from '@wallarm-org/behaviors/agent';
+
+const analyticsTarget = (event: Event) =>
+  event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
 
 export function trackClicks(send: (name: string, data: Record<string, unknown>) => void) {
   const onClick = (event: MouseEvent) => {
     if (isAgentEvent(event)) return;
-    const target = (event.target as Element | null)?.closest('[data-analytics-id]');
+    const target = analyticsTarget(event);
     if (target) send('click', { id: target.getAttribute('data-analytics-id') });
   };
   const onAgentAction = (event: Event) => {
-    const detail = (event as CustomEvent<AgentActionDetail>).detail;
-    const target = (event.target as Element | null)?.closest('[data-analytics-id]');
-    send('agent-action', { id: target?.getAttribute('data-analytics-id'), ...detail });
+    // An `AgentActionDetail`: read as `unknown`, it is an object.
+    const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+    const id = analyticsTarget(event)?.getAttribute('data-analytics-id');
+    send('agent-action', { id, ...(typeof detail === 'object' ? detail : null) });
   };
   document.addEventListener('click', onClick, true);
   document.addEventListener(AGENT_ACTION_EVENT, onAgentAction);
@@ -149,7 +153,11 @@ export const density = definePrimitive({
       role: 'group',
       on: {
         focusout: (event, { el, api }) => {
-          if (api.dragging() || el.contains(event.relatedTarget as Node | null)) return;
+          if (
+            api.dragging() ||
+            (event.relatedTarget instanceof Node && el.contains(event.relatedTarget))
+          )
+            return;
           api.clear({ reason: 'focus-out', event });
         },
       },
@@ -163,7 +171,7 @@ export const density = definePrimitive({
       }),
       // A screen reader's click has no pointer behind it.
       press: ({ api, key }, event) => {
-        if ((event as MouseEvent).detail === 0) api.choose(String(key), { event });
+        if (event?.detail === 0) api.choose(String(key), { event });
       },
       on: {
         keydown: (event, { api, key }) => api.keydown(event, String(key)),

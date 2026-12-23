@@ -270,9 +270,9 @@ function createValueSelection(config: {
       // A browser's autofill restores a plain value, like "5", not the saved keys.
       let keys: string[] = [];
       try {
-        const parsed = JSON.parse(saved);
+        const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          keys = parsed;
+          keys = parsed.filter((key): key is string => typeof key === 'string');
         }
       } catch {
         // Not JSON: no keys to restore.

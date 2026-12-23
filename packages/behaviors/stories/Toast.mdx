@@ -53,7 +53,7 @@ The store holds the toasts, newest first. Each has an `id`, a `type`, a `duratio
 
 ```tsx
 import { useSyncExternalStore } from 'react';
-import { createToastStore, type ToastStore } from '@wallarm-org/behaviors';
+import { createToastStore } from '@wallarm-org/behaviors';
 import {
   ToastClose,
   ToastRegion,
@@ -68,7 +68,7 @@ export const toasts = createToastStore<Content>();
 export const Notifications = () => {
   const list = useSyncExternalStore(toasts.subscribe, toasts.toasts, toasts.toasts);
   return (
-    <ToastRegion store={toasts as ToastStore} data-testid='notifications'>
+    <ToastRegion store={toasts} data-testid='notifications'>
       {list.map(item => (
         <ToastRoot key={item.id} value={item.id}>
           <ToastTitle>{item.content.title}</ToastTitle>

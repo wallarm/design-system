@@ -632,14 +632,21 @@ describe('Listbox primitive', () => {
   });
 
   it('types the value by multiple and requires an option value', () => {
+    // What an untyped caller may pass anyway.
+    const item: ComponentProps<typeof Item> = { value: 'a', children: 'Item a' };
+    Reflect.deleteProperty(item, 'value');
+    const stringValue: ComponentProps<typeof Root> = { 'aria-label': 'Multiple', multiple: true };
+    Reflect.set(stringValue, 'defaultValue', 'a');
+    const deselectable: ComponentProps<typeof Root> = { 'aria-label': 'Multiple', multiple: true };
+    Reflect.set(deselectable, 'deselectable', true);
     render(
       <>
         <Root aria-label='Single' defaultValue='a' onValueChange={(value: string | null) => value}>
-          <Item value='a'>Item a</Item>
+          <Item {...item} />
         </Root>
-        <Root aria-label='Multiple' multiple defaultValue={['a']} />
+        <Root {...stringValue} />
         <Root aria-label='Multiple' multiple onValueChange={(value: string[]) => value} />
-        <Root aria-label='Multiple' multiple />
+        <Root {...deselectable} />
       </>,
     );
     expect(screen.getAllByRole('listbox')).toHaveLength(4);

@@ -156,7 +156,7 @@ describe('menuDataProblems', () => {
 // `items`, `oneOf`, local `$ref` and the `false` schema only.
 function valid(value: unknown, schema: unknown, root: unknown): boolean {
   if (typeof schema === 'boolean') return schema;
-  if (!isRecord(schema)) return false;
+  if (!isRecord(schema)) throw new Error('Not a schema (a bad $ref?)');
   const { $ref, oneOf, type, items, required, properties } = schema;
   const allowed: unknown = schema.enum;
   if (typeof $ref === 'string') {

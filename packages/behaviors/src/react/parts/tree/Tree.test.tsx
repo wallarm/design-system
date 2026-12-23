@@ -592,12 +592,17 @@ describe('Tree primitive', () => {
       true,
       true,
     ]);
+    // What an untyped caller may pass anyway.
+    const item: ComponentProps<typeof Item> = { value: 'a', children: 'a' };
+    Reflect.deleteProperty(item, 'value');
+    const stringValue: ComponentProps<typeof Root> = { 'aria-label': 'Multiple', multiple: true };
+    Reflect.set(stringValue, 'defaultValue', 'a');
     render(
       <>
         <Root aria-label='Single' defaultValue='a' onValueChange={(value: string | null) => value}>
-          <Item value='a'>a</Item>
+          <Item {...item} />
         </Root>
-        <Root aria-label='Multiple' multiple defaultValue={['a']} />
+        <Root {...stringValue} />
         <Root aria-label='Multiple' multiple onValueChange={(value: string[]) => value} />
         <Root aria-label='Expanded' onExpandedChange={(value: string[]) => value} />
       </>,

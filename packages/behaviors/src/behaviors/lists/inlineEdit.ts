@@ -17,7 +17,8 @@
 //   the element that started editing was replaced while it ran, or `false` to leave it.
 import { isComposing } from '../../kernel/events';
 import { prop } from '../../kernel/narrow';
-import type { Store } from '../../kernel/types';
+import { fieldEntry } from '../../kernel/store';
+import type { FieldOf, Store } from '../../kernel/types';
 import { focusables } from '../focus-and-keys/tabbable';
 
 /**
@@ -47,7 +48,7 @@ export type InlineEditSubmitOn = 'enter' | 'blur' | 'both' | 'none';
  */
 export type InlineEditOptions<State extends object, Value = string> = {
   /** The state key that holds the id being edited, or `null`. */
-  key: keyof State & string;
+  key: FieldOf<State, string | null>;
 } & InlineEditValues<Value>;
 
 /**
@@ -153,9 +154,7 @@ export function createInlineEdit<State extends object, Value = string>(
   // The commit under way: an end or a cancel replaces it, so a late answer finds it changed.
   let pending: symbol | null = null;
   const set = (id: string | null) => {
-    const patch: Partial<State> = {};
-    Reflect.set(patch, read().key, id);
-    store.set(patch);
+    store.set(fieldEntry<State, string | null>(read().key, id));
   };
 
   function finish(id: string, refocus: boolean) {

@@ -129,16 +129,15 @@ const roving = createRovingFocus(ctx, {
     const row = rows.findIndex(r => r.id === rowId);
     const column = columns.findIndex(c => c.id === columnId);
     const corner = event.ctrlKey || event.metaKey;
-    const to = (
-      {
-        ArrowRight: [row, column + (rtl ? -1 : 1)],
-        ArrowLeft: [row, column + (rtl ? 1 : -1)],
-        ArrowDown: [row + 1, column],
-        ArrowUp: [row - 1, column],
-        Home: corner ? [0, 0] : [row, 0],
-        End: corner ? [rows.length - 1, columns.length - 1] : [row, columns.length - 1],
-      } as Record<string, [number, number]>
-    )[event.key];
+    const moves: Record<string, [number, number]> = {
+      ArrowRight: [row, column + (rtl ? -1 : 1)],
+      ArrowLeft: [row, column + (rtl ? 1 : -1)],
+      ArrowDown: [row + 1, column],
+      ArrowUp: [row - 1, column],
+      Home: corner ? [0, 0] : [row, 0],
+      End: corner ? [rows.length - 1, columns.length - 1] : [row, columns.length - 1],
+    };
+    const to = moves[event.key];
     if (!to) return undefined;
     const [r, c] = to;
     return rows[r] && columns[c] ? cellKey(rows[r].id, columns[c].id) : from.key;
@@ -291,7 +290,7 @@ const transfer = createTransfer<BoardState>(ctx, {
   draft: 'moving',
   set: (value, details) => change('lists', value, details), // details: key, from, to, index
   order: () => ['todo', 'doing', 'done'],
-  accepts: (key, list) => list !== 'doing' || ctx.store.get().lists.doing!.length < 3,
+  accepts: (key, list) => list !== 'doing' || (ctx.store.get().lists.doing ?? []).length < 3,
   listLabel: list => COLUMNS[list],
 });
 ```
