@@ -1,723 +1,622 @@
-# Charts twins: behaviors interaction, React SVG and d3 math
+# Charts twins on the behaviors chart layers
 
-Date: 2026-12-22; revised after independent review and the user's renderer decision.
-Implementation baseline is the coordinator's rebased `ispashkov/feat-behaviors`, including
-main's #597, #607 and #609. Runtime contracts were checked at
-`fba61751fd403d4f9e50423090e22104c2f36ec9`; post-#609 stories and metadata gates were checked at
-`origin/main = 23734f1ec03d214dea47acbe6f3d216bd293e2d1`. Branch from the final integrated
-behaviors tip supplied by the coordinator, verify that main revision is an ancestor, and record
-the actual SHA before C1. The spec-writing branch stays unmoved for the coordinator to transplant.
-Do not implement on the old `17fa108e0` baseline or rebase onto main alone.
+Date: 2026-12-22, rewritten 2026-12-23 after the user chose the three-layer design over the d3
+renderer. Branch `feature/charts-behaviors`, stacked on #640 (no casts), which is stacked on #558
+(behaviors). The chart layers this spec builds on are in `git log 3d90caf53..cf244f84f`
+(`cf244f84f` made `PartInput.ref` a `Ref<Element>`, updated the skill's `charts.md` and committed
+the chart size rows). Record the integrated tip SHA before P0 and verify that `53edf0ee8` and
+`cf244f84f` are both ancestors.
 
-This supersedes the Charts portion of
-`docs/superpowers/plans/2026-12-09-behaviors-table-charts-roadmap.md`, including its Recharts
-renderer, public-scale-hook and pixel-valued zoom proposals. The parallel contract is
-`2026-12-22-behaviors-table-twin-design.md` in this directory. Paths are repository-relative:
-`DS` = `packages/design-system/src/components`, `Lab` = `packages/design-system/src/lab`,
-`B` = `packages/behaviors`, `Scripts` = `packages/design-system/scripts`.
+This supersedes the earlier version of this file (React SVG plus d3 math in the lab) and the
+Charts part of `docs/superpowers/plans/2026-12-09-behaviors-table-charts-roadmap.md`. The parallel
+contract is `2026-12-22-behaviors-table-twin-design.md` in this directory. Paths are
+repository-relative: `DS` = `packages/design-system/src/components`, `Lab` =
+`packages/design-system/src/lab`, `Kit` = `Lab/AgentBuilt`, `B` = `packages/behaviors`,
+`Scripts` = `packages/design-system/scripts`.
 
-## Goal, boundaries and definition of done
+## Goal, decisions and boundaries
 
-Build twins for `Chart`, `AreaChart`, `BarChart`, `BarList`, `ColumnChart`, `Funnel`,
-`HorizontalBarStack`, `LineChart`, `Metric` and `PieChart`. There is no SimpleCharts folder.
-Preserve their public compound API, data semantics, formatting, callbacks and appearance.
-React owns every rendered SVG/HTML node. d3 supplies pure math in the lab only; Recharts is
-absent from all twin implementation imports, including types. Existing production DS stays
-unchanged and continues to depend on Recharts until a separately authorized production swap.
+Build lab twins of every DS chart on three behaviors layers, so that the DS charts and any chart DS
+lacks are assembled from the same parts:
 
-The behaviors `chart` primitive owns keyboard focus, interaction arbitration, announcements
-and agent access to an abstract data model. It has no d3 dependency and cannot render a chart.
-The lab owns scales, paths, layout, responsive observation, SVG parts and styled floating detail.
-This split obeys the layer rule and lets any renderer supply point coordinates without putting
-rendering dependencies in the interaction engine.
+- **(A) Utilities.** Data utilities turn raw rows or events into a `ChartModel` (B layer 1,
+  `collections/chartData.ts`). Layout utilities turn a model, a size and the visible rows into a
+  `ChartGeometry` (B layer 2, `primitives/chart/chartLayout.ts`, `chartAxes.ts`) on dependency-free
+  geometry (`B/src/geometry`).
+- **(B) Primitive and parts.** One `chart` primitive (`definePrimitive`) owns the active point,
+  keys, pointer, readout, tooltip anchor, legend and agent surface. Its parts (`createParts` plus
+  hand-written SVG mark parts) draw the geometry. A new chart kind is a new layout plus parts; the
+  primitive does not change for it.
+- **(C) Compounds.** DS-style compound components built only from (B) parts, DS recipes and
+  tokens. Consumer code is one utility call plus part JSX: no intrinsic tags, no data
+  transformation. Twin stories and new compounds use self-filling parts and no render functions
+  (no function children, no render props). The DS render-function props
+  (`LineChartTooltipRenderArgs`, `BarChartTooltipRenderArgs`) stay only for API compatibility; no
+  new render-function prop is added. The B iteration parts with function children (`ChartRows`,
+  `ChartCells`, `ChartTooltipItems`) are for compound authors, not for story bodies.
 
-Table and Charts execute in parallel in separate sessions/worktrees. Table owns Table,
-EditableCell discovery, DataTable, reorder guards and grid spans. Charts owns the ten folders
-above, chart primitive/parts and the visual runner. The fallback uses a plain semantic table,
-not the unfinished Table twin. `showDataTable?: boolean` remains opt-in and false by default;
-when true, its disclosure starts closed. Neither session changes `sizeHandle.ts`.
+User decisions this spec implements (not open):
 
-Non-goals: a general charting library, new chart families, a new theme, generic d3 DOM wrappers,
-server data fetching, default visible data tables, production swap or publishing. No
-`d3-selection`, `d3-transition`, `d3-axis`, d3 DOM mutation, hand memoization or Figma URLs.
-No runtime dependency is added to behaviors; `@floating-ui/dom` remains its only one.
+1. Charts get a behaviors layer like components, so arbitrary charts can be assembled.
+2. The three layers above, with the APIs as built (section "Layer API").
+3. Recharts is dropped. No chart twin, part, layout or test fixture of a twin imports Recharts
+   (runtime or types). d3 is not added either: behaviors' own geometry replaces it.
+4. No type casts anywhere. Two gates share the scanner `B/scripts/castScan.ts`, docs fences
+   included. B's `src/tests/noCasts.test.ts` has a shrink-only `ALLOWED` list of kernel entries
+   (`controller.ts`, `source.ts`, `types.ts` bivariance, `agent.ts`, `createParts.tsx`,
+   `mount.ts`, `motion/disclosure.ts`, …); it gains no entry, and no chart file may match one.
+   The lab gate `Lab/tests/noCasts.test.ts` (`ALLOWED = []`) stays empty. It scans only
+   `DIRS = ['src/lab', 'src/recipes']` today, so P2 adds the new DS scripts (`scripts/lab-a11y`,
+   `scripts/lab-chart-geometry.ts`, the `size-twins` chart changes) to its `DIRS`, with a test
+   that fails when a chart script is outside the scanned set.
+5. The `DataChart` kit and the `IncidentLanes` custom chart in `Kit` prove the layers.
+   `DataChart`'s final role is open question 1.
+6. "View as table" is opt-in: `showDataTable?: boolean`, false by default, disclosure closed when
+   on. (Grid keyboard opt-in is the Table twin's decision; a chart plot's arrow keys are the
+   chart's own and always on, as built.)
 
-Done means all ten completed folders pass the lab coverage matrix, the Charts title exclusion
-is removed, all nine DS unit oracle files below pass with only the explicitly logged test
-harness/selector adaptations, and every DS e2e scenario is covered. Local served-Storybook
-axe, ARIA, keys, screenshots and geometry checks are green. API.md, living chart docs,
-behaviors docs and migration rows ship with the implementation. Agent reads are bounded and
-work without hover or DOM scraping; mutation actions verify their outcomes. Bundle/closure
-checks demonstrate the renderer removal and the budgets below, not just an exit-zero report.
+Boundaries: production DS stays unchanged and keeps Recharts until a separately authorized swap.
+No new runtime dependency in behaviors (`@floating-ui/dom` stays its only one) or in the DS
+published build. No new chart families, no theme, no server fetching, no default-visible data
+table, no hand memoization, no Figma URLs.
 
-## Required reading and verified inventory
+Done means: every DS chart folder listed below has a complete lab twin under
+`Lab/components/<Folder>` that preserves its public compound API and appearance, is built on the
+layers, passes the oracle and visual gates, ships API.md, living docs and MIGRATION rows, and the
+coverage test's Charts title exclusion is removed. Size, closure, compiler, axe/APG, perf and
+no-casts gates are green with the numbers in "Gates".
 
-Read root `CLAUDE.md`, `B/CLAUDE.md`, lab `README.md`, `API_CONVENTIONS.md`, `DOCS.md`,
-`MIGRATION.md`, `.claude/rules/{coding-standards,component-development,charts,metrics,test-id,e2e}.md`,
-`docs/test-id-pattern.md`, `docs/metrics/contract.md`; every chart's barrel, root, context,
-stories, tests, constants and living docs. Follow one component/hook per file, including private
-parts. Reuse safe DS leaf files only after the transitive dependency check described below.
+## Required reading
 
-| DS feature / source | Lab implementation / d3 math | Status and decision |
-| --- | --- | --- |
-| `Chart/{Chart,ChartHeader,ChartTitle,ChartActions,ChartEmpty}.tsx`, classes | Same frame classes and lab Button/Tooltip composition | Existing styling; no chart state/tab stop on the frame alone. |
-| `Chart/internal/ChartDelta.tsx` | Local shared ChartDelta, MetricDelta wrapper | Exists as a private shared component; not absent and not a public Chart export. |
-| `Chart/internal/{ChartHoverCard,ChartTooltipFloat}.tsx` | Split hover-card parts; replace Float with one lab tooltip portal/autoPosition adapter | Existing card is role-free; shared wrapper supplies semantics for both pointer and keyboard. |
-| `Chart/lib/{chartPalette,clamp01,hoverSync}.ts` | Reuse safe palette/clamp; replace DOM/data-slot hoverSync with chart-instance state and scoped sync bus | Existing helpers; new interaction bridge. Never scrape SVG for model data. |
-| `Chart/lib/timeFormatters.tsx`, `hooks/useChartTimeFormatters.ts` | Re-export `Lab/lib/formatDateTime.ts` formatChart*; new hook and withTimezoneChip adapter | Existing date-fns-free functions; import DS `DateFormatProvider/useDateFormat` directly (safe). No lab DateFormatProvider exists. |
-| Line/Area/Column bodies and axes | React `<svg>`, `<g>`, `<text>`, `<line>`; d3 scalePoint/scaleBand/scaleLinear, ticks/extent | New renderer; preserve margins, gutters, axis props, formatting, tick filtering and clipping. |
-| `LineChartLine`, `LineChartRange`, rangeGeometry | d3 line/area/curves, React clipPaths and range rects | New drawing; preserve split in-range/out-of-range strokes, shadow, dashed and null-gap behavior. |
-| `AreaChartArea`, variants | d3 area and stack with diverging offsets for signed stacks | Standard/stacked only; no new percent mode. Preserve baseline, stack order and opacity. |
-| `ColumnChartStack`, resolveColumnWidth | d3 band/category geometry, stack; React rects | Preserve reversed series order, width resolution, corner/ruler and zero/negative behavior. |
-| `BarChart*` | Same math with category on y and value on x; local axis/grid/tooltip parts | Added since roadmap; horizontal cartesian stack, not BarList. |
-| `PieChartDonut`, center, legend, skeleton | d3 pie/arc; React paths, gradients, text/HTML center | Preserve sanitation, arc order, radii, padding/corners and selected emphasis; selection never filters totals. |
-| `HorizontalBarStack` | Numeric cumulative fractions and React SVG rects; lab Tooltip | Current plot uses CSS; preserve labels, widths, sanitation, selectedNames and onSelect. SVG replacement is recorded. |
-| `BarList*` | Value-to-width scale and React SVG rect per row; HTML labels/native buttons | Current bars use CSS. Preserve consumer item composition and passive vs actionable rows. |
-| `Funnel*`, `lib/funnelGeometry.ts` | Retain exact pure ribbon geometry, React SVG groups/paths; no generic d3 funnel exists | Existing custom geometry is the oracle. Remove Recharts positioning, preserve cubic paths, padding and title cells. |
-| `MetricSparkline` | Existing index/value math plus d3 curves only where path parity holds | Already custom SVG; preserve viewBox, path order and curves exactly. Port pure formula where d3 rounding would change its oracle. |
-| Legends, BarList items, Funnel steps | Native buttons/roving focus; chart primitive selection/visibility | Existing legends become buttons only when actionable; display-only text stays passive. Funnel is already native-button based. |
-| `LineChartZoomBrush/Popover`, Area shared zoom | bindDrag and chart index-valued pending range; lab Popover | Existing two-phase pointer contract stays. New endpoint separators do not use sizeHandle. |
-| B `gridFocus.ts`, `sizeHandle.ts`, `resize.ts`, `overflowFit.ts` | New chart navigation; lab ResizeObserver sizing | gridFocus moves DOM cells; sizeHandle/createResize are user-drag tools, not passive responsive observation. overflowFit demonstrates contentRect observation, not a public generic size hook. |
-| `behaviors/platform/announce.ts`, `autoPosition`, `definePrimitive.agent` | Reuse foundation; new chart model/agent adapter | Existing infrastructure; no new behavior group or agent-core changes. |
+Root `CLAUDE.md`, `B/CLAUDE.md`, `Lab/README.md`, `API_CONVENTIONS.md`, `DOCS.md`, `MIGRATION.md`,
+`.claude/rules/{coding-standards,component-development,charts,metrics,test-id,e2e}.md`,
+`docs/test-id-pattern.md`, `docs/metrics/contract.md`, `B/stories/Chart.mdx`,
+`B/skills/wallarm-ui/references/charts.md`, every file of `Kit/DataChart` and
+`Kit/IncidentLanes`, and each DS chart's barrel, root, context, stories, tests and living doc.
+One component or hook per file, private parts included.
 
-Current iteration parts such as `B/src/react/parts/calendar/Calendar.tsx` / CalendarWeeks
-support render-function children. Use that pattern in primitive stories. Overlay `holdExit`
-already exists; use lab presence instead of a second exit timer. `checkComponent` checks real
-part forwarding, naming, analytics, test IDs and fixtures; it does not invent an APG chart pattern.
+## Layer API (as built)
 
-## Dependencies and package boundary
+Every export below is `@experimental` and exported from `@wallarm-org/behaviors` (layers 1–2) or
+`@wallarm-org/behaviors/react` (layer 3), except where marked internal. Names and signatures are
+read from the code at `cf244f84f`; the twins use them as is and change them only through the gaps listed later.
 
-In `packages/design-system/package.json`, add these exact **devDependencies** in C1b, and
-update only that importer plus the necessary existing references in `pnpm-lock.yaml` using
-pnpm 10.33.2. They are already resolved transitively through Recharts/victory-vendor:
+### Geometry (B/src/geometry, rank 1)
 
-| Direct math import | Version | Direct type package/version |
-| --- | --- | --- |
-| `d3-scale` | 4.0.2 | `@types/d3-scale` 4.0.9 |
-| `d3-shape` | 3.2.0 | `@types/d3-shape` 3.1.8 |
-| `d3-array` | 3.2.4 | `@types/d3-array` 3.2.2 |
-| `d3-interpolate` | 3.0.1 | `@types/d3-interpolate` 3.0.4 |
-
-Use named imports, never the d3 umbrella or victory-vendor. d3-scale already brings d3-time
-3.1.0, d3-time-format 4.1.0 and d3-format 3.1.2; d3-shape brings d3-path 3.1.0. They are allowed
-math dependencies, but this plan needs no direct imports from them: public chart text keeps
-existing formatChart* behavior, shape generators supply paths, and scaleTime is in d3-scale.
-Their transitive type dependencies are provided by the four direct @types packages. If a future
-feature directly imports another module, declare it directly then; do not rely on pnpm hoisting.
-
-Also add devDependencies `pixelmatch: 5.3.0` and `pngjs: 6.0.0` for the `.mjs` screenshot helper
-below (both versions exist in the lockfile; JS helper needs no new @types package). Do not
-change behaviors/package.json. `check:no-lab` must keep the lab and direct math imports out of the published
-DS build. Its current guard checks lab/behaviors reach, not all devDependencies: extend
-`Scripts/noLabProblems.ts` and `Scripts/check-no-lab.test.ts` to reject direct d3 math imports in dist
-while those modules are devDependencies (permit them after promotion). Recharts may still
-use its own math transitively. Run DS build before this guard. At the later DS swap, move the four math modules to DS `dependencies`, retain their
-@types and visual tools in devDependencies, and remove Recharts only when no production import
-remains. That swap/dependency promotion is outside C1–C5.
-
-Add `Lab/components/Chart/Chart.dependencies.test.ts`: walk every non-test, non-story source
-under all ten twin folders through `src/testUtils/arkReach.ts`. Pass a combined pattern for
-Recharts/victory-vendor, Ark/Zag, banned d3 modules and DATE_LIBS as `forbiddenAll` (third
-argument), so type-only edges count. Keep B's layer test green and add an explicit dependency assertion covering
-all chart primitive/parts sources for d3 and DS imports. Test-only oracle readers may inspect DS Recharts DOM; generated DS story
-halves may retain DS imports. No chart implementation may import Recharts types or private state.
-
-## Public twin API and contexts
-
-At each folder's completion, its `index.ts` exports every current DS name and accompanying
-Props/data/render types. No umbrella SimpleCharts barrel. Preserve generics, required props,
-defaults, slot composition and old callback arity; old callbacks do not gain a details argument.
-Use local structural types when DS types transitively import Recharts. Exact compatibility is
-checked by compiled consumer fixtures in `Chart/Chart.api.test.tsx`. The deliberate exception
-is foreign Recharts children passed directly into a Body: they depended on Recharts context and
-are no longer supported. DS-exported parts and consumer wrappers composing those parts remain
-supported; arbitrary Recharts Line/Axis/Tooltip children must migrate to the twin equivalents.
-Record this in each affected migration/API section; no hidden Recharts compatibility runtime.
-
-| Folder | Public exports to preserve |
+| Export | Signature / contract |
 | --- | --- |
-| Chart | Chart, ChartHeader, ChartTitle, ChartActions, ChartEmpty, ChartColor, ChartTimeFormatters, useChartTimeFormatters, formatChart* and withTimezoneChip |
-| LineChart | LineChart, Body, Empty, Grid, Line, XAxis, YAxis, Legend, LegendItem, Tooltip; HoverPopover, HoverPopoverRow, HoverPopoverDot, HoverPopoverTimestamp; Range; ZoomBrush, ZoomPopover, ZoomPopoverConfirm, ZoomPopoverRange (each prefixed LineChart); LineChartDatum/Series/ZoomRange/LegendOrientation and all barrel types |
-| AreaChart | AreaChart, AreaChartArea, AreaChartBody, AreaChartVariant; compose lab LineChart parts |
-| ColumnChart | ColumnChart, ColumnChartBody, ColumnChartStack, ColumnChartXAxis; compose lab shared axes/legend/tooltip |
-| BarChart | BarChart, Body, Empty, Grid, Stack, Tooltip, XAxis, YAxis (each prefixed BarChart), tooltip render args |
-| PieChart | PieChart, PieChartDatum, Donut, Legend, LegendItem, LegendPercent, LegendValue, LegendDot, Center, CenterLabel, CenterValue, Skeleton (each prefixed PieChart), percentage variant/plural rules/types |
-| HorizontalBarStack | HorizontalBarStack, HorizontalBarStackDatum, HorizontalBarStackSkeleton |
-| BarList | BarList, BarListItem, BarListBar, BarListLabel, BarListPercent, BarListValue, BarListSkeleton |
-| Funnel | Funnel, FunnelStep, FunnelSkeleton, FunnelColor, FunnelStart |
-| Metric | Metric, MetricCaption, MetricDelta, MetricHeader, MetricSkeleton, MetricTotal, MetricValue, MetricSparkline; connector and sparkline Point/Curve/Color types |
+| `linearScale`, `LinearScale` | value scale with `ticks(count)`; `niceTicks(min, max, count)`, `niceDomain(min, max, count)`, `tickStep`, `extent(values)` (1-2-5 ticks pinned to d3's output) |
+| `bandScale`, `pointScale`, `BandScale` | `bandScale(n, range, { paddingInner, paddingOuter })` with `bandwidth`, `center(i)`, `indexAt(px)` |
+| `timeScale`, `TimeScale`, `timeTicks`, `timeFloor(ms, unit, utc)`, `timeOffset(ms, unit, n, utc)`, `TimeUnit` | elapsed-time steps up to an hour, calendar steps from a day, local or UTC, DST-tested |
+| `linePath`, `areaPath`, `Curve` | `Curve = 'linear' \| 'monotoneX'`; null vertices break the path unless connected |
+| `stack`, `Stacked` | `stack(rowCount, columnCount, value, { rows, offset: 'none' \| 'diverging' })`, `min`/`max` |
+| `nearestIndex(sorted, x)` | binary search over a sorted array; allocates nothing |
 
-Each component gets `<Name>.tsx`; each folder gets `index.ts`, `API.md`, `<Folder>.stories.tsx`,
-`<Folder>.test.tsx`, `<Folder>.scenarios.test.tsx`, `<Folder>.analytics.test.tsx` and
-`<Folder>.testid.test.tsx`. Add `.ds.test` files only where the oracle manifest lists them.
-No per-twin MDX: API.md and stories follow the lab convention. Add `docs/<Folder>.md` to these
-chart twins deliberately under the chart-specific living-doc rule; record states, edge cases,
-interactions and accessibility, including Area's new behavior. B's primitive Chart.mdx is separate.
+### Data utilities (B/src/collections, rank 1)
 
-Mirror the private `LineChartContext.ts`, `AreaChartContext.ts`, `BarChartContext.ts`,
-`PieChartContext.ts`, `BarListContext.ts`, `FunnelContext.ts` names. Each root owns one normalized
-model and one chart primitive; split data/geometry and active-point subscriptions. Legends and
-tooltips share that instance, not synchronized copies. Shared context/types live in
-`Chart/chartContext.ts` and `Chart/types.ts`. A frame alone and textual Metric have no chart state.
-JSX-composed BarListItem/FunnelStep register data through `Chart/lib/chartModelRegistry.ts` and
-`Chart/hooks/useChartModelItem.ts`; stable registration keys/order, update cleanup and StrictMode
-are tested. Data comes from props, never label DOM or generated SVG.
-
-Additive public fields/parts:
-
-- `showDataTable?: boolean` on every data root including MetricSparkline (not static Metric or
-  Chart); false by default. Plain semantic disclosure/table, closed initially.
-- `agentLabel?: string` on BarListItem/FunnelStep and MetricSparkline. A string BarListLabel
-  registers its text; agentLabel wins. Require explicit text for JSX labels; never stringify JSX.
-- Keep Line/Area `filteredKeys`; add it to Column/Bar. Add `defaultFilteredKeys?: string[]` and
-  `onFilteredKeysChange?: (keys: string[], details: ChartSelectionChangeDetails) => void` to all
-  four. Keep Pie/HorizontalBarStack `selectedNames`; add matching defaultSelectedNames and
-  onSelectedNamesChange. Selection is emphasis, not filtering or recomputing totals.
-- `ChartSelectionChangeDetails = ChangeDetails<'legend-press' | 'imperative'>` and corresponding
-  reason type are exported by lab Chart. New callbacks support source/cancel; old onSelect and
-  onActiveKeyChange callbacks retain exact arguments and fire once. Preserve existing aria-current and selected
-styles alongside new toggle aria-pressed.
-- `ChartPlot` exported by lab Chart forwards className/ref/data/aria/handlers to the actual
-  focus owner. Existing exported Body is that owner when present; don't add two wrappers/tab stops.
-- `LineChartZoomStart` and `LineChartZoomEnd` plus Props types are additive endpoint composition
-  seams, present only during a pending selection, with native separator attributes.
-
-Line/Area keep activeKey, onActiveKeyChange, syncId, syncMethod and zoom. Column/Bar do not
-currently expose sync or zoom: don't add them. Keep controlled refusal authoritative. Legacy
-onClick/onSelect alone owns state; don't additionally toggle it. Consumer handler runs first;
-preventDefault cancels built-in activation. Actionable legacy div legend/BarList rows become
-native buttons with button refs/event types; passive rows remain passive. Record that migration.
-
-Replace the Recharts-derived SyncMethod with a local structural compatibility type in
-`Chart/lib/chartSyncTypes.ts`: `'index' | 'value' | ((ticks: readonly ChartSyncTick[],
-data: ChartSyncEvent) => number)`. Tick has value: unknown, coordinate/index: number and
-optional offset. Event retains activeTooltipIndex and activeIndex (`number|string|null|undefined`),
-isTooltipActive, activeLabel (`string|number|undefined`), activeCoordinate (`{x:number;y:number}`
-or undefined) and activeDataKey (string/number/function or undefined). Use unknown for datum
-input, never any. Add type fixtures for existing callback declarations and runtime fixtures for
-each event field. Compatible narrow generic consumer callbacks must retain their inference.
-
-## Behaviors chart primitive and agent surface
-
-Create `B/src/primitives/chart/{chartPrimitive,chartTypes,chartNavigation,chartAgent}.ts`,
-with matching `.test.ts` files. Export chart and public types from `B/src/index.ts`. Layer 2
-imports only kernel/lower layers: no React, DS, d3, Recharts or browser globals at module load.
-Public APIs have TSDoc, helpers are @internal; no behavior-group entry is needed for a primitive.
+`ChartModel` (`chartModel.ts`) is the one source the drawing, keys, readout, tooltip and agent read:
 
 ```ts
-type ChartKind = 'line' | 'area' | 'column' | 'bar' | 'pie' | 'bar-list' |
-  'horizontal-bar-stack' | 'funnel' | 'sparkline';
-interface ChartPoint {
-  key: string; x: string | number; y: number | null;
-  xText: string; yText: string;
-  coordinate?: { x: number; y: number }; // caller's local SVG space; absent before layout
+interface ChartModel {
+  shape: 'series' | 'cells';
+  rows: readonly ChartRow[];          // { key, label, tone? }
+  columns: readonly ChartColumn[];    // { key, label, raw: string | number } (time raw = ms)
+  xType: XType;                       // 'category' | 'number' | 'time'
+  utc: boolean;
+  valueLabel: string;                 // default 'Value'
+  locale: string;                     // default 'en-US'
+  value(row: number, column: number): number | null;   // null = missing, never 0
+  datum(row: number, column: number): unknown;
+  formatX(column: number): string;
+  formatValue(value: number, row: number): string;
+  pointKey(address: ChartAddress): string;             // JSON [rowKey, columnKey]
+  addressOf(pointKey: string): ChartAddress | null;
+  rowIndex(key: string): number;
 }
-interface ChartSeries {
-  key: string; label: string; points: readonly ChartPoint[];
-  visible: boolean; selected: boolean;
+function tableModel(table: { shape; rows; columns; values: Float64Array; data?; formatValue;
+  xType?; utc?; valueLabel?; locale? }): ChartModel;   // a custom utility may call it
+```
+
+`chartData.ts` (shared types `Accessor<T, V>`, `SeriesDef<T>`, `SeriesSpec<T>`, `XValue`,
+`ModelFormat { xType?, formatX?, formatValue?, valueLabel?, locale?, utc? }`, `TopOptions { n, by?:
+'total' | 'max' | 'last', other?: string | false }`, `TimeInterval`):
+
+```ts
+rowsToSeries<T>(rows, ModelFormat & { x: Accessor<T, XValue>; series: SeriesSpec<T>; sort?: boolean }): ChartModel;
+pivotSeries<T>(rows, ModelFormat & { x; by: Accessor<T, string>; value?; labels?;
+  order?: 'total' | 'first-seen' | readonly string[]; fill?: number | null; top?: number | TopOptions }): ChartModel;
+bucketByTime<T>(events, ModelFormat & { at: Accessor<T, Date | number | string>; every: TimeInterval;
+  value?; by?; label?: string /* 'Events' */; labels?; from?; to?; fill?: number | null; top? }): ChartModel;
+rowsToMatrix<T>(rows, ModelFormat & { x; y: Accessor<T, string | number>; value?;
+  xOrder?; yOrder?; formatY?; fill?: number | null }): ChartModel;            // shape 'cells'
+topN(model, n, Omit<TopOptions, 'n'> & { axis?: 'rows' | 'columns' }): ChartModel; // folds into 'Other', tone 'slate'
+timeLabeller(times, { utc?, locale?, step? }): (ms: number) => string;
+timeTickLabels(ticks, { utc?, locale? }): string[];  // internal: not exported; use formatTimeTicks
+```
+
+Inference (every rule overridable): all-Date or ISO-string x is `time` (a date-only string is a
+local midnight, UTC with `utc`), all-number x is `number`, else `category`; a mix is `category`
+plus `WDS-B070`. Time and number columns sort ascending, categories keep first-seen order.
+Repeated wide x: last wins plus `WDS-B070`; long rows, events and cells sum. Missing (`null`,
+`undefined`, `NaN`) stays missing; counts fill 0 (`fill`). Time labels follow what the times are
+(midnights or a day apart read `Mar 8`, a month apart `Mar 2026`, else `14:00`, with the date once
+they span days). More than 50 000 buckets throws a `RangeError`; an unknown interval unit throws a
+`RangeError`. Numeric-string value columns sum as numbers.
+
+`chartNav.ts`: `ChartNavOptions { nav: 'list' | 'grid'; crossBy?: 'order' | 'reverse' | 'value';
+flow?: 'horizontal' | 'vertical'; rtl?: boolean }`, `chartMove(...)`, `firstAddress(model, rows)`.
+Moves clamp, never wrap, skip missing values; Up/Down cross to a sparse row's nearest column.
+
+### Layout utilities (B/src/primitives/chart, rank 2)
+
+```ts
+interface ChartRect { x: number; y: number; width?: number; height?: number }
+interface ChartLayout {                              // what the primitive reads
+  locate(address: ChartAddress): ChartRect | null;   // tooltip anchor, cursor, readout cell
+  pick(x: number, y: number): ChartAddress | null;   // plot-local px, no DOM reads
 }
-interface ChartFocus { series: number; point: number }
-interface ChartRange { fromIndex: number; toIndex: number } // inclusive
+interface ChartTick { value: number; offset: number; label: string }
+interface ChartGeometry extends ChartLayout {        // what the marks read; immutable
+  readonly width: number; readonly height: number; readonly plot: ChartBox;
+  readonly xTicks: readonly ChartTick[]; readonly yTicks: readonly ChartTick[];
+  point(address: ChartAddress): { x: number; y: number; y0: number } | null;
+  box(address: ChartAddress): ChartBox | null;
+  intensity?(address: ChartAddress): number | null;
+}
+type ChartGeometryBuilder<G extends ChartGeometry = ChartGeometry> =
+  (model: ChartModel, size: { width: number; height: number }, rows: readonly number[]) => G;
+
+interface CartesianOptions {
+  x?: { scale?: 'band' | 'point' | 'time' | 'linear'; padding?: number /* 0.3 */; ticks?: number;
+        format?: (value: string | number | Date) => string };
+  y?: { domain?: readonly [number | null, number | null]; zero?: boolean; nice?: boolean;
+        ticks?: number /* one per 48px, 2..8 */; format?: (value: number) => string };
+  stacked?: boolean | 'diverging';   // true diverges when a stacked value is negative
+  grouped?: boolean;                 // bars side by side, the band sliced in the layout
+  only?: readonly string[];          // the rows stacked/grouped take; a line over them keeps its value
+  snap?: 'column' | 'point';         // default 'point' when stacked or grouped
+  margin?: ChartMargin;              // 'auto' | 0 | Partial<{ top; right; bottom; left }>
+  charWidth?: number;                // 6: Geist Mono 10px advance
+}
+interface CartesianGeometry extends ChartGeometry {
+  readonly x: ((column: number) => number) & { readonly bandwidth: number };  // bars <= 64px
+  readonly y: LinearScale; readonly stack: Stacked | null;
+}
+cartesianLayout(model, size, rows, options?: CartesianOptions): CartesianGeometry;
+interface MatrixGeometry extends ChartGeometry { readonly x: BandScale; readonly y: BandScale;
+  intensity(address: ChartAddress): number | null }  // 0.08..1, null when missing
+matrixLayout(model, size, rows, { padding? /* 0.08 */, color?: { domain? }, x?: { format? },
+  margin?, charWidth? }): MatrixGeometry;
+
+// chartAxes.ts: the blocks every layout, custom ones included, builds its axes from
+chartGutters(size, { left?, bottom? }, { margin?, charWidth? }): ChartBox; // top 8, right 8, bottom 20|6, left = widest + 12
+thinTicks(labels, step, charWidth = 6): number[];
+formatTimeTicks(ticks: readonly Date[], { utc?, locale? }): string[];
+fitTicks(ticks, plot, charWidth = 6): T[];          // drops an end tick that would run off the plot
+```
+
+x scale inference: `time` x lays out on a time scale (bars 0.8 x the smallest step, domain widened
+by half a step), anything else on bands, so lines and bars share column centers. `point` gives
+edge-to-edge lines, `linear` a continuous number axis.
+
+### Primitive (B/src/primitives/chart/chartPrimitive.ts)
+
+`chart = definePrimitive({...})`; `ChartApi = ReturnType<typeof chart.config.api>`.
+
+```ts
+type ChartReason = 'list-navigation' | 'item-hover' | 'item-press' | 'focus-in' | 'focus-out'
+  | 'item-removed' | 'imperative';
 interface ChartOptions {
-  kind: ChartKind; label: string; series: readonly ChartSeries[];
-  orientation?: 'horizontal' | 'vertical';
-  focus?: ChartFocus | null; defaultFocus?: ChartFocus | null;
-  onFocusChange?: (focus: ChartFocus | null, details: ChartFocusChangeDetails) => void;
-  range?: ChartRange | null; defaultRange?: ChartRange | null;
-  onRangeChange?: (range: ChartRange | null, details: ChartRangeChangeDetails) => void;
-  requestVisibility?: (key: string, visible: boolean) => boolean | Promise<boolean>;
-  requestSelection?: (key: string, selected: boolean) => boolean | Promise<boolean>;
-  requestRange?: (fromIndex: number, toIndex: number) => boolean | Promise<boolean>;
-  requestRangeClear?: () => boolean | Promise<boolean>;
+  model: ChartModel; label?: string;
+  nav?: 'list' | 'grid';                       // default list for one row, else grid
+  crossBy?: 'order' | 'reverse' | 'value'; flow?: 'horizontal' | 'vertical';
+  readout?: 'point' | 'column'; positioning?: PositionOptions;
+  layout?: ChartLayout | null;                 // another renderer's geometry, or a test's
+  active?: ChartAddress | null; defaultActive?: ChartAddress | null;
+  onActiveChange?: (active: ChartAddress | null, details: ChangeDetails<ChartReason>) => void;
+  hidden?: string[]; defaultHidden?: string[];
+  onHiddenChange?: (hidden: string[], details: ChangeDetails<ChartReason>) => void;
+  onPointActivate?: (point: ChartPointInfo, details: ChangeDetails<ChartReason>) => void;
+  loading?: boolean;
 }
 ```
 
-ChartFocusChangeDetails uses reasons `'keyboard'|'pointer'|'reconcile'|'imperative'`;
-ChartRangeChangeDetails uses `'keyboard'|'pointer'|'cancel'|'imperative'`, both kernel ChangeDetails.
-request* are internal model adapters, not consumer callback types. They resolve after the owner
-has rendered acceptance/refusal; bound acceptance to 1 second and cancel on unmount. Reconcile
-invalid focus after filtering/data changes by identity, then nearest valid point; no callback
-on initial mount or repeated controlled echo. Null/nonfinite values are missing, not zero.
-Schema lists every option so model props cannot leak to DOM. Use #dev validation warnings.
+Slots: `root` (`figure` named by `label`, `aria-busy` while loading), `plot` (the one tab stop:
+`grid` or `listbox` with `aria-roledescription="chart"`, `aria-activedescendant`, described by
+`summary` and `help`; `img` named "<label>. Loading/No data" when empty), `readout-row`,
+`readout` (`gridcell` or `option`, id per address), `summary`, `help`, `series`, `point` (with
+`reads`: a move recomputes two points), `cursor`, `tooltip` (`aria-hidden`, `autoPosition`),
+`legend` (`group`), `legend-item` (`button`, `aria-pressed`, hover/focus emphasize), `empty`
+(`status`). `chartReadout.ts` exports `ChartPointInfo`, `pointInfo`, `pointText`, `columnInfo`,
+`columnText`, `chartSummary`, `chartKeyHelp`: one formatter for readout, tooltip and agent.
 
-Primitive API: focusPoint(focus|null, details?), move(key,event), hoverPoint(focus|null,event?),
-showSeries(label,on), selectSeries(label,on), zoomTo(fromLabel,toLabel), resetZoom(),
-readPoints(options), readSeries(options), summary(), items(). Internal zoom endpoint method
-moveEndpoint('start'|'end', key, shift) mutates only the pending inclusive index range.
-Slots: root, plot, legend, legendItem, zoomStart, zoomEnd, dataTableTrigger, dataTableContent.
-root registers a named group, plot is one focusable group with aria-roledescription="chart".
-No application/grid role, hidden focusable nodes or fake aria-activedescendant targets.
+Agent surface (`chartAgent.ts`): `read` returns `{ shape, nav, columns: { count, from, to },
+series (first 20: label, shown, points, missing, min/max/last), moreSeries, active }`. Actions:
+`readPoints({ series?, from?, limit? })` (default 20, max 100, `{ rows, total, nextFrom }`),
+`showPoint(series, x)` (activates and opens the tooltip without focus), `showSeries(series, on)`.
+Labels resolve exactly; missing, ambiguous, hidden or valueless targets throw before any change.
 
-React layer 3: `B/src/react/parts/chart/ChartRoot.tsx`, `ChartPlot.tsx`, `ChartLegend.tsx`,
-`ChartLegendItem.tsx`, `ChartSeries.tsx`, `ChartPoints.tsx`, `ChartZoomStart.tsx`,
-`ChartZoomEnd.tsx`, `ChartDataTableTrigger.tsx`, `ChartDataTableContent.tsx`, plus chartContext.ts,
-chartParts.ts, index.ts and Chart.test.tsx. Exactly one createParts(chart, ...) call lives in
-chartParts.ts; retain the project's pure-factory annotations (`/*! @__NO_SIDE_EFFECTS__ */`
-on factories and pure call annotation where needed) so leaf imports don't pin adjacent parts.
-Per-component files export one part. ChartSeries/ChartPoints use render-function iteration
-like CalendarWeeks. Closure tests prove ChartPlot/ChartLegendItem import no unrelated primitives.
+### React parts (B/src/react/parts/chart, rank 3)
 
-C1a must also update `B/src/tests/fixtures.ts` with a chart fixture and horizontal key sequences
-for direction checks, and `B/src/tests/coverageExemptions.ts` with only
-`chart: [{check:'pattern', why:'a chart: no APG chart pattern'}]`. Supply direct navigation,
-button/toggle/disclosure/separator key tests instead. The agent key is on definePrimitive.
-`B/stories/Chart.stories.tsx`, `Chart.mdx` (`Behaviors/Primitives/Chart`) and `B/guides/charts.md`
-are required. Add real agent-view coverage, no blanket B/stories/agentViewExemptions.ts entry.
-Inspect docs auto-discovery in `B/src/tests/docs/model.ts`; adjust only if needed. Generated
-B/docs/chart.md, primitives index and dist/metadata are rebuilt, ignored and never hand-edited.
+Generated (`chartParts.ts`, one `createParts(chart, …)`): `ChartRoot`, `ChartSeries`,
+`ChartPoint`, `ChartEmpty`, plus the internal plot/readout/legend/tooltip slots the hand-written
+parts render through. Hand-written, one file each:
 
-Agent `read` returns this bounded summary (not 10k point objects):
-
-```ts
-{
-  label: 'Attack volume', kind: 'line', seriesCount: 2, pointCount: 10000,
-  visibleSeries: ['Attacks', 'Blocked'], selectedSeries: [],
-  focused: { series: 'Attacks', x: '12 Mar 14:00', y: '1204' },
-  range: null, missingCount: 3,
-  capabilities: { visibility: true, selection: false, zoom: true }
-}
-```
-
-Cap visible/selected labels at 50 with remaining counts. items are read-only label/value pairs,
-one per loaded point, stable internal value; label includes series, formatted x/y, disambiguating
-ordinal when necessary. The bridge query returns at most 50 with `from`, not a custom rich row
-page. A C1a createAgent test must prove an item cannot be selected by act(): no generic point
-select action is registered. Snapshot for 10k points must report count, not serialize all data.
-If the generic bridge ever changes to treat these items as choosable, use series/x labels only
-in items and keep numeric rows in readPoints; don't change agent.ts or add point mutation.
-
-| Agent action | Label-based arguments and result |
+| Part | Contract |
 | --- | --- |
-| readPoints | `{series?: string, from?: number, limit?: number}`; default 20, max 50; returns rows with series label, x/y raw and formatted values, missing/visible/selected plus total/nextFrom |
-| readSeries | `{from?: number, limit?: number}`; max 50; label, point count, visible/selected, min/max and missing count |
-| showSeries | `seriesLabel: string, on: boolean`; only filtering-enabled cartesian roots |
-| selectSeries | `seriesLabel: string, on: boolean`; only emphasis-enabled Pie/stack roots |
-| zoomTo | `fromXLabel: string, toXLabel: string`; only zoom-enabled Line/Area; inclusive sorted range |
-| resetZoom | no arguments; calls the existing zoom reset contract |
+| `ChartPlot` | `layout?: ChartGeometryBuilder`; measures itself (ResizeObserver, rAF-batched), builds the geometry in render, provides it through `ChartGeometryContext`, mirrors it to the store in a layout effect for `pick`/`locate`; renders readout, summary, help |
+| `useChartGeometry()` | `ChartGeometry \| null`; throws `WDS-B026` outside a plot; a custom mark narrows by checking fields, never by a cast |
+| `ChartSurface` | `svg`, `aria-hidden`, sized from geometry, null until measured |
+| `ChartLine`, `ChartArea` | `row`, `curve` (default `'monotoneX'`), `connectNulls`; path through `ChartSeries asChild` |
+| `ChartRects` | `row`, `rx`; a `g` of `ChartPoint asChild` rects from `box()`, `fill-opacity` from `intensity` |
+| `ChartGrid` | `axis?: 'x' \| 'y' \| 'both'` (default `'y'`) |
+| `ChartAxis` | `side: 'bottom' \| 'left'` |
+| `ChartCursor`, `ChartMarker` | positioned by `--chart-x/-y` CSS variables: 0 React renders per move |
+| `ChartRows` | `all?`, `only?: string \| readonly string[]`, children `(row: ChartRowInfo, i, rows)` with `{ index, position, key, label, tone, hidden }` |
+| `ChartCells`, `ChartTooltipItems` | iteration parts for custom tooltips and cell marks |
+| `ChartLegend`, `ChartLegendItem`, `ChartTooltip`, `useChartState` | legend toggles, tooltip, store selector |
 
-AgentSurface.actions is static. Publish capabilities; unavailable or refused operations throw
-before a false success is reported. Names resolve exactly, missing/ambiguous labels and invalid
-booleans/ranges refuse atomically. These action verbs deliberately avoid /^set[A-Z]/: agent.ts
-otherwise interprets args[0] as a goal value for a store key/getter, which is wrong for label-first
-mutations. Adapters verify the latest semantic state after the owner update; already-satisfied
-requests return true with no callback. Test success, idempotence, refusal and bridge result for
-each action through createAgent().act, not only direct method tests. For async postcondition
-waits, internal store pending:boolean/error:unknown are required: clear error/set pending before
-work; clear pending on success/refusal/cancellation and expose the error on refusal. Reuse
-B/src/behaviors/core/action.ts runAction. agent.ts settle waits on store.pending, not arbitrary
-returned Promises; test delayed acceptance/refusal so act cannot report success early. Keep old
-callback arity. Read-only actions remain synchronous and return their bounded payload directly.
+Mark parts carry attributes only (no handlers, no bind): the plot is the only pointer and key
+surface. One named exception, for DS compatibility: the twin's `LineChartLine` forwards the DS path handlers `onClick`, `onMouseEnter` and `onMouseLeave` to
+the path through `ChartSeries asChild`. They are pointer-only; a test asserts the plot's `pick`,
+active point and tooltip are unaffected by them, and `ANALYTICS_GAPS.md` names
+`onPointActivate`/`onEmphasizedChange` as the keyboard and agent equivalents. No other mark gains
+a handler.
 
-```ts
-const agent = createAgent(); // @wallarm-org/behaviors/agent
-await agent.snapshot();
-await agent.query({ within: 'Attack volume', text: '12 Mar', from: 0 });
-await agent.act({ steps: [
-  { ref: 'Attack volume', action: 'readPoints', args: [{ series: 'Attacks', limit: 20 }] },
-  { ref: 'Attack volume', action: 'showSeries', args: ['Blocked', false] },
-  { ref: 'Attack volume', action: 'zoomTo', args: ['12 Mar 14:00', '12 Mar 16:00'] },
-] });
-```
+### Compounds proving the layers (Kit)
 
-Use native button bridge actions for actionable legend/step controls, honoring confirmation
-marks. Test wds:agent-action, read-only charts, numeric-looking labels, 100-series bounds,
-unmounted data, stale refs and disconnect cleanup. Coordinates are never agent action arguments.
+`Kit/DataChart`: `DataChart` (`data: ChartModel`, `label`, `stacked`, `x`, `y`, every `ChartRoot`
+prop; readout `column` for >1 series, crossBy cells→`order`, stacked→`reverse`, else `value`),
+`DataChartPlot` (series→`cartesianLayout` with `arrangeMarks`, cells→`matrixLayout`),
+`DataChartGrid`, `DataChartXAxis`, `DataChartYAxis`, `DataChartLine`, `DataChartArea`,
+`DataChartBars`, `DataChartCells`, `DataChartCursor`, `DataChartMarker`, `DataChartLegend` and
+`DataChartLegendItem` (self-filling), `DataChartTooltip`, `DataChartTooltipTitle`,
+`DataChartTooltipRow` (self-filling), `DataChartEmpty`. Bars and areas report their series with
+`useDataChartMark` before paint, so the plot stacks or groups exactly those
+(`arrangeMarks(stacked, marks): CartesianOptions`). Stories: Line, StackedColumns, Heatmap,
+TimeSeries, Mixed, TopTypes, Loading.
 
-## Geometry, responsive rendering and motion
+`Kit/IncidentLanes`: a range chart no layout covers, built from (A) and (B) only with a lab
+`rangeLayout(model, size, rows): ChartGeometry` (lanes on y, a cell spans start to start + value
+ms) and parts `IncidentLanes`, `IncidentLanesPlot`, `IncidentLanesGrid`, `IncidentLanesAxis`,
+`IncidentLanesBars`, `IncidentLanesTooltip`. It changed nothing in behaviors.
 
-Create pure shared helpers under `Lab/components/Chart/lib`: chartLayout.ts, chartScales.ts,
-chartTicks.ts, chartDomain.ts, chartStack.ts, chartPointCoordinates.ts, chartHitTest.ts and their
-unit tests. Share only when a second chart uses a helper; chart-local curves/ranges stay in that
-family. Return immutable serializable geometry; scales/generators may be local pure calculation
-objects, not mutable global caches. React renders SVG from the result; no d3 DOM lifecycle.
+DS recipes added (`packages/design-system/src/recipes/index.ts`): `chartColorRecipe`,
+`chartSeriesColor(row)` (tone, else palette by index: blue, brand, green, purple, amber, teal),
+`chartPlotClasses`, `chartSurfaceClasses`, `chartGridLineClasses`, `chartTickClasses`,
+`chartAxisClasses`, `chartLineClasses`, `chartAreaClasses`, `chartBarClasses`,
+`chartCellClasses`, `chartMarkerClasses`, `chartTooltipClasses`, `chartTooltipRowClasses`,
+`chartDotClasses`, plus legend and cursor classes.
 
-`Chart/hooks/useChartSize.ts` observes the Body content box with ResizeObserver, reads entry
-contentRect, batches state updates at most once per animation frame, ignores unchanged sizes,
-and cleans up observer/frame on unmount. Preserve initial height/aspect and zero-size behavior.
-Existing resize/createResize utilities are drag mechanisms and are not reused for observation.
-No DOM reads during render or path generation; no getBoundingClientRect per point/mousemove.
-Tests assert one observed size transaction per frame, resize loop avoidance and hidden-to-shown
-recovery. Use a measured layout version so scales, SVG and point coordinates commit together.
+## Accessibility and agent guarantees
 
-Axes/series register semantic descriptors through local context before a completed drawing:
-`Chart/hooks/useChartPart.ts` and `Chart/lib/chartPartRegistry.ts` own stable id/order plus
-cleanup, and `Chart/internal/ChartSvg.tsx` renders the composed geometry. Preserve JSX slots
-instead of flattening only direct children (fragments/conditional parts must work). Registration
-happens after commit, compares descriptor values, and triggers one geometry revision, never a
-render-time store write or a loop. SSR renders the sized shell; first client geometry is withheld
-until required dimensions/axis descriptors are ready, with no tooltip at (0,0). Test StrictMode,
-conditional axes, consumer rerenders and no duplicate registration. Static defaults provide the
-same DS plot when optional axes are absent.
+Kept from the built layers and re-asserted on every twin:
 
-Geometry rules, all pinned by DS-captured fixtures before replacement:
+- One tab stop per data plot. `grid` (several rows) or `listbox` (one row) with
+  `aria-roledescription="chart"`; one active descendant whose id changes per address and whose
+  name is the readout. Empty or loading: `role="img"` named "<label>. Loading" / "No data". The
+  SVG and the tooltip are `aria-hidden`; nothing inside the SVG is focusable.
+- Keys: Left/Right along a row, Up/Down across rows (`crossBy`), Home/End, Ctrl+Home/End,
+  PageUp/PageDown, Enter → `onPointActivate`, Escape hides the detail (bubbles when none). RTL
+  mirrors; `flow: 'vertical'` swaps the pairs for horizontal bars. Clamp, never wrap, skip missing.
+- One formatter: readout = tooltip rows = `readPoints` rows.
+- `announce()` only when a series is hidden or shown. No second live region.
+- Legend items are native `button`s with `aria-pressed`; hover/focus emphasizes.
+- Agent read stays bounded (< 2 KB at 10 000 points); actions throw before a false success.
+- Perf: a pointer move within a column costs 0 React renders, 0 layout reads past the cached rect
+  and at most 3 style writes (`chart.hover` budget in `B/src/tests/perf/layout.browser.test.tsx`);
+  a key press recomputes 2 of 500 points (`Chart.test.tsx`).
 
-- Domain/type: category is default; use stable index geometry for duplicate categories and
-  scalePoint for line/area, band for bars. Numeric/time x uses continuous scales only when the
-  DS props request it. Preserve finite signed values; null gaps and empty/all-equal domains
-  follow DS behavior. Parse numeric, auto, dataMin/dataMax and their arithmetic domain strings
-  with a restricted parser, never eval. Explicit ticks win; keep domain clipping/overflow rules.
-- Axis layout: default Line margins top 0/right 12/bottom 0/left 0, y gutter 38 and x height 16.
-  Preserve all XAxis/YAxis props, including tickCount, ticks, domain, padding, density (64/32/16
-  gap), interval variants, hideTicks, axisLine and width. Preserve inward edge label anchors,
-  Y top-label suppression, bottom-grid-line suppression and keepBottomLine. d3 ticks/nice are
-  candidates, not an excuse for changed values: reproduce DS tick fixtures when d3 differs.
-- Text collision: measure tick labels with one cached canvas context after fonts are ready,
-  keyed by font/text; no SVG layout reads per label. Apply the DS interval/min-gap policy and
-  preserve tickFormatter(value,index) ordering. Font readiness invalidates once. Test custom
-  formatter, RTL, narrow widths, sparse/dense, explicit ticks and hidden axes.
-- Line/area: map supported curve values to d3 curveLinear/curveMonotoneX/curveStep or the
-  matching explicit d3 curve; preserve DS connect-null rule, closed area baseline and clips.
-  Keep line stroke 2, dash 6 4, grid 4 4, cursor 4 2, inactive opacity .3, shadow .2 to .06.
-  Range uses existing rangeGeometry, rect clips and overlay copy, with collision-free useId ids.
-- Stacks: cumulative endpoints per visible series, separate positive/negative stacks where DS
-  supports them; Column reverses series so the first series is on top. Focus anchors use segment
-  center, not scale(rawY). Area stacked focus uses its rendered cumulative endpoint. Raw tooltip
-  values remain raw. Respect resolveColumnWidth and Bar category paddings/corner recipes.
-- Pie: size 120, outer radius 60, inner radius 48, corner radius 2, padding angle 2 degrees as
-  current defaults; convert d3 radians and its starting-axis convention explicitly. Match DS
-  zero/negative sanitation, totals and legend order. Focus anchor is arc mid-angle/mid-radius.
-- Funnel: retain funnelGeometry's cubic paths and segment widths, including two-column and
-  skeleton path fixtures; SVG becomes local, step buttons/HTML labels remain. Do not replace
-  this geometry with generic trapezoids. BarList/stack use corresponding scaled rect geometry
-  while retaining HTML labels and DS spacing/rounding.
-- Sparkline: preserve viewBox `0 0 (n-1) 48`, area then line path order, curve and pointer snap
-  behavior. Empty/single/equal values have explicit fixtures. Do not move Metric's index.ts
-  before this complete implementation and its existing oracle/scenarios.
+This replaces the earlier spec's "no grid role, no aria-activedescendant" model: the built
+composite-role readout is the contract. There is no APG chart pattern; the B coverage exemption
+`chart: [{ check: 'pattern', why: 'a data chart: no APG chart pattern' }]` stands, and direct key
+tests replace it. A manual NVDA and VoiceOver pass over one grid and one listbox twin is required
+before the closure phase.
 
-Point coordinates are produced by these same pure scales and geometry as the drawing. No
-Recharts hooks and no path measurement race. `Chart/hooks/useChartPointAnchor.ts` maps local
-SVG points to viewport using the observed viewBox/viewport transform plus the cached container
-origin. `Chart/internal/ChartPointAnchor.tsx` renders the HTML virtual anchor/overlay bridge
-outside the aria-hidden SVG; it never renders HTML inside SVG. Origin is refreshed on resize,
-scroll and transform changes through autoPosition's lifecycle; batch one rect/transform read
-per frame, not per point. Use getScreenCTM once per required update for transformed ancestors,
-or its tested affine equivalent; don't add plot margins twice. VirtualReference has a zero-size
-rect at that point and contextElement = plot. Missing/invalid geometry suppresses the popup.
+## DS inventory and mapping
 
-Motion uses existing tokens/classes. Cartesian plots retain the 400ms ease-out fade on owned
-SVG groups instead of recharts-* CSS selectors; do not add per-point path morphing. Pie keeps
-its 400ms ease-out sweep with a single cancellable React animation progress driver using
-interpolateNumber, not d3-transition. Funnel retains 120ms per-step delay, 350ms label fade
-with 250ms delay and 150ms opacity transition. `Chart/hooks/useChartMotion.ts` owns that one
-rAF driver where necessary. prefers-reduced-motion disables animation and cancels in-flight
-frames immediately; unmount cancels too. Static charts schedule no ongoing frames. Palette,
-surfaces, borders and text use DS tokens/currentColor in light/dark; no new hardcoded hex colors.
+DS chart folders (`.claude/rules/charts.md`): `Chart` (frame), `AreaChart`, `BarChart`, `BarList`,
+`ColumnChart`, `Funnel`, `HorizontalBarStack`, `LineChart`, `Metric`, `PieChart`. Non-test
+source files importing `recharts` (counted with `grep -rl "from 'recharts" <Folder>`, tests
+excluded): LineChart 14, BarChart 7, AreaChart 3, ColumnChart 3, PieChart 1, Funnel 1. The frame's
+`Chart/internal/ChartTooltipFloat.tsx` imports no Recharts but is coupled to it by contract (its
+positioning mirrors Recharts' tooltip), which is why chart-api C1 exists. BarList and
+HorizontalBarStack use CSS bars; MetricSparkline is custom SVG.
 
-## Pointer, keyboard, tooltip, sync and zoom
+The DS charts import from each other, and the twins mirror that. Allowed cross-family edges:
+AreaChart, ColumnChart and BarChart import the LineChart twin's context, `Legend`, `LegendItem`,
+`Grid`, `Empty`, `HoverPopoverDot`, `useLineChartActiveKey` and classes (DS ColumnChart is "built
+on the LineChart contexts, so LineChartLegend/Grid/YAxis/Tooltip compose inside it"); Metric
+imports the LineChart hover popover (`LineChartHoverPopover`, `LineChartHoverPopoverTimestamp`)
+and `LineChart/constants`. Every family may import the `Chart` frame. Every other cross-family
+edge is forbidden and fails `check:closure`.
 
-One active-source controller arbitrates real pointer movement and keyboard navigation. Render
-exactly one shared lab tooltip for pointer and focus, using ChartHoverCard content and
-ChartTooltipFloat's replacement, with autoPosition anchored at the model point. Do not retain
-a Recharts Tooltip for hover. Pointer hit testing uses shared category/point geometry and
-bisector for sorted continuous x; no per-point listeners, SVG scraping or nearest-value guesses
-for unsorted categories. A real move takes precedence; a synthetic enter after a redraw does
-not steal keyboard detail. Plot leave restores a still-focused keyboard point; leaving the
-chart closes it. Legend hover highlights without inventing an x position. Funnel's existing
-focused-step precedence remains. Handle pointer cancellation, touch and cleanup explicitly.
+Children-driven charts (decision, not open): BarList and Funnel have no data prop. BarList takes
+`max` and `BarListItem` children (`value`, `selected`, label and value parts); Funnel takes
+`FunnelStep` children (`name: ReactNode`, `value`, `caption`, `delta`, `onClick`). Each item or
+step registers `{ key, label, value }` in a layout effect (the `useDataChartMark` pattern, before
+paint, key from `useId`, removed on unmount), and the root builds the model with `tableModel`
+(`shape: 'series'`, one row, a column per item in child order). A ReactNode label needs text for
+the readout and agent: the item or step takes `textValue?: string` (alias `agentLabel`), falling
+back to the label when it is a string; a non-string label without `textValue` raises a dev
+warning and reads as "Item N". Never stringify JSX.
 
-`Chart/lib/chartSync.ts` is a lab-only registry keyed by syncId, with subscription cleanup and
-source/version guards against echo. Sync index/value/custom callback uses the structural types
-above; receivers compute their own coordinates from their own scales. Remote pointer sync never
-steals actual DOM focus or creates duplicate announcements. Preserve custom callback arguments,
-activeKey behavior, range synchronization actually exercised by DS and differing-length datasets.
-Lab twins synchronize with each other, not arbitrary external Recharts instances: no private
-Recharts event bus import. Record that interoperability boundary in the Line/Area migration rows.
+| DS folder | Model (A) | Layout (A) | Parts (B) | Built today | To build (gap ids) |
+| --- | --- | --- | --- | --- | --- |
+| Chart | none (frame) | none | none | recipes for tooltip/dot | frame parts reuse DS markup; `ChartDelta`, hover card, `useChartTimeFormatters`, `formatChart*`, `withTimezoneChip` |
+| LineChart | `rowsToSeries(data, { x: xKey, series })` | `cartesianLayout`, `x.scale: 'point'` | Line, Area (shadow), Grid, Axis, Cursor, Marker, Legend, Tooltip | all marks, legend, tooltip, hide | G1 y-domain strings, G2 x-axis density, G3 range band, G4 zoom, G5 sync, G6 controlled emphasis, G11 motion |
+| AreaChart | as Line | `cartesianLayout` `stacked` for `variant='stacked'` | Area, Line | stack (diverging), areas | G4 zoom, G5 sync, G6, G10 gradient fill, G11 |
+| ColumnChart | `rowsToSeries` | `cartesianLayout` `stacked` | Rects | stack, band, 64px cap | G7 bar width/corners, G6, G11 |
+| BarChart | `rowsToSeries` | horizontal cartesian | Rects, Axis | keys (`flow: 'vertical'`) | G8 orientation, G7, G6, G11 |
+| PieChart | `rowsToSeries(data, { x: 'name', series: ['value'] })` (one row, a column a slice) | radial | none yet | keys (list), legend | G9 arc layout + `ChartArc`, G6 selection, G11 sweep |
+| HorizontalBarStack | as Pie | share (one row, proportional) | Rects | Rects | G12 share layout, G6 selection |
+| BarList | `tableModel` from registered `BarListItem` children (one row, a column per item, label from `textValue`/string label) | share per row, against `max` | Rects | Rects | G12, G13 HTML rows; reorder/add test |
+| Funnel | `tableModel` from registered `FunnelStep` children (one row, a column per step, `textValue` for ReactNode `name`) | funnel ribbon (cast-free port of `funnelGeometry`) | path mark | none | G14 funnel layout (port), G13; reorder/add test |
+| Metric (Sparkline) | `rowsToSeries(points, { x: 'x', series: ['value'] })` | `cartesianLayout`, `margin: 0`, `x.scale: 'point'`, `y.zero: false` | Line, Area | all | G15 fixed logical size; static Metric parts unchanged |
 
-Keyboard model:
+`BulkBar` is not a chart (a selection summary) and is out of scope.
 
-- Cartesian plot: one Tab stop; Left/Right moves x, Up/Down visible series at the same x,
-  Home/End first/last x, PageUp/Down moves max(1,ceil(n/10)) x positions. Clamp, never wrap.
-  RTL reverses horizontal movement. Horizontal BarChart uses Up/Down category and Left/Right
-  segment series; Home/End bounds category. Skip missing values/hidden series deterministically.
-- Pie/stack/sparkline: Left/Right, Home/End over a one-dimensional sequence. BarList/Funnel use
-  existing row/step buttons with roving focus and orientation arrows, no redundant plot stop.
-- Escape dismisses detail until a new movement; blur outside closes. Legend arrows move focus,
-  Enter/Space activates once. No grid/application role or focus trap. Empty plots remain named
-  without fabricated active points. SVG is aria-hidden and non-focusable; HTML owner is not.
-- Announce series, formatted x/y once per committed keyboard point. Tooltip is role=tooltip,
-  not an additional live region. Use one announcement channel; don't simultaneously update
-  an auto-announcing described-by string and a second live region with identical text. Static
-  instructions describe navigation; visual tooltip retains the readout. Agent steps suppress
-  duplicate local announcements. Formatters shared with agent/fallback preserve raw numbers.
+### Gaps: what the layers still need
 
-There is no APG chart pattern. Verify APG native/toggle buttons, disclosure, tooltip and
-window-splitter-style separators individually; direct key tests cover chart navigation. Root
-aria-label/labelledby names the data chart; derive from ChartTitle's id when composed in a frame.
+Each gap lands with its own tests, TSDoc, docs and size update; no gap adds a dependency or a
+cast. Layer and owner are fixed; signatures are the starting contract.
 
-Keep DS two-phase zoom in the first complete Line/Area twin: pointer drag creates a pending
-inclusive range; Confirm/Enter calls existing onZoomChange once, Escape/outside cancels. The
-consumer owns new data; no optimistic replacement. C4 adds +/- narrowing/widening around the
-focused x, at least two points where possible, plus pending endpoint separators. Primitive
-endpoint values are **indices**, aria-valuenow index, min/max index and aria-valuetext formatted
-x. Arrows move one point, Shift ten, Home/End clamp without crossing, including uneven spacing.
-One bindDrag owner per endpoint converts pixels to nearest data index; plot brush ignores events
-owned by endpoints. No sizeHandle extension, fixed pixel step or competing pointerdown handler.
-Use non-modal lab Popover confirmation, existing container support, holdExit and nested dialog
-layer ordering. Refocus plot on cancel/confirm where appropriate. Empty/single charts refuse zoom.
+| Id | Layer | Change | Acceptance |
+| --- | --- | --- | --- |
+| G1 | C (DS twin) | `y.domain` accepts DS domain forms (`'auto'`, `'dataMin'`, `'dataMax'`, `'dataMin - 10'`, numbers) through a restricted parser in the DS twin that resolves to `[number \| null, number \| null]` before calling the layout; no eval | DS YAxis domain fixtures resolve to the same ticks |
+| G2 | A layout | `x.ticks`/`thinTicks` driven by DS density (64/32/16 px min gap) and `interval` variants; the twin maps DS props to options | DS tick fixtures match at 320/640/960 |
+| G3 | C (DS twin) | `LineChartRange` as a mark over `CartesianGeometry`: a clip band from x(from) to x(to) plus the in-range stroke copy, on a cast-free port of DS `rangeGeometry` (`Chart/lib/rangeGeometry.ts`, no `(xs[i - 1] as number)`) | ported `rangeGeometry` test and range oracles pass with the same expected outputs |
+| G4 | B primitive | Zoom: pending inclusive index range `{ from, to }` in state, pointer drag on the plot, `zoomTo(fromX, toX)` and `resetZoom()` agent actions, keyboard endpoints (`zoom-start`, `zoom-end` slots as separators: `aria-valuenow` index, `aria-valuetext` formatted x; arrows one, Shift ten, Home/End, never crossing) | DS two-phase zoom contract: confirm calls `onZoomChange` once, Escape cancels; agent `zoomTo` verified |
+| G5 | C (DS twin) | Sync: lab registry keyed by `syncId` drives each chart's controlled `active` (`index`, `value` or the DS callback form through a local structural `ChartSyncMethod`); source guard against echo; never moves DOM focus | DS sync scenarios; differing lengths |
+| G6 | B primitive | Controlled emphasis and selection: `emphasized`/`onEmphasizedChange` (DS `activeKey`, `activeName`) and `selected?: string[]`, `onSelectedChange` (DS `selectedNames`, emphasis not filtering), `legend` mode `'visibility' \| 'selection'`; agent `selectSeries(series, on)` only when selection is on | Old callbacks keep their arity and fire once; totals never recomputed by selection |
+| G7 | A layout | `CartesianOptions.bar?: { width?: number \| ((band) => number); radius?: number \| 'top' }`; DS `resolveColumnWidth` feeds `width`; `ChartRects` gains `corners?: 'all' \| 'end'` drawing a path for the stack's end segment | `resolveColumnWidth` oracle; corner fixtures |
+| G8 | A layout | `CartesianOptions.orientation?: 'vertical' \| 'horizontal'`: category on y, value on x; `ChartAxis` reads which axis carries categories | DS BarChart geometry fixtures; `flow: 'vertical'` keys |
+| G9 | A geometry + layout, B part | `arcPath({ inner, outer, start, end, corner, padAngle })` in geometry; `pieLayout(model, size, rows, { inner?, outer?, padAngle?, corner?, startAngle? }): PieGeometry` with `arc(address)` and `pick` by angle/radius; `ChartArc` part (`row`, `ChartPoint asChild` path per slice) | DS defaults 120/60/48, corner 2, pad 2°; angles within 0.1° of DS capture; focus anchor mid-angle/mid-radius |
+| G10 | C (DS twin) | Area gradient as a DS part rendering `<defs>` inside `ChartSurface` by id from `useId`; marks reference it through a class | screenshot parity light/dark |
+| G11 | C (DS twin) | Motion: 400ms ease-out fade on owned groups, Pie sweep, Funnel step delays, all through tokens and CSS; `prefers-reduced-motion` disables | reduced-motion scenario; static charts schedule no frames |
+| G12 | A layout | `shareLayout(model, size, rows, { max?, gap?, orientation? }): ChartGeometry`: proportional boxes along one axis (HorizontalBarStack: one row; BarList: a row a bar against `max`) | DS proportions and sanitation (negative/zero dropped) |
+| G13 | C (DS twin) | HTML rows: BarList and Funnel labels, values and steps stay HTML beside the SVG bars; their actionable rows stay native buttons (metrics contract: analytics lands on the real interactive node). The plot is mounted only where DS has a chart surface; see "List charts" below | native button forwarding tests |
+| G14 | A layout (lab) | `funnelLayout` wraps a cast-free port of `funnelGeometry` (same exact cubic paths, two-column and skeleton; `count as 2 \| 3 \| 4 \| 5 \| 6` replaced by a narrowing guard) as a `ChartGeometry`; stays lab-local until a second chart needs it | ported `funnelGeometry` oracle exact |
+| G15 | B part | `ChartPlot` `size?: { width; height }`: a fixed logical size (sparkline `0 0 (n-1) 48`) with the surface's `viewBox` and `preserveAspectRatio="none"`; pointer maps through the measured rect | `Metric.test.tsx` viewBox and path assertions exact |
+| G16 | C (DS twin) | `Curve` stays `'linear' \| 'monotoneX'` (DS offers `'linear' \| 'monotone'`): map, no new curves | Line/sparkline path fixtures |
+| G17 | A layout | Explicit tick values: `CartesianOptions.x.values?` / `y.values?: readonly (number \| string)[]` (DS `ticks`) bypass tick generation; `fitTicks` still drops end ticks that run off | DS explicit-ticks fixtures match |
+| G18 | C (DS twin) | BarChart row totals: `BarChartBody total?: 'end' \| 'start' \| false` renders an HTML total column beside the plot from the model's row sums, never inside the SVG | DS total fixtures (placement, hidden series excluded) |
 
-Opt-in fallback: `Chart/internal/ChartDataTable.tsx`, `ChartDataTableRow.tsx` and
-`Chart/lib/chartTableRows.ts` produce a native captioned table, closed disclosure, 100 rows per
-page and previous/next controls. Cartesian columns = visible series; rows = x positions with
-missing values shown as an em dash. Other charts show named items/steps, sparkline x/value.
-Caption includes filtered/total counts; focus stays on disclosure/page control across updates.
-No virtualization/table-twin dependency; agent readPoints can page all loaded data independently.
+List charts (decision, not open): BarList and Funnel keep the DS list semantics, one native
+button per actionable row or step with roving arrows, because the DS already exposes those as
+controls and the analytics contract needs the real node. They use layer A (model, `shareLayout`,
+`funnelLayout`) and the parts for drawing, and `ChartRoot` for the model, agent read and
+`showDataTable`, but no `ChartPlot` tab stop. Acceptance for both: reordering, adding or removing
+children updates the model, the readout and the agent read in the same commit. HorizontalBarStack
+and Pie are plots (`nav: 'list'`). HorizontalBarStack maps `onPointActivate` to its DS `onSelect`
+(arity kept). Pie has no `onSelect` (only `activeName`, `onActiveNameChange`, `selectedNames`):
+its `onPointActivate` maps to nothing in the DS API and stays reachable only through the
+additive `onPointActivate` prop on the twin root (a pie-chart-api row).
 
-## Visual parity and DS oracle adaptations
+### DS prop coverage
 
-Recharts SVG markup/classes are not the visual oracle for this replacement. Do not add fake
-recharts classes solely to pass lookParity. Retain ordinary frame lookParity where appropriate;
-all ten chart families additionally use the following rendered comparison as the default gate.
+Every public prop of every root and sub-part maps to an option, a twin computation or a named
+gap. `Chart/Chart.api.test.tsx` holds one fixture per folder that sets every prop and compiles;
+each prop below has a behavior test in the twin's `.ds.test.tsx` or `.scenarios.test.tsx`.
+Unlisted props (`className`, `ref`, `children`, `data-*`, `aria-*`, test ids) forward to the
+part's root node as today.
 
-Create `Scripts/lab-a11y/charts-look.mjs` (PNG capture/comparison) and
-`Scripts/lab-a11y/charts.visual.ts` (typed scenario registry). Wire them into the existing
-`Scripts/lab-a11y.ts` run for selected completed chart twins and the full run. They use the same
-served lab Storybook and Chromium infrastructure as axe/ARIA/key checks, locally and in CI;
-a failed/missing screenshot comparison fails lab:a11y, it is not an optional report. Registry
-coverage test lives at `Scripts/lab-a11y/charts.visual.test.ts` and is run explicitly in gate L.
+| Part · prop | Maps to |
+| --- | --- |
+| `LineChartBody`, `AreaChartBody`, `ColumnChartBody`, `BarChartBody` · `height` | plot height (the `ChartPlot` container style via a recipe class plus the measured size) |
+| `BarChartBody` · `total` (`'end' \| 'start' \| false`) | G18 HTML total column |
+| `LineChartXAxis` · `tickFormatter(value, index)` | computed in the twin: index = position in the visible tick list, passed through `x.format` per tick |
+| `LineChartXAxis` · `ticks` | G17 `x.values` |
+| `LineChartXAxis` · `tickCount` | `x.ticks` |
+| `LineChartXAxis` · `minTickGap`, `density`, `interval` | G2: min gap feeds `thinTicks`; `density` 64/32/16 px; `interval` variants map to a step |
+| `LineChartXAxis` · `domain` | G1 parser on the x axis (number type only) |
+| `LineChartXAxis` · `padding` (`{ left, right } \| 'gap' \| 'no-gap'`) | `margin.left/right` added inside the plot; `'gap'` → `x.scale: 'band'`, `'no-gap'` → `'point'` |
+| `LineChartXAxis` · `type: 'category' \| 'number'` | `x.scale: 'band'`/`'point'` vs `'linear'` |
+| `LineChartXAxis` · `hideTicks`, `axisLine` | `ChartAxis` tick-line and axis-line toggles (recipe classes, no layout change) |
+| `LineChartYAxis` · `tickFormatter(value, index)`, `tickCount`, `ticks`, `domain` | twin index formatter, `y.ticks`, G17 `y.values`, G1 |
+| `LineChartYAxis` · `padding: { top, bottom }`, `width` | `margin.top/bottom`, `margin.left` |
+| `LineChartYAxis` · `hideTicks` | `ChartAxis` toggle |
+| `LineChartLine` · `curve`, `connectNulls` | G16 map, `connectNulls` |
+| `LineChartLine` · `strokeWidth`, `shadow` | path attribute; the DS shadow area as a second `ChartArea` with the shadow recipe |
+| `LineChartLine` · `onClick`, `onMouseEnter`, `onMouseLeave` | forwarded to the path (the named exception in "React parts") |
+| `LineChartLine`, `AreaChartArea`, `PieChartDonut` · `disableAnimation` | G11 off for that mark |
+| `AreaChartArea` · `curve`, `connectNulls`, `strokeWidth` | as for the line |
+| `PieChartDonut` · `inactiveOpacity` | opacity of non-emphasized slices under G6 emphasis |
+| `FunnelProps` · `color`, `start` | ribbon recipe color; `start` passed to the ported `funnelGeometry` |
+| `HorizontalBarStack` · `legend`, `total` | legend parts rendered or not; `total` replaces the model sum as the share denominator (G12 `max`) |
+| `BarListSkeleton`, `FunnelSkeleton`, `HorizontalBarStackSkeleton`, `MetricSkeleton` | ported as static parts (no plot, no model), same props and markup, test ids instead of `data-slot` |
 
-For each shared story/state, capture the DS half and lab half at identical 320/640/960 CSS-pixel
-chart widths, deviceScaleFactor 1, fixed viewport/fonts/date/timezone/data and light/dark theme.
-Scope by lab/DS half test ids, show/capture each sequentially to avoid duplicate test-id hits,
-await fonts and settled layout, disable animations only for these comparisons. Crop plot and
-label/frame together; capture visible portal detail separately at its point-relative bounds.
-Cover default, hover, selected, focus, empty/loading/filtered and narrow layouts when supported.
-DS has no keyboard plot focus: compare new focus detail to the DS hover readout for the same
-point and exclude only the new focus ring from the common-content image; separately assert its
-visible ring/contrast/position. No general mask over axes, text, plotted data or tooltip.
+## Twin structure and public API
 
-Default threshold: pixelmatch per-pixel threshold **0.15**, differing-pixel ratio **<=0.005**
-(0.5%) per crop, same dimensions with outer bounds within **1 CSS px**. Save expected/actual/diff
-PNGs and numeric results on failure. This permits antialiasing, not changed scales or spacing.
-Any intentional family exception requires a documented migration/evidence review, never an
-automatic threshold increase. Deterministic geometry below is mandatory even if pixels pass.
-A future perceptual metric can supplement these checks; it is not the default acceptance gate.
+Twins live in `Lab/components/<Folder>`, one per DS folder above. At a folder's completion its
+`index.ts` exports every current DS name and its Props/data types (for example LineChart:
+`LineChart`, `LineChartBody`, `LineChartEmpty`, `LineChartGrid`, `LineChartLegend`,
+`LineChartLegendItem`, `LineChartLine`, `LineChartRange`, `LineChartTooltip`,
+`LineChartTooltipRow`, `LineChartXAxis`, `LineChartYAxis`, the `LineChartHoverPopover*` and
+`LineChartZoom*` families, `LineChartDatum`, `LineChartSeries`, `LineChartZoomRange`,
+`LineChartLegendOrientation`, `LineChartXAxisDensity`, `LineChartTooltipRenderArgs`; PieChart:
+`PieChart`, `PieChartDonut`, `PieChartCenter*`, `PieChartLegend*`, `PieChartSkeleton`,
+`LegendDot`, `PieChartDatum`, `PieChartLegendPercentVariant`; Metric: all `Metric*` parts and the
+`MetricSparkline*` types). No umbrella barrel. Preserve generics, required props, defaults, slot
+composition and callback arity. `Chart/Chart.api.test.tsx` compiles consumer fixtures against
+each barrel.
 
-Create `Scripts/lab-chart-geometry.ts` to capture DS geometry from testid-rooted fixed stories
-using a test-only selector map at `Scripts/lab-a11y/chart-oracle-selectors.ts`. Its output is
-`Lab/components/Chart/tests/fixtures/ds-chart-geometry.json`: source SHA, Recharts version 3.10.1,
-viewport/font/theme, input data/props, tick values/text/coordinates, path data, rects, arc
-endpoints/angles and clip geometry. Read the real DS render, never compute expected values with
-the new d3 helpers. Hand-review captures, commit fixtures, and recapture only on an explicit DS
-baseline change. Geometry tests compare numeric ticks exactly, coordinates/rects within 0.5px,
-normalized path command/control points within 0.5px and arc angles within 0.1 degree; existing
-exact Funnel/sparkline/range oracles stay exact. Cover signed stacks, nonuniform x, null gaps,
-explicit domains, duplicates, corners, density, zero/single/all-equal data and resize.
-`Chart/lib/chartGeometry.ds.test.ts` consumes those fixtures; per-family pure helper tests cover
-unrepresented edge cases. Don't compare unparsed path strings with different harmless rounding.
+Each DS compound is a thin mapping over the layers:
 
-Coverage currently detects lookParity text in tests. In C1b extend `Lab/tests/coverage.test.ts`
-so its look check accepts either existing lookParity or a completed chart registered in the
-executable charts.visual registry, with required default/hover/focus/selected-or-passive states.
-Add a unit regression that removing a chart registration fails coverage. Do not use a blanket
-look exemption or a fake lookParity call. Existing non-chart detection stays unchanged.
+- A data-prop root builds the model with one data utility from the DS props (`data`, `xKey`,
+  `series`); a children-driven root (BarList, Funnel) builds it with `tableModel` from registered
+  children (see "Children-driven charts"). Both render `ChartRoot` with the DS defaults. DS props
+  map to options per the table below (`filteredKeys` → `hidden` on Line/Area, `activeKey` → G6
+  `emphasized` on Line/Area, `activeName` → G6 `emphasized` on Pie/HorizontalBarStack,
+  `selectedNames` → G6 `selected`, `syncId` → G5).
+- `<Name>Body` is the `ChartPlot` (the focus owner) plus `ChartSurface`; DS-exported axis, grid,
+  line, area, stack and legend parts are the corresponding behaviors parts plus recipes.
+- Tooltip and hover popover parts render inside `ChartTooltip`; DS render-function tooltip props
+  (`LineChartTooltipRenderArgs`, `BarChartTooltipRenderArgs`) stay supported by calling them
+  with args built from `ChartPointInfo`/`columnInfo`.
+- Shared lab code: `Chart/chartContext.ts`, `Chart/types.ts`, `Chart/lib/chartSync.ts` (G5),
+  `Chart/lib/domainParser.ts` (G1), `Chart/lib/chartSyncTypes.ts`. Chart-local code stays local.
+- ReactNode formatters (`MetricSparkline` `formatX`/`formatValue`) keep rendering in the visible
+  tooltip; the readout and agent need text, so the twin adds `agentLabel?`/`formatText?`
+  (string) and falls back to the model's own formatter. Never stringify JSX.
 
-The nine DS unit files below remain the behavioral/API oracle. Copy to the same lab-relative
-path with `.ds.test.ts[x]`; production DS tests stay untouched. Imports of the implementation
-change normally; renderer-specific harness/selector changes are allowed only in this ledger
-and `Chart/tests/oracle-adaptations.md`. No assertion silently disappears or weakens.
+Additive public fields (repeated in each API.md):
 
-| DS oracle | Recharts coupling and precise handling | Milestone |
+- `showDataTable?: boolean` on every data root and MetricSparkline; false by default; a plain
+  captioned native table in a closed disclosure, 100 rows a page (`Chart/internal/ChartDataTable.tsx`).
+- `defaultFilteredKeys`, `onFilteredKeysChange(keys, details)` on Line/Area (which already have
+  `filteredKeys`); the full triad `filteredKeys`, `defaultFilteredKeys`,
+  `onFilteredKeysChange(keys, details)` on Column/Bar, whose DS roots have none (their DS legend
+  filters through the composed LineChart legend context, which the triad now drives);
+  `defaultSelectedNames`, `onSelectedNamesChange(names, details)` on Pie/HorizontalBarStack.
+- `onPointActivate` on the Pie root (DS Pie has no click callback).
+- `textValue?: string` (alias `agentLabel`) on `BarListItem` and `FunnelStep`.
+- `LineChartZoomStart`, `LineChartZoomEnd`: keyboard endpoints during a pending zoom (G4).
+- The agent surface (built actions plus G4/G6 ones) on every data root.
+
+Not supported anymore (MIGRATION rows): foreign Recharts children inside a Body, Recharts class
+selectors, `recharts-*` DOM, and synchronization with external Recharts instances.
+
+## Oracle approach
+
+Recharts markup is not the visual oracle. The oracle is what DS renders and tests:
+
+1. **DS unit tests copied as `.ds.test.tsx`** beside each twin, importing the twin. Allowed
+   adaptations (harness, selector, sizing) are listed in `Lab/components/Chart/tests/oracle-adaptations.md`;
+   no assertion disappears or weakens. `Chart/Chart.oracle-manifest.test.ts` checks every DS test
+   title is accounted for.
+
+   DS helpers are never imported from a twin and never copied as is: each is a "same outputs,
+   cast-free port" into `Lab/components/<Folder>/lib`, free of Recharts types, recorded in
+   `oracle-adaptations.md`, and scanned by the lab no-casts gate. A twin test never imports
+   Recharts.
+
+   | DS oracle | Handling | Phase |
+   | --- | --- | --- |
+   | `LineChart/LineChartRange.test.tsx` | ResponsiveContainer mock → plot size fixture 800x160 | P5 |
+   | `LineChart/LineChartRange.integration.test.tsx` | Recharts Tooltip mock → real twin hover through `showPoint`; clip rects and stroke copy unchanged | P5 |
+   | `LineChart/lib/dropEdgeGridLines.test.ts` | cast-free port: the helper re-expressed over `ChartTick[]` (no `recharts/types/cartesian/CartesianGrid`, no `as unknown as ReactElement<SVGElement>`); the test ported with the same expected outputs and no Recharts types | P5 |
+   | `LineChart/lib/rangeGeometry.test.ts` | cast-free port (`(xs[i - 1] as number)` replaced by a guard); same expected outputs | P5 |
+   | `ColumnChart/lib/resolveColumnWidth.test.ts` | pure, cast-free and Recharts-free: copied with the same outputs (comments mentioning Recharts reworded) | P5 |
+   | `HorizontalBarStack/HorizontalBarStack.test.tsx` | a header `data-slot` query → test id; same assertions | P3 |
+   | `Metric/Metric.test.tsx` | viewBox and path assertions exact (G15); skeleton `data-slot` → test ids | P6 |
+   | `Funnel/Funnel.test.tsx` | ResponsiveContainer mock → 240x172 size fixture; `svg.recharts-surface` → ribbon test id | P3 |
+   | `Funnel/lib/funnelGeometry.test.ts` | cast-free port (`count as 2 \| 3 \| 4 \| 5 \| 6` replaced by a narrowing guard); exact same outputs | P3 |
+
+2. **DS geometry capture.** `Scripts/lab-chart-geometry.ts` reads the real DS render of fixed
+   stories (test-only selectors in `Scripts/lab-a11y/chart-oracle-selectors.ts`) into
+   `Lab/components/Chart/tests/fixtures/ds-chart-geometry.json`: tick values/text/offsets, path
+   vertices, rects, arc angles, clips, with source SHA, Recharts version, viewport and fonts.
+   Captured once from DS, hand-reviewed, never computed with the new layouts. Tests compare ticks
+   exactly, coordinates within 0.5px, arc angles within 0.1°; Funnel, sparkline and range stay
+   exact. Paths compare by parsed vertices, not strings.
+3. **Screenshots.** `Scripts/lab-a11y/charts-look.mjs` plus the typed registry
+   `Scripts/lab-a11y/charts.visual.ts`, run inside `lab:a11y` against served lab Storybook: the DS
+   and lab halves at 320/640/960 px, light and dark, default/hover/focus/selected/empty/narrow.
+   pixelmatch threshold 0.15, differing ratio ≤ 0.5% per crop, bounds within 1 CSS px. Failure
+   saves expected/actual/diff. Needs devDependencies `pixelmatch` 5.3.0 and `pngjs` 6.0.0 (both
+   already in the lockfile). No masking of axes, text, data or tooltip. The DS has no keyboard
+   focus: the focus state compares to the DS hover readout, the ring asserted separately.
+4. **E2E scenarios.** Each `DS/<Folder>/<Folder>.e2e.ts` supplies titles; nonvisual ones mirror in
+   `<Folder>.scenarios.test.tsx`, layout-dependent ones register in
+   `Scripts/lab-a11y/charts.scenarios.ts` with `why: 'browser'`.
+
+Where the built layers and a DS capture disagree (gutters, `charWidth` estimate vs Recharts'
+measured labels, 64px bar cap), the DS capture wins: the twin passes options (`margin`,
+`charWidth`, G7 `bar.width`) until the geometry matches. A layout default changes only if the
+Kit stories still pass their own pinned-pixel tests.
+
+## Exemptions
+
+Narrow and named; none is a blanket entry.
+
+| Where | Entry | Why |
 | --- | --- | --- |
-| `LineChart/LineChartRange.test.tsx` | ResponsiveContainer mock only: replace with test ResizeObserver fixture at the same 800x160; retain warnings, descriptions and props assertions. | C3a2 |
-| `LineChart/LineChartRange.integration.test.tsx` | ResponsiveContainer and Tooltip mocks synthesize hoveredDatum. Replace sizing harness and drive the real twin hover/model fixture at that datum; preserve clip rects, line copy, color and tooltip-row expectations. Structural path/clip queries remain rooted at testids. | C3a2 |
-| `LineChart/lib/dropEdgeGridLines.test.ts` | Recharts GridLineTypeFunctionProps and yAxis.scale/niceTicks input shape: test-only adapter converts that fixture to local plain axis geometry; retain expected booleans/line endpoints. No Recharts type in implementation. | C3a1 |
-| `LineChart/lib/rangeGeometry.test.ts` | Pure math, no renderer coupling: unchanged assertions. | C3a1 |
-| `ColumnChart/lib/resolveColumnWidth.test.ts` | Pure math, one title mentions Recharts' 90% fallback: preserve all expected widths. | C3b1 |
-| `HorizontalBarStack/HorizontalBarStack.test.tsx` | No Recharts mock; one legacy header data-slot query becomes exact header testid query, same absent/present assertion. Preserve selection/formatting/forwarding tests. | C2a |
-| `Metric/Metric.test.tsx` | Already custom SVG; retain viewBox, path[1], curves and order assertions. Legacy skeleton data-slot locators map to semantic testids, same counts. Whole file, including MetricSparkline, lands together. | C3c |
-| `Funnel/Funnel.test.tsx` | Replace ResponsiveContainer mock with 240x172 ResizeObserver harness. Map svg.recharts-surface to the ribbon SVG testid, retain exactly-one-SVG assertion; map fill/skeleton data-slot queries to explicit part testids, same counts. Preserve cubic path/column geometry, focus, native button, formatting and sanitation assertions. | C2c |
-| `Funnel/lib/funnelGeometry.test.ts` | Pure math: unchanged exact path/geometry expectations. | C2c |
+| `B/src/tests/coverageExemptions.ts` | `chart: pattern` (exists) | no APG chart pattern; direct key tests cover it |
+| `Lab/tests/coverageExemptions.ts` | browser-only scenario titles per chart, each backed by a `charts.scenarios.ts` registration | layout needs a real browser |
+| `Lab/tests/coverage.test.ts` | look check accepts a chart registered in `charts.visual.ts` instead of `lookParity` | chart DOM differs by design; screenshots are the look gate. A regression test fails when a registration is removed |
+| `Scripts/lab-a11y/accepted.ts` | ARIA differences observed for the new plot/legend/disclosure semantics | deliberate semantics; an extra axe violation is never accepted |
+| `noCasts` allowlists | none added: B's shrink-only list gains no entry, the lab list stays `[]` | decision 4 |
+| `PENDING_TWINS` | none | a folder's barrel lands complete, or not at all |
 
-`Chart/tests/chartResizeFixture.ts` owns test dimensions; `Chart/tests/chartOracleSelectors.ts`
-owns twin testid mapping and verifies unique/count expectations. No monkeypatching querySelector
-or testing an adapter that returns a constant instead of the actual twin. `data-slot` attribute
-assertions may remain when they assert the DS contract, but no test uses it to locate a target.
-Add `Chart/Chart.oracle-manifest.test.ts` to ensure every DS test title/assertion is accounted
-for and every exception is named; label the files adapted or unchanged honestly. No whole-test
-exemptions are planned. If an unforeseen Recharts assertion is inherently unportable, stop that
-item for review with an equivalent stronger replacement; don't silently skip it.
+## Phases
 
-All ten `DS/<Folder>/<Folder>.e2e.ts` files supply scenario titles. Mirror nonvisual cases in
-`<Folder>.scenarios.test.tsx`; layout-dependent titles get why:'browser' entries backed by
-real `Scripts/lab-a11y/charts.scenarios.ts` registrations. Put focus-point alignment through
-resize/scroll/transformed ancestors, pointer-to-keyboard transfer, tooltip/legend transfer,
-sync, stacking, zoom, reduced motion and fallback browser assertions there. Do not create an
-inert DS `.browser.test.tsx`: its current Rstest runner does not discover that suffix.
+Each phase is a reviewable PR with source, tests and docs. A twin's `index.ts` lands only when the
+whole twin passes. B gaps land before the twin that needs them. Order: P0, P1, P2; then P3 and
+P4 in any order; P5 (LineChart first, then Area, Column, Bar, because those import LineChart
+parts); P6 after P5's LineChart (Metric imports the LineChart hover popover); P7 after P5; P8
+after all. Every behaviors change, G2 and G4 included, lands in P1 with P1's B acceptance; no
+later phase edits `packages/behaviors`.
 
-## Migration rows and analytics
-
-Append each heading and table below to `Lab/MIGRATION.md`. They are swap-planning rows, not
-permission to change production DS. Every chart family records its own markup change; external
-consumer counts remain not surveyed. Repeat applicable additive props in that folder's API.md.
-
-## chart-api (Chart)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | Shared Recharts tooltip portal/styles → lab tooltip/autoPosition and React SVG support parts; frame classes retained | report selectors on internal tooltip; ChartPlot is additive | not surveyed |
-
-## line-chart-api (LineChart)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | Recharts SVG/classes → React SVG with owned axes/paths/clips; same data and callbacks | report recharts-* selectors, DOM refs and custom tooltip DOM assumptions | not surveyed |
-| C2 | Hidden plot → named single keyboard focus owner; legend div → native toggle button | report tab order, element refs/event annotations | not surveyed |
-| C3 | Recharts sync bus → twin sync bus; syncId/index/value/custom shape preserved among twins | report mixed twin/external-Recharts synchronization and replace sibling together | not surveyed |
-| C4 | Pointer/confirm zoom → same contract plus keyboard pending endpoints and +/- path | none; additive parts | new API |
-| C6 | Body accepting foreign Recharts children → DS/twin parts or consumer compositions of them | report imports from recharts used under Body; map supported parts manually | not surveyed |
-| C5 | Consumer-only filteredKeys → optional controlled/uncontrolled change triad, label agent actions and closed opt-in showDataTable | none; additive | new API |
-
-## area-chart-api (AreaChart)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | Recharts area/stack SVG → React SVG/d3 area geometry, same standard/stacked data model | report renderer selectors; preserve stack order | not surveyed |
-| C2 | Hidden plot/shared div legends → keyboard plot/native toggles; twin-only sync and additive keyboard zoom/filter/fallback/agent surface | report refs/tab order and mixed Recharts sync siblings; no required prop change | not surveyed |
-| C3 | Foreign Recharts children under Body → twin-exported parts/compositions | report Recharts child imports for manual mapping | not surveyed |
-
-## column-chart-api (ColumnChart)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | Recharts columns/axes → React SVG rects/axes, same reversed stack order/width contract | report recharts-* selectors | not surveyed |
-| C2 | Hidden plot/shared div legends → keyboard plot/native toggles; optional filter triad, fallback and agents | report refs/tab order; additions opt-in | not surveyed |
-| C3 | Foreign Recharts children under Body → twin-exported parts/compositions | report Recharts child imports for manual mapping | not surveyed |
-
-## bar-chart-api (BarChart)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | Recharts horizontal plot → React SVG bands/rects/axes | report renderer DOM/selectors | not surveyed |
-| C2 | Hidden plot → category/series keyboard plot and native legend toggles; optional filter/fallback/agents | report tab order/ref types; no new sync/zoom | not surveyed |
-| C3 | Foreign Recharts children under Body → twin-exported parts/compositions | report Recharts child imports for manual mapping | not surveyed |
-
-## pie-chart-api (PieChart)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | Recharts pie SVG → React SVG/d3 arcs; totals/emphasis semantics retained | report renderer DOM/selectors | not surveyed |
-| C2 | Div action legend/hover-only detail → native toggles/slice keyboard detail; optional selection triad/fallback/agents | report ref/event types and tab order | not surveyed |
-
-## horizontal-bar-stack-api (HorizontalBarStack)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | CSS segment markup → React SVG rects with the same proportions and HTML labels | report segment element selectors/ref assumptions | not surveyed |
-| C2 | DS Tooltip/actionable div → one lab detail/native toggles and keyboard segments; optional emphasis triad/fallback/agents | report tab order/ref types; onSelect arity retained | not surveyed |
-
-## bar-list-api (BarList)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | CSS bar markup → React SVG scaled rect per row; HTML text preserved | report bar element selectors | not surveyed |
-| C2 | Actionable div row → native button with roving keys and full forwarding; optional fallback/agentLabel | report refs/events/tab order; passive rows unchanged | not surveyed |
-
-## funnel-api (Funnel)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | Recharts ribbon container → React SVG with the same cubic paths/title cells | report recharts-* DOM selectors | not surveyed |
-| C2 | Native step buttons → retained with roving navigation/model readout; optional fallback/agentLabel | report tab order only | not surveyed |
-
-## metric-api (Metric)
-
-| id | Before → after | Codemod | Consumer uses |
-| --- | --- | --- | --- |
-| C1 | Existing custom sparkline SVG → owned React SVG geometry, aria-hidden SVG inside named focus owner; static Metric unchanged | report plot wrapper/ref assumptions; path/viewBox parity retained | not surveyed |
-| C2 | Pointer-only detail → keyboard point detail; optional fallback/agentLabel and bounded model reads | report tab order; additive props | new API |
-
-The sections above can be pasted into the ledger as written. Add one eventual migrator
-entry per breaking component at swap,
-including report-only DOM/semantics changes; no codemod for optional new props.
-
-`Chart/ANALYTICS_GAPS.md` inventories frame, plot, legend, item/step, tooltip, zoom endpoint and
-confirm, fallback and generated segment seams, linked from each API.md. Consumer data/aria/
-handlers/ref on interactive exported parts reach the actual focusable node. Root frame attrs
-stay on the frame; do not pretend they annotate an internal segment. Preserve honest closed
-segment/generated-legend gaps with callback workaround, owner and next decision point. No
-analytics-specific prop invention or blanket stopPropagation. Test TestIdProvider/useTestId
-cascade, explicit overrides and no automatic id without a root id. Tests locate by data-testid,
-never data-slot; roles may assert accessibility semantics. Use current checkComponent parts
-fixtures and consumer preventDefault tests.
-
-Stories are paste-ready usage, no local/shared JSX components or module-level JSX helpers.
-Use inline compositions and current iteration parts. Mirror post-#609 DS story bodies and inline
-data with lab-ds-halves; no imports of a DS stories module. Overlay/fallback/zoom stories start
-closed. `Chart/Overview.stories.tsx` mirrors the integrated showcase at C5 after all twins exist.
-
-## Reviewable milestones and gates
-
-Each named substep is a reviewable commit/PR-sized unit, with source, tests and docs. A folder's
-index.ts lands only when that whole twin's DS API, scenarios, analytics/testids and visuals are
-ready; before then develop directly imported private geometry/parts without that root barrel.
-No partial Metric twin and no temporary chart scenario exemptions: Metric and Sparkline land
-together. PENDING_TWINS remains empty. This differs from Table's explicitly temporary backlog.
-The look-registry coverage extension is in C1b before the first renderer twin.
-
-| Step | Owned files and tests | Acceptance / gates |
+| Phase | Scope | Acceptance criteria |
 | --- | --- | --- |
-| C1a Primitive | B chartPrimitive/types/navigation/agent, React parts, fixture/pattern exemption, root/react exports, stories/mdx/guide, size cases | Abstract model keys/RTL/refusal/read-only item tests; no d3 import; B+P+A primitive axe. |
-| C1b Frame and test infrastructure | Lab Chart frame/private hover-card/delta/tooltip parts, formatter hook/withTimezoneChip, API/stories/docs, shared contexts; package.json/lockfile; dependency/oracle manifest tests; visual runner/registry, coverage look alternative, geometry capture | Chart frame scenarios and screenshots green; no static Metric. B+L+A Chart; capture DS fixture baseline before drawing changes. |
-| C2a Simple bars | Complete BarList and HorizontalBarStack, model registration and proportion/rect helpers, stack DS oracle | Percentages/sanitation/select emphasis and native control forwarding; all own scenarios registered, both barrels together with tests. B+L+P+A these twins. |
-| C2b Pie | Complete PieChart, piePointAnchor/pieGeometry helpers/tests, motion driver | Arc angles/rounding/sweep/reduced motion, center/plural rules/legend and keyboard anchor. B+L+P+A PieChart. |
-| C2c Funnel | Complete Funnel, retained funnelGeometry and exact DS oracles, title-step model registration | Two-column/skeleton paths, focus precedence and controlled step actions, screenshot parity. B+L+P+A Funnel. |
-| C3a1 Cartesian math | Chart layout/scales/ticks/domain/stack/hit-test helpers and registry, useChartSize, ChartSvg, captured geometry tests, range/dropEdgeGridLines oracle adapters | Pure and observed math matches DS fixed data; no LineChart index yet. B+L+P; browser size/fixture tests through charts.scenarios. |
-| C3a2 Line | Complete LineChart parts/context including existing Range and pointer Zoom APIs, hover/sync/anchor bridge, both range oracles, API/analytics/scenarios | Entire existing Line API is usable when barrel appears; existing zoom not postponed to C4; all same-title scenarios pass. B+L+P+A LineChart. |
-| C3a3 Area | Complete AreaChart using shared parts and stack geometry | Standard/stacked, shared zoom/sync, negative/missing data and focus endpoints. B+L+P+A AreaChart. |
-| C3b1 Column | Complete ColumnChart and resolveColumnWidth oracle | Reversed order, width/ruler, axes, filtering and segment-centre anchors. B+L+P+A ColumnChart. |
-| C3b2 Bar | Complete BarChart, horizontal axis geometry and tooltips | Category/series navigation, negative/stacked layout and all Bar scenarios. B+L+P+A BarChart. |
-| C3c Metric | All Metric parts including MetricSparkline, sparklineGeometry, entire Metric.ds.test.tsx and scenarios | No half-exported Metric; path/viewBox exact tests, formatting and pointer/keyboard detail. B+L+P+A Metric. |
-| C4 Keyboard zoom | Chart primitive endpoint logic/parts tests, LineChartZoomStart/End, zoomRange helpers and browser scenarios; additive to already-working Line/Area pointer zoom | Irregular x, Shift ten, no crossing, single commit, cancel/refocus, nested dialogs, no sizeHandle changes. B+L+P+A LineChart AreaChart. |
-| C5 Fallback and closure | ChartDataTable/row helpers/tests; every root opt-in, agent integration tests, all API/living docs/migration rows, Overview showcase, coverage exclusion removal, authoritative reports | All ten discovered and complete; default closed/absent, bounded paging, measured bundle wins, full B+L+P+A after Table integration. |
+| P0 Baseline | Record the integrated tip SHA and check `53edf0ee8` and `cf244f84f` are ancestors. The chart size rows are already committed (`react/chart` 21,035, `react ChartRoot` 15,714 in `B/size-budget.json`); nothing to update. | B and L gates green on the baseline (the P2-created L entries excepted); no file changes |
+| P1 Layer gaps | G2, G4, G6, G7, G8, G9, G12, G15, G17 in behaviors (G4 zoom: state, `zoom-start`/`zoom-end` slots, `zoomTo`/`resetZoom` agent actions, pointer drag; G2 density in `thinTicks`); docs (`Chart.mdx`, generated docs rebuilt), skill route update, a Kit story per new layout (Pie via `pieLayout`, a horizontal bar, a share bar) | Pinned-pixel unit tests per layout; primitive tests for controlled emphasis/selection (cancel, controlled refusal, no callback on echo); agent `selectSeries` refusal/idempotence; zoom two-phase contract (confirm once, Escape cancels, endpoints never cross) and agent `zoomTo` refusals; perf `chart.hover` unchanged; B size within budget plus measured new rows; `CLOSURE` probes for `ChartLine`, `ChartArc` and the zoom slots; `docs:check` with regenerated docs; `git diff` touches no DS component |
+| P2 Frame and infra | Lab `Chart` frame twin (`Chart`, `ChartHeader`, `ChartTitle`, `ChartActions`, `ChartEmpty`, private hover card and delta, `useChartTimeFormatters`, `formatChart*` re-exports, `withTimezoneChip`), shared contexts/types, `Chart.dependencies.test.ts`, oracle manifest, geometry capture, visual runner and registry, coverage look alternative, devDependencies, chart scripts added to the lab no-casts `DIRS`, `check-closure.ts` CASES for the frame | Frame scenarios and screenshots green; DS geometry fixture committed before any drawing twin; removing a visual registration fails coverage; a chart script outside the scanned `DIRS` fails the lab no-casts gate |
+| P3 Simple bars and Funnel | HorizontalBarStack (plot, `shareLayout`, selection), BarList (list chart, registered children, HTML rows, `shareLayout`), Funnel (list chart, registered steps, `funnelLayout`), their skeletons | Proportions, sanitation, `selectedNames`/`onSelect` arity, native button forwarding, ported `funnelGeometry` exact; reordering/adding/removing children updates model, readout and agent read; `textValue` for ReactNode names; all own scenarios; screenshots |
+| P4 Pie | PieChart on `pieLayout` and `ChartArc`, center and legend parts, sweep (G11) | Angles within 0.1°, plural rules, legend emphasis via G6, reduced motion |
+| P5 Cartesian | LineChart (G1 parser, G2/G4 mapped from P1, G3, G6, G16, G17, path handlers), then AreaChart (G10), ColumnChart (G7), BarChart (G8, G18) | Entire Line API usable when its barrel appears, zoom included; all Range and column-width oracles; stacked/negative/missing fixtures; screenshots |
+| P6 Metric | Whole Metric folder including MetricSparkline (G15) | `Metric.ds.test.tsx` passes whole; pointer and keyboard detail; static Metric unchanged |
+| P7 Sync | G5 for Line/Area | Index/value/callback sync among twins, no echo, no focus steal, differing lengths |
+| P8 Fallback and closure | `showDataTable` on every root, agent integration tests, API.md and living docs, MIGRATION sections, `Chart/Overview.stories.tsx`, remove the Charts title exclusion, final size measurement, manual NVDA/VoiceOver pass, a11y-parity report | All folders discovered and complete; budgets met; no Recharts or d3 reachable from any twin |
 
-C1a → C1b; C2 and C3 may be done sequentially in either order after infrastructure. Cartesian
-math precedes Line → Area/Column/Bar; C4 follows Line/Area, C5 follows all. Do not export stub
-parts for future milestones. Every introduced twin passes coverage in its own milestone even
-while the blanket Charts title exclusion still exists for not-yet-built folders.
+`check-closure.ts` has no chart CASES today. Each phase adds `[names, from, forbidden]` entries
+(`component(...)` matches a component name in the bundle, `primitive(...)` a primitive):
 
-Gate commands (run before each implementation commit; never pnpm test watch mode):
+| Phase | CASES added |
+| --- | --- |
+| P2 | `Chart, ChartHeader, ChartTitle` from `Lab/Chart`: forbid `primitive('chart')`, `component('LineChartBody')` |
+| P3 | `HorizontalBarStack`: forbid `component('LineChartBody')`, `component('PieChartDonut')`; `BarList, BarListItem`: forbid `primitive('chart')` plot slots (`ChartPlot`), `component('FunnelStep')`; `Funnel, FunnelStep`: forbid `component('BarListItem')`, `component('LineChartBody')` |
+| P4 | `PieChart, PieChartDonut`: forbid `component('LineChartBody')`, `component('HorizontalBarStack')` |
+| P5 | `LineChart, LineChartBody`: forbid `component('AreaChartArea')`, `component('ColumnChartBody')`, `component('BarChartBody')`, `component('PieChartDonut')`; `AreaChart`, `ColumnChart`, `BarChart`: each forbids the other two and `component('PieChartDonut')` (LineChart parts allowed) |
+| P6 | `Metric, MetricSparkline`: forbid `component('LineChartBody')`, `component('LineChartXAxis')` (only the hover popover and constants allowed); `MetricValue` (static): forbid `primitive('chart')` |
 
-- Bootstrap: root `pnpm install --frozen-lockfile`, `pnpm build:configs`. Dependency-changing
-  C1b updates the lockfile first, then verifies a frozen install.
-- **B:** in B, `npx rstest run`; run filtered B typecheck and changed-file `pnpm biome check`
-  in parallel with independent tests. Then filtered B build, check:types, compiler:audit,
-  docs:check and size. At closure include check:packed. Stories/docs snippets/coverage run in
-  this suite; don't exempt the new primitive from it.
-- **L:** after B build, in design-system `npx rstest run src/lab src/patternBaseline.test.tsx`,
-  `npx rstest run scripts/metadata/__tests__`, and the new
-  `npx rstest run scripts/lab-a11y/charts.visual.test.ts`. Run DS typecheck/compiler:audit in
-  parallel with independent tests; then check:closure and size:twins, DS build followed by
-  check:no-lab. Also run `npx rstest run scripts/check-no-lab.test.ts`. Run
-  `pnpm exec tsx scripts/lab-ds-halves.ts --write <story-path>`, inspect, then --check.
-  The real metadata story-components test includes jsxHelpers and scans lab; no bespoke
-  story-source tests, new ALLOWED or SHARED_ALLOWED entries. It runs against post-#609 sources.
-- **P:** `pnpm --filter @wallarm-org/behaviors test:browser` for chart pointer/scroll interaction.
-  Put foundation hot-path regressions in `B/src/primitives/chart/chart.browser.test.tsx`
-  (B's browser config discovers it); real SVG/anchor/resize assertions run in A's registry.
-- **A:** rebuild B, serve B storybook on 6008 and DS storybook:lab on 6007; wait for index/iframe
-  HTTP readiness. Run `STORYBOOK_URL=http://localhost:6007 pnpm --filter @wallarm-org/design-system
-  lab:a11y Chart AreaChart BarChart BarList ColumnChart Funnel HorizontalBarStack LineChart Metric PieChart`
-  at C5; earlier steps pass only their completed folder names. This includes screenshots,
-  geometry browser scenarios, axe, ARIA and keys. Full lab:a11y after integration writes the
-  tracked report. Separately, from repo root run
-  `STORYBOOK_URL=http://localhost:6008 node scripts/check-axe.mjs packages/behaviors/stories --root packages/behaviors`
-  for primitive stories. lab:a11y does not cover those pages. Exit 3 means missing infrastructure,
-  not success; no supplied chart may be silently skipped.
+Per-twin acceptance (every phase that lands a twin):
 
-Accepted ARIA differences go narrowly in `Scripts/lab-a11y/accepted.ts` after observing them:
-new keyboard plot/button/disclosure semantics are deliberate, an extra axe violation is not.
-No screenshot masking or accepted entry may hide a missing interaction.
+- Every DS export name and Props type present; `Chart.api.test.tsx` compiles.
+- Consumer story bodies mirror the DS stories (lab-ds-halves), use only twin parts: no intrinsic
+  tags, no local JSX components, overlays and fallbacks start closed.
+- `checkComponent` (names, test ids, analytics forwarding, conventions, server render, direction)
+  passes; `data-testid` cascade by `TestIdProvider`/`useTestId`; tests locate by test id.
+- One tab stop per plot; keys, readout = tooltip = agent text; agent read bounded; actions refuse
+  atomically.
+- No import of Recharts, Ark/Zag, d3 or date libraries from any non-test source of the folder
+  (`Chart.dependencies.test.ts` walks the import graph with type-only edges counted).
+- No casts (both gates), React Compiler audit clean, no hand memoization.
 
-## Bundle evidence and budgets
+## Gates
 
-Measured 2026-12-22 with the existing `Scripts/size-twins.ts` algorithm: namespacePage per DS
-barrel, bundleFiles with pluginReact({reactCompiler:true}), concatenate all eager/lazy output,
-gzip bytes, React/Floating UI external. The existing script discovers lab twins only; this
-research invoked its same bundle helpers for currently absent chart twin rows. DS runtime chart
-sources are identical between the spec checkout and fba61751f; changed stories don't affect size.
-These are actual DS measurements, not estimates of completed twins:
+Run before each commit; never watch mode. Run independent checks in parallel. Entries created in
+P2 (`scripts/lab-a11y/charts.visual.test.ts`, `chart-size-budgets.json` in `size:twins`,
+`Chart.oracle-manifest.test.ts`, the chart `check:closure` CASES) apply from P2 on; P0 and P1 run
+the rest.
 
-| Folder | Current DS gzip bytes | New full-twin ceiling (gzip bytes) |
+- **B** (in `packages/behaviors`): `npx rstest run` (includes `noCasts.test.ts`, coverage,
+  docs snippets, size-budget unit), typecheck, changed-file `pnpm biome check`; then build,
+  `check:types`, `compiler:audit`, `docs:check`, `size`; `check:packed` at P8.
+- **L** (in `packages/design-system`, after B build): `npx rstest run src/lab src/patternBaseline.test.tsx`
+  (includes `Lab/tests/noCasts.test.ts`), `npx rstest run scripts/metadata/__tests__`,
+  `npx rstest run scripts/lab-a11y/charts.visual.test.ts`, typecheck, `compiler:audit`,
+  `check:closure`, `size:twins`, DS build then `check:no-lab` and
+  `npx rstest run scripts/check-no-lab.test.ts`; `pnpm exec tsx scripts/lab-ds-halves.ts --check`.
+- **P** (perf, real browser): `pnpm --filter @wallarm-org/behaviors test:browser`. `chart.hover`
+  stays at reads 0, writes ≤ 3, frames 0 for 50 moves over a line chart; add a twin-level case
+  for StackedColumns (≤ 2 `ChartPoint` renders a move) and Pie (≤ 2).
+- **A** (axe/ARIA/APG): serve B Storybook on 6008 and lab Storybook on 6007, wait for HTTP
+  readiness, run `STORYBOOK_URL=http://localhost:6007 pnpm --filter @wallarm-org/design-system lab:a11y <completed folders>`
+  (axe, ARIA snapshots, keys, screenshots, geometry scenarios) and
+  `STORYBOOK_URL=http://localhost:6008 node scripts/check-axe.mjs packages/behaviors/stories --root packages/behaviors`.
+  APG checks apply to the native/toggle buttons, disclosure and zoom separators individually.
+  Exit 3 is missing infrastructure, not success.
+
+## Size budgets
+
+DS bundles, measured 2026-12-22 with `Scripts/size-twins.ts` helpers (namespace page per DS
+barrel, React Compiler on, React and Floating UI external, gzip). Ceilings are per completed twin
+in `Scripts/chart-size-budgets.json`; `size-twins.ts` fails a discovered completed chart over its
+ceiling and prints headroom.
+
+| Folder | DS gzip bytes | Twin ceiling |
 | --- | ---: | ---: |
 | Chart | 19,334 | 30,000 |
 | LineChart | 131,089 | 60,000 |
@@ -730,77 +629,159 @@ These are actual DS measurements, not estimates of completed twins:
 | HorizontalBarStack | 31,155 | 38,000 |
 | BarList | 12,753 | 28,000 |
 
-The selected d3 math bundle measured **16,730 bytes gzip** using scaleLinear/Band/Point/Time,
-line/area/arc/pie/stack, curveLinear/MonotoneX/Step, stackOffsetDiverging, extent/bisector/ticks
-and interpolateNumber. This is a measured shared math envelope, not ten copies or a prediction
-of the full twin. Estimate 35–60k for full renderer twins including behaviors/formatters/parts;
-large Recharts-backed families should each shrink at least 30%, with these ceilings aiming
-higher. Small CSS/custom-SVG charts may grow for keyboard/agent features; expose that cost.
+The earlier 16.7 kB d3 math envelope no longer applies: the twins reuse behaviors' geometry, which
+the chart parts already carry. At P8 the six Recharts-backed families must each be ≤ 70% of their
+then-current DS bundle; re-measure DS on the final baseline and investigate, never raise a
+ceiling silently. Small CSS/custom-SVG charts may grow for keyboard and agent features; the table
+shows that cost.
 
-In C1b add `Scripts/chart-size-budgets.json` with the ceilings, and extend size-twins.ts to print
-actual chart budget/headroom plus fail when a **discovered completed** chart exceeds its ceiling.
-Other twins retain the existing reporting behavior. At C5 require all ten budget entries were
-measured (no skipped missing twin), and the six heavy families each <=70% of their then-current
-DS bundle. Re-measure DS on the final integrated baseline; investigate changed dependencies,
-not silently raise ceilings. Add BASIC representative exports per family, preserve Table's
-BASIC discovery edit. Keep full, basic and lazy measurements; fail a hidden Recharts import even
-if a size total fits. No estimate can replace this final measurement.
+Behaviors: entries and `react/<folder>` rows within 3%, single-export probes within 2%
+(`B/scripts/size.ts`). The committed rows at `cf244f84f` are `react/chart` 21,035 B and
+`react ChartRoot` 15,714 B gzip (createParts baseline plus the chart contracts: tooltip
+`autoPosition`, `chartNav`, agent, readout, announce, paintStyle). `ChartRoot` must not bundle the
+`popover` or `tooltip` primitives (`CLOSURE`). Target for
+the mark parts on top of the plot: ≤ 6 kB gzip. P1 adds `CLOSURE` probes for `ChartLine` and
+`ChartArc` (no unrelated primitive) and measured rows for every new export; `--update` writes
+measured numbers, never padded ones. DS `check:closure` proves a chart twin imports no chart
+family outside the allowed edges ("DS inventory and mapping"), through the CASES in "Phases".
+Generated doc pages stay ≤ 15,000 bytes and `llms.txt` ≤ 6,000.
 
-B's separate budgets remain entry/parts <=3%, selected exports <=2%. Add measured react/chart
-budget and ChartPlot/ChartLegendItem selected-export/CLOSURE cases in `B/scripts/size.ts`;
-check root/react/unrelated leaf deltas and pure factories. New intentional budget entries are
-measured with size --update, not padded for future growth. DS check:closure must prove a chart
-part can't import another chart family or Recharts unnecessarily. Generated doc parts/pages
-stay <=15,000 bytes and llms.txt <=6,000; move longer explanation to the handwritten guide.
+## Migration rows
 
-## Coordination and merge order
+Append each section to `Lab/MIGRATION.md`. They plan the swap; they do not change production DS.
+Consumer counts are not surveyed. Each breaking component gets a report-only migrator migration at
+the swap; optional new props need none.
 
-Table integrates first; Charts rebases onto that integration before its final full gates. The
-sessions have no component dependency on one another. Merge shared maps by entries and rerun
-generators; don't choose ours/theirs for entire files.
+## chart-api (Chart)
 
-| Shared surface | Charts owns | Table / reconciliation |
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | Recharts tooltip portal and styles → `ChartTooltip` with `autoPosition`; frame classes kept | report selectors on the internal tooltip | not surveyed |
+
+## line-chart-api (LineChart)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | Recharts SVG and `recharts-*` classes → behaviors parts (`ChartSurface`, `ChartLine`, `ChartAxis`, …); same data and callbacks | report `recharts-*` selectors and DOM refs | not surveyed |
+| C2 | Unfocusable plot → one tab stop (`grid`/`listbox`, `aria-activedescendant` readout); legend div → native toggle button | report tab order and ref/event types | not surveyed |
+| C3 | Recharts sync bus → twin sync registry; `syncId` and index/value/callback forms kept among twins | report mixed twin/Recharts sync; replace siblings together | not surveyed |
+| C4 | Pointer zoom → same contract plus keyboard endpoints (`LineChartZoomStart`/`End`) and agent `zoomTo`/`resetZoom` | none; additive | new API |
+| C5 | `filteredKeys` only → controlled/uncontrolled triad, agent actions, opt-in `showDataTable` | none; additive | new API |
+| C6 | Foreign Recharts children inside `LineChartBody` → twin parts or compositions of them | report Recharts imports used under Body | not surveyed |
+
+## area-chart-api (AreaChart)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | Recharts area/stack SVG → `ChartArea` over `cartesianLayout` (diverging stack for signed data); same variants | report renderer selectors | not surveyed |
+| C2 | Unfocusable plot and div legend → one tab stop and native toggles; twin-only sync; additive zoom keys, filter triad, fallback, agent | report refs, tab order, mixed Recharts sync | not surveyed |
+| C3 | Foreign Recharts children under Body → twin parts | report Recharts imports | not surveyed |
+
+## column-chart-api (ColumnChart)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | Recharts bars → `ChartRects` with `resolveColumnWidth` widths and end-segment corners; reversed stack order kept | report `recharts-*` selectors | not surveyed |
+| C2 | Unfocusable plot → one tab stop; native legend toggles; additive filter triad, fallback, agent | report refs and tab order | not surveyed |
+| C3 | Foreign Recharts children under Body → twin parts | report Recharts imports | not surveyed |
+
+## bar-chart-api (BarChart)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | Recharts horizontal plot → horizontal `cartesianLayout` and `ChartRects` | report renderer DOM | not surveyed |
+| C2 | Unfocusable plot → one tab stop (Up/Down category, Left/Right series); additive filter triad, fallback, agent; no new sync or zoom | report tab order and ref types | not surveyed |
+| C3 | Foreign Recharts children under Body → twin parts | report Recharts imports | not surveyed |
+
+## pie-chart-api (PieChart)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | Recharts pie SVG → `pieLayout` and `ChartArc`; totals and emphasis semantics kept | report renderer DOM | not surveyed |
+| C2 | Div action legend and hover-only detail → native toggles and slice keys (`listbox`); selection triad, fallback, agent `selectSeries` | report ref/event types and tab order | not surveyed |
+| C3 | No slice activation callback → additive `onPointActivate` on the root (Enter/click on a slice) | none; additive | new API |
+
+## horizontal-bar-stack-api (HorizontalBarStack)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | CSS flex segments → SVG `ChartRects` from `shareLayout`; HTML labels kept | report segment selectors and ref assumptions | not surveyed |
+| C2 | DS Tooltip and actionable div → one chart tooltip, a `listbox` plot whose Enter/click calls `onSelect` (arity kept); selection triad, fallback, agent | report tab order and ref types | not surveyed |
+
+## bar-list-api (BarList)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | CSS bar per row → SVG rect from `shareLayout`; HTML label/value kept | report bar selectors | not surveyed |
+| C2 | Actionable div row → native button with roving arrows and full forwarding; passive rows unchanged; opt-in fallback, `textValue` on `BarListItem` | report refs, events, tab order | not surveyed |
+
+## funnel-api (Funnel)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | Recharts ribbon container → SVG from `funnelLayout` with the same cubic paths and title cells | report `recharts-*` selectors | not surveyed |
+| C2 | Native step buttons kept, plus roving arrows and model readout; opt-in fallback, `textValue` on `FunnelStep` (needed when `name` is not a string) | report tab order only | not surveyed |
+
+## metric-api (Metric)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| C1 | Custom sparkline SVG → `ChartLine`/`ChartArea` at a fixed logical size (same viewBox and paths) inside a named focus owner; static Metric unchanged | report plot wrapper/ref assumptions | not surveyed |
+| C2 | Pointer-only detail → keyboard point detail; ReactNode formatters need text for the readout (`agentLabel`/text formatter); opt-in fallback | report tab order; JSX-only formatters | new API |
+
+## Analytics, test ids and stories
+
+`Lab/components/Chart/ANALYTICS_GAPS.md` inventories frame, plot, legend item, list row/step,
+tooltip, zoom endpoint, confirm and fallback seams, linked from each API.md. Consumer
+`data-*`/`aria-*`/handlers/`ref` on an interactive exported part reach the focusable node (the
+plot, a legend button, a list row button). SVG marks take attributes only; a segment or slice is
+not a separate interactive node, so its analytics gap is documented with the `onPointActivate`/
+`onSelect` workaround. The one exception, `LineChartLine`'s forwarded pointer handlers, is listed
+there as pointer-only with its keyboard equivalent. No analytics props, no blanket `stopPropagation`. Stories are paste-ready
+usage: inline compositions, no local JSX helpers, overlays and fallbacks closed by default.
+
+## Coordination
+
+Table integrates first; Charts rebases before its final gates. Merge shared maps by entries and
+rerun generators; never take a whole file from one side.
+
+| Shared surface | Charts owns | Reconciliation |
 | --- | --- | --- |
-| `Lab/tests/coverage.test.ts` | C1b registered screenshot alternative to look check with regression; C5 remove Charts title exclusion | Preserve Table discovery assertion and NO_TWIN removal; PENDING_TWINS stays empty. |
-| `Lab/tests/coverageExemptions.ts`, `agentViewExemptions.ts` | Chart browser-title entries backed by charts.scenarios; no broad chart agent/look exemption | Preserve Table's temporary shrink-only entries during parallel work; ensure they are empty by its T7, never reintroduce them. |
-| `Lab/MIGRATION.md` | Ten chart-family sections above | Preserve table-api; DataTable recipe changes belong in recipe API only. |
-| `B/size-budget.json` | chart entry/parts/selected export measurements | Rebuild merged B and recompute Table foundation deltas too. |
-| `B/src/tests/fixtures.ts`, `coverageExemptions.ts`, `B/stories/agentViewExemptions.ts` and story agent tests | chart fixture, pattern reason, RTL keys and actual agent story coverage | Charts only; Table has lab-local primitive, no new B fixture. |
-| `B/src/index.ts`, `react/index.ts`, docs model, `B/scripts/size.ts` | chart exports/docs discovery and closure entries | Charts only; preserve existing foundation exports. |
-| `Scripts/lab-a11y/{scenarios,accepted}.ts`, `Scripts/lab-a11y.ts` | charts.scenarios/visual imports, chart key dispatch, screenshot execution | Preserve Table imports/keys/accepted entries. Runner path is beside the directory, not inside it. |
-| `Scripts/lab-a11y/charts*.{ts,mjs}`, `Scripts/lab-chart-geometry.ts`, chart-size-budgets.json | Charts exclusively | No Table edits. |
-| `Scripts/{check-closure,size-twins}.ts`, dsFolder.test.ts, lab-a11y/pairs.test.ts | Chart cases/budgets; no chart discovery rewrite | Preserve Table replacing Table/EditableCell with Table, including its nested pairing regression. |
-| `Scripts/noLabProblems.ts`, `Scripts/check-no-lab.test.ts` | Extend direct-math publication guard | Charts only; preserve all existing lab/behaviors checks. |
-| `packages/design-system/package.json`, `pnpm-lock.yaml` | Named math/types/visual devDependencies and required runner scripts only | Table adds no dependency; keep unrelated lock entries unchanged. |
-| `B/docs/**`, `B/dist/metadata/**` | Rebuild; ignored, never edit/commit | Merged build is authoritative. |
-| `docs/superpowers/specs/2026-12-03-agent-toolkit-phase4/a11y-parity.md` | C5 regenerate and commit full combined report including chart visuals or linked visual artifact summary | Table commits full-run report at T7; don't hand-merge reports, rerun after rebase. |
-| sizeHandle.ts/tests, agent.ts, Lab/lib/formatDateTime.ts | Neither session edits these | Index zoom avoids the former proposed sizeHandle largeStep work. |
-| reorder/gridFocus, Table/EditableCell, DataTable, its recipe tests and two behavior MDX pages | No Charts edits | Table exclusively. |
+| `Lab/tests/coverage.test.ts`, `coverageExemptions.ts`, `agentViewExemptions.ts` | look alternative, chart browser titles, removal of the Charts title exclusion at P8 | keep Table's entries and discovery changes |
+| `Lab/MIGRATION.md` | the ten sections above | keep `table-api` |
+| `B/size-budget.json`, `B/scripts/size.ts` | chart rows and `CLOSURE` probes | rebuild merged B and re-measure both |
+| `B/src/index.ts`, `react/index.ts`, docs model | chart exports and gap APIs | Charts only |
+| `Scripts/lab-a11y/*`, `Scripts/lab-chart-geometry.ts`, `chart-size-budgets.json` | chart runner, registries, budgets | keep Table imports and keys |
+| `packages/design-system/package.json`, `pnpm-lock.yaml` | `pixelmatch`, `pngjs` devDependencies | Table adds none |
+| `Kit/DataChart`, `Kit/IncidentLanes`, `B/skills/wallarm-ui/references/charts.md` | updates for new layouts and parts | Charts only |
+| `B/docs/**`, `B/dist/metadata/**` | regenerated, never hand-edited | merged build is authoritative |
+| `sizeHandle.ts`, `agent.ts`, `Lab/lib/formatDateTime.ts`, Table/DataTable/gridFocus | none | not edited by either session except their owner |
 
-## Corrections, risks and remaining questions
+## Risks
 
-The roadmap's SimpleCharts layout is obsolete; ten top-level folders and Bar/Funnel/Sparkline
-are in scope. ChartDelta exists privately and MetricDelta wraps it. Date formatters already
-exist in the lab, while the provider is a safe DS leaf. Area already supports shared zoom;
-Column/Bar lack filter/sync/zoom props. Pie/stack selection is emphasis. DS plots mix Recharts,
-CSS and custom SVG; this design deliberately replaces their renderers where needed. The
-installed Recharts 3.10.1 scale hooks exist, but the new user decision supersedes using them.
-Query returns 50 label items with from; agent actions are static and set* has goal semantics.
-The real post-#609 story gate replaces the previous spec's bespoke missing-gate workaround.
-Coverage excludes Charts by title, not pending entries; every new folder immediately owes its
-full scenarios. Iteration parts, held overlay exit and current checkComponent checks are real.
+| Risk | Mitigation |
+| --- | --- |
+| Layout defaults (gutters, `charWidth: 6`, 64px bar cap, band x) differ from Recharts geometry | DS capture first; twins pass options until geometry and screenshots match; defaults change only with Kit pinned tests |
+| Composite `grid`/`listbox` with one active descendant behaves unevenly on real screen readers | id per address (built); manual NVDA/VoiceOver pass before P8; any fix lands in the primitive once |
+| Gap APIs (G4 zoom, G6 selection) grow the primitive and ChartRoot's bundle | size rows per probe; zoom is a separate slot set; measured, not padded |
+| List charts (BarList, Funnel) diverge from plot charts in keys | documented decision; both use the same model, agent read and fallback |
+| Non-compiled consumers rebuild model and geometry each render | documented `useMemo`; O(rows × columns) build measured (< 4 ms at 10 000 points) |
+| CSS `transform: translate(var(--chart-x))` on SVG | browser-tested cursor and marker; evergreen support |
+| Context geometry and store geometry one commit apart | only pointer and anchor read the store; same object lands before paint |
+| Canvas-free label estimate drifts with fonts | `charWidth` knob and a test pinning the 0.6em assumption to `chartTickClasses` |
+| Recharts removal changes consumer selectors and refs | per-family MIGRATION rows and the oracle adaptation ledger |
 
-Largest risk is approximating Recharts tick/curve/layout policies. Capture DS values first,
-then require geometry plus screenshots; d3 defaults alone aren't proof. Registration and size
-updates can churn or flash: stable descriptors, one frame/version, withheld invalid anchors and
-StrictMode/browser tests constrain it. Sync can echo and pointer can steal focus: one source
-controller and source/version guards. Canvas metrics differ across fonts/platforms: pin browser
-fonts and invalidate after fonts.ready. React SVG changes consumer selectors/ref assumptions:
-explicit per-family migration rows and adapted-oracle ledger make that visible. Small-chart
-bundle growth is real: separate budgets show the tradeoff instead of hiding it in a total.
+## Open questions
 
-No implementation-blocking product questions remain. External consumer counts, app-specific
-JSX labels and external Recharts sync integrations cannot be inferred here; mark counts not
-surveyed, require agentLabel where needed, and record the mixed-renderer sync boundary for the
-swap audit. Screenshot/geometry tolerances above are the default; an observed intentional visual
-change must be reviewed with evidence, not treated as an unanswered design question.
+Only these remain open; everything else above is decided.
+
+1. **DataChart's role.** Does the `DataChart` kit become the internal kit the DS chart twins are
+   built on (with `LineChart`, `ColumnChart` and the rest as thin presets over it, making
+   `DataChart*` names public API), or does it stay a lab reference while each twin composes the
+   behaviors parts directly? This spec's phases work either way; the answer changes where shared
+   tooltip, legend and mark registration code lives (`Kit/DataChart` vs `Lab/components/Chart`).
+2. **Generated strings.** The data utilities' default labels (`'Events'` in `bucketByTime`,
+   `'Other'` in `topN`/`top`, `'Value'` as `valueLabel`) are plain English options today, as are
+   the primitive's "No data", "Loading", summary and key help (the chart primitive has no
+   `messages` option yet). Should these defaults go through a messages mechanism, or stay
+   overridable options as built?

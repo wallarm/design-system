@@ -16,6 +16,7 @@ const RANKS: Record<string, number> = {
   collections: 1,
   text: 1,
   date: 1,
+  geometry: 1,
   image: 1,
   primitives: 2,
   testing: 2,

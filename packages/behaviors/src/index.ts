@@ -489,6 +489,31 @@ export {
 } from './behaviors/trees/treeNavigation';
 export type { SearchFilter } from './collections/autocompleteCore';
 export {
+  type Accessor,
+  bucketByTime,
+  type ModelFormat,
+  pivotSeries,
+  rowsToMatrix,
+  rowsToSeries,
+  type SeriesDef,
+  type SeriesSpec,
+  type TimeInterval,
+  type TopOptions,
+  timeLabeller,
+  topN,
+  type XValue,
+} from './collections/chartData';
+export {
+  type ChartAddress,
+  type ChartColumn,
+  type ChartLabelled,
+  type ChartModel,
+  type ChartRow,
+  tableModel,
+  type XType,
+} from './collections/chartModel';
+export { type ChartNavOptions, chartMove, firstAddress } from './collections/chartNav';
+export {
   inOrder,
   moveIndex,
   orientationOf,
@@ -594,6 +619,29 @@ export {
   weekdayNames,
   withTime,
 } from './date/index';
+export {
+  areaPath,
+  type BandScale,
+  bandScale,
+  type Curve,
+  extent,
+  type LinearScale,
+  linearScale,
+  linePath,
+  nearestIndex,
+  niceDomain,
+  niceTicks,
+  pointScale,
+  type Stacked,
+  stack,
+  type TimeScale,
+  type TimeUnit,
+  tickStep,
+  timeFloor,
+  timeOffset,
+  timeScale,
+  timeTicks,
+} from './geometry/index';
 export {
   type CropImageOptions,
   cropImage,
@@ -731,6 +779,43 @@ export {
   type EdgeSide,
   edgePath,
 } from './primitives/canvas/edgePath';
+export { type ChartAgentApi, chartAgent } from './primitives/chart/chartAgent';
+export {
+  type ChartBox,
+  type ChartMargin,
+  chartGutters,
+  fitTicks,
+  formatTimeTicks,
+  thinTicks,
+} from './primitives/chart/chartAxes';
+export {
+  type CartesianGeometry,
+  type CartesianOptions,
+  type ChartGeometry,
+  type ChartGeometryBuilder,
+  type ChartLayout,
+  type ChartRect,
+  type ChartTick,
+  cartesianLayout,
+  type MatrixGeometry,
+  matrixLayout,
+} from './primitives/chart/chartLayout';
+export {
+  type ChartApi,
+  type ChartOptions,
+  type ChartReason,
+  type ChartState,
+  chart,
+} from './primitives/chart/chartPrimitive';
+export {
+  type ChartPointInfo,
+  chartKeyHelp,
+  chartSummary,
+  columnInfo,
+  columnText,
+  pointInfo,
+  pointText,
+} from './primitives/chart/chartReadout';
 export {
   type CheckboxApi,
   type CheckboxChangeOptions,

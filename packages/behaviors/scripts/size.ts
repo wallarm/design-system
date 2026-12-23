@@ -68,6 +68,11 @@ const CLOSURE: Record<string, RegExp[]> = {
   MenuRoot: [primitive('popover')],
   InputRoot: [inputGroup, primitive('textarea')],
   TextareaRoot: [inputGroup, primitive('input')],
+  // ~5.2 kB over the createParts baseline (ButtonRoot 9.8 kB), measured 2026-12-22, gzip alone:
+  // tooltip autoPosition 1.2, chartNav 1.1, agent 1.0, readout 0.9, announce 0.6, paintStyle 0.3
+  // kB, the primitive the rest. Kept whole on purpose: each piece is a chart contract (keys,
+  // readout, agent, tooltip), and a chart without a tooltip is rare.
+  ChartRoot: [primitive('popover'), primitive('tooltip')],
 };
 const closure: string[] = [];
 for (const [probe, forbidden] of Object.entries(CLOSURE)) {
