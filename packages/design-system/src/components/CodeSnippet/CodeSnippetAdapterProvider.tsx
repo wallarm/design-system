@@ -49,7 +49,10 @@ export function CodeSnippetAdapterProvider<TLanguage extends string>({
       }
     };
 
-    void loadAdapter();
+    loadAdapter().catch((error: unknown) => {
+      // Keep what is shown: the plain fallback on the first load, the previous adapter after it.
+      console.error('CodeSnippetAdapterProvider: failed to load the syntax adapter.', error);
+    });
 
     return () => {
       cancelled = true;

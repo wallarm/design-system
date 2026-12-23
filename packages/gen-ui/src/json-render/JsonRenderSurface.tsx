@@ -6,6 +6,7 @@ import { type ComponentRenderProps, JSONUIProvider, Renderer } from '@json-rende
 import type { GenUiActionHandler } from '../core/define';
 import { isRecord } from '../core/guards';
 import { Placeholder } from '../render/Placeholder';
+import { runAction } from '../render/runAction';
 import { SurfaceBoundary } from '../render/SurfaceBoundary';
 import type { JsonRenderCatalog } from './catalog';
 import { sanitizeSpec } from './spec';
@@ -34,7 +35,7 @@ export const JsonRenderSurface: FC<JsonRenderSurfaceProps> = ({
     Object.fromEntries(
       catalog.actions.map(a => [
         a.name,
-        (params: Record<string, unknown>) => onActionRef.current(a.name, params),
+        (params: Record<string, unknown>) => runAction(onActionRef.current, a.name, params),
       ]),
     ),
   );

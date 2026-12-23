@@ -18,6 +18,14 @@ const LazyGameHud = lazy(() => import('../GameHud').then(m => ({ default: m.Game
 
 const GATE_TARGET = 5;
 
+// The plugins add sound and the celebration only; the game plays without them.
+const warnPluginsFailed = (error: unknown) => {
+  console.warn(
+    'AnimatedBackground: game plugins failed to load, playing without sound and celebration',
+    error,
+  );
+};
+
 interface UseGameParams {
   game: boolean;
   isHalftone: boolean;
@@ -86,11 +94,11 @@ export const useGame = ({
 
     // load game plugins eagerly when game mode is active
     if (gameRef.current) {
-      void loadGamePlugins().then(plugins => {
+      loadGamePlugins().then(plugins => {
         if (engineRef.current === engine) {
           engine.setPlugins(plugins);
         }
-      });
+      }, warnPluginsFailed);
     }
 
     engine.onStats((s: GameStats) => {
@@ -116,10 +124,10 @@ export const useGame = ({
 
     let cancelled = false;
 
-    void loadGamePlugins().then(plugins => {
+    loadGamePlugins().then(plugins => {
       if (cancelled) return;
       engineRef.current?.setPlugins(plugins);
-    });
+    }, warnPluginsFailed);
 
     return () => {
       cancelled = true;
