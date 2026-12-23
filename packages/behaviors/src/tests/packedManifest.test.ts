@@ -37,7 +37,7 @@ describe('manifestProblems', () => {
 
   it('flags a development condition and a src target', () => {
     const pkg = manifest();
-    (pkg.exports['.'] as Record<string, string>).development = './src/index.ts';
+    pkg.exports['.'] = { ...entry(''), development: './src/index.ts' };
     expect(manifestProblems(pkg, FILES)).toEqual([
       '. development: condition must not ship',
       '. development: ./src/index.ts is outside dist',

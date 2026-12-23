@@ -65,7 +65,8 @@ export function countLayout(): LayoutCounter {
       if (record.type === 'attributes' && record.attributeName === 'style') bump('writes');
       const changed =
         record.type !== 'attributes' ||
-        record.oldValue !== (record.target as Element).getAttribute(record.attributeName ?? '');
+        !(record.target instanceof Element) ||
+        record.oldValue !== record.target.getAttribute(record.attributeName ?? '');
       if (changed) dirty = true;
     }
   }
@@ -88,12 +89,10 @@ export function countLayout(): LayoutCounter {
     restores.push(() => Object.defineProperty(target, name, saved));
   };
   const wrap = (target: object, name: string, before: () => void) => {
-    const original = Object.getOwnPropertyDescriptor(target, name)?.value as
-      | ((...args: unknown[]) => unknown)
-      | undefined;
+    const original: unknown = Object.getOwnPropertyDescriptor(target, name)?.value;
     if (typeof original !== 'function') return;
     patch(target, name, {
-      value(this: unknown, ...args: unknown[]) {
+      value(this: unknown, ...args: unknown[]): unknown {
         before();
         return original.apply(this, args);
       },

@@ -341,7 +341,7 @@ const isEditable = (el: Element) =>
   el instanceof HTMLTextAreaElement ||
   (el instanceof HTMLInputElement &&
     !/^(button|checkbox|radio|submit|reset|range|color|file|image)$/.test(el.type)) ||
-  (el as HTMLElement).isContentEditable;
+  (el instanceof HTMLElement && el.isContentEditable);
 
 /** Toolbar: one tab stop, arrows along its orientation, Home and End. */
 async function toolbar(context: PatternContext) {

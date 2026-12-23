@@ -452,7 +452,11 @@ async function spinbutton(context: PatternContext) {
     return;
   }
   for (const button of withRole(context.root, ['button'])) {
-    if ((button as HTMLElement).tabIndex >= 0 && !isDisabledElement(button)) {
+    if (
+      (button instanceof HTMLElement || button instanceof SVGElement) &&
+      button.tabIndex >= 0 &&
+      !isDisabledElement(button)
+    ) {
       context.problem(
         button,
         'is a stepper in the Tab order; the spinbutton is the one Tab stop, so its buttons take tabindex="-1" (APG spinbutton).',
@@ -466,20 +470,24 @@ async function spinbutton(context: PatternContext) {
   for (const field of scripted) {
     const text = (field instanceof HTMLInputElement ? field.value : field.textContent)?.trim();
     const number = (name: string) => Number(field.getAttribute(name) ?? Number.NaN);
-    const [now, min, max] = ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map(number);
+    const [now = Number.NaN, min = Number.NaN, max = Number.NaN] = [
+      'aria-valuenow',
+      'aria-valuemin',
+      'aria-valuemax',
+    ].map(number);
     if (text && !field.hasAttribute('aria-valuenow')) {
       context.problem(
         field,
         `has the value "${text}" but no aria-valuenow, the value a screen reader reads (APG spinbutton).`,
       );
     }
-    if (min! > max!) {
+    if (min > max) {
       context.problem(
         field,
         `has aria-valuemin ${min} above aria-valuemax ${max} (APG spinbutton).`,
       );
     }
-    if ((now! < min! || now! > max!) && field.getAttribute('aria-invalid') !== 'true') {
+    if ((now < min || now > max) && field.getAttribute('aria-invalid') !== 'true') {
       context.problem(
         field,
         `has aria-valuenow ${now}, which is outside aria-valuemin ${min} and aria-valuemax ${max}; out of range is aria-invalid="true" (APG spinbutton).`,

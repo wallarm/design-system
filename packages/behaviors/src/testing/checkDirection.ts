@@ -9,7 +9,7 @@ import { type Mounted, mount } from './mount';
 // physical `direction` or `side`, like a tab indicator's, swaps, so it's
 // mirrored back to compare; a value like an alignment's `"left"` isn't.
 function outcome(view: Mounted<unknown, unknown>, dir: 'ltr' | 'rtl') {
-  const focused = document.activeElement as HTMLElement | null;
+  const focused = document.activeElement;
   const slot = focused?.getAttribute('data-slot') ?? '';
   const key = focused?.getAttribute('data-value') ?? focused?.textContent?.trim() ?? '';
   const mirrored: Record<string, string> = { left: 'right', right: 'left' };

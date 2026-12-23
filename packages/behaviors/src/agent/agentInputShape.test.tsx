@@ -14,6 +14,7 @@ import * as Select from '../react/parts/select/Select';
 import * as Slider from '../react/parts/slider/Slider';
 import * as Tree from '../react/parts/tree/Tree';
 import { useNativeField } from '../react/useNativeField';
+import { ofType } from '../tests/dom';
 import { type Agent, createAgent } from './index';
 import { offPage } from './registry';
 
@@ -86,6 +87,12 @@ function View({ values }: { values: [string, string][] }) {
   );
 }
 
+// The text a Note holds, in its input or its textarea.
+const noteText = (field: HTMLElement) => {
+  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.value;
+  throw new Error(`Expected the note to be a text field, got ${field.tagName}`);
+};
+
 const setValue = (agent: Agent, ref: string, value: unknown) =>
   agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
 
@@ -103,7 +110,7 @@ describe('read-only fields', () => {
     expect(stateOf(agent, 'Note')).toMatchObject({ disabled: true, actions: [] });
     const outcome = await setValue(agent, 'Note', 'Changed');
     expect(outcome.error?.message).toContain('takes no setValue now');
-    expect((view.getByTestId('note') as HTMLInputElement).value).toBe('Kept');
+    expect(noteText(view.getByTestId('note'))).toBe('Kept');
   });
 
   it("an agent still types in an Input that isn't read-only", async () => {
@@ -111,7 +118,7 @@ describe('read-only fields', () => {
     const view = render(<Note tag='input' />);
     const outcome = await setValue(agent, 'Note', 'Changed');
     expect(outcome.ok).toBe(true);
-    expect((view.getByTestId('note') as HTMLInputElement).value).toBe('Changed');
+    expect(noteText(view.getByTestId('note'))).toBe('Changed');
   });
 });
 
@@ -122,7 +129,7 @@ describe('text fields', () => {
     const view = render(<Note tag='input' />);
     const outcome = await setValue(agent, 'Note', value);
     expect(outcome.error?.message).toMatch(/^setValue on Note \(c\d+\) takes text, not .+\.$/);
-    expect((view.getByTestId('note') as HTMLInputElement).value).toBe('Kept');
+    expect(noteText(view.getByTestId('note'))).toBe('Kept');
   });
 
   it.each(['input', 'textarea'] as const)(
@@ -134,9 +141,9 @@ describe('text fields', () => {
       expect(outcome.error?.message).toMatch(
         /^setValue on Note \(c\d+\) takes at most 5 characters, not 8\.$/,
       );
-      expect((view.getByTestId('note') as HTMLInputElement).value).toBe('Kept');
+      expect(noteText(view.getByTestId('note'))).toBe('Kept');
       expect((await setValue(agent, 'Note', 'Short')).ok).toBe(true);
-      expect((view.getByTestId('note') as HTMLInputElement).value).toBe('Short');
+      expect(noteText(view.getByTestId('note'))).toBe('Short');
     },
   );
   // Upstream's `a file input takes no text` (core agent.test.ts, 1b357fa7). Ours: the bridge turns
@@ -157,7 +164,7 @@ describe('text fields', () => {
     const photo = stateOf(agent, 'Photo');
     expect(outcome.values[`${photo?.ref} Photo`]).toBe('');
     expect(photo?.value).toBe('');
-    expect((view.getByTestId('photo') as HTMLInputElement).value).toBe('');
+    expect(ofType(view.getByTestId('photo'), HTMLInputElement).value).toBe('');
     expect(change).not.toHaveBeenCalled();
   });
 });

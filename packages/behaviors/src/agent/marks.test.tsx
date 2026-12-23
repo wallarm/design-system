@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import * as ToggleGroup from '../react/parts/toggleGroup/ToggleGroup';
 import { useNativeField } from '../react/useNativeField';
 import { trustedEvent } from '../testing/input';
+import { byTestId } from '../tests/dom';
 import { createAgent } from './agent';
 import { type ObservedChange, observe } from './observe';
 
@@ -27,7 +28,7 @@ function Field({ label }: { label: string }) {
 async function typeInto(label: string, value: string) {
   // Input tracking installs a microtask after the instance is made.
   await act(async () => undefined);
-  const el = screen.getByTestId(label) as HTMLInputElement;
+  const el = byTestId(label, HTMLInputElement);
   fireEvent(el, trustedEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })));
   el.value = value;
   fireEvent(el, trustedEvent(new Event('input', { bubbles: true })));

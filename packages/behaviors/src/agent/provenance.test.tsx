@@ -17,6 +17,8 @@ import * as Slider from '../react/parts/slider/Slider';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
 import { useNativeField } from '../react/useNativeField';
 import { settle, trustedEvent } from '../testing/input';
+import { agentActionDetail } from '../tests/agentResults';
+import { ofType } from '../tests/dom';
 import {
   AGENT_ACTION_EVENT,
   type Agent,
@@ -38,8 +40,19 @@ afterEach(() => {
 
 // Every `wds:agent-action` the document hears, until the test ends.
 function agentActions() {
-  const heard: CustomEvent<AgentActionDetail>[] = [];
-  const listener = (event: Event) => heard.push(event as CustomEvent<AgentActionDetail>);
+  const heard: {
+    target: Element;
+    detail: AgentActionDetail;
+    bubbles: boolean;
+    composed: boolean;
+  }[] = [];
+  const listener = (event: Event) =>
+    heard.push({
+      target: ofType(event.target, Element, 'the action target'),
+      detail: agentActionDetail(event),
+      bubbles: event.bubbles,
+      composed: event.composed,
+    });
   document.addEventListener(AGENT_ACTION_EVENT, listener);
   cleanups.push(() => document.removeEventListener(AGENT_ACTION_EVENT, listener));
   return heard;
@@ -114,8 +127,8 @@ describe('wds:agent-action', () => {
     expect(outcome.ok, outcome.error?.message).toBe(true);
     expect(heard).toHaveLength(2);
     const [terms, volume] = heard;
-    expect(screen.getByTestId('terms').contains(terms?.target as Node)).toBe(true);
-    expect(screen.getByTestId('volume').contains(volume?.target as Node)).toBe(true);
+    expect(screen.getByTestId('terms').contains(terms?.target ?? null)).toBe(true);
+    expect(screen.getByTestId('volume').contains(volume?.target ?? null)).toBe(true);
     // An api or agent call is `imperative`, as UI SDK's `setChecked` (it replaced the earlier
     // ruling that the checkbox's agent action reports `press`).
     expect(terms?.detail).toEqual({
@@ -236,11 +249,9 @@ describe('wds:agent-action', () => {
     const agent = createAgent();
     render(<Terms data-analytics-id='terms' />);
     await agent.act({ steps: [{ ref: 'Accept the terms', action: 'setChecked', args: [true] }] });
-    expect(
-      (heard[0]?.target as Element)
-        .closest('[data-analytics-id]')
-        ?.getAttribute('data-analytics-id'),
-    ).toBe('terms');
+    expect(heard[0]?.target.closest('[data-analytics-id]')?.getAttribute('data-analytics-id')).toBe(
+      'terms',
+    );
   });
 
   it('a press reports from the pressed button, so its own data-analytics-id resolves', async () => {
@@ -252,18 +263,16 @@ describe('wds:agent-action', () => {
       </Toolbar.Root>,
     );
     await agent.act({ steps: [{ ref: 'Format', action: 'press', args: ['Bold'] }] });
-    expect(
-      (heard[0]?.target as Element)
-        .closest('[data-analytics-id]')
-        ?.getAttribute('data-analytics-id'),
-    ).toBe('FORMAT_BOLD');
+    expect(heard[0]?.target.closest('[data-analytics-id]')?.getAttribute('data-analytics-id')).toBe(
+      'FORMAT_BOLD',
+    );
   });
 
   it('a press whose button left the page with it reports from the component, and its marked click names the item', async () => {
     const heard = agentActions();
     const clicked: string[] = [];
     const onClick = (event: Event) => {
-      const id = (event.target as Element)
+      const id = ofType(event.target, Element, 'the click target')
         .closest('[data-analytics-id]')
         ?.getAttribute('data-analytics-id');
       if (isAgentEvent(event) && id) clicked.push(id);
@@ -286,7 +295,7 @@ describe('wds:agent-action', () => {
     await agent.act({ steps: [{ ref: 'Actions', action: 'press', args: ['Save'] }] });
     expect(
       heard.map(event =>
-        (event.target as Element).closest('[data-analytics-id]')?.getAttribute('data-analytics-id'),
+        event.target.closest('[data-analytics-id]')?.getAttribute('data-analytics-id'),
       ),
     ).toEqual(['OPEN_MENU']);
     expect(clicked).toEqual(['MENU_ITEM_SAVE']);
@@ -508,7 +517,7 @@ describe('focus', () => {
   it('a modal dialog the agent opens still moves focus inside', async () => {
     const agent = createAgent();
     const dialog =
-      createController<NonNullable<ComponentProps<typeof Dialog.Root>['controller']>>();
+      createController<Required<NonNullable<ComponentProps<typeof Dialog.Root>['controller']>>>();
     render(
       <>
         <input aria-label='Search' data-testid='search' />

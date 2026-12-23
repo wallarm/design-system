@@ -6,6 +6,7 @@ import { describe, expect, it } from '@rstest/core';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { prop } from '../../kernel/narrow';
 
 const ROOT = resolve(__dirname, '../../..');
 const GUIDES = join(ROOT, 'guides');
@@ -173,7 +174,7 @@ describe('guides', () => {
         encoding: 'utf8',
       });
     } catch (error) {
-      output = String((error as { stdout?: string }).stdout ?? error);
+      output = String(prop(error, 'stdout') ?? error);
     }
     // Errors read `guides/<topic>.md (<file>)`, not the temp path.
     const reported = output.split('\n').filter(line => /error TS\d+/.test(line));
