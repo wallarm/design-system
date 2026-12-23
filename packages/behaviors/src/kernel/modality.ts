@@ -30,7 +30,7 @@ function noteKey(event: KeyboardEvent) {
   if (event.key !== 'Enter' && event.key !== ' ') {
     return;
   }
-  keyTarget = event.target as Node;
+  keyTarget = event.target instanceof Node ? event.target : null;
   setTimeout(forgetKeyTarget);
 }
 
@@ -68,9 +68,10 @@ function notePress(event: PointerEvent | TouchEvent) {
 }
 
 function noteFocus(event: FocusEvent) {
-  const from = event.relatedTarget as HTMLElement | null;
-  if (from) {
-    cameFrom.set(event.composedPath()[0] as Element, new WeakRef(from));
+  const from = event.relatedTarget;
+  const [to] = event.composedPath();
+  if (from instanceof HTMLElement && to instanceof Element) {
+    cameFrom.set(to, new WeakRef(from));
   }
 }
 
@@ -130,7 +131,8 @@ function trackInput() {
 // A pointer with no size and no pressure is one assistive technology made up,
 // like VoiceOver's double tap on iOS. TalkBack's on Android is a one-pixel mouse
 // with no pressure or click count, which some desktop clicks send too.
-function isSyntheticPointer(event: PointerEvent) {
+// Any event, read as the pointer event it may be: a field it lacks reads as undefined.
+function isSyntheticPointer(event: Partial<PointerEvent>) {
   if (event.type === 'pointermove') {
     return false;
   }
@@ -156,11 +158,12 @@ function isSyntheticPointer(event: PointerEvent) {
 // A click carries no pointer type every engine agrees on. One after a press
 // takes the press's kind. One with no press behind it came from Enter or Space
 // on the element, or else from something virtual.
-function clickSource(event: MouseEvent) {
-  if (event.detail > 0) {
+function clickSource(event: Partial<MouseEvent>) {
+  if ((event.detail ?? 0) > 0) {
     return lastPointer;
   }
-  const fromKey = !!keyTarget && keyTarget.contains(event.target as Node | null);
+  const { target } = event;
+  const fromKey = !!keyTarget && target instanceof Node && keyTarget.contains(target);
   return fromKey ? 'keyboard' : 'virtual';
 }
 
@@ -190,11 +193,12 @@ function sourceOf(event?: Event): ChangeSource {
     return 'touch';
   }
   if (event.type === 'click') {
-    return clickSource(event as MouseEvent);
+    return clickSource(event);
   }
-  const pointerType = (event as PointerEvent).pointerType;
+  const pointer: Partial<PointerEvent> = event;
+  const { pointerType } = pointer;
   if (pointerType === 'mouse' || pointerType === 'touch' || pointerType === 'pen') {
-    return isSyntheticPointer(event as PointerEvent) ? 'virtual' : pointerType;
+    return isSyntheticPointer(pointer) ? 'virtual' : pointerType;
   }
   // Other mouse events take the kind of the last press. A property check, not
   // `instanceof MouseEvent`, works without a DOM and for events from other frames.

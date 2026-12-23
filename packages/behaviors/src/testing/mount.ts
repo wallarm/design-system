@@ -8,11 +8,13 @@
 // instance, so the agent registry sees a mount as it sees a React one.
 // `changes` and `settled` are what `observe` hears from it, as upstream's. Also
 // ours: a string target names a part, `asAgent`, `rerender` and `container`.
+
 import { listen, type ObservedChange } from '../agent/registry';
 import { setAnnouncer } from '../behaviors/platform/announce';
 import { type Primitive, readState } from '../kernel/definePrimitive';
 import { ignoredKey } from '../kernel/events';
 import { slotId } from '../kernel/ids';
+import { isPressEvent } from '../kernel/narrow';
 import { slotAttrs } from '../kernel/slotAttrs';
 import { withSource } from '../kernel/source';
 import type { Attrs, SlotDefinition, SlotEventContext, SlotView } from '../kernel/types';
@@ -407,21 +409,23 @@ function mount<O, S, A>(
       let armed = false;
       const ownPress = (event: Event, name: string) =>
         !ignoredKey(event) &&
-        (event as KeyboardEvent).key === name &&
+        'key' in event &&
+        event.key === name &&
         event.target === el &&
         !activatesOn(el, name);
-      add('click', event => press(context(), event));
+      const pressed = (event: Event) => press(context(), isPressEvent(event) ? event : undefined);
+      add('click', pressed);
       // Enter presses on keydown, Space on keyup (its keydown is prevented so the page doesn't scroll).
       add('keydown', event => {
         if (ownPress(event, ' ')) {
           event.preventDefault();
           armed = true;
-        } else if (ownPress(event, 'Enter')) press(context(), event);
+        } else if (ownPress(event, 'Enter')) pressed(event);
       });
       add('keyup', event => {
         if (ownPress(event, ' ') && armed) {
           armed = false;
-          press(context(), event);
+          pressed(event);
         }
       });
       el.addEventListener('blur', () => {

@@ -1057,7 +1057,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     internal: {
       options,
       editor,
-      choose: (key: string, event?: Event) => select.choose(key, event),
+      choose: (key: string, event?: MouseEvent | KeyboardEvent) => select.choose(key, event),
       listQuery,
       onKeyDown,
       fieldAttrs,

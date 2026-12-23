@@ -8,11 +8,11 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { type Instance, type Primitive, readState } from '../kernel/definePrimitive';
+import { type AnySlots, type Instance, type Primitive, readState } from '../kernel/definePrimitive';
 
 /** @experimental */
 export interface PrimitiveHandle<O, S, A> {
-  primitive: Primitive<O, S, A, unknown>;
+  primitive: Primitive<O, S, A, AnySlots<S, A>>;
   instance: Instance<O, S, A>;
   api: A;
   /** The latest committed options. The handle itself never changes, so context consumers don't re-render. */
@@ -46,7 +46,7 @@ export function box<T>(value: T): Box<T> {
  * @experimental
  */
 export function usePrimitive<O, S, A>(
-  primitive: Primitive<O, S, A, unknown>,
+  primitive: Primitive<O, S, A, AnySlots<S, A>>,
   options: O,
 ): PrimitiveHandle<O, S, A> {
   const id = useId();

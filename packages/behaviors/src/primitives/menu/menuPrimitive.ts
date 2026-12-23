@@ -39,6 +39,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
+import type { EventOf } from '../../kernel/reasons';
 import { clickForKey, withCause } from '../../kernel/source';
 import type {
   ChangeDetails,
@@ -240,7 +241,7 @@ export interface MenuApi {
 export interface MenuInternals extends MenuApi {
   /** The listbox engine behind the keys' order, steps and typeahead (R334). @internal */
   listbox: Listbox;
-  select(value: string, event?: Event): void;
+  select(value: string, event?: MouseEvent | KeyboardEvent): void;
   /**
    * An agent's change to a mounted checkbox or radio item: its `onCheckedChange`, without
    * `onSelect` and without closing. Reason `item-press`, the item's own (R255). Throws for a key
@@ -248,9 +249,9 @@ export interface MenuInternals extends MenuApi {
    */
   setChecked(value: string, checked: boolean): boolean;
   /** Opens from the keyboard with the first or last item highlighted; `from` is a trigger's. */
-  openOn(at: 'first' | 'last', event?: Event, from?: MenuTriggerFrom): void;
+  openOn(at: 'first' | 'last', event?: EventOf<'trigger-press'>, from?: MenuTriggerFrom): void;
   /** A press on a trigger: opens for it, closes when open for it, or takes the open menu over. */
-  pressTrigger(event?: Event, from?: MenuTriggerFrom): void;
+  pressTrigger(event?: EventOf<'trigger-press'>, from?: MenuTriggerFrom): void;
   /** The options of the root menu: a submenu's items run its `onAction`. */
   rootOptions(): MenuOptions;
   /** Focuses the root menu's trigger, or its context trigger; a Tab that closes moves on from it. */
@@ -658,7 +659,12 @@ export const menu = definePrimitive({
     };
 
     // A checkbox or radio item asked to turn `checked`, with its own details (see OptionProps).
-    const check = (item: Registered, value: string, checked: boolean, details: ChangeDetails) => {
+    const check = (
+      item: Registered,
+      value: string,
+      checked: boolean,
+      details: ChangeDetails<'item-press'>,
+    ) => {
       const checkedDetails = changeDetails('item-press', details.event, details.source);
       item.onCheckedChange?.(checked, checkedDetails);
       // A checkbox item's change has no `createChange`: report it as the menu's `checked`.
@@ -679,7 +685,7 @@ export const menu = definePrimitive({
       store.set({ pending: on ? [...pending, value] : pending });
     };
     const silences = new Map<string, () => void>();
-    const select = (value: string, event?: Event) => {
+    const select = (value: string, event?: MouseEvent | KeyboardEvent) => {
       const item = items.get(value)?.props();
       // Choosing a pending item again waits for the first run.
       if (!item || item.disabled || store.get().pending.includes(value)) return;

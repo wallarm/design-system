@@ -63,19 +63,20 @@ function createSettle<Draft, Value>({
   putDown: (draft: Draft) => Draft;
 }) {
   let resting: Draft | null = null;
-  let stale: Value | undefined;
+  // Boxed, since the value itself may be `undefined`.
+  let stale: { value: Value } | undefined;
   // What earlier drops showed, when a second drop lands before the first's
   // value arrives: their values come first and keep the last drop on screen.
   let earlier: Value[] = [];
   let stopWaiting = (): void => undefined;
 
   const latest = (now = value()) =>
-    resting && (now === stale || earlier.some(earlierValue => same(earlierValue, now)))
+    resting && (now === stale?.value || earlier.some(earlierValue => same(earlierValue, now)))
       ? shown(resting)
       : now;
 
   function wait(before: Value) {
-    stale = before;
+    stale = { value: before };
     stopWaiting = settleDraft(store, value, before, () => {
       const now = value();
       const answered = earlier.findIndex(earlierValue => same(earlierValue, now));
@@ -108,7 +109,7 @@ function createSettle<Draft, Value>({
     // Ours: an instance can connect again after a disconnect stopped the wait
     // (a hidden `<Activity>`), so the wait picks up where it was.
     resume: () => {
-      if (resting) wait(stale as Value);
+      if (resting && stale) wait(stale.value);
     },
   };
 }

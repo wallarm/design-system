@@ -12,11 +12,16 @@ import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Menu from '../react/parts/menu/Menu';
 import * as Slider from '../react/parts/slider/Slider';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
-import type { Instance } from './definePrimitive';
 import type { ChangeDetails, PrimitiveContext } from './types';
-import { type Part, type WatchedDefinition, watchEarlier, watchers } from './watchers';
+import {
+  type Part,
+  type WatchedDefinition,
+  type WatchedInstance,
+  watchEarlier,
+  watchers,
+} from './watchers';
 
-type AnyInstance = Instance<unknown, unknown, unknown>;
+type AnyInstance = WatchedInstance;
 
 const saved = { ...watchers };
 const restores: (() => void)[] = [];
