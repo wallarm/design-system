@@ -35,10 +35,7 @@ type RootVirtualizer = Virtualizer<Element, Element>;
 const isWindowRoot = (instance: RootVirtualizer) =>
   (instance.scrollElement as ScrollRoot | null) === window;
 
-const observeRootRect = (
-  instance: RootVirtualizer,
-  cb: Parameters<typeof observeElementRect>[1],
-) =>
+const observeRootRect = (instance: RootVirtualizer, cb: Parameters<typeof observeElementRect>[1]) =>
   isWindowRoot(instance)
     ? observeWindowRect(instance as unknown as Virtualizer<Window, Element>, cb)
     : observeElementRect(instance, cb);
