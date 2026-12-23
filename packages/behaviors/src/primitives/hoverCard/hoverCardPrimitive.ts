@@ -2,6 +2,7 @@
 // Ours, after Ark's (Zag's) hover card; only `disabled`, Tab `flow`, the trigger payload and the
 // `window-blur` / `anchor-hidden` closes are UI SDK's (`components/hover-card/hover-card.ts`,
 // `foundation/popups/popup-behavior.ts`).
+
 import {
   escapeLayer,
   type Layer,
@@ -11,6 +12,7 @@ import {
 import { autoPosition, type PositionOptions } from '../../behaviors/popups-and-layers/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { EventOf } from '../../kernel/reasons';
 import type { ChangeDetails } from '../../kernel/types';
 import {
   type CloseOptions,
@@ -218,7 +220,7 @@ export const hoverCard = definePrimitive({
     // `closed` to `opening`; a reopen while the content still fades out waits 0 ms.
     const open = (
       reason: 'trigger-hover' | 'trigger-focus',
-      event: Event,
+      event: EventOf<'trigger-hover' | 'trigger-focus'>,
       by?: HoverCardTriggerFrom,
     ) => {
       const { mounted } = store.get();
@@ -232,7 +234,7 @@ export const hoverCard = definePrimitive({
       by !== undefined && store.get().open && !isActiveTrigger(store.get(), by.key);
     const handOver = (
       reason: 'trigger-hover' | 'trigger-focus',
-      event: Event,
+      event: EventOf<'trigger-hover' | 'trigger-focus'>,
       by: HoverCardTriggerFrom,
     ) => {
       clear();

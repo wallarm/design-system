@@ -9,14 +9,14 @@ function distance(a: string, b: string) {
     const next = [i];
     for (let j = 1; j <= b.length; j++) {
       next[j] = Math.min(
-        (row[j] as number) + 1,
-        (next[j - 1] as number) + 1,
-        (row[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
+        (row[j] ?? 0) + 1,
+        (next[j - 1] ?? 0) + 1,
+        (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1),
       );
     }
     row = next;
   }
-  return row[b.length] as number;
+  return row[b.length] ?? 0;
 }
 
 /** The first candidate within two edits of `name`, for a "did you mean" hint. */

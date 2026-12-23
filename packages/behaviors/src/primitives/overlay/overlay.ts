@@ -6,6 +6,7 @@
 import { popupResult } from '../../behaviors/core/action';
 import { whenExitEnds } from '../../behaviors/motion/presence';
 import { changeDetails } from '../../kernel/changeDetails';
+import type { EventOf } from '../../kernel/reasons';
 import { changeSource } from '../../kernel/source';
 import type { ChangeDetails, ChangeSource, PrimitiveContext, Store } from '../../kernel/types';
 
@@ -399,7 +400,11 @@ export function overlayOpen<R extends string>(
     });
   });
   // Asks `onPayloadChange`, then writes it; false when canceled. The same payload is no change.
-  const change = (next: unknown, reason: PayloadChangeReason, event?: Event) => {
+  const change = (
+    next: unknown,
+    reason: PayloadChangeReason,
+    event?: EventOf<PayloadChangeReason>,
+  ) => {
     if (Object.is(next, payload)) return true;
     const details = changeDetails(reason, event);
     (ctx.options() as { onPayloadChange?: OnPayloadChange }).onPayloadChange?.(next, details);
@@ -408,7 +413,11 @@ export function overlayOpen<R extends string>(
     return true;
   };
   // Before an open: writes the payload, so `onOpenChange` reads it; the returned undo puts it back.
-  const opening = (next: unknown, reason: PayloadChangeReason, event?: Event) => {
+  const opening = (
+    next: unknown,
+    reason: PayloadChangeReason,
+    event?: EventOf<PayloadChangeReason>,
+  ) => {
     const before = payload;
     change(next, reason, event);
     return () => {
@@ -434,7 +443,7 @@ export function overlayOpen<R extends string>(
       key: string | null,
       next: unknown,
       reason: PayloadChangeReason,
-      event: Event | undefined,
+      event: EventOf<PayloadChangeReason> | undefined,
       show: () => boolean,
     ): boolean {
       if (store.get().open) {

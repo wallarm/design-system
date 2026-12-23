@@ -1,11 +1,13 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // Ours, after Ark's (Zag's) tooltip; only `type`, `toggleable`, `closeOnPress`, the trigger payload
 // and the `window-blur` / `anchor-hidden` closes are UI SDK's (`components/tooltip/tooltip.ts`).
+
 import { announce } from '../../behaviors/platform/announce';
 import { type Layer, layerShared, pushLayer } from '../../behaviors/popups-and-layers/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/popups-and-layers/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { EventOf } from '../../kernel/reasons';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import {
   type CloseOptions,
@@ -328,7 +330,7 @@ export const tooltip = definePrimitive({
     const openFrom = (
       from: TooltipTriggerFrom | undefined,
       reason: 'trigger-hover' | 'trigger-focus' | 'trigger-press',
-      event: Event,
+      event: EventOf<'trigger-hover' | 'trigger-focus' | 'trigger-press'>,
       show = () => setOpen(true, reason, event),
     ) => take(from?.key ?? null, from?.payload, reason, event, show);
     // A trigger that isn't the one the tooltip is open for: its events hand the tooltip over.

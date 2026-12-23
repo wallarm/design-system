@@ -35,7 +35,7 @@ export interface FilterDropdownContextValue {
   /** The "Selected" snapshot's items, in pick order; each row is an alias of its item. */
   selectedItems: SelectDataItem[];
   /** Clears the value (`clear-press`). */
-  clear: (event?: Event) => void;
+  clear: (event?: MouseEvent | KeyboardEvent) => void;
   contentRef: RefObject<HTMLDivElement | null>;
   /** Width the menu is pinned to while a query is active, so it does not jump as rows drop. */
   lockedWidth: number | undefined;
@@ -61,7 +61,7 @@ export interface UseFilterDropdownResult<T extends SelectDataItem = SelectDataIt
   isSearchActive: boolean;
   multiple: boolean;
   value: string[];
-  clear: (event?: Event) => void;
+  clear: (event?: MouseEvent | KeyboardEvent) => void;
 }
 
 /** The state of the surrounding `FilterDropdown`: chiefly the filtered items and groups. */

@@ -149,7 +149,7 @@ function createTriggerSelect({
   }
 
   // Choosing a highlighted item: an item with arguments asks for them first.
-  function choose(key: string, event?: Event, { tab = false } = {}) {
+  function choose(key: string, event?: MouseEvent | KeyboardEvent, { tab = false } = {}) {
     const level = levels.current();
     if (!level) {
       return;
@@ -189,7 +189,7 @@ function createTriggerSelect({
 
   // Accepts the current argument: the chosen suggestion, else the highlighted one, else the typed text.
   function accept(
-    event?: Event,
+    event?: MouseEvent | KeyboardEvent,
     { tab = false, key = highlighted() }: { tab?: boolean; key?: string | null } = {},
   ) {
     const level = levels.current()!;
@@ -241,7 +241,7 @@ function createTriggerSelect({
     item: ChosenItem,
     level: TriggerLevel,
     at: number,
-    event?: Event,
+    event?: MouseEvent | KeyboardEvent,
     { tab = false } = {},
   ) {
     // Ours: `!` for noUncheckedIndexedAccess; a level's rule always exists.

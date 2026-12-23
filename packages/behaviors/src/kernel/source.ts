@@ -3,6 +3,8 @@
 // reason, its event and the change that caused it. `kernel/modality.ts` reads
 // the source of an event.
 import { sourceOf } from './modality';
+import { isRecord, shared } from './narrow';
+import type { EventOf } from './reasons';
 import type { ChangeDetails, ChangeSource } from './types';
 
 /**
@@ -30,9 +32,13 @@ export const PROGRAMMATIC_REASONS: ReadonlySet<string> = new Set([
 // another copy made. Its shape is a protocol between package copies: a field may be added, which
 // an older copy ignores (it leaves `given` set across its own scopes), but a field's meaning
 // changes only with a new key.
-const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.source@1')] ??= {
-  cause: undefined,
-}) as { cause: ChangeSource | undefined; given?: ChangeSource };
+type Realm = { cause: ChangeSource | undefined; given?: ChangeSource };
+const realm = shared(
+  'wds.source@1',
+  (value): value is Realm =>
+    isRecord(value) && (value.cause === undefined || typeof value.cause === 'string'),
+  (): Realm => ({ cause: undefined }),
+);
 
 /** The source of the change running now, if any: what a change without an event inherits. */
 export function currentCause(): ChangeSource | undefined {
@@ -123,13 +129,11 @@ export function clickForKey(el: HTMLElement, event: Event, later = false): void 
  * a notification's are `{ ...given, source }`, since those can't be canceled.
  */
 // Outside any component: React Compiler bails out on object getters.
-export function createDetails<G extends { reason: string; event?: Event }>(
-  given: G,
+export function createDetails<R extends string, G extends { reason: R; event?: EventOf<R> }>(
+  given: G & { reason: R },
   source: ChangeSource,
-): Omit<G, 'source'> & ChangeDetails<G['reason']> {
+): Omit<G, 'source'> & ChangeDetails<R> {
   let canceled = false;
-  // One object for every reason. The per-reason union only narrows for readers, so it can't be
-  // built from a generic reason, and the cast happens once, here (as UI SDK's).
   return {
     ...given,
     source,
@@ -139,5 +143,5 @@ export function createDetails<G extends { reason: string; event?: Event }>(
     get canceled() {
       return canceled;
     },
-  } as unknown as Omit<G, 'source'> & ChangeDetails<G['reason']>;
+  };
 }

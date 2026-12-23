@@ -27,20 +27,24 @@ export type ChangeSource =
  * SDK's), so checking `reason` narrows `event`: `escape-key` gives a `KeyboardEvent`.
  * @stable
  */
-export type ChangeDetails<R extends string = string> = R extends unknown
-  ? {
-      /** Why it changed, like `escape-key`. */
-      reason: R;
-      /** The DOM event behind it, typed by `reason`. Undefined for controllers and cascades. */
-      event?: EventOf<R>;
-      /** How the user caused it, like `keyboard`, or `agent`; for analytics and focus choices, never behavior. */
-      readonly source: ChangeSource;
-      /** Stops the change. A controlled component ignores it, since the next value comes from you. */
-      cancel(): void;
-      /** Whether `cancel()` was called. */
-      readonly canceled: boolean;
-    }
-  : never;
+export type ChangeDetails<R extends string = string> = { [K in R]: ReasonDetails<K> }[R];
+
+/**
+ * One reason's member of `ChangeDetails`.
+ * @stable
+ */
+export interface ReasonDetails<R extends string> {
+  /** Why it changed, like `escape-key`. */
+  reason: R;
+  /** The DOM event behind it, typed by `reason`. Undefined for controllers and cascades. */
+  event?: EventOf<R>;
+  /** How the user caused it, like `keyboard`, or `agent`; for analytics and focus choices, never behavior. */
+  readonly source: ChangeSource;
+  /** Stops the change. A controlled component ignores it, since the next value comes from you. */
+  cancel(): void;
+  /** Whether `cancel()` was called. */
+  readonly canceled: boolean;
+}
 
 /**
  * The details of a change to text the user types, like an autocomplete's value (UI SDK's).
@@ -168,7 +172,7 @@ export type SlotInputs<D> = D extends { props?: infer L }
     ? P
     : unknown
   : unknown;
-type PropsOf<P> = unknown extends P ? Record<string, unknown> : P;
+type PropsOf<P> = unknown extends P ? Record<string, unknown> : P & Record<string, unknown>;
 
 /**
  * A slot's attributes; `style` takes an object of CSS properties (camel case), as React's.
@@ -223,7 +227,7 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
    * Activation: a click, Enter or Space on any element. `event` is what caused it: a button's
    * keyboard press is its click with `detail` 0, another element's the Enter keydown or Space keyup.
    */
-  press?(ctx: SlotEventContext<S, A, PropsOf<P>>, event?: Event): void;
+  press?(ctx: SlotEventContext<S, A, PropsOf<P>>, event?: MouseEvent | KeyboardEvent): void;
   on?: {
     [K in keyof HTMLElementEventMap]?: SlotHandler<HTMLElementEventMap[K], S, A, PropsOf<P>>;
   };

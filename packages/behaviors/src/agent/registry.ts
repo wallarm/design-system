@@ -9,13 +9,13 @@
 
 import { fieldOf } from '../behaviors/fields-and-forms/fieldRoot';
 import { labelElements } from '../kernel/accessibleName';
-import type { Instance } from '../kernel/definePrimitive';
 import { commitFrom } from '../kernel/dispatch';
 import type { AgentSurface, ChangeSource, PropSpec } from '../kernel/types';
 import {
   cancels,
   type Part,
   type WatchedDefinition,
+  type WatchedInstance,
   watchEarlier,
   watchers,
 } from '../kernel/watchers';
@@ -53,7 +53,7 @@ type ObservedChange = {
   source: ChangeSource;
 };
 
-type AnyInstance = Instance<unknown, unknown, unknown>;
+type AnyInstance = WatchedInstance;
 
 type Entry = {
   ref: string;

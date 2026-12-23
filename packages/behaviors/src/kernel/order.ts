@@ -32,7 +32,11 @@ function inDocumentOrder<Entry extends { el: HTMLElement }>(entries: Entry[]) {
     return entries;
   }
   // Ours: indexed reads are checked (`noUncheckedIndexedAccess`); every index here is in range.
-  const at = (index: number) => entries[index] as Entry;
+  const at = (index: number) => {
+    const entry = entries[index];
+    if (!entry) throw new RangeError(`No entry ${index}`);
+    return entry;
+  };
   const firstParent = at(0).el.parentNode;
   if (firstParent) {
     let sameParent = true;
@@ -59,7 +63,7 @@ function inDocumentOrder<Entry extends { el: HTMLElement }>(entries: Entry[]) {
         const sorted: Entry[] = [];
         let budget = count * walkPerEntry;
         for (
-          let child = (firstParent as ParentNode).firstElementChild;
+          let child = firstParent.firstElementChild;
           child && budget--;
           child = child.nextElementSibling
         ) {
@@ -182,7 +186,8 @@ function createOrder<Entry extends { key: string; el: HTMLElement }>(): {
       let high = list.length;
       while (low < high) {
         const middle = (low + high) >> 1;
-        if (isAfter((list[middle] as Entry).el, entry.el)) {
+        const there = list[middle];
+        if (there && isAfter(there.el, entry.el)) {
           low = middle + 1;
         } else {
           high = middle;

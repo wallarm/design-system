@@ -7,6 +7,7 @@
 
 import { DEV, recordChange } from '#dev';
 import type { Instance } from './definePrimitive';
+import { isRecord, shared } from './narrow';
 import type {
   AgentSurface,
   ChangeDetails,
@@ -36,7 +37,13 @@ export interface WatchedDefinition {
   schema: Readonly<Record<string, PropSpec>>;
 }
 
-type AnyInstance = Instance<unknown, unknown, unknown>;
+/**
+ * An instance as the watchers hear it, of any primitive: its `primitive` left out, whose config
+ * names its own state keys.
+ * @experimental
+ */
+export type WatchedInstance = Omit<Instance<unknown, unknown, unknown>, 'primitive'>;
+type AnyInstance = WatchedInstance;
 
 interface Watchers {
   add?: (
@@ -56,15 +63,20 @@ interface Watchers {
 
 // One record per realm (R253). Its shape is a protocol between package copies: change it only
 // with a new key.
-const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.watchers@1')] ??= {
-  watchers: {},
-  earlier: new Set(),
-  watchLater: new WeakMap(),
-}) as {
+type Realm = {
   watchers: Watchers;
   earlier: Set<WeakRef<AnyInstance>>;
   watchLater: WeakMap<AnyInstance, () => void>;
 };
+const realm = shared(
+  'wds.watchers@1',
+  (value): value is Realm =>
+    isRecord(value) &&
+    isRecord(value.watchers) &&
+    value.earlier instanceof Set &&
+    value.watchLater instanceof WeakMap,
+  (): Realm => ({ watchers: {}, earlier: new Set(), watchLater: new WeakMap() }),
+);
 
 /**
  * Hears every instance as it's made and destroyed, with the keys its
@@ -141,15 +153,19 @@ function watchEarlier() {
  * listener of an older copy ignores the source, and one here that hears none from an older kernel
  * reads it as `'programmatic'`. Empty unless an agent runs.
  */
-const cancels = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.cancels@1')] ??=
-  new Set()) as Set<(id: string, key: string, source: ChangeSource) => void>;
+const cancels = shared(
+  'wds.cancels@1',
+  (value): value is Set<(id: string, key: string, source: ChangeSource) => void> =>
+    value instanceof Set,
+  () => new Set<(id: string, key: string, source: ChangeSource) => void>(),
+);
 
 /**
  * What every accepted change runs after it lands: the watchers, then the instance's own
  * `onChange` listeners. `createChange` and `reportChange` both end here.
  */
 function afterChange(
-  ctx: PrimitiveContext<unknown, unknown>,
+  ctx: Pick<PrimitiveContext<unknown, unknown>, 'id' | 'name' | 'changed'>,
   key: string,
   value: unknown,
   details: ChangeDetails,

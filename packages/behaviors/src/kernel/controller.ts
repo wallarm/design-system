@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { DEV, devWarn } from '#dev';
+import { prop } from './narrow';
 import type { PrimitiveContext } from './types';
 
 const attach = /* @__PURE__ */ Symbol.for('wds.controller.attach@1');
@@ -12,23 +13,35 @@ const attached = /* @__PURE__ */ Symbol.for('wds.controller.attached@1');
  * @experimental
  */
 export function isControllerAttached(controller: unknown): boolean {
-  return !!(controller as { [attached]?: boolean } | undefined)?.[attached];
+  return !!prop(controller, attached);
 }
 
 type Subscribe = (listener: () => void) => () => void;
+
+// An api's own `subscribe`, called on the api, if it has one.
+function subscribeOf(api: unknown): Subscribe | undefined {
+  const own = prop(api, 'subscribe');
+  if (typeof own !== 'function') return undefined;
+  return listener => {
+    const stop: unknown = own.call(api, listener);
+    return () => {
+      if (typeof stop === 'function') stop();
+    };
+  };
+}
 
 // Hands an instance's api to a controller, with what its `subscribe` listens to (ours: the store,
 // when the api has no `subscribe`). Hidden behind a symbol, so the controller's public surface is
 // only its methods.
 function attachController(controller: unknown, api: unknown, subscribe?: Subscribe) {
-  (controller as { [attach]?: (api: unknown, subscribe?: Subscribe) => void } | undefined)?.[
-    attach
-  ]?.(api, subscribe);
+  const run = prop(controller, attach);
+  if (typeof run === 'function') run(api, subscribe);
 }
 
 // Takes an instance's api back from a controller, if it's still the one attached.
 function detachController(controller: unknown, api: unknown) {
-  (controller as { [detach]?: (api: unknown) => void } | undefined)?.[detach]?.(api);
+  const run = prop(controller, detach);
+  if (typeof run === 'function') run(api);
 }
 
 // A render on the server or before mount calls methods before anything attaches.
@@ -74,8 +87,7 @@ export function createController<Api extends object>(): Api & ControllerSubscrip
   // One function per method, kept across reads, which calls the method of
   // whichever instance is attached when it's called.
   const methods = new Map<PropertyKey, (...args: unknown[]) => unknown>();
-  const read = (key: PropertyKey) =>
-    key === 'internal' ? undefined : (current as Record<PropertyKey, unknown> | undefined)?.[key];
+  const read = (key: PropertyKey) => (key === 'internal' ? undefined : prop(current, key));
   const forward = (key: PropertyKey) => {
     let method = methods.get(key);
     if (method) return method;
@@ -126,9 +138,7 @@ export function createController<Api extends object>(): Api & ControllerSubscrip
         return (api: Api, given?: Subscribe) => {
           current = api;
           // An older copy passes no `subscribe`: the api's own, if it has one.
-          const own = (api as { subscribe?: unknown }).subscribe;
-          currentSubscribe =
-            given ?? (typeof own === 'function' ? (own.bind(api) as Subscribe) : undefined);
+          currentSubscribe = given ?? subscribeOf(api);
           if (DEV) hasAttached = true;
           relisten();
         };
@@ -164,9 +174,8 @@ export function connectController(
   api: unknown,
 ) {
   // C8: the api's own `subscribe`, else the instance's store.
-  const own = (api as { subscribe?: unknown } | null)?.subscribe;
-  const subscribe = typeof own === 'function' ? (own.bind(api) as Subscribe) : ctx.store.subscribe;
-  const controllerOf = () => (ctx.options() as { controller?: unknown } | undefined)?.controller;
+  const subscribe = subscribeOf(api) ?? ctx.store.subscribe;
+  const controllerOf = () => prop(ctx.options(), 'controller');
   let current = controllerOf();
   let kept = false;
   ctx.onConnect(() => {

@@ -123,7 +123,7 @@ export const FilterCascade = <T,>({
     onSearchChange('');
     onValueChange?.({ value: next, items: itemsOf(next), reason, event, source });
   };
-  const clear = (event?: Event) => {
+  const clear = (event?: MouseEvent | KeyboardEvent) => {
     if (disabled || value.length === 0) return;
     const { reason, source } = changeDetails('clear-press', event);
     pick(EMPTY, { reason, event, source });

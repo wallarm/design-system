@@ -1,8 +1,16 @@
 import { type Ref, type RefCallback, useInsertionEffect, useLayoutEffect, useState } from 'react';
+import { isRecord } from '../kernel/narrow';
 import { AUTHOR_OWNED } from '../kernel/slotAttrs';
 
-type Handler = (event: { defaultPrevented?: boolean }) => void;
 type Cleanup = () => void;
+
+/** Whether `value` is a ref: a callback, an object with `current`, or `null`. */
+const isRef = (value: unknown): value is Ref<unknown> =>
+  value === null || typeof value === 'function' || (isRecord(value) && 'current' in value);
+
+// `value` when it is a ref (a callback, an object with `current`, or `null`).
+const refOrUndefined = (value: unknown): Ref<unknown> | undefined =>
+  isRef(value) ? value : undefined;
 
 // What the consumer always decides: the element's name and typing hints, its id and test id.
 const USER_WINS = new Set([...AUTHOR_OWNED, 'id', 'data-testid']);
@@ -97,15 +105,20 @@ export function mergeProps(
     if (own === undefined) continue;
     if (theirs === undefined) merged[key] = own;
     else if (/^on[A-Z]/.test(key) && typeof own === 'function' && typeof theirs === 'function') {
-      merged[key] = (event: Parameters<Handler>[0]) => {
-        (theirs as Handler)(event);
-        if (!event?.defaultPrevented) (own as Handler)(event);
+      merged[key] = (event: { defaultPrevented?: boolean } | undefined) => {
+        theirs(event);
+        if (!event?.defaultPrevented) own(event);
       };
     } else if (key === 'className') merged[key] = `${theirs} ${own}`.trim();
-    else if (key === 'style') merged[key] = { ...(own as object), ...(theirs as object) };
-    else if (key === 'ref') merged[key] = mergeRefs(own as Ref<unknown>, theirs as Ref<unknown>);
+    else if (key === 'style') merged[key] = Object.assign({}, own, theirs);
+    else if (key === 'ref') merged[key] = mergeRefs(refOrUndefined(own), refOrUndefined(theirs));
     // React spells some author-owned attributes in camel case (`autoComplete`, `spellCheck`).
     else if (!USER_WINS.has(key.toLowerCase())) merged[key] = own;
   }
   return merged;
+}
+
+/** `useMergedRef` of two values that may be refs, like a slot's `ref` and its child's. @internal */
+export function useMergedRefOf(a: unknown, b: unknown): RefCallback<unknown> {
+  return useMergedRef(refOrUndefined(a), refOrUndefined(b));
 }

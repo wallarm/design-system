@@ -205,7 +205,7 @@ export const FilterDropdown = <T extends SelectDataItem>({
       }),
     });
   };
-  const clear = (event?: Event) => {
+  const clear = (event?: MouseEvent | KeyboardEvent) => {
     if (disabled || value.length === 0) return;
     const { reason, source } = changeDetails('clear-press', event);
     commit([], { reason, event, source });

@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { DEV, devWarn } from '#dev';
+import { prop } from './narrow';
 
 /**
  * Every reason a change can report, what it means, and the DOM event behind it (UI SDK's
@@ -192,7 +193,7 @@ export type DismissReason = (typeof dismissReasons)[number];
  * @stable
  */
 export function isDismissal(reason: string): reason is DismissReason {
-  return (dismissReasons as readonly string[]).includes(reason);
+  return dismissReasons.some(dismissal => dismissal === reason);
 }
 
 /**
@@ -314,12 +315,12 @@ export function checkEvent(reason: string, event: Event | undefined, from: strin
   // Event constructors looked up by name, so an engine without one (a test DOM's DragEvent) skips
   // it instead of throwing; such an engine sends a plain `Event` for it.
   // From the event's own window, so a key pressed in an iframe matches its KeyboardEvent (c615d15f).
-  const view = ((event.target as Node | null)?.ownerDocument?.defaultView ?? window) as Window &
-    typeof globalThis;
-  const constructors = view as unknown as Record<string, (new () => Event) | undefined>;
+  const view = prop(prop(event.target, 'ownerDocument'), 'defaultView') ?? window;
   const matches = allowed.some(name => {
-    const Ctor = constructors[name];
-    return Ctor ? event instanceof Ctor : event.constructor === view.Event;
+    const Ctor = prop(view, name);
+    return typeof Ctor === 'function'
+      ? event instanceof Ctor
+      : event.constructor === prop(view, 'Event');
   });
   if (matches) return;
   const name = event.constructor.name;

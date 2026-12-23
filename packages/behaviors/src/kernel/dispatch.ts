@@ -4,6 +4,7 @@
 // event option, `notify` for the rest.
 // Each passes the source, and runs the callback under it.
 import { trackInput } from './modality';
+import { prop } from './narrow';
 import { changeSource, createDetails, withCause } from './source';
 import type { ChangeSource, PrimitiveContext } from './types';
 import { watchers } from './watchers';
@@ -11,8 +12,12 @@ import { watchers } from './watchers';
 type Callback = (value: unknown, details: unknown) => void;
 
 const callbackOf = (ctx: { options(): unknown }, name: string): Callback | undefined => {
-  const callback = (ctx.options() as Record<string, unknown>)[name];
-  return typeof callback === 'function' ? (callback as Callback) : undefined;
+  const callback = prop(ctx.options(), name);
+  return typeof callback === 'function'
+    ? (value, details) => {
+        callback(value, details);
+      }
+    : undefined;
 };
 
 /**
@@ -28,13 +33,15 @@ const callbackOf = (ctx: { options(): unknown }, name: string): Callback | undef
  * ```
  * @experimental
  */
-export function createCommit<O, S>(ctx: PrimitiveContext<O, S>) {
+export function createCommit<O, S>(
+  ctx: PrimitiveContext<O, S>,
+): <K extends keyof S & string>(
+  key: K,
+  value: S[K],
+  details: { reason: string; event?: Event | undefined; [extra: string]: unknown },
+) => void {
   trackInput();
-  return commitFrom(ctx, changeSource) as <K extends keyof S & string>(
-    key: K,
-    value: S[K],
-    details: { reason: string; event?: Event | undefined; [extra: string]: unknown },
-  ) => void;
+  return commitFrom(ctx, changeSource);
 }
 
 /**

@@ -19,11 +19,11 @@ import { withoutFocus } from '../behaviors/core/looking';
 import { announce as say } from '../behaviors/platform/announce';
 import { inertByModal } from '../behaviors/popups-and-layers/modal';
 import { closest } from '../kernel/closest';
-import type { Instance } from '../kernel/definePrimitive';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
 import { documentOrder, inDocumentOrder } from '../kernel/order';
 import { withCause } from '../kernel/source';
 import type { ChangeSource } from '../kernel/types';
+import type { WatchedInstance } from '../kernel/watchers';
 import { foldText } from '../text/match';
 import { guardedActions, withLook } from './guard';
 import { confirmOf, humanOnly, isOffLimits, isSecret, nameOf, textOf } from './marks';
@@ -53,7 +53,7 @@ import {
   stateKeys,
 } from './registry';
 
-type PrimitiveInstance = Instance<unknown, unknown, unknown>;
+type PrimitiveInstance = WatchedInstance;
 
 /**
  * One component as an agent sees it.
