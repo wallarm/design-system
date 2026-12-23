@@ -47,8 +47,8 @@ export interface LineChartXAxisProps {
   minTickGap?: number;
   /** Recharts domain override — `['auto', 'auto']` by default. */
   domain?: [
-    number | string | 'auto' | 'dataMin' | 'dataMax',
-    number | string | 'auto' | 'dataMin' | 'dataMax',
+    number | 'auto' | 'dataMin' | 'dataMax' | (string & {}),
+    number | 'auto' | 'dataMin' | 'dataMax' | (string & {}),
   ];
   /** Padding between the plot edge and the first/last tick. */
   padding?: { left?: number; right?: number } | 'gap' | 'no-gap';

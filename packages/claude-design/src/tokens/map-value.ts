@@ -41,7 +41,7 @@ export function mapColorValue(
       return { skipped: `alpha requires a resolved hex color and 0–100% opacity in ${theme}` };
     }
     let digits = source.trim().slice(1);
-    if (digits.length <= 4) digits = [...digits].map(digit => digit + digit).join('');
+    if (digits.length <= 4) digits = digits.replace(/./g, digit => digit + digit);
     const channels = [0, 2, 4].map(index => Number.parseInt(digits.slice(index, index + 2), 16));
     const opacity = Number(
       (

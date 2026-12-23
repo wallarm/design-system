@@ -26,7 +26,7 @@ export interface ChartTimeFormatters {
  * mounted (mirrors `useDateFormat`).
  */
 export const useChartTimeFormatters = (): ChartTimeFormatters => {
-  const { order = 'day-first', hourCycle } = useDateFormat();
+  const { order, hourCycle } = useDateFormat();
   const resolvedHourCycle: ChartHourCycle = hourCycle ?? 24;
 
   return useMemo<ChartTimeFormatters>(() => {

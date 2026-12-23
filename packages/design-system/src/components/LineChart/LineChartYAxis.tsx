@@ -16,8 +16,8 @@ export interface LineChartYAxisProps {
   ticks?: ReadonlyArray<number | string>;
   /** Recharts domain override. */
   domain?: [
-    number | string | 'auto' | 'dataMin' | 'dataMax',
-    number | string | 'auto' | 'dataMin' | 'dataMax',
+    number | 'auto' | 'dataMin' | 'dataMax' | (string & {}),
+    number | 'auto' | 'dataMin' | 'dataMax' | (string & {}),
   ];
   /** Padding between the plot edge and the first/last tick. */
   padding?: { top?: number; bottom?: number };

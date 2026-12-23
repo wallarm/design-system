@@ -8,7 +8,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
  * control characters, a mixed-case scheme, `user@host` userinfo) is rejected rather than cleaned up.
  */
 export const isSafeHref = (href: string): boolean => {
-  if (/[\s\\]/.test(href) || [...href].some(c => c < ' ' || c === '\u007f')) return false;
+  if (/[\s\\]/.test(href) || Array.from(href).some(c => c < ' ' || c === '\u007f')) return false;
   if (href.startsWith('/')) return !href.startsWith('//');
   if (!href.startsWith('https://')) return false;
   try {
