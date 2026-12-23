@@ -502,7 +502,7 @@ Not findings — decisions worth remembering so they are not rediscovered.
 - **Suggested action** — Make each tile a `button`, and add the missing key.
   Story-file only.
 - **Found while** — documenting `Primitives/Icons`.
-- **Status** — Open.
+- **Status** — Open — tiles are buttons now; the keyless fragment in the size table remains.
 
 ### Loader: no way to give the spinner an accessible name
 

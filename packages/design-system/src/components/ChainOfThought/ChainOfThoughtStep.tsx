@@ -27,7 +27,8 @@ export interface ChainOfThoughtStepProps
   extends Omit<HTMLAttributes<HTMLElement>, 'children'>, TestableProps {
   /**
    * `...rest`, `ref`, `className` and `data-testid` land on the ROW — a `<button>` when the
-   * step has children, a `<div>` otherwise.
+   * step has children, a `<div>` otherwise. Leaf actions have a separate overlay button.
+   * A custom leaf `onKeyDown` owns Enter/Space activation, preserving existing handlers.
    */
   ref?: Ref<HTMLElement>;
   /** Row text: 'Searched for ABC', 'Working...', 'Thought for 5s', 'Worked for 3m 45s'. */
@@ -67,11 +68,13 @@ export const ChainOfThoughtStep: FC<ChainOfThoughtStepProps> = ({
   children,
   className,
   onClick,
+  onKeyDown,
   'data-testid': testIdProp,
   ...props
 }) => {
   const testId = useTestId('step', testIdProp);
   const contentId = useId();
+  const labelId = useId();
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   // Status at mount, frozen: a live step animates in; one loaded from history (`done`) does not.
   const [entered] = useState(status === 'running');
@@ -91,10 +94,11 @@ export const ChainOfThoughtStep: FC<ChainOfThoughtStepProps> = ({
   const isOpen = open ?? internalOpen;
   const collapsible = children != null && children !== false;
   const hasIcon = icon !== null;
+  const interactive = collapsible || typeof onClick === 'function';
 
   const handleClick = (event: MouseEvent<HTMLElement>) => {
     onClick?.(event);
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || !collapsible) return;
     if (open === undefined) setInternalOpen(!isOpen);
     onOpenChange?.(!isOpen);
   };
@@ -138,6 +142,7 @@ export const ChainOfThoughtStep: FC<ChainOfThoughtStepProps> = ({
       {/* Color alone must not carry the failure (WCAG 1.4.1). */}
       {status === 'error' && <span className='sr-only'>Error: </span>}
       <span
+        id={labelId}
         className={chainOfThoughtLabelVariants({ status, entered: labelEntered })}
         onTransitionEnd={labelEntered ? handleLabelTransitionEnd : undefined}
       >
@@ -153,7 +158,13 @@ export const ChainOfThoughtStep: FC<ChainOfThoughtStepProps> = ({
     ref: ref as Ref<HTMLButtonElement & HTMLDivElement>,
     'data-slot': 'chain-of-thought-step-row',
     'data-testid': testId,
-    className: cn(chainOfThoughtRowVariants({ interactive: collapsible }), className),
+    className: cn(
+      chainOfThoughtRowVariants({ interactive }),
+      !collapsible &&
+        interactive &&
+        'relative [&_:is(a,button,input,select,textarea)]:pointer-events-auto',
+      className,
+    ),
   };
 
   return (
@@ -168,15 +179,34 @@ export const ChainOfThoughtStep: FC<ChainOfThoughtStepProps> = ({
         <button
           {...rowProps}
           type='button'
-          aria-expanded={isOpen}
-          aria-controls={contentId}
+          aria-expanded={collapsible ? isOpen : undefined}
+          aria-controls={collapsible ? contentId : undefined}
           onClick={handleClick}
+          onKeyDown={onKeyDown}
         >
           {rowContent}
         </button>
       ) : (
-        <div {...rowProps} onClick={onClick}>
-          {rowContent}
+        <div {...rowProps} onKeyDown={onKeyDown}>
+          {interactive && (
+            <button
+              type='button'
+              data-testid={testId && `${testId}--action`}
+              aria-label={props['aria-label']}
+              aria-labelledby={props['aria-label'] ? undefined : labelId}
+              className='absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-border-brand'
+              onClick={handleClick}
+              onKeyDown={event => {
+                // Legacy div handlers may already activate the action; do not also synthesize a click.
+                if (onKeyDown && (event.key === 'Enter' || event.key === ' ')) {
+                  event.preventDefault();
+                }
+              }}
+            />
+          )}
+          <span className={cn('contents', interactive && 'pointer-events-none [&>*]:relative')}>
+            {rowContent}
+          </span>
         </div>
       )}
       {showTypeIcon && (

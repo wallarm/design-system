@@ -54,20 +54,20 @@ dont: FailureByColor | Only the red tells this step failed. In grayscale it read
 
 ## Accessibility
 
-ChainOfThought is an ordered list. A step with details is a button that opens and closes them; a step without details is plain text.
+ChainOfThought is an ordered list. A step with details is a button that opens and closes them; a step without details is plain text unless it has an `onClick` action. A leaf action uses a separate button over the row, keeping label links outside the button and reachable by Tab.
 
 ### Keyboard
 
 | Key | What it does |
 | --- | --- |
-| [[Tab]] | Moves to the next step that has details |
+| [[Tab]] | Moves to the next step with details or an action, including links in leaf labels |
 | [[Shift]] [[Tab]] | Moves back |
-| [[Enter]] | Opens or closes the step in focus |
-| [[Space]] | Opens or closes the step in focus |
+| [[Enter]] | Opens or closes the focused step, or activates its leaf action |
+| [[Space]] | Opens or closes the focused step, or activates its leaf action |
 
 ### Focus
 
-- Only steps with details take focus. Keyboard focus draws a 3px ring around the row.
+- Steps with details or a leaf action take focus. Keyboard focus draws a 3px ring around the row.
 - A closed step's icon turns into a chevron under the pointer or on keyboard focus, to show it opens.
 - The content of a closed step is inert: [[Tab]] skips everything inside it.
 
@@ -75,6 +75,8 @@ ChainOfThought is an ordered list. A step with details is a button that opens an
 
 - The chain is announced as a list, and each step as a list item.
 - A step with details is a button that reports expanded or collapsed.
+- A leaf action is a button named by its label; it has no expanded state.
+- If you supply `onKeyDown` on a leaf action, that handler owns Enter/Space activation. This preserves existing keyboard handlers without also firing a native click.
 - A failed step is read with "Error:" before its label. The connecting lines are hidden.
 
 ### Your part

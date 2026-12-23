@@ -52,14 +52,16 @@ Table renders real table markup, and its controls are buttons and checkboxes. Th
 
 | Key | What it does |
 | --- | --- |
-| [[Tab]] | Moves through the sort buttons, the checkboxes, the row menus and the controls in cells |
+| [[Tab]] | Moves through the sort buttons, the resize handles, the checkboxes, the row menus and the controls in cells |
 | [[Enter]] or [[Space]] on a sort button | Sorts by that column, then reverses the order |
 | [[Space]] on a checkbox | Selects or clears the row |
+| [[←]] [[→]] on a resize handle | Narrows or widens the column by 10px |
+| [[Home]] [[End]] on a resize handle | Sets the column to its `minSize`, or to its `maxSize` when one is set |
 
 ### Focus
 
 - The row menu shows on hover and when keyboard focus reaches it.
-- Resizing a column needs a mouse: its handle is not a tab stop.
+- A column resize handle is a tab stop, announced as a separator named "Resize <column> column".
 
 ### Screen readers
 

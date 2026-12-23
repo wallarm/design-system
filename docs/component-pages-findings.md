@@ -16,9 +16,8 @@ here was fixed: the pass only wrote guides. Sort into tickets in a batch.
 - `Tag`: always `tabIndex=0` on a `div` with no role and no Enter/Space, so a tag with `onClick` is focusable but not operable. `TagClose` has no focus ring.
 - `Badge` with `onClick`: pointer cursor only, no role, tab stop or keys; it also calls `stopPropagation()`, against the metrics contract.
 - `Card` with `onClick`: gets `tabIndex=0` but no role and no key handler.
-- `Table`: `onMasterCellClick` is a click on the `<td>`, mouse only. The column resize handle is `tabIndex={-1}`.
+- `Table`: `onMasterCellClick` is a click on the `<td>`, mouse only.
 - `InlineCodeSnippet`: copyable mode is a click handler on `<code>`, mouse only.
-- `AttributeActionsTarget`: a `div` menu trigger with no `tabIndex` and no role.
 - `IpList`: the "+N" controls are a `Link` with no `href` and a `Badge` used as a popover trigger.
 - `FilterInput`: committed chip segments have `role='button'` but no `tabIndex` and no key handler.
 - `SelectInput`: the clear-all control is an `<svg>` used as the clear trigger.
