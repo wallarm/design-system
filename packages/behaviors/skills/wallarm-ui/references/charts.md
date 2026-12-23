@@ -69,7 +69,7 @@ export function AttacksChartPlot({ className, children, ...props }: Omit<Compone
   const { stacked, bars } = use(AttacksChartContext);
   // Bars stack or stand side by side; a line keeps its own value. (The lab's `arrangeMarks`.)
   const marks = Object.values(bars);
-  const only = marks.length && !marks.includes(null) ? marks.flat() as string[] : undefined;
+  const only = marks.length && marks.every(series => series !== null) ? marks.flatMap(series => series ?? []) : undefined;
   const layout = (model: ChartModel, size: { width: number; height: number }, rows: readonly number[]) =>
     model.shape === 'cells' ? matrixLayout(model, size, rows) : cartesianLayout(model, size, rows, { stacked, grouped: !stacked && marks.length > 0, only });
   return (
