@@ -65,6 +65,7 @@ const partData = (format: GenUiFormat, count: number): GenUiPartData => {
       return { format, surfaceId: ATTACK_SUMMARY_SURFACE, lines: EXPRESS_LINES.slice(0, count) };
     case 'json-render':
       return { format, lines: ATTACK_SUMMARY_JSON_RENDER.slice(0, count) };
+    case 'openui':
     default:
       return { format, lines: OPENUI_LINES.slice(0, count) };
   }

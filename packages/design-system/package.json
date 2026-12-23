@@ -92,8 +92,8 @@
     "compiler:audit": "tsx scripts/compiler-audit.ts",
     "generate:grammars": "lezer-generator src/components/CodeEditor/engine/languages/http/http.grammar -o src/components/CodeEditor/engine/languages/http/parser.ts --typeScript",
     "publish:local": "pnpm build && yalc publish --push",
-    "lint": "oxlint --deny-warnings . && oxfmt --check .",
-    "lint:fix": "oxlint --fix . && oxfmt --write .",
+    "lint": "oxlint --type-aware --deny-warnings . && oxfmt --check .",
+    "lint:fix": "oxlint --type-aware --fix . && oxfmt --write .",
     "typecheck": "tsc -p tsconfig.app.json --noEmit --composite false --incremental false && tsc -p tsconfig.storybook.json --noEmit --composite false --incremental false && tsc -p tsconfig.figma.json --noEmit --composite false --incremental false && tsc -p tsconfig.e2e.json --noEmit --composite false --incremental false",
     "test": "rstest watch",
     "test:coverage": "rstest run --coverage",
@@ -214,7 +214,8 @@
     "ts-morph": "28.0.0",
     "tsx": "4.23.15",
     "tw-animate-css": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "@internationalized/date": "^3.12.0",

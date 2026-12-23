@@ -87,17 +87,17 @@ const meta = {
     width: {
       control: { type: 'number' },
       description: `Initial width of the dialog. Presets: small=${DIALOG_SIZES.small}, medium=${DIALOG_SIZES.medium}, large=${DIALOG_SIZES.large}`,
-      defaultValue: DIALOG_SIZES.small,
+      table: { defaultValue: { summary: String(DIALOG_SIZES.small) } },
     },
     minWidth: {
       control: { type: 'number' },
       description: 'Minimum width',
-      defaultValue: DIALOG_WIDTH_CONSTRAINTS.min,
+      table: { defaultValue: { summary: String(DIALOG_WIDTH_CONSTRAINTS.min) } },
     },
     maxWidth: {
       control: { type: 'number' },
       description: 'Maximum width',
-      defaultValue: DIALOG_WIDTH_CONSTRAINTS.max,
+      table: { defaultValue: { summary: String(DIALOG_WIDTH_CONSTRAINTS.max) } },
     },
   },
   decorators: [],

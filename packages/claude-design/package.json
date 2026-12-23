@@ -32,8 +32,8 @@
     "plan": "tsx src/publish-plan.ts plan",
     "check": "tsx src/publish-plan.ts check",
     "fetch": "tsx src/fetch.ts",
-    "lint": "oxlint --deny-warnings . && oxfmt --check .",
-    "lint:fix": "oxlint --fix . && oxfmt --write .",
+    "lint": "oxlint --type-aware --deny-warnings . && oxfmt --check .",
+    "lint:fix": "oxlint --type-aware --fix . && oxfmt --write .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepack": "tsx src/pack.ts"
   },

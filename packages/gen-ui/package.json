@@ -67,8 +67,8 @@
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "prepare-publish",
     "postpublish": "restore-package",
-    "lint": "oxlint --deny-warnings . && oxfmt --check .",
-    "lint:fix": "oxlint --fix . && oxfmt --write ."
+    "lint": "oxlint --type-aware --deny-warnings . && oxfmt --check .",
+    "lint:fix": "oxlint --type-aware --fix . && oxfmt --write ."
   },
   "dependencies": {
     "@a2ui/agent": "0.1.0",

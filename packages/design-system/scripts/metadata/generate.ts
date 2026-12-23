@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import type { ComponentMetadata, DesignSystemMetadata } from '@wallarm-org/mcp-core';
 import { designSystemMetadataSchema } from '@wallarm-org/mcp-core';
 import { Project } from 'ts-morph';
+import { formatError } from 'zod/v4/core';
 
 import { BadgeColorEnum } from '../../src/components/Badge/constants.js';
 import { iconToCategory } from '../../src/icons/module/const.js';
@@ -111,7 +112,7 @@ const main = () => {
   const result = designSystemMetadataSchema.safeParse(metadata);
   if (!result.success) {
     console.error('Metadata validation failed:');
-    console.error(result.error.format());
+    console.error(formatError(result.error));
     process.exit(1);
   }
 

@@ -14,6 +14,7 @@ import type { EditorHandle, EngineCallbacks } from './types';
 
 const keydown = (target: HTMLElement, key: string, keyCode: number) =>
   target.dispatchEvent(
+    // oxlint-disable-next-line typescript/no-deprecated -- CodeMirror's keymap falls back to keyCode (w3c-keyname), so the synthetic event carries it like a real one
     new KeyboardEvent('keydown', { key, keyCode, bubbles: true, cancelable: true }),
   );
 
@@ -227,6 +228,7 @@ describe('createEditor — keymaps', () => {
     handle.view.contentDOM.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'z',
+        // oxlint-disable-next-line typescript/no-deprecated -- CodeMirror's keymap falls back to keyCode (w3c-keyname), so the synthetic event carries it like a real one
         keyCode: 90,
         ctrlKey: true,
         bubbles: true,

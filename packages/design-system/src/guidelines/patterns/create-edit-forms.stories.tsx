@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, useState } from 'react';
+import { type ChangeEvent, type SubmitEvent, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -117,7 +117,7 @@ export const CreateInDialog: StoryFn = () => {
   const handleMessageChange = (event: ChangeEvent<HTMLTextAreaElement>) =>
     setMessage(event.target.value);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     setEmailTouched(true);
     if (!EMAIL_PATTERN.test(email.trim())) return;
@@ -247,7 +247,7 @@ export const EditInDialog: StoryFn = () => {
   const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => setName(event.target.value);
   const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => setEmail(event.target.value);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     setPending(true);
     await saveRequest();
@@ -364,7 +364,7 @@ export const CreateInDrawerWithSections: StoryFn = () => {
     setConnected(true);
   };
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     setPending(true);
     await saveRequest();
@@ -544,7 +544,7 @@ export const CreateInDrawerWithSteps: StoryFn = () => {
   const handlePathChange = (event: ChangeEvent<HTMLInputElement>) => setPath(event.target.value);
   const handleRpsChange = (event: ChangeEvent<HTMLInputElement>) => setRps(event.target.value);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     setPending(true);
     await saveRequest();

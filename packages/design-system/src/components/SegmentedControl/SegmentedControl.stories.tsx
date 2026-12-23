@@ -56,7 +56,7 @@ const meta = {
     fullWidth: {
       control: { type: 'boolean' },
       description: 'Whether the segmented control should take full width',
-      defaultValue: false,
+      table: { defaultValue: { summary: 'false' } },
     },
   },
 } satisfies Meta<typeof SegmentedControl>;

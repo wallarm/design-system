@@ -76,6 +76,23 @@ export const base = defineConfig({
     eqeqeq: ['error', 'always', { null: 'ignore' }],
     'no-console': ['error', { allow: ['warn', 'error'] }],
     'typescript/no-explicit-any': 'error',
+    // Type-aware (lint scripts pass --type-aware; needs oxlint-tsgolint).
+    'typescript/no-floating-promises': 'error',
+    'typescript/no-deprecated': 'error',
+    'typescript/switch-exhaustiveness-check': 'error',
+    // Type-aware correctness rules that --type-aware turns on, deferred: existing hits are not
+    // triaged yet (unbound-method 32, no-redundant-type-constituents 23, no-base-to-string 7,
+    // no-misused-spread 4, restrict-template-expressions 3, require-array-sort-compare 3,
+    // no-useless-default-assignment 2, await-thenable 1, no-implied-eval 1).
+    'typescript/unbound-method': 'off',
+    'typescript/no-redundant-type-constituents': 'off',
+    'typescript/no-base-to-string': 'off',
+    'typescript/no-misused-spread': 'off',
+    'typescript/restrict-template-expressions': 'off',
+    'typescript/require-array-sort-compare': 'off',
+    'typescript/no-useless-default-assignment': 'off',
+    'typescript/await-thenable': 'off',
+    'typescript/no-implied-eval': 'off',
     // React 19 and React Compiler: `ref` is a prop and memoization is the compiler's job.
     'no-restricted-imports': [
       'error',
@@ -291,6 +308,11 @@ export const base = defineConfig({
       rules: { 'no-console': 'off' },
     },
     { files: ['**/*.d.ts'], rules: { 'no-unused-vars': 'off' } },
+    // node:test and Rstest register tests by calling test()/describe(); their promise is the runner's.
+    {
+      files: ['**/*.{test,spec,e2e}.{ts,tsx,mts,mjs,js}'],
+      rules: { 'typescript/no-floating-promises': 'off' },
+    },
     // Storybook render callbacks are component entry points.
     { files: ['**/*.stories.{ts,tsx,js,jsx,mjs,cjs}'], rules: { 'react/rules-of-hooks': 'off' } },
   ],

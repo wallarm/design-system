@@ -91,7 +91,7 @@ is 2px taller than the label at the top, exactly the gap between rows, so it nev
           onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
             event.preventDefault();
-            navigate(link);
+            void navigate(link);
           }}
         >
           {entry.text}

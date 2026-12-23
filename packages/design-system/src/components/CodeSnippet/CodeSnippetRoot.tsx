@@ -130,7 +130,7 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
       }
     };
 
-    highlight();
+    void highlight();
 
     return () => {
       cancelled = true;

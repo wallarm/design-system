@@ -20,6 +20,7 @@ catalog:
   jsdom: 30.1.1
   oxfmt: 0.84.0
   oxlint: 1.99.0
+  oxlint-tsgolint: 7.1.2000
   react: 19.3.0
   react-dom: 19.3.0
   storybook: 10.6.3

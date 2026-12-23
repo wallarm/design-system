@@ -118,6 +118,7 @@ export const InlineEditPreview: FC<InlineEditPreviewProps> = ({
     placement: 'bottom-start',
     // Clear the ~16-20px pointer-cursor graphic, leaving a small gap below it.
     offset: { mainAxis: 24, crossAxis: 0 },
+    // oxlint-disable-next-line typescript/no-deprecated -- the anchor is the cursor position, not an element, so getAnchorElement cannot express it
     getAnchorRect: () => ({
       x: pointerRef.current.x,
       y: pointerRef.current.y,

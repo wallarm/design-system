@@ -231,6 +231,11 @@ and playground forbid raw palette colors (`paletteColors`; stories may use them,
 exceptions are listed file by file in the package config), and the website forbids bold weights (autofix to `font-medium`) and arbitrary
 margins. The baseline also forbids `any`, `memo` / `forwardRef` from `react` (React Compiler
 and React 19) and `lucide-react`.
+Lint scripts run `oxlint --type-aware` (`oxlint-tsgolint`): `no-floating-promises` (off in
+tests, whose runner owns the promise; mark a deliberately unawaited call with `void`),
+`no-deprecated` and `switch-exhaustiveness-check` (list the missing cases, do not add a
+`default`) are errors. The other type-aware correctness rules are off until their hits are
+triaged; the list and counts are in the shared config.
 The plugin is pinned because Oxlint's JavaScript plugin API is still experimental;
 no ESLint runner is needed.
 
