@@ -59,7 +59,6 @@ export interface LineChartLineProps {
 export const LineChartLine: FC<LineChartLineProps> = ({
   seriesKey,
   curve = 'monotone',
-  disableAnimation = false,
   connectNulls = false,
   strokeWidth = LINE_STROKE_WIDTH,
   shadow = false,

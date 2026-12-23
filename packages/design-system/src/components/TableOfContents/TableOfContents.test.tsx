@@ -198,8 +198,8 @@ describe('TableOfContents', () => {
       </TableOfContents>,
     );
     expect(navRef).toHaveBeenCalledWith(expect.any(HTMLElement));
-    expect((navRef.mock.calls[0]?.[0] as HTMLElement).tagName).toBe('NAV');
-    expect((itemRef.mock.calls[0]?.[0] as HTMLElement).tagName).toBe('A');
+    expect(navRef.mock.calls[0]?.[0]).toHaveProperty('tagName', 'NAV');
+    expect(itemRef.mock.calls[0]?.[0]).toHaveProperty('tagName', 'A');
   });
 });
 

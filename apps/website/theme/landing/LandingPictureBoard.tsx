@@ -314,7 +314,7 @@ export function LandingPictureBoard({ className = '' }: { className?: string }) 
   return (
     <div
       data-slot='landing-picture'
-      className={`landing-picture-card rp-not-doc landing-round relative overflow-hidden border border-border-primary-light bg-bg-light-primary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-focus-primary ${className}`}
+      className={`rp-not-doc landing-round relative overflow-hidden border border-border-primary-light bg-bg-light-primary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-focus-primary ${className}`}
     >
       <div
         ref={root}

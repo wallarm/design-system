@@ -2,8 +2,7 @@
 // site, with a small live piece of the design system inside. Copy is placeholder.
 import { type ReactNode, useState } from 'react';
 
-import { BrowserOnly, withBase } from '@rspress/core/runtime';
-import { Link } from '@rspress/core/theme-original';
+import { BrowserOnly } from '@rspress/core/runtime';
 import { Badge } from '@wallarm-org/design-system/Badge';
 import {
   BarList,
@@ -41,7 +40,6 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@wallarm-org/design-system/SegmentedControl';
-import { Switch, SwitchControl, SwitchLabel } from '@wallarm-org/design-system/Switch';
 
 import { FILL_APP_SHELL, FULLSCREEN_FRAME, LoadedStory } from '../components/StoryPreview';
 import { TEMPLATES } from '../components/TemplateGallery';

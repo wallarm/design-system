@@ -5,7 +5,7 @@ export const normalise = (svg: string) => {
   host.innerHTML = svg.replace(/>\s+</g, '><');
   const root = host.querySelector('svg') as SVGSVGElement;
   for (const im of root.querySelectorAll('image')) {
-    for (const a of [...im.attributes]) {
+    for (const a of Array.from(im.attributes)) {
       if (a.name !== 'class' && a.name !== 'preserveAspectRatio') im.removeAttribute(a.name);
     }
   }

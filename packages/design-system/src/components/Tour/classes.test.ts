@@ -46,13 +46,13 @@ describe('Tour recipes', () => {
   it('tourProgressVariants({ type: dialog })', () => {
     expectClassNames(
       tourProgressVariants({ type: 'dialog' }),
-      'font-sans font-regular text-sm leading-sm text-text-secondary',
+      'font-sans font-normal text-sm leading-sm text-text-secondary',
     );
   });
   it('tourProgressVariants({ type: tooltip })', () => {
     expectClassNames(
       tourProgressVariants({ type: 'tooltip' }),
-      'font-sans font-regular text-sm leading-sm text-text-secondary-alt',
+      'font-sans font-normal text-sm leading-sm text-text-secondary-alt',
     );
   });
   it('tourBodyVariants({ type: dialog })', () => {

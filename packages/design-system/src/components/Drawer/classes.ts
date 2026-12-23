@@ -32,8 +32,8 @@ export const drawerContentVariants = cva(
     '[&_[data-slot=drawer-body]:has([data-part=viewport][data-overflow-y]:not([data-at-bottom]))]:border-b-border-primary-light',
 
     // Remove top border when Tabs are in header
-    '[&:has([data-slot=drawer-header] [data-scope=tabs])_[data-slot=drawer-body]]:border-t-0',
-    '[&:has([data-slot=drawer-header] [data-slot=tabs-list])_[data-slot=drawer-body]]:border-t-0',
+    '[&:has([data-slot=drawer-header]_[data-scope=tabs])_[data-slot=drawer-body]]:border-t-0',
+    '[&:has([data-slot=drawer-header]_[data-slot=tabs-list])_[data-slot=drawer-body]]:border-t-0',
 
     // Remove top border when Tabs follow header
     '[&:has([data-slot=drawer-header]+[data-scope=tabs])_[data-slot=drawer-body]]:border-t-0',
@@ -56,7 +56,7 @@ export const drawerContentVariants = cva(
 export const drawerPositionerVariants = cva(
   cn(
     'flex w-full',
-    'origin-[right center]',
+    'origin-right',
     'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]',
   ),
   {

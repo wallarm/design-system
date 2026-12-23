@@ -75,5 +75,6 @@ export const useNonModalFocusReturn = (isOpen: boolean, modal: boolean, contentI
         if (lost && returnTo) returnTo.focus({ preventScroll: true });
       });
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `modal` is read on open only: toggling it on an open drawer must not run the close cleanup (focus return).
   }, [isOpen, contentId]);
 };

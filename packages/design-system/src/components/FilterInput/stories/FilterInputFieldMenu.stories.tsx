@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 
 import { ChevronDown } from '../../../icons';
 import { Button } from '../../Button';
-import { FilterInputFieldMenu, type FilterInputFieldMenuProps } from '../FilterInputMenu';
+import { FilterInputFieldMenu } from '../FilterInputMenu';
 import {
   createStatusCodeInputFilter,
   createStatusCodeNormalizer,

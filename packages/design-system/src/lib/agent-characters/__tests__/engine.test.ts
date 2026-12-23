@@ -320,7 +320,7 @@ describe('two bundled copies on one page', () => {
     for (let i = 1; i < starts.length; i++) {
       expect((starts[i] as number) - (starts[i - 1] as number)).toBeGreaterThanOrEqual(700);
     }
-    for (const c of [...rt.live]) (c as Character).dispose();
+    for (const c of Array.from(rt.live)) (c as Character).dispose();
     expect(rs.getTimerCount()).toBe(0);
   });
 });

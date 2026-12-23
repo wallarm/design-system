@@ -30,7 +30,7 @@ import {
   PageHeaderGroup,
   PageTitle,
 } from '../../components/Page';
-import type { TableCellContext, TableColumnDef, TableRow } from '../../components/Table';
+import type { TableColumnDef, TableRow } from '../../components/Table';
 import { Table } from '../../components/Table';
 import { ToastActions, useToast } from '../../components/Toast';
 import { Ellipsis } from '../../icons';

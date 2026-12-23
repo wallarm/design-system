@@ -89,6 +89,7 @@ export const ChartTooltipFloat: FC<ChartTooltipFloatProps> = ({
   }, [pointKey]);
 
   // No deps: the popover's size and the hovered point change on every recharts frame.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- measures after every render; setPosition keeps prev when unchanged, so it converges.
   useLayoutEffect(() => {
     const anchor = anchorRef.current?.getBoundingClientRect();
     const floating = floatingRef.current?.getBoundingClientRect();

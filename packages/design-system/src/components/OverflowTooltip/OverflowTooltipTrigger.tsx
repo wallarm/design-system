@@ -96,7 +96,8 @@ export const OverflowTooltipTrigger: FC<OverflowTooltipTriggerProps> = ({
   return (
     <TooltipTrigger asChild={asChild}>
       {child
-        ? cloneElement<ComponentPropsWithRef<'span'>>(child, {
+        ? // oxlint-disable-next-line react/refs -- cloneElement attaches setRefs as the child's ref prop (same as JSX ref=); no ref is read during render.
+          cloneElement<ComponentPropsWithRef<'span'>>(child, {
             ref: setRefs,
             onPointerEnter: mergePointerEnter,
           })
