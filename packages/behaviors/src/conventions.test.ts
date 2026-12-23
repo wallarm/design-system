@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
+import { isRecord, prop } from './kernel/narrow';
 import { resolveImport } from './tests/imports';
 
 const BEHAVIORS_SRC = __dirname;
@@ -208,13 +209,13 @@ const tagged = (raw: string, index: number): boolean => {
  * Entries are the `development` targets of `package.json` `exports`; files are relative to `pkgRoot`.
  */
 function stabilityProblems(pkgRoot: string): string[] {
-  const { exports } = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8')) as {
-    exports: Record<string, { development?: string }>;
-  };
+  const manifest: unknown = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'));
+  const exports = prop(manifest, 'exports');
   const problems: string[] = [];
-  for (const [entryKey, target] of Object.entries(exports)) {
-    if (!target.development) continue;
-    const entry = join(pkgRoot, target.development);
+  for (const [entryKey, target] of Object.entries(isRecord(exports) ? exports : {})) {
+    const development = prop(target, 'development');
+    if (typeof development !== 'string' || !development) continue;
+    const entry = join(pkgRoot, development);
     const code = stripComments(readFileSync(entry, 'utf8'));
     for (const m of code.matchAll(/\bexport\s+(?:type\s+)?\{([^}]*)\}/g)) {
       for (const [name] of listNames(m[1] ?? '')) {

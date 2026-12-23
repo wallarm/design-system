@@ -31,6 +31,7 @@ import {
   type PatternContext,
   popupOf,
   requireName,
+  rootOf,
   triggerOf,
 } from './patternContext';
 import { menuItemRoles, ownItems } from './patternLists';
@@ -199,7 +200,7 @@ async function checkSubmenu(
   context.watch(sub);
   const active = context.doc.activeElement;
   const descendant = active?.getAttribute('aria-activedescendant');
-  const target = descendant ? byId(active as Element, descendant) : null;
+  const target = active && descendant ? byId(active, descendant) : null;
   if (!sub.contains(active) && !(target && sub.contains(target))) {
     context.problem(
       sub,
@@ -264,7 +265,7 @@ async function checkEnterActivates(context: PatternContext, popup: Element, trig
 // jsdom keeps `inert` as a property and never writes the attribute.
 function isInert(el: Element) {
   for (let node: Element | null = el; node; node = node.parentElement) {
-    if ((node as HTMLElement).inert === true || node.hasAttribute('inert')) {
+    if ((node instanceof HTMLElement && node.inert === true) || node.hasAttribute('inert')) {
       return true;
     }
   }
@@ -332,7 +333,8 @@ async function modal(context: PatternContext, role: 'dialog' | 'alertdialog') {
   }
   // A modal dialog keeps Tab and Shift+Tab inside, past the last stop and the
   // first; a non-modal one lets Tab move on, and focus comes back for Escape.
-  const first = context.doc.activeElement as HTMLElement | null;
+  const active = context.doc.activeElement;
+  const first = active instanceof HTMLElement || active instanceof SVGElement ? active : null;
   const pageInert = isPageInert(popup);
   const stops = tabStops(popup).length;
   let trapped = true;
@@ -740,7 +742,7 @@ async function tooltip(context: PatternContext) {
     );
   }
   const trigger = tip.id
-    ? [...(tip.getRootNode() as ParentNode).querySelectorAll('[aria-describedby]')].find(
+    ? [...rootOf(tip).querySelectorAll('[aria-describedby]')].find(
         el => !tip.contains(el) && ids(el, 'aria-describedby').includes(tip.id),
       )
     : undefined;

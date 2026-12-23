@@ -21,7 +21,8 @@ import {
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
 import * as Popover from '../react/parts/popover/Popover';
 import { useNativeField } from '../react/useNativeField';
-import { AGENT_ACTION_EVENT, type AgentActionDetail, createAgent } from './index';
+import { ofType } from '../tests/dom';
+import { AGENT_ACTION_EVENT, createAgent } from './index';
 import { offPage } from './registry';
 
 afterEach(() => {
@@ -299,8 +300,8 @@ describe('a step that changed nothing', () => {
 
   // Ours (R296): the analytics event of a canceled step.
   it('a canceled step reports ok false and canceled true in wds:agent-action', async () => {
-    const heard: AgentActionDetail[] = [];
-    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    const heard: unknown[] = [];
+    const listener = (event: Event) => heard.push(ofType(event, CustomEvent).detail);
     document.addEventListener(AGENT_ACTION_EVENT, listener);
     try {
       render(<Faq onValueChange={refusesAgents} />);
@@ -315,8 +316,8 @@ describe('a step that changed nothing', () => {
 
   // Ours: `canceled` follows the step's outcome, so one the app turns down and makes itself passes.
   it('a step the app cancels and then makes itself reports ok true and canceled false', async () => {
-    const heard: AgentActionDetail[] = [];
-    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    const heard: unknown[] = [];
+    const listener = (event: Event) => heard.push(ofType(event, CustomEvent).detail);
     document.addEventListener(AGENT_ACTION_EVENT, listener);
     try {
       render(<RoutedPrice />);
@@ -329,8 +330,8 @@ describe('a step that changed nothing', () => {
 
   // Ours: the canceled change reached its goal, so it isn't why the step failed.
   it('a step that fails after the app made its canceled change itself reports canceled false', async () => {
-    const heard: AgentActionDetail[] = [];
-    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    const heard: unknown[] = [];
+    const listener = (event: Event) => heard.push(ofType(event, CustomEvent).detail);
     document.addEventListener(AGENT_ACTION_EVENT, listener);
     try {
       render(<RoutedDraft />);
@@ -345,8 +346,8 @@ describe('a step that changed nothing', () => {
   });
 
   it('a step that changed nothing reports ok false and canceled false in wds:agent-action', async () => {
-    const heard: AgentActionDetail[] = [];
-    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    const heard: unknown[] = [];
+    const listener = (event: Event) => heard.push(ofType(event, CustomEvent).detail);
     document.addEventListener(AGENT_ACTION_EVENT, listener);
     try {
       render(<Counter.Root aria-label='Price' defaultValue={10} max={10} />);

@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { definePrimitive } from '../kernel/definePrimitive';
+import { prop } from '../kernel/narrow';
 import type { AgentSurface } from '../kernel/types';
 import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
 import { createParts } from '../react/createParts';
@@ -18,7 +19,8 @@ import * as Slider from '../react/parts/slider/Slider';
 import * as Switch from '../react/parts/switch/Switch';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
 import { useNativeField } from '../react/useNativeField';
-import { type AgentComponent, createAgent } from './index';
+import { ofType } from '../tests/dom';
+import { createAgent } from './index';
 import { offPage } from './registry';
 
 afterEach(() => {
@@ -85,8 +87,11 @@ const Progress = createParts(progress, { root: 'div' });
 // select's `agent` key lands with the others (Task 14).
 const picker = definePrimitive({
   name: 'picker',
-  state: (options: { items?: string[]; defaultOpen?: boolean }) => ({
-    value: null as string | null,
+  state: (options: {
+    items?: string[];
+    defaultOpen?: boolean;
+  }): { value: string | null; items: string[] } => ({
+    value: null,
     items: options.items ?? [],
   }),
   api: ({ store }) => ({ setValue: (value: string) => store.set({ value }) }),
@@ -166,7 +171,7 @@ describe('agent', () => {
         </NumberInput.Control>
       </NumberInput.Root>,
     );
-    (screen.getByTestId('increment') as HTMLButtonElement).disabled = true;
+    ofType(screen.getByTestId('increment'), HTMLButtonElement).disabled = true;
     const component = agent.snapshot().find(found => found.label === 'Seats');
     expect(component?.disabled).toBeUndefined();
     expect(component?.actions).toContain('setValue');
@@ -438,8 +443,8 @@ describe('agent query', () => {
         <Picker.Root aria-label='Region' items={['Tokyo']} />
       </>,
     );
-    const pickers = (await agent.query({ kind: 'picker' })) as AgentComponent[];
-    expect(pickers.map(component => component.label)).toEqual(['Region']);
+    const pickers = await agent.query({ kind: 'picker' });
+    expect(pickers).toEqual([expect.objectContaining({ label: 'Region' })]);
     expect(await agent.query({})).toEqual({
       error: 'query takes text, within, kind or closed. snapshot lists what is on the page.',
     });
@@ -453,9 +458,10 @@ describe('agent query', () => {
         items={Array.from({ length: 70 }, (_, index) => `Country ${index + 1}`)}
       />,
     );
-    const [country] = (await agent.query({ within: 'Country' })) as AgentComponent[];
-    expect(country?.items).toHaveLength(50);
-    expect(country?.more).toBe(20);
+    const found = await agent.query({ within: 'Country' });
+    const country: unknown = Array.isArray(found) ? found[0] : undefined;
+    expect(prop(country, 'items')).toHaveLength(50);
+    expect(prop(country, 'more')).toBe(20);
   });
 
   it("a long page's snapshot stops at 100, keeps what's open and ends with how many were left out", async () => {
@@ -659,21 +665,23 @@ describe('agent refs', () => {
 
 describe("a primitive's agent key", () => {
   // A size picker built from scratch, the way someone builds their own primitive.
-  const sizes = (agent?: AgentSurface<{ visible: boolean }, { setValue(value: string): void }>) =>
+  type SizeState = { value: string; items: string[]; visible: boolean };
+  type SizeApi = { setValue(value: string): void; resetSizes(): void };
+  const sizes = (agent?: AgentSurface<SizeState, SizeApi>) =>
     definePrimitive({
       name: 'size-picker',
       options: { visible: 'boolean' },
-      state: (options: { visible?: boolean }) => ({
+      state: (options: { visible?: boolean }): SizeState => ({
         value: 'm',
         items: ['s', 'm', 'l'],
         visible: options.visible ?? true,
       }),
-      api: ({ store }) => ({
+      api: ({ store }): SizeApi => ({
         setValue: (value: string) => store.set({ value }),
         resetSizes: () => store.set({ value: 'm' }),
       }),
       slots: { root: {} },
-      agent: agent as AgentSurface<unknown, unknown>,
+      ...(agent && { agent }),
     });
 
   it('its items show in the snapshot when none are on the page', () => {

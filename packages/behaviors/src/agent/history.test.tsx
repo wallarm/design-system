@@ -12,6 +12,7 @@ import { InputRoot } from '../react/parts/input/Input';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
 import * as Tabs from '../react/parts/tabs/Tabs';
 import { useNativeField } from '../react/useNativeField';
+import { ofType } from '../tests/dom';
 import {
   type Agent,
   createAgent,
@@ -61,7 +62,7 @@ function Field(props: {
 
 const checkedOf = (agent: Agent, label: string) =>
   agent.snapshot().find(component => component.label === label && !component.offPage)?.checked;
-const fieldValue = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
+const fieldValue = (label: string) => ofType(screen.getByLabelText(label), HTMLInputElement).value;
 
 function deferred() {
   let resolve = (): void => undefined;
@@ -383,7 +384,9 @@ describe("a person's undo", () => {
     const history = createHistory(agent);
     cleanups.push(history.destroy);
     const seats =
-      createController<NonNullable<ComponentProps<typeof NumberInput.Root>['controller']>>();
+      createController<
+        Required<NonNullable<ComponentProps<typeof NumberInput.Root>['controller']>>
+      >();
     const onCheckedChange = (checked: unknown) => {
       if (!checked) seats.setValue(0);
     };
@@ -411,7 +414,9 @@ describe("a person's undo", () => {
     const history = createHistory(agent);
     cleanups.push(history.destroy);
     const seats =
-      createController<NonNullable<ComponentProps<typeof NumberInput.Root>['controller']>>();
+      createController<
+        Required<NonNullable<ComponentProps<typeof NumberInput.Root>['controller']>>
+      >();
     const onCheckedChange = (checked: unknown) => {
       if (!checked) setTimeout(() => seats.setValue(3), 1);
     };
@@ -547,7 +552,8 @@ describe('history behind a tab', () => {
   });
 
   it("what a tab's change callback edits while the bridge looks behind it is recorded", async () => {
-    const viewed = createController<NonNullable<ComponentProps<typeof InputRoot>['controller']>>();
+    const viewed =
+      createController<Required<NonNullable<ComponentProps<typeof InputRoot>['controller']>>>();
     const onSelect = (value: string) => viewed.setValue(value);
     const { agent, history } = mountSettings(
       onSelect,

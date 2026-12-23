@@ -9,6 +9,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { definePrimitive } from '../kernel/definePrimitive';
+import { prop } from '../kernel/narrow';
 import { createParts } from '../react/createParts';
 import * as Accordion from '../react/parts/accordion/Accordion';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
@@ -23,6 +24,7 @@ import * as Switch from '../react/parts/switch/Switch';
 import * as Tabs from '../react/parts/tabs/Tabs';
 import * as ToggleGroup from '../react/parts/toggleGroup/ToggleGroup';
 import { useNativeField } from '../react/useNativeField';
+import { defined } from '../tests/dom';
 import { type InputHints, inputHints } from '../text/inputHints';
 import { createAgent } from './index';
 import { type ObservedChange, observe } from './observe';
@@ -344,7 +346,7 @@ describe.each(componentCases)('$name', component => {
       expect(result.ok).toBe(false);
       expect(result.error?.message).toContain(`takes no ${action} now`);
     }
-    expect(({} as { polluted?: unknown }).polluted).toBeUndefined();
+    expect(prop({}, 'polluted')).toBeUndefined();
     expect(mounted.changes()).toEqual([]);
   });
 
@@ -393,9 +395,7 @@ it('the secret check held a value in every component that takes text or a number
 // jsdom has no layout, so `checkVisibility` here stands in for the browser's.
 // Ours: it reads `display` up the tree, and `visibility` only when asked about it.
 it("a component hidden with visibility: hidden isn't on the page", async () => {
-  const prototype = HTMLElement.prototype as {
-    checkVisibility?: (options?: { visibilityProperty?: boolean }) => boolean;
-  };
+  const prototype = HTMLElement.prototype;
   const own = Object.getOwnPropertyDescriptor(prototype, 'checkVisibility');
   prototype.checkVisibility = function (this: HTMLElement, options) {
     for (let el: Element | null = this; el; el = el.parentElement) {
@@ -406,7 +406,7 @@ it("a component hidden with visibility: hidden isn't on the page", async () => {
     return true;
   };
   try {
-    const [component = componentCases[0] as ComponentCase] = componentCases;
+    const component = defined(componentCases[0], 'a component case');
     const agent = createAgent();
     const mounted = await mountCase(component, { style: { visibility: 'hidden' } });
     expect(onPage(agent)).toEqual([]);
@@ -415,7 +415,7 @@ it("a component hidden with visibility: hidden isn't on the page", async () => {
     expect(mounted.changes()).toEqual([]);
   } finally {
     if (own) Object.defineProperty(prototype, 'checkVisibility', own);
-    else delete prototype.checkVisibility;
+    else Reflect.deleteProperty(prototype, 'checkVisibility');
   }
 });
 

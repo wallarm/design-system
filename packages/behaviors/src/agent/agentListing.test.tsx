@@ -91,7 +91,7 @@ const Meter = createParts(meter, { root: 'div' });
 
 // jsdom: an element shows unless it, or an ancestor, is `hidden`, or it has `display: contents`.
 async function withBoxes(run: () => Promise<void>) {
-  const prototype = Element.prototype as { checkVisibility?: () => boolean };
+  const prototype = Element.prototype;
   const own = Object.getOwnPropertyDescriptor(prototype, 'checkVisibility');
   prototype.checkVisibility = function (this: Element) {
     return getComputedStyle(this).display !== 'contents' && !this.closest('[hidden]');
@@ -100,7 +100,7 @@ async function withBoxes(run: () => Promise<void>) {
     await run();
   } finally {
     if (own) Object.defineProperty(prototype, 'checkVisibility', own);
-    else delete prototype.checkVisibility;
+    else Reflect.deleteProperty(prototype, 'checkVisibility');
   }
 }
 

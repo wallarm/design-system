@@ -58,7 +58,7 @@ function isDisplayName(statement: Statement): boolean {
 function isGuardedInstall(statement: Statement): boolean {
   if (!Node.isIfStatement(statement) || statement.getElseStatement()) return false;
   const then = statement.getThenStatement();
-  const body = Node.isBlock(then) ? then.getStatements() : [then as Statement];
+  const body = Node.isBlock(then) ? then.getStatements() : [then];
   return body.every(isRealmInstall);
 }
 

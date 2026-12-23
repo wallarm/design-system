@@ -36,6 +36,7 @@ afterEach(() => {
 const settle = () => act(async () => undefined);
 const listed = (agent: ReturnType<typeof createAgent>) =>
   agent.snapshot().filter(component => !component.offPage);
+const none: { ref: string; actions: string[] } = { ref: '', actions: [] };
 
 type Row = { value: string; label: string; disabled?: boolean; confirm?: string };
 
@@ -98,7 +99,7 @@ describe('agent command run', () => {
     );
     await settle();
     const agent = createAgent();
-    const [entry = { ref: '', actions: [] as string[] }] = listed(agent);
+    const [entry = none] = listed(agent);
     expect(entry.actions).toContain('run');
     const outcome = await agent.act({
       steps: [{ ref: entry.ref, action: 'run', args: ['Profile'] }],
@@ -244,7 +245,7 @@ describe('agent file input', () => {
     attachments(onValueChange);
     await settle();
     const agent = createAgent();
-    const [entry = { ref: '', actions: [] as string[] }] = listed(agent);
+    const [entry = none] = listed(agent);
     expect(entry.actions).toContain('remove');
     await expect(
       agent.act({ steps: [{ ref: entry.ref, action: 'remove', args: ['a.pdf'] }] }),
@@ -307,7 +308,7 @@ describe('agent open disabled trigger', () => {
   // primitive of its own (a dialog's and an accordion's stand for them). The context-area, combobox
   // and popover-beside-a-disabled-trigger cases are skipped: our context trigger takes no
   // `disabled`, we have no combobox, and an overlay keeps one element per keyless `trigger`.
-  it.each([
+  it.each<[string, ReactNode]>([
     [
       'a Popover',
       <Popover.Root key='popover' onOpenChange={onOpenChange}>
@@ -326,16 +327,13 @@ describe('agent open disabled trigger', () => {
         <Menu.Trigger disabled>Settings</Menu.Trigger>
       </Menu.Root>,
     ],
-  ] as [string, ReactNode][])(
-    '%s stays closed while its only trigger is disabled',
-    async (_, view) => {
-      opened.length = 0;
-      render(view);
-      await settle();
-      expect(await step('Settings', 'setOpen', [true])).toBe(false);
-      expect(opened).toEqual([]);
-    },
-  );
+  ])('%s stays closed while its only trigger is disabled', async (_, view) => {
+    opened.length = 0;
+    render(view);
+    await settle();
+    expect(await step('Settings', 'setOpen', [true])).toBe(false);
+    expect(opened).toEqual([]);
+  });
 
   // Ours: a submenu opens from its parent's `trigger-item`.
   it('a submenu stays closed while its trigger is disabled', async () => {
@@ -387,7 +385,7 @@ describe('agent toast', () => {
     const [toasts, setToasts] = useState(store.toasts());
     useState(() => store.subscribe(() => setToasts(store.toasts())));
     return (
-      <ToastRegion store={store as ToastStore}>
+      <ToastRegion store={store}>
         {toasts.map(toast => (
           <ToastRoot key={toast.id} value={toast.id}>
             <ToastTitle>{toast.content.title}</ToastTitle>

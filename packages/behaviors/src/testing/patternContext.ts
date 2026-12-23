@@ -154,7 +154,7 @@ function createContext(root: Element, act: Act = fn => fn()) {
   /** Focuses an element, as Tab or a script would, and waits for what that schedules. */
   async function focus(el: Element) {
     await act(async () => {
-      (el as HTMLElement).focus();
+      if (el instanceof HTMLElement || el instanceof SVGElement) el.focus();
       await settle();
     });
     const active = doc.activeElement;
@@ -259,12 +259,20 @@ function checkOwned(
   }
 }
 
+/** The document or shadow root an element is in, or the root of its detached tree. */
+function rootOf(el: Element): ParentNode {
+  const root = el.getRootNode();
+  return root instanceof Document || root instanceof DocumentFragment || root instanceof Element
+    ? root
+    : el;
+}
+
 /** The element whose `aria-controls` names a popup, outside the popup itself. */
 function triggerOf(popup: Element) {
   if (!popup.id) {
     return undefined;
   }
-  return [...(popup.getRootNode() as ParentNode).querySelectorAll('[aria-controls]')].find(
+  return [...rootOf(popup).querySelectorAll('[aria-controls]')].find(
     el => !popup.contains(el) && ids(el, 'aria-controls').includes(popup.id),
   );
 }
@@ -292,6 +300,7 @@ export {
   type PatternContext,
   popupOf,
   requireName,
+  rootOf,
   stopped,
   triggerOf,
 };

@@ -699,15 +699,17 @@ describe('agent expand nowhere', () => {
         collapsible={collapsible}
         onValueChange={onValueChange}
       >
-        {[
-          ['src', 'Source'],
-          ['readme', 'Readme'],
-        ].map(([value, text]) => (
-          <Accordion.Item key={value} value={value as string}>
+        {(
+          [
+            ['src', 'Source'],
+            ['readme', 'Readme'],
+          ] as const
+        ).map(([value, text]) => (
+          <Accordion.Item key={value} value={value}>
             <Accordion.Heading>
-              <Accordion.Trigger value={value as string}>{text}</Accordion.Trigger>
+              <Accordion.Trigger value={value}>{text}</Accordion.Trigger>
             </Accordion.Heading>
-            <Accordion.Content value={value as string}>{text} body</Accordion.Content>
+            <Accordion.Content value={value}>{text} body</Accordion.Content>
           </Accordion.Item>
         ))}
       </Accordion.Root>,
@@ -779,10 +781,10 @@ describe('agent hidden items', () => {
       </Listbox.Root>,
     );
     await settle();
-    const [found] = (await createAgent().query({ within: 'Board' })) as {
-      items: { value: string }[];
-    }[];
-    expect(found?.items.map(item => item.value)).toEqual(['a']);
+    const found = await createAgent().query({ within: 'Board' });
+    expect(found).toEqual([
+      expect.objectContaining({ items: [expect.objectContaining({ value: 'a' })] }),
+    ]);
   });
 
   it("a step doesn't reach an item in a hidden part of the page by its text", async () => {
@@ -839,13 +841,15 @@ describe('agent hidden items', () => {
     const onValueChange = rs.fn();
     render(
       <Accordion.Root onValueChange={onValueChange}>
-        {[
-          ['team', 'Team', false],
-          ['billing', 'Billing', true],
-        ].map(([value, text, disabled]) => (
-          <Accordion.Item key={value as string} value={value as string}>
+        {(
+          [
+            ['team', 'Team', false],
+            ['billing', 'Billing', true],
+          ] as const
+        ).map(([value, text, disabled]) => (
+          <Accordion.Item key={value} value={value}>
             <Accordion.Heading>
-              <Accordion.Trigger value={value as string} disabled={disabled as boolean}>
+              <Accordion.Trigger value={value} disabled={disabled}>
                 {text}
               </Accordion.Trigger>
             </Accordion.Heading>

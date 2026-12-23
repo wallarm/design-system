@@ -2,6 +2,7 @@
 // Hears changes through `observe` and puts values back through the agent
 // bridge, so it wires to no control. A change made after seeking back drops
 // the entries after it, like undo in an editor.
+import { prop } from '../kernel/narrow';
 import type { Agent } from './agent';
 import { guardedActions, isLooking } from './guard';
 import { type ObservedChange, observe } from './observe';
@@ -59,9 +60,7 @@ const idOf = (change: { ref: string; key: string }) => `${change.ref}:${change.k
 // A component's value for a key now, like a checkbox's `checked`.
 // Ours: the instance's state is its store's.
 const current = ({ ref, key }: { ref: string; key: string }) =>
-  (registered.get(ref)?.instance.deref()?.store.get() as Record<string, unknown> | undefined)?.[
-    key
-  ];
+  prop(registered.get(ref)?.instance.deref()?.store.get(), key);
 const round = (value: unknown): unknown =>
   typeof value === 'number'
     ? Math.round(value * 100) / 100

@@ -22,14 +22,9 @@ import * as Select from '../react/parts/select/Select';
 import * as Slider from '../react/parts/slider/Slider';
 import * as Tabs from '../react/parts/tabs/Tabs';
 import { useNativeField } from '../react/useNativeField';
-import {
-  AGENT_ACTION_EVENT,
-  type AgentActionDetail,
-  type AgentComponent,
-  type AgentStep,
-  createAgent,
-  registerTools,
-} from './index';
+import { actUntyped, agentActionDetail, errorMessage, listOf } from '../tests/agentResults';
+import { byTestId, query } from '../tests/dom';
+import { AGENT_ACTION_EVENT, type AgentActionDetail, createAgent, registerTools } from './index';
 import { offPage } from './registry';
 
 afterEach(() => {
@@ -342,7 +337,7 @@ describe('agent', () => {
       steps: [{ ref: 'Accept the terms', action: 'setChecked', args: [true] }],
     });
     expect(outcome.ok).toBe(true);
-    expect((screen.getByTestId('terms') as HTMLInputElement).checked).toBe(true);
+    expect(byTestId('terms', HTMLInputElement).checked).toBe(true);
   });
 
   it('a step on what an open modal covers is refused, with what is open', async () => {
@@ -419,7 +414,7 @@ describe('agent', () => {
       render(<Switch text='Accept the terms' />);
       const heard: AgentActionDetail[] = [];
       const hear = (event: Event) => {
-        heard.push((event as CustomEvent<AgentActionDetail>).detail);
+        heard.push(agentActionDetail(event));
       };
       document.addEventListener(AGENT_ACTION_EVENT, hear);
       try {
@@ -469,24 +464,20 @@ describe('agent', () => {
     const onCheckedChange = rs.fn();
     render(<Switch text='Accept the terms' onCheckedChange={onCheckedChange} />);
     const step = { ref: 'Accept the terms', action: 'setChecked', args: [true] };
-    const run = (input: unknown) => agent.act(input as { steps: AgentStep[] });
+    const run = (input: unknown) => actUntyped(agent, input);
     const shape = 'act takes { "steps": [{ "ref": "…", "action": "…", "args": […] }] }';
     expect(await run(step)).toMatchObject({
       ok: false,
       steps: [],
       error: { step: 0, message: `${shape}, not a step on its own. No step ran.` },
     });
-    expect((await run([step])).error?.message).toBe(
-      `${shape}, not a list on its own. No step ran.`,
-    );
-    expect((await run({ actions: [] })).error?.message).toBe(
+    expect(errorMessage(await run([step]))).toBe(`${shape}, not a list on its own. No step ran.`);
+    expect(errorMessage(await run({ actions: [] }))).toBe(
       `${shape}, not {"actions":[]}. No step ran.`,
     );
-    expect((await run(null)).error?.message).toBe(`${shape}, not null. No step ran.`);
-    expect((await run({ steps: [] })).error?.message).toBe(
-      `${shape}, not {"steps":[]}. No step ran.`,
-    );
-    expect((await run({ steps: [step], dryRun: true })).error?.message).toBe(
+    expect(errorMessage(await run(null))).toBe(`${shape}, not null. No step ran.`);
+    expect(errorMessage(await run({ steps: [] }))).toBe(`${shape}, not {"steps":[]}. No step ran.`);
+    expect(errorMessage(await run({ steps: [step], dryRun: true }))).toBe(
       'act takes "steps" and nothing else, not "dryRun". No step ran.',
     );
     expect(onCheckedChange).not.toHaveBeenCalled();
@@ -502,7 +493,7 @@ describe('agent', () => {
       </>,
     );
     const step = { ref: 'Accept the terms', action: 'setChecked', args: [true] };
-    const run = (...steps: unknown[]) => agent.act({ steps } as { steps: AgentStep[] });
+    const run = (...steps: unknown[]) => actUntyped(agent, { steps });
     expect(
       await run(step, { ref: 'Workspace name', action: 'setValue', value: 'Atlas' }),
     ).toMatchObject({
@@ -515,25 +506,24 @@ describe('agent', () => {
       },
     });
     expect(
-      (
+      errorMessage(
         await run(step, {
           ref: 'Workspace name',
           action: 'setValue',
           args: ['Atlas'],
           note: 'rename',
-        })
-      ).error?.message,
+        }),
+      ),
     ).toBe(
       'steps[1] has "note", which a step doesn\'t take: a step is { "ref": "…", "action": "…", "args": […] }. No step ran.',
     );
     expect(
-      (await run(step, { ref: 'Workspace name', action: 'setValue', args: 'Atlas' })).error
-        ?.message,
+      errorMessage(await run(step, { ref: 'Workspace name', action: 'setValue', args: 'Atlas' })),
     ).toBe('steps[1] takes "args" as a list, like "args": ["Atlas"], not "Atlas". No step ran.');
-    expect((await run(step, null)).error?.message).toBe(
+    expect(errorMessage(await run(step, null))).toBe(
       'steps[1] is null, not { "ref": "…", "action": "…", "args": […] }. No step ran.',
     );
-    expect((await run(step, { ref: 'Workspace name', action: 'setValue' })).error?.message).toBe(
+    expect(errorMessage(await run(step, { ref: 'Workspace name', action: 'setValue' }))).toBe(
       'setValue on "Workspace name" needs its value, as "args": [value]. No step ran.',
     );
     expect(onCheckedChange).not.toHaveBeenCalled();
@@ -712,20 +702,22 @@ describe('agent query', () => {
   it('from skips items, so a long list reads past its first 50', async () => {
     const agent = createAgent();
     render(<Country count={70} />);
-    const [next] = (await agent.query({ within: 'Country', from: 10 })) as AgentComponent[];
+    const [next] = listOf(await agent.query({ within: 'Country', from: 10 }));
     expect(next?.items?.[0]?.label).toBe('Country 11');
     expect(next?.items).toHaveLength(50);
     expect(next?.more).toBe(10);
-    const [last] = (await agent.query({ within: 'Country', from: 50 })) as AgentComponent[];
+    const [last] = listOf(await agent.query({ within: 'Country', from: 50 }));
     expect(last?.items?.map(item => item.label)).toEqual(
       Array.from({ length: 20 }, (_, index) => `Country ${index + 51}`),
     );
     expect(last && 'more' in last).toBe(false);
-    const [matched] = (await agent.query({
-      within: 'Country',
-      text: 'Country 6',
-      from: 1,
-    })) as AgentComponent[];
+    const [matched] = listOf(
+      await agent.query({
+        within: 'Country',
+        text: 'Country 6',
+        from: 1,
+      }),
+    );
     expect(matched?.items?.map(item => item.label)).toEqual(
       Array.from({ length: 10 }, (_, index) => `Country ${index + 60}`),
     );
@@ -757,7 +749,7 @@ describe('agent query', () => {
     expect('more' in (named('Timezone') ?? {})).toBe(false);
     expect('items' in (named('Country') ?? {})).toBe(false);
     expect(named('Country')?.more).toBe(12);
-    const [country] = (await agent.query({ within: 'Country' })) as AgentComponent[];
+    const [country] = listOf(await agent.query({ within: 'Country' }));
     expect(country?.items).toHaveLength(12);
     expect(country && 'more' in country).toBe(false);
   });
@@ -924,7 +916,7 @@ describe('agent act behind a closed tab or section', () => {
     const { tab, saved } = mountSettings();
     saved['email-digest'] = true;
     const read = (components: unknown) =>
-      (components as AgentComponent[])
+      listOf(components)
         .filter(
           component =>
             component.component === 'checkbox' && (!component.offPage || component.section),
@@ -963,7 +955,7 @@ describe('agent act behind a closed tab or section', () => {
     });
     mountSettings();
     const labels = async (components: unknown) =>
-      ((await components) as AgentComponent[]).flatMap(component =>
+      listOf(await components).flatMap(component =>
         component.actions.length ? (component.label ?? []) : [],
       );
     expect(await labels(agent.query({ closed: true }))).toEqual([
@@ -1111,10 +1103,8 @@ describe('agent act behind a closed tab or section', () => {
     const agent = createAgent();
     mountSettings({ members: 5 });
     const rows = (components: unknown) =>
-      (components as AgentComponent[]).flatMap(({ row, section }) =>
-        section === 'Members' && row ? row : [],
-      );
-    const listed = (await agent.query({ closed: true })) as AgentComponent[];
+      listOf(components).flatMap(({ row, section }) => (section === 'Members' && row ? row : []));
+    const listed = listOf(await agent.query({ closed: true }));
     expect(rows(listed)).toEqual(['Member 1 Admin', 'Member 2 Admin', 'Member 3 Admin']);
     expect(listed.at(-1)).toMatchObject({ ref: 'more', more: 2 });
     expect(rows(await agent.query({ text: 'Member', closed: true }))).toEqual([
@@ -1129,7 +1119,7 @@ describe('agent act behind a closed tab or section', () => {
   it('a listing of one kind shows every row of a closed place', async () => {
     const agent = createAgent();
     mountSettings({ members: 5 });
-    const listed = (await agent.query({ kind: 'checkbox', closed: true })) as AgentComponent[];
+    const listed = listOf(await agent.query({ kind: 'checkbox', closed: true }));
     const rows = listed.flatMap(({ section, row }) => (section === 'Members' && row ? row : []));
     expect(new Set(rows).size).toBe(5);
     expect(listed.at(-1)).not.toMatchObject({ ref: 'more' });
@@ -1138,7 +1128,7 @@ describe('agent act behind a closed tab or section', () => {
   it("two controls on one row count as one of a closed place's three rows", async () => {
     const agent = createAgent();
     mountSettings({ members: 5, removable: true });
-    const listed = (await agent.query({ closed: true })) as AgentComponent[];
+    const listed = listOf(await agent.query({ closed: true }));
     const rows = (label: string) =>
       listed.flatMap(component =>
         component.label === label && component.row?.includes('Member') ? component.row : [],
@@ -1169,7 +1159,7 @@ describe('agent act behind a closed tab or section', () => {
       /^setChecked on "Public project" needs its value, as "args": \[value\]\. No step ran\.$/,
     );
     expect(saved).toEqual({});
-    const empty = await agent.act({} as { steps: AgentStep[] });
+    const empty = await actUntyped(agent, {});
     expect(empty).toMatchObject({ ok: false, error: { step: 0 } });
   });
 
@@ -1187,7 +1177,8 @@ describe('agent act behind a closed tab or section', () => {
       'Notifications > Email',
       'Notifications > Slack',
     ]);
-    const [email, slack] = alike as [AgentComponent, AgentComponent];
+    const [email, slack] = alike;
+    if (!email || !slack) throw new Error('Expected two look-alikes');
     expect(email.ref).not.toBe(slack.ref);
     expect(outcome.values).toMatchObject({
       [`${email.ref} Email > Deploy failures`]: true,
@@ -1672,7 +1663,7 @@ describe('agent act behind a closed tab or section', () => {
       text: ['Ships in two days. Gift wrap included'],
       buttons: ['Close'],
     });
-    const said = screen.getByTestId('details').querySelector('p') as HTMLElement;
+    const said = query(screen.getByTestId('details'), 'p', HTMLElement);
     said.textContent = 'word '.repeat(400);
     expect(shown()?.text?.[0]).toHaveLength(1501);
   });

@@ -7,15 +7,17 @@ import { beforeAll, describe, expect, it } from '@rstest/core';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, join, relative } from 'node:path';
+import { prop } from '../src/kernel/narrow';
 import { type BehaviorsMetadata, buildMetadata } from '../src/tests/docs/model';
 import { importsOf } from '../src/tests/imports';
 
 const ROOT = join(__dirname, '..');
 
-/** Babel's parser, typed here: the package ships no types. */
-const { parseSync } = createRequire(__filename)('@babel/core') as {
-  parseSync: (code: string, options: object) => unknown;
-};
+/** Babel's parser: the package ships no types, so what it gives is read as unknown. */
+const babel: unknown = createRequire(__filename)('@babel/core');
+const parseBabel = prop(babel, 'parseSync');
+if (typeof parseBabel !== 'function') throw new Error('@babel/core has no parseSync');
+const parseSync = (code: string, options: object): unknown => parseBabel(code, options);
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -155,25 +157,21 @@ export const localComponents = (file: string, source: string): string[] =>
     .filter(name => /[a-z]/.test(name))
     .map(name => `${basename(file)}#${name}`);
 
-/** A Babel AST node: only the fields the JSX helper check reads. */
-interface AstNode {
-  type: string;
-  id?: {
-    type: string;
-    name?: string;
-    typeAnnotation?: { typeAnnotation?: { typeName?: { name?: string } } } | null;
-  } | null;
-  init?: AstNode | null;
-  declarations?: AstNode[];
-}
-
-const parse = (source: string, filename = 'story.tsx') =>
+// The parsed AST is read as unknown: each field is checked where it is read.
+const parse = (source: string, filename = 'story.tsx'): unknown =>
   parseSync(source, {
     filename,
     babelrc: false,
     configFile: false,
     parserOpts: { plugins: ['jsx', 'typescript'] },
-  }) as { program: { body: AstNode[] } };
+  });
+
+/** A node list, or none when the field holds no array. */
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+/** A string field, `undefined` when it holds anything else. */
+const textOf = (value: unknown): string | undefined =>
+  typeof value === 'string' ? value : undefined;
 
 const JSX_NODE = /^JSX(?:Element|Fragment)$/;
 
@@ -181,7 +179,7 @@ const JSX_NODE = /^JSX(?:Element|Fragment)$/;
 const hasJsx = (node: unknown): boolean => {
   if (!node || typeof node !== 'object') return false;
   if (Array.isArray(node)) return node.some(hasJsx);
-  if (JSX_NODE.test((node as AstNode).type)) return true;
+  if (JSX_NODE.test(String(prop(node, 'type')))) return true;
   return Object.entries(node).some(
     ([key, value]) => key !== 'loc' && key !== 'start' && key !== 'end' && hasJsx(value),
   );
@@ -196,41 +194,36 @@ const STORY_TYPES = /^(?:StoryFn|StoryObj|Story|Decorator|Meta)$/;
  * a render callback belongs in the story body, inline. As the design-system gate.
  */
 export const jsxHelpers = (file: string, source: string): string[] =>
-  parse(source, file)
-    .program.body.flatMap(statement => {
-      if (statement.type === 'FunctionDeclaration') {
-        return statement.id?.name && hasJsx(statement) ? [statement.id.name] : [];
+  listOf(prop(prop(parse(source, file), 'program'), 'body'))
+    .flatMap((statement): string[] => {
+      if (prop(statement, 'type') === 'FunctionDeclaration') {
+        const name = textOf(prop(prop(statement, 'id'), 'name'));
+        return name && hasJsx(statement) ? [name] : [];
       }
-      if (statement.type !== 'VariableDeclaration') return [];
-      return (statement.declarations ?? []).flatMap(declaration => {
-        const name = declaration.id?.type === 'Identifier' ? declaration.id.name : undefined;
-        const type = declaration.id?.typeAnnotation?.typeAnnotation?.typeName?.name;
-        const value = declaration.init;
+      if (prop(statement, 'type') !== 'VariableDeclaration') return [];
+      return listOf(prop(statement, 'declarations')).flatMap((declaration): string[] => {
+        const id = prop(declaration, 'id');
+        const name = prop(id, 'type') === 'Identifier' ? textOf(prop(id, 'name')) : undefined;
+        const annotation = prop(prop(id, 'typeAnnotation'), 'typeAnnotation');
+        const type = textOf(prop(prop(annotation, 'typeName'), 'name'));
+        const value = prop(declaration, 'init');
         if (!name || !value || (type && STORY_TYPES.test(type))) return [];
-        const isFunction = /^(?:Arrow)?FunctionExpression$/.test(value.type);
-        return (isFunction && hasJsx(value)) || JSX_NODE.test(value.type) ? [name] : [];
+        const valueType = String(prop(value, 'type'));
+        const isFunction = /^(?:Arrow)?FunctionExpression$/.test(valueType);
+        return (isFunction && hasJsx(value)) || JSX_NODE.test(valueType) ? [name] : [];
       });
     })
     // PascalCase names are components, reported by `localComponents`.
     .filter(name => !(/^[A-Z]/.test(name) && /[a-z]/.test(name)))
     .map(name => `${basename(file)}#${name}`);
 
-/** A JSX node, as Babel parses it: only the fields the wrapper check reads. */
-interface JsxNode {
-  type: string;
-  value?: string;
-  openingElement?: {
-    name: { type: string; name?: string };
-    attributes: { type: string; name?: { name: string } }[];
-  };
-  children?: JsxNode[];
-}
-
 /** A JSX element's tag name, `undefined` for anything else. */
-const tagOf = (node: JsxNode) =>
-  node.type === 'JSXElement' && node.openingElement?.name.type === 'JSXIdentifier'
-    ? node.openingElement.name.name
+const tagOf = (node: unknown) => {
+  const name = prop(prop(node, 'openingElement'), 'name');
+  return prop(node, 'type') === 'JSXElement' && prop(name, 'type') === 'JSXIdentifier'
+    ? textOf(prop(name, 'name'))
     : undefined;
+};
 
 /**
  * Every bare `div` or `span` (no attribute but `key`, `role` or `aria-*`) right inside a part whose
@@ -243,17 +236,16 @@ const bareWrappers = (file: string, parts: Set<string>) => {
   const visit = (node: unknown): void => {
     if (!node || typeof node !== 'object') return;
     if (Array.isArray(node)) return node.forEach(visit);
-    const jsx = node as JsxNode;
-    const parent = tagOf(jsx);
+    const parent = tagOf(node);
     if (parent && parts.has(parent)) {
-      for (const child of jsx.children ?? []) {
+      for (const child of listOf(prop(node, 'children'))) {
         const tag = tagOf(child);
         if (tag !== 'div' && tag !== 'span') continue;
-        const bare = child.openingElement?.attributes.every(attr =>
-          /^(key|role|aria-[a-z]+)$/.test(attr.name?.name ?? '{...}'),
+        const bare = listOf(prop(prop(child, 'openingElement'), 'attributes')).every(attr =>
+          /^(key|role|aria-[a-z]+)$/.test(textOf(prop(prop(attr, 'name'), 'name')) ?? '{...}'),
         );
-        const inner = (child.children ?? []).filter(
-          c => !(c.type === 'JSXText' && !c.value?.trim()),
+        const inner = listOf(prop(child, 'children')).filter(
+          c => !(prop(c, 'type') === 'JSXText' && !textOf(prop(c, 'value'))?.trim()),
         );
         const tags = inner.map(tagOf);
         if (bare && tags.length && tags.every(t => t && parts.has(t))) {

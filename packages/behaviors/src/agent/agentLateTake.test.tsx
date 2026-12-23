@@ -4,6 +4,7 @@
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { cleanup, render, screen } from '@testing-library/react';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import { ofType } from '../tests/dom';
 import { createAgent } from './index';
 import { offPage } from './registry';
 
@@ -61,5 +62,5 @@ it('a step after a change its parent takes late waits for the page to render it'
   });
   await rs.advanceTimersByTimeAsync(2000);
   expect((await outcome).error?.message).toMatch(/is behind what is open/);
-  expect((screen.getByTestId('terms') as HTMLInputElement).checked).toBe(false);
+  expect(ofType(screen.getByTestId('terms'), HTMLInputElement).checked).toBe(false);
 });

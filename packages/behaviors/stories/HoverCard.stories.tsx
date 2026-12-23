@@ -130,7 +130,8 @@ type Person = (typeof PEOPLE)[number];
 export const SharedTriggers: StoryFn<typeof meta> = () => {
   const [person, setPerson] = useState<Person | undefined>();
 
-  const handlePayloadChange = (payload: unknown) => setPerson(payload as Person);
+  const handlePayloadChange = (payload: unknown) =>
+    setPerson(PEOPLE.find(entry => entry === payload));
 
   return (
     <HoverCardRoot data-testid='hover-card' onPayloadChange={handlePayloadChange}>

@@ -47,8 +47,10 @@ async function settle() {
     await Promise.resolve();
   }
   // A faked timer or frame never fires by itself, so waiting on one would never return.
-  const faked = setTimeout as unknown as { clock?: unknown; _isMockFunction?: boolean };
-  if (faked.clock || faked._isMockFunction) return;
+  const faked = setTimeout;
+  if (('clock' in faked && faked.clock) || ('_isMockFunction' in faked && faked._isMockFunction)) {
+    return;
+  }
   await new Promise(resolve => setTimeout(resolve));
   const frame = () =>
     new Promise(resolve =>
@@ -63,7 +65,8 @@ async function settle() {
 // "Shift+Tab" is Tab with Shift held, and "Space" is " ".
 function parseKey(name: string) {
   const parts = name.split('+');
-  const key = parts.pop()!;
+  // `split` leaves at least one part.
+  const key = parts.pop() ?? '';
   const held = new Set(parts.map(part => part.toLowerCase()));
   return {
     key: key === 'Space' ? ' ' : key,
@@ -99,7 +102,7 @@ function isEditable(
       !/^(button|checkbox|radio|submit|reset|range|color|file|image)$/.test(el.type)
     );
   }
-  return (el as HTMLElement).isContentEditable;
+  return el instanceof HTMLElement && el.isContentEditable;
 }
 
 // Tab skips what isn't rendered or can't be used, but not `aria-hidden`, as browsers do.
@@ -116,19 +119,17 @@ function tabOrder(doc: Document) {
 
 function moveTab(doc: Document, backward: boolean, scope?: Element) {
   const stops = tabOrder(doc);
-  const active = doc.activeElement as HTMLElement | null;
+  const active = doc.activeElement;
   // With focus outside `scope`, like on a page's own button, Tab goes into it.
   if (scope && !(active && scope.contains(active))) {
     const inside = stops.filter(el => scope.contains(el));
     return (backward ? inside.at(-1) : inside[0])?.focus();
   }
-  const index = active ? stops.indexOf(active) : -1;
+  const index = active ? stops.findIndex(stop => stop === active) : -1;
   const next = backward ? (index < 0 ? stops.at(-1) : stops[index - 1]) : stops[index + 1];
   if (next) {
     next.focus();
-  } else {
-    active?.blur();
-  }
+  } else if (active instanceof HTMLElement || active instanceof SVGElement) active.blur();
 }
 
 // Enter and Space click a button as a browser does: a click with no pointer
@@ -182,7 +183,7 @@ function insert(el: HTMLInputElement | HTMLTextAreaElement | HTMLElement, data: 
   );
 }
 
-const activates = (el: Element | null, key: string) =>
+const activates = (el: Element | null, key: string): el is HTMLElement =>
   !!el &&
   (key === 'Enter'
     ? el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement
@@ -217,14 +218,16 @@ function nativeKey(el: HTMLInputElement, key: string) {
       : [inline[1], 'ArrowUp'].includes(key)
         ? -1
         : 0;
-    const group = [
-      ...(el.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLInputElement>(
-        'input[type=radio]',
-      ),
-    ].filter(
-      radio =>
+    const root = el.getRootNode();
+    const within =
+      root instanceof Document || root instanceof DocumentFragment || root instanceof Element
+        ? root
+        : el;
+    const group = [...within.querySelectorAll('input[type=radio]')].filter(
+      (radio): radio is HTMLInputElement =>
         radio === el ||
-        (radio.name === el.name &&
+        (radio instanceof HTMLInputElement &&
+          radio.name === el.name &&
           radio.form === el.form &&
           !radio.matches(':disabled') &&
           rendered(radio)),
@@ -242,18 +245,17 @@ function nativeKey(el: HTMLInputElement, key: string) {
     const value = Number.parseFloat(el.value);
     const page = Math.max(step, (max - min) / 10);
     const top = any ? max : min + Math.floor((max - min) / step) * step;
+    const jumps: Record<string, number> = {
+      PageUp: value + page,
+      PageDown: value - page,
+      Home: min,
+      End: max,
+    };
     const next = [inline[0], 'ArrowUp'].includes(key)
       ? value + step
       : [inline[1], 'ArrowDown'].includes(key)
         ? value - step
-        : (
-            {
-              PageUp: value + page,
-              PageDown: value - page,
-              Home: min,
-              End: max,
-            } as Record<string, number>
-          )[key];
+        : jumps[key];
     if (next === undefined) {
       return;
     }
@@ -273,7 +275,7 @@ function nativeKey(el: HTMLInputElement, key: string) {
 async function keys(doc: Document, names: string[], scope?: Element) {
   for (const name of names) {
     const init = parseKey(name);
-    const target = (doc.activeElement as HTMLElement | null) ?? doc.body;
+    const target = doc.activeElement ?? doc.body;
     const proceeds = target.dispatchEvent(keyEvent('keydown', init));
     if (proceeds && init.key === 'Tab') {
       moveTab(doc, init.shiftKey, scope);
@@ -288,7 +290,7 @@ async function keys(doc: Document, names: string[], scope?: Element) {
     if (proceeds && init.key === 'Enter' && activates(target, 'Enter')) {
       keyClick(target);
     }
-    const up = (doc.activeElement as HTMLElement | null) ?? doc.body;
+    const up = doc.activeElement ?? doc.body;
     up.dispatchEvent(keyEvent('keyup', init));
     if (proceeds && init.key === ' ' && activates(target, ' ')) {
       keyClick(target);

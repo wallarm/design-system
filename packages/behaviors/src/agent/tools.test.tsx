@@ -14,7 +14,7 @@ import { offPage } from './registry';
 afterEach(() => {
   cleanup();
   offPage.clear();
-  delete (document as { modelContext?: unknown }).modelContext;
+  Reflect.deleteProperty(document, 'modelContext');
 });
 
 function Digest() {
@@ -99,7 +99,9 @@ describe('agent', () => {
     expect(checkedOf(agent)).toBe(false);
     expect(asked).toHaveLength(2);
     // Without one, it refuses to register.
-    expect(() => registerTools(agent, {} as never)).toThrow('registerTools needs an `allow`');
+    const noAllow: Parameters<typeof registerTools>[1] = { allow: () => true };
+    Reflect.deleteProperty(noAllow, 'allow');
+    expect(() => registerTools(agent, noAllow)).toThrow('registerTools needs an `allow`');
     // Each tool is the method of the same name.
     expect(await tools.get('snapshot')?.execute({})).toEqual(agent.snapshot());
     expect(await tools.get('query')?.execute({ within: 'Nothing' })).toEqual({
@@ -107,7 +109,7 @@ describe('agent', () => {
     });
     remove();
     expect(tools.size).toBe(0);
-    delete (document as { modelContext?: unknown }).modelContext;
+    Reflect.deleteProperty(document, 'modelContext');
     // Without WebMCP it does nothing.
     expect(() => registerTools(agent, { allow: () => true })()).not.toThrow();
   });

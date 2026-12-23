@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from '@rstest/core';
 import { readdirSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { REASON_EVENTS } from '../../kernel/reasons';
+import { defined } from '../dom';
 import { BEHAVIOR_GROUPS } from './groups';
 import { type BehaviorsMetadata, buildMetadata } from './model';
 import {
@@ -80,15 +81,22 @@ describe('docs render', () => {
       const text = renderLlmsPart(part);
       expect(bytes(text), part.slug).toBeLessThanOrEqual(15_000);
       expect(text).toContain('](../llms.txt)');
-      const links = [...text.matchAll(/^- \[[^\]]+\]\(\.\.\/([^)]+)\)/gm)].map(m => m[1]!);
+      const links = [...text.matchAll(/^- \[[^\]]+\]\(\.\.\/([^)]+)\)/gm)].map(
+        ([, link = '']) => link,
+      );
       expect(new Set(links).size, part.slug).toBe(links.length);
       for (const link of links) expect(generated.has(link), link).toBe(true);
       seen.push(...links);
     }
     expect(seen.sort()).toEqual([...generated].sort());
-    expect(renderLlmsPart(llmsParts(meta).find(p => p.slug === 'guides')!)).toContain(
-      '- [Build a Component](../guides/build-a-component.md): A component the',
-    );
+    expect(
+      renderLlmsPart(
+        defined(
+          llmsParts(meta).find(p => p.slug === 'guides'),
+          'guides',
+        ),
+      ),
+    ).toContain('- [Build a Component](../guides/build-a-component.md): A component the');
   });
 
   it('llms-full.txt has the intro, then README, reasons and every page exactly once', () => {
@@ -100,9 +108,9 @@ describe('docs render', () => {
       ...meta.guides.map(g => `guides/${g.topic}.md`),
     ];
     const full = renderLlmsFull(meta, path => `# ${path}\n\nBody of ${path}.\n`);
-    expect(full.startsWith(renderLlms(meta).split('\nStart with ')[0]!)).toBe(true);
+    expect(full.startsWith(renderLlms(meta).split('\nStart with ')[0] ?? '')).toBe(true);
     expect(renderLlms(meta)).toContain('](llms-full.txt)');
-    const order = [...full.matchAll(/^Page: `docs\/([^`]+)`\.$/gm)].map(m => m[1]!);
+    const order = [...full.matchAll(/^Page: `docs\/([^`]+)`\.$/gm)].map(([, path = '']) => path);
     expect(order.slice(0, 2)).toEqual(['README.md', 'reasons.md']);
     expect([...order].sort()).toEqual([...paths].sort());
     expect(order).toEqual([
@@ -116,7 +124,9 @@ describe('docs render', () => {
 
   it('a summary in a part is at most 100 characters', () => {
     const summaries = llmsParts(meta).flatMap(part =>
-      [...renderLlmsPart(part).matchAll(/^- \[[^\]]+\]\([^)]+\): (.*)$/gm)].map(m => m[1]!),
+      [...renderLlmsPart(part).matchAll(/^- \[[^\]]+\]\([^)]+\): (.*)$/gm)].map(
+        ([, summary = '']) => summary,
+      ),
     );
     expect(summaries).toHaveLength(
       meta.primitives.length + meta.behaviors.length + meta.guides.length,
@@ -154,7 +164,9 @@ describe('docs render', () => {
 
   it('a behavior page lists the members of each interface', () => {
     const page = (name: string) =>
-      renderBehavior(meta.behaviors.find(b => b.name === name) ?? meta.behaviors[0]!);
+      renderBehavior(
+        meta.behaviors.find(b => b.name === name) ?? defined(meta.behaviors[0], 'a behavior'),
+      );
     expect(page('rovingFocus')).toContain('- `remember?: boolean`: Whether the stop stays on');
     expect(page('rovingFocus')).toContain('- `keys(): string[]`: The keys the keyboard reaches');
     expect(page('mount')).toContain(
@@ -164,7 +176,7 @@ describe('docs render', () => {
 
   it('a primitive page lists its import, parts, options and reasons', () => {
     const page = renderPrimitive(
-      meta.primitives.find(p => p.name === 'listbox') ?? meta.primitives[0]!,
+      meta.primitives.find(p => p.name === 'listbox') ?? defined(meta.primitives[0], 'a primitive'),
     );
     expect(page).toContain("import { listbox } from '@wallarm-org/behaviors';");
     expect(page).toContain(

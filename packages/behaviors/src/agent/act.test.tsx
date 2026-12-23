@@ -10,6 +10,7 @@ import { setAnnouncer } from '../behaviors/platform/announce';
 import { createController } from '../kernel/controller';
 import { createChange } from '../kernel/createChange';
 import { definePrimitive } from '../kernel/definePrimitive';
+import { prop } from '../kernel/narrow';
 import type { AgentSurface } from '../kernel/types';
 import { createParts } from '../react/createParts';
 import * as Accordion from '../react/parts/accordion/Accordion';
@@ -25,13 +26,8 @@ import * as Tabs from '../react/parts/tabs/Tabs';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
 import * as Tooltip from '../react/parts/tooltip/Tooltip';
 import { useNativeField } from '../react/useNativeField';
-import {
-  AGENT_ACTION_EVENT,
-  type Agent,
-  type AgentActionDetail,
-  type AgentStep,
-  createAgent,
-} from './index';
+import { ofType } from '../tests/dom';
+import { AGENT_ACTION_EVENT, type Agent, type AgentStep, createAgent } from './index';
 import { offPage } from './registry';
 
 afterEach(() => {
@@ -299,7 +295,7 @@ describe('agent', () => {
   });
 
   it("acts run one at a time, so one can't answer the confirm another waits on", async () => {
-    let answer = (_yes: boolean) => undefined as unknown;
+    let answer: (yes: boolean) => unknown = () => undefined;
     render(
       <>
         <Terms />
@@ -350,14 +346,17 @@ describe('agent', () => {
   it('a step without a ref or an action fails with a message the model can act on', async () => {
     const agent = createAgent();
     render(<Terms />);
-    const noRef = await agent.act({ steps: [{ action: 'press' } as unknown as AgentStep] });
+    // A model's step with a key left out: built whole, then the key taken away.
+    const withoutRef: AgentStep = { ref: 'Accept the terms', action: 'press' };
+    Reflect.deleteProperty(withoutRef, 'ref');
+    const noRef = await agent.act({ steps: [withoutRef] });
     expect(noRef.error).toEqual({
       step: 0,
       message: "steps[0] needs a ref: a component's ref from snapshot, or its label. No step ran.",
     });
-    const noAction = await agent.act({
-      steps: [{ ref: 'Accept the terms' } as unknown as AgentStep],
-    });
+    const withoutAction: AgentStep = { ref: 'Accept the terms', action: 'press' };
+    Reflect.deleteProperty(withoutAction, 'action');
+    const noAction = await agent.act({ steps: [withoutAction] });
     expect(noAction.error?.message).toBe(
       'steps[0], on "Accept the terms", needs an action, like "press". No step ran.',
     );
@@ -505,9 +504,7 @@ describe('agent press', () => {
     await agent.act({ steps: [{ ref: 'Save', action: 'press' }] });
     screen.getByTestId('save').click();
     document.removeEventListener('click', onClick);
-    const marked = (globalThis as Record<symbol, unknown>)[
-      Symbol.for('wds.agent.clicks@1')
-    ] as WeakSet<Event>;
+    const marked = ofType(prop(globalThis, Symbol.for('wds.agent.clicks@1')), WeakSet);
     expect(clicks.map(event => marked.has(event))).toEqual([true, false]);
   });
 
@@ -1143,7 +1140,7 @@ describe('agent act on a popup', () => {
       steps: [{ ref: 'Tom Becker', action: 'press', args: ['Remove'] }],
     });
     await waitFor(() => expect(answer).toBeDefined());
-    (screen.getByRole('button', { name: 'Remove' }) as HTMLButtonElement).disabled = true;
+    ofType(screen.getByRole('button', { name: 'Remove' }), HTMLButtonElement).disabled = true;
     answer?.(true);
     const result = await outcome;
     expect(result).toMatchObject({
@@ -1493,7 +1490,9 @@ describe('an agent step commits', () => {
     // its controller, so its change is the agent's, as upstream's `limit.api.setValue` is.
     const agent = createAgent();
     const limit =
-      createController<NonNullable<ComponentProps<typeof NumberInput.Root>['controller']>>();
+      createController<
+        Required<NonNullable<ComponentProps<typeof NumberInput.Root>['controller']>>
+      >();
     const onLimitCommit = rs.fn(() => {
       throw new Error('Limit 4242 was refused');
     });
@@ -1582,8 +1581,8 @@ describe('an agent step commits', () => {
   it('a step whose commit throws reports ok false in wds:agent-action', async () => {
     const said = rs.fn();
     setAnnouncer(said);
-    const heard: AgentActionDetail[] = [];
-    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    const heard: unknown[] = [];
+    const listener = (event: Event) => heard.push(ofType(event, CustomEvent).detail);
     document.addEventListener(AGENT_ACTION_EVENT, listener);
     try {
       const agent = createAgent();

@@ -71,7 +71,10 @@ export interface ContractListOptions {
 /** A horizontal toolbar of items with one roving tab stop; disabled items are skipped. */
 export const contractList = definePrimitive({
   name: 'contract-list',
-  state: (_options: ContractListOptions) => ({ stop: null as string | null, disabled: false }),
+  state: (_options: ContractListOptions): { stop: string | null; disabled: boolean } => ({
+    stop: null,
+    disabled: false,
+  }),
   sync: options => ({ disabled: options.disabled ?? false }),
   options: { loop: 'boolean', disabled: 'boolean' },
   api: ctx => ({
@@ -365,8 +368,10 @@ function valueControl<O, S, A, Slots>(
     when,
     mount() {
       const mounted = mountPrimitive(primitive, options, `<form>${markup}</form>`);
+      const form = mounted.container.querySelector('form');
+      if (!form) throw new Error(`${primitive.name}: the contract markup has no form`);
       return {
-        form: mounted.container.querySelector('form') as HTMLFormElement,
+        form,
         set: () => {
           set(mounted.api);
         },

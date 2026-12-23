@@ -330,10 +330,7 @@ export const BehaviorApi: FC<{ names: string[] }> = ({ names }) =>
             <Code>{importPath(item.entry)}</Code>
           </h4>
           <Source
-            code={withMembers(
-              item.signature,
-              'members' in item ? (item.members as readonly Member[]) : undefined,
-            )}
+            code={withMembers(item.signature, 'members' in item ? item.members : undefined)}
             language='typescript'
             dark
           />

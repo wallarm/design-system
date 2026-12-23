@@ -220,7 +220,8 @@ async function checkNavigation(
     // Walks to the last item, a step at a time.
     for (let guard = items.length; guard > 0; guard--) {
       const all = composite.items();
-      const index = all.indexOf(currentItem(context, composite)!);
+      const current = currentItem(context, composite);
+      const index = current ? all.indexOf(current) : -1;
       if (!scan(all, index + 1, 1).reached) {
         break;
       }
@@ -274,7 +275,8 @@ async function checkTypeahead(
       /^[a-z0-9]$/.test(initialOf(item)) &&
       items.filter(other => initialOf(other) === initialOf(item)).length === 1,
   );
-  const index = items.indexOf(currentItem(context, composite)!);
+  const current = currentItem(context, composite);
+  const index = current ? items.indexOf(current) : -1;
   if (unique.length === 1 && unique[0] === items[index]) {
     await context.press(index < items.length - 1 ? arrows.next : arrows.previous);
   }

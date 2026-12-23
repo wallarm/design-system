@@ -31,14 +31,13 @@ export function countCalls(): CallCounter {
   const count = (target: object, name: string, counts = (_args: unknown[]) => true) => {
     const descriptor = Object.getOwnPropertyDescriptor(target, name);
     // jsdom's window functions are accessors in the test runner; read the function they hold.
-    const original = (descriptor?.value ?? descriptor?.get?.call(target)) as
-      | ((...args: unknown[]) => unknown)
-      | undefined;
+    const original: unknown = descriptor?.value ?? descriptor?.get?.call(target);
     if (!descriptor || typeof original !== 'function') return;
+    const native = original;
     const own = new WeakMap<object, (...args: unknown[]) => unknown>();
-    function counted(this: object, ...args: unknown[]) {
+    function counted(this: object, ...args: unknown[]): unknown {
       if (counts(args)) bump(name);
-      return ((this && own.get(this)) ?? original)?.apply(this, args);
+      return ((this && own.get(this)) ?? native).apply(this, args);
     }
     Object.defineProperty(target, name, {
       configurable: true,

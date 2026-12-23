@@ -29,18 +29,20 @@ const projects = new Map<string, Project>();
 /** One ts-morph project per package (the `tsconfig.json` above `file`), made on first use. */
 export function projectFor(file: string): Project {
   let dir = dirname(resolve(file));
-  while (!projects.has(dir)) {
+  for (;;) {
+    const known = projects.get(dir);
+    if (known) return known;
     const config = join(dir, 'tsconfig.json');
     try {
       const project = new Project({ tsConfigFilePath: config, skipAddingFilesFromTsConfig: true });
       projects.set(dir, project);
+      return project;
     } catch {
       const up = dirname(dir);
       if (up === dir) throw new Error(`no tsconfig.json above ${file}`);
       dir = up;
     }
   }
-  return projects.get(dir) as Project;
 }
 
 const sourceOf = (file: string) => {
@@ -98,11 +100,24 @@ function spreadConfigs(expr: Node): Node[] {
     );
   const chain = (node: Node, depth: number): Node[] =>
     depth ? inits(node).flatMap(value => [value, ...chain(value, depth - 1)]) : [];
+  const configOf = (call: Node) =>
+    call
+      .asKind(SyntaxKind.CallExpression)
+      ?.getArguments()[0]
+      ?.asKind(SyntaxKind.ObjectLiteralExpression) ?? [];
+  const isDefine = (call: Node) =>
+    call.asKind(SyntaxKind.CallExpression)?.getExpression().getText() === 'definePrimitive';
   return chain(expr, 3).flatMap(value => {
-    const call = value.asKind(SyntaxKind.CallExpression);
-    return call?.getExpression().getText() === 'definePrimitive'
-      ? (call.getArguments()[0]?.asKind(SyntaxKind.ObjectLiteralExpression) ?? [])
-      : [];
+    const call =
+      value.asKind(SyntaxKind.CallExpression) ??
+      value.getFirstDescendantByKind(SyntaxKind.CallExpression);
+    if (!call) return [];
+    if (isDefine(call)) return configOf(call);
+    // A factory (`checkboxWith('switch').config`): the `definePrimitive` calls in its body.
+    return declarationsOf(call.getExpression())
+      .filter(d => d.isKind(SyntaxKind.FunctionDeclaration))
+      .flatMap(d => d.getDescendantsOfKind(SyntaxKind.CallExpression).filter(isDefine))
+      .flatMap(configOf);
   });
 }
 
@@ -166,7 +181,7 @@ function reach(start: Node): { states: Set<string>; vars: Set<string>; seen: Set
       const text = literal.getLiteralText();
       if (STATE.test(text)) states.add(text);
       else if (VAR.test(text)) vars.add(text);
-      for (const [, name] of text.matchAll(STYLE_VAR)) vars.add(name as string);
+      for (const [, name = ''] of text.matchAll(STYLE_VAR)) vars.add(name);
     }
     for (const id of node.getDescendantsOfKind(SyntaxKind.Identifier)) follow(id);
   };

@@ -18,6 +18,7 @@ import {
   roleOf,
 } from '../kernel/accessibleName';
 import { closest } from '../kernel/closest';
+import { shared, viewOf } from '../kernel/narrow';
 
 const marks = ['data-agent-confirm', 'data-agent-hidden', 'data-agent-human', 'data-agent-secret'];
 
@@ -82,12 +83,12 @@ function textOf(el: Element, skip: Element[] = []): string {
 }
 
 const namersOf = (el: Element) => {
-  const root = el.getRootNode() as Node & {
-    getElementById?: (id: string) => Element | null;
-  };
+  const root = el.getRootNode();
+  const { Document, DocumentFragment } = viewOf(el);
+  const scope = root instanceof Document || root instanceof DocumentFragment ? root : undefined;
   return (el.getAttribute('aria-labelledby') ?? '')
     .split(/\s+/)
-    .flatMap(id => (id && root.getElementById?.(id)) || []);
+    .flatMap(id => (id && scope?.getElementById(id)) || []);
 };
 
 // An element's accessible name without what `data-agent-hidden` keeps from
@@ -137,8 +138,11 @@ function nameOf(el: Element): string {
 
 // Elements already checked, per realm, so two copies of the bridge warn once per element. Its shape
 // is a protocol between package copies: change it only with a new key.
-const marked = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.marked@1')] ??=
-  new WeakSet<Element>()) as WeakSet<Element>;
+const marked = shared(
+  'wds.agent.marked@1',
+  (value): value is WeakSet<Element> => value instanceof WeakSet,
+  () => new WeakSet<Element>(),
+);
 
 /**
  * Warns about a misspelled agent mark, like `data-agent-confim`, on the

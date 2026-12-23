@@ -137,9 +137,9 @@ export function llmsParts(meta: BehaviorsMetadata): LlmsPart[] {
       slug: group.slug,
       title: group.title,
       about: group.about,
-      pages: group.names.flatMap(name => {
+      pages: group.names.flatMap((name): [string, string, string][] => {
         const b = byName.get(name);
-        return b ? [[`behaviors/${b.name}.md`, b.name, b.summary] as [string, string, string]] : [];
+        return b ? [[`behaviors/${b.name}.md`, b.name, b.summary]] : [];
       }),
     })),
     {

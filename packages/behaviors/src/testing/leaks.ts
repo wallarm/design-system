@@ -50,10 +50,11 @@ export function trackLeaks(): { read(): LeakCounts; restore(): void } {
   }
 
   const listeners = new Set<Listener>();
-  for (const [name, target] of [
+  const targets: [string, EventTarget][] = [
     ['window', window],
     ['document', document],
-  ] as [string, EventTarget][]) {
+  ];
+  for (const [name, target] of targets) {
     const find = (type: string, callback: unknown, capture: boolean) =>
       [...listeners].find(
         entry =>
@@ -100,9 +101,20 @@ export function trackLeaks(): { read(): LeakCounts; restore(): void } {
 
   // On the prototypes, so an observer made before the start counts once it observes again.
   const observed = new Map<object, Set<Node>>();
-  type Observer = Pick<ResizeObserver, 'observe' | 'unobserve' | 'disconnect'>;
-  for (const name of ['MutationObserver', 'ResizeObserver', 'IntersectionObserver'] as const) {
-    const prototype = globalThis[name]?.prototype as Observer | undefined;
+  type Observer = Pick<MutationObserver, 'disconnect'> & {
+    observe(target: Node, ...rest: never[]): void;
+  };
+  type Unobserving = Observer & Pick<ResizeObserver, 'unobserve'>;
+  // A test DOM may lack some of them.
+  const unobserving: (Unobserving | undefined)[] = [
+    globalThis.ResizeObserver?.prototype,
+    globalThis.IntersectionObserver?.prototype,
+  ];
+  const observers: (Observer | undefined)[] = [
+    globalThis.MutationObserver?.prototype,
+    ...unobserving,
+  ];
+  for (const prototype of observers) {
     if (!prototype) continue;
     wrap(
       prototype,
@@ -122,12 +134,14 @@ export function trackLeaks(): { read(): LeakCounts; restore(): void } {
           observed.delete(this);
         },
     );
-    if (name === 'MutationObserver') continue;
+  }
+  for (const prototype of unobserving) {
+    if (!prototype) continue;
     wrap(
       prototype,
       'unobserve',
       native =>
-        function (this: Observer, target) {
+        function (this: Unobserving, target) {
           native.call(this, target);
           const targets = observed.get(this);
           targets?.delete(target);

@@ -3,13 +3,9 @@
 // this compares what `reads` promises with what `attrs` and `present` really give.
 import { afterEach, describe, expect, it } from '@rstest/core';
 import * as behaviors from '../index';
-import type { Primitive } from '../kernel/definePrimitive';
-import type { SlotDefinition } from '../kernel/types';
+import { isRecord, prop } from '../kernel/narrow';
 import { fixture, type PrimitiveFixture } from '../testing/fixture';
 import { FIXTURES } from './fixtures';
-
-type Slot = SlotDefinition<unknown, unknown>;
-type AnyPrimitive = Primitive<unknown, unknown, unknown, Record<string, Slot>>;
 
 const LETTERS = [
   { value: 'a', label: 'A' },
@@ -107,23 +103,29 @@ afterEach(() => {
  * Notes what each part of `primitive` gave for each `reads` string: the strings that gave two
  * results, and the slots with a part whose string changed.
  */
-function watchReads(primitive: AnyPrimitive) {
+// The primitives are read by name off the package, so their slots are read as unknown: a slot's
+// functions are called as they come and what they give is kept as unknown.
+function watchReads(slots: Record<PropertyKey, unknown>) {
   const changed = new Set<string>();
   const broken: unknown[] = [];
-  for (const [slot, def] of Object.entries(primitive.config.slots)) {
+  for (const [slot, def] of Object.entries(slots)) {
+    if (!isRecord(def)) continue;
     const { attrs, reads } = def;
-    if (!attrs || !reads) continue;
+    if (typeof attrs !== 'function' || typeof reads !== 'function') continue;
     // `mount` gives each part one props object for good.
-    const parts = new Map<unknown, Map<string, string>>();
-    def.attrs = (state, view) => {
-      const given = attrs.call(def, state, view);
-      const result = JSON.stringify([def.present?.(state, view) ?? true, given]);
-      const string = reads.call(def, state, view);
-      const seen = parts.get(view.props) ?? new Map<string, string>();
-      parts.set(view.props, seen);
+    const parts = new Map<unknown, Map<unknown, string>>();
+    def.attrs = (state: unknown, view: unknown) => {
+      const given: unknown = attrs.call(def, state, view);
+      const { present } = def;
+      const shown: unknown = typeof present === 'function' ? present.call(def, state, view) : true;
+      const result = JSON.stringify([shown ?? true, given]);
+      const string: unknown = reads.call(def, state, view);
+      const props = prop(view, 'props');
+      const seen = parts.get(props) ?? new Map<unknown, string>();
+      parts.set(props, seen);
       const before = seen.get(string);
       if (before !== undefined && before !== result)
-        broken.push({ slot, key: view.key, reads: string, before, result });
+        broken.push({ slot, key: prop(view, 'key'), reads: string, before, result });
       seen.set(string, result);
       if (seen.size > 1) changed.add(slot);
       return given;
@@ -135,10 +137,14 @@ function watchReads(primitive: AnyPrimitive) {
   return { changed, broken };
 }
 
-const primitives = behaviors as unknown as Record<string, AnyPrimitive>;
-const primitiveOf = (name: string) => primitives[name.split(' ')[0] as string] as AnyPrimitive;
+// A case is named by its primitive's export, then what it is: `select levels`.
+function slotsOf(name: string) {
+  const slots = prop(prop(prop(behaviors, name.split(' ')[0] ?? ''), 'config'), 'slots');
+  if (!isRecord(slots)) throw new Error(`${name} names no primitive.`);
+  return slots;
+}
 const cases = [...Object.entries(FIXTURES), ...Object.entries(MORE)].filter(([name]) =>
-  Object.values(primitiveOf(name).config.slots).some(slot => slot.reads),
+  Object.values(slotsOf(name)).some(slot => prop(slot, 'reads')),
 );
 
 async function drive({ name, keys, mount }: PrimitiveFixture) {
@@ -159,7 +165,7 @@ async function drive({ name, keys, mount }: PrimitiveFixture) {
 
 describe('reads', () => {
   it.each(cases)('%s: one reads string never stands for two results', async (name, entry) => {
-    const { changed, broken } = watchReads(primitiveOf(name));
+    const { changed, broken } = watchReads(slotsOf(name));
     await drive(entry);
     expect(broken).toEqual([]);
     // Its options really changed while they were watched.

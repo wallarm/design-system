@@ -4,17 +4,14 @@
 // a slot's props are its `props` list, with `specs` for the ones declared with
 // a kind; one declared `true` has no kind, so its attribute reads as what it
 // looks like (a bare or "true"/"false" attribute a boolean, else a string).
-import type { Primitive } from '../kernel/definePrimitive';
-import type { PropKind, PropSpec, SlotDefinition } from '../kernel/types';
+import type { AnySlots } from '../kernel/definePrimitive';
+import type { PropKind, PropSpec } from '../kernel/types';
 
 /** A slot prop's declaration: a kind, or `true` for one declared without. */
 type SlotPropSpec = PropSpec | true;
 
 /** Each slot's props by name, as the slot declares them. */
-function slotSchema<O, S, A>(
-  primitive: Primitive<O, S, A, unknown>,
-): Record<string, Record<string, SlotPropSpec>> {
-  const slots = primitive.config.slots as Record<string, SlotDefinition<unknown, unknown>>;
+function slotSchema<S, A>(slots: AnySlots<S, A>): Record<string, Record<string, SlotPropSpec>> {
   return Object.fromEntries(
     Object.entries(slots).map(([slot, def]) => [
       slot,
@@ -50,7 +47,8 @@ function parseProp(spec: SlotPropSpec, attribute: string) {
   }
   if (kind === 'value') {
     try {
-      return JSON.parse(attribute) as unknown;
+      const parsed: unknown = JSON.parse(attribute);
+      return parsed;
     } catch {
       return attribute;
     }

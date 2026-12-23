@@ -5,7 +5,7 @@ export type Equals<A, B> =
 /**
  * `true` when a `From` fits where a `To` is expected: `const no: Assignable<{ multiple: true;
  * defaultValue: 'a' }, TreeRootProps> = false` states a rejected prop combination without
- * `@ts-expect-error`.
+ * a suppression comment.
  */
 export type Assignable<From, To> = [From] extends [To] ? true : false;
 

@@ -24,8 +24,9 @@ import { menu } from '../primitives/menu/menuPrimitive';
 import { radioGroup } from '../primitives/radioGroup/radioGroupPrimitive';
 import { slider } from '../primitives/slider/sliderPrimitive';
 import { tabs } from '../primitives/tabs/tabsPrimitive';
+import { defined } from '../tests/dom';
 import { nativeKey, settle } from './input';
-import { type Mounted, mount } from './mount';
+import { mount } from './mount';
 import { partAttrs, partPresent, partState } from './parts';
 
 const mounts: { unmount: () => void }[] = [];
@@ -77,7 +78,7 @@ describe('mount and input', () => {
 
   // Ours: a setup file's stub, like `() => []` for createAutoScroll, doesn't hide mount's boxes.
   it('hit tests its parts over a stub a setup file left', () => {
-    const doc = document as { elementsFromPoint?: unknown };
+    const doc: { elementsFromPoint?: unknown } = document;
     doc.elementsFromPoint = () => [];
     const probe = definePrimitive({
       name: 'probe',
@@ -233,13 +234,13 @@ describe('mount and input', () => {
       '<input type="radio" name="size" value="s" checked><input type="radio" name="size" value="m"><input type="range" min="0" max="10" value="5">';
     const [small, medium, range] = document.querySelectorAll('input');
     small?.focus();
-    nativeKey(small as HTMLInputElement, 'ArrowDown');
+    nativeKey(defined(small, 'small'), 'ArrowDown');
     expect(document.activeElement).toBe(medium);
-    expect((medium as HTMLInputElement).checked).toBe(true);
-    nativeKey(range as HTMLInputElement, 'ArrowRight');
-    expect((range as HTMLInputElement).value).toBe('6');
-    nativeKey(range as HTMLInputElement, 'End');
-    expect((range as HTMLInputElement).value).toBe('10');
+    expect(medium?.checked).toBe(true);
+    nativeKey(defined(range, 'range'), 'ArrowRight');
+    expect(range?.value).toBe('6');
+    nativeKey(defined(range, 'range'), 'End');
+    expect(range?.value).toBe('10');
   });
 
   it('a radio group moves with the arrow keys', async () => {
@@ -371,20 +372,19 @@ describe('a dialog mounted open', () => {
     '<positioner><content><title>Profile</title><close>Close</close></content></positioner>';
   const menuMarkup = (value: string, label: string) =>
     `<trigger>Actions</trigger><positioner><content><item value="${value}">${label}</item></content></positioner>`;
+  const mountDialog = (title: string) =>
+    mount(
+      dialog,
+      { defaultOpen: true },
+      `<positioner><content><title>${title}</title><close>Close</close></content></positioner>`,
+    );
+  type DialogView = ReturnType<typeof mountDialog>;
   // Mounts a dialog open from the item's click, as an app's menu action does.
-  function opensDialog(
-    item: HTMLElement,
-    title: string,
-    opened: { view?: Mounted<unknown, unknown> },
-  ) {
+  function opensDialog(item: HTMLElement, title: string, opened: { view?: DialogView }) {
     item.addEventListener(
       'click',
       () => {
-        opened.view = mount(
-          dialog,
-          { defaultOpen: true },
-          `<positioner><content><title>${title}</title><close>Close</close></content></positioner>`,
-        ) as unknown as Mounted<unknown, unknown>;
+        opened.view = mountDialog(title);
       },
       { capture: true },
     );
@@ -415,12 +415,12 @@ describe('a dialog mounted open', () => {
     const actions = kept(mount(menu, {}, menuMarkup('edit', 'Edit')));
     await actions.click('trigger');
     await wait();
-    const item = actions.part('item') as HTMLElement;
-    const opened: { view?: Mounted<unknown, unknown> } = {};
+    const item = defined(actions.part('item'), 'item');
+    const opened: { view?: DialogView } = {};
     opensDialog(item, 'Edit', opened);
     await actions.click(item);
     await wait();
-    const view = kept(opened.view as Mounted<unknown, unknown>);
+    const view = kept(defined(opened.view, 'the dialog'));
     expect(view.part('content')?.contains(document.activeElement)).toBe(true);
     await view.keys('Escape');
     await wait();
@@ -459,8 +459,8 @@ describe('a dialog mounted open', () => {
     app.append(page);
     await actions.click('trigger');
     await wait();
-    const opened: { view?: Mounted<unknown, unknown> } = {};
-    opensDialog(actions.part('item') as HTMLElement, 'Edit', opened);
+    const opened: { view?: DialogView } = {};
+    opensDialog(defined(actions.part('item'), 'item'), 'Edit', opened);
     await actions.click('item');
     await wait();
     page.replaceWith(document.createElement('input'));
@@ -505,7 +505,7 @@ describe('mount and the agent', () => {
     const listener = (event: Event) => heard.push(event);
     document.addEventListener(AGENT_ACTION_EVENT, listener);
     try {
-      await agent.act({ steps: [{ ref: ref as string, action: 'setValue', args: ['b'] }] });
+      await agent.act({ steps: [{ ref: defined(ref, 'ref'), action: 'setValue', args: ['b'] }] });
     } finally {
       document.removeEventListener(AGENT_ACTION_EVENT, listener);
     }
@@ -537,7 +537,7 @@ describe('mount and the agent', () => {
     const m = kept(mount(tabs, {}, markup));
     for (const page of ['guides/testing.md', 'skills/wallarm-ui/references/testing.md']) {
       const md = readFileSync(resolve(__dirname, '../..', page), 'utf8');
-      const named = [...md.matchAll(/\bview\.(\w+)/g)].map(match => match[1] as string);
+      const named = [...md.matchAll(/\bview\.(\w+)/g)].map(([, name = '']) => name);
       expect(named.length).toBeGreaterThan(0);
       expect(named.filter(name => !(name in m))).toEqual([]);
     }
@@ -600,8 +600,8 @@ describe('root, settle, settled, drag and the part readers', () => {
     );
     await view.drag('item:a', { to: 'item:b' });
     expect(seen).toEqual(['pointerdown 20', 'pointerup 60']);
-    await view.drag(view.part('item', 'b') as HTMLElement, {
-      to: view.part('item', 'a') as HTMLElement,
+    await view.drag(defined(view.part('item', 'b'), 'item b'), {
+      to: defined(view.part('item', 'a'), 'item a'),
     });
     expect(seen.at(-1)).toBe('pointerup 20');
   });
