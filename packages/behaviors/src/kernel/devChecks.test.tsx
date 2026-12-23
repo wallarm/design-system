@@ -13,6 +13,7 @@ import * as Select from '../react/parts/select/Select';
 import { closest } from './closest';
 import { definePrimitive } from './definePrimitive';
 import { type DevChange, devWarn } from './dev';
+import { isRecord, prop } from './narrow';
 
 interface DevView {
   changes(filter?: { component?: string }): readonly DevChange[];
@@ -20,11 +21,22 @@ interface DevView {
   layers(): readonly { owner?: string; index: number }[];
   shortcuts(): readonly unknown[];
 }
-const wds = () => (globalThis as unknown as { __WDS__: DevView }).__WDS__;
-const history = () =>
-  (globalThis as unknown as Record<symbol, { changes: DevChange[]; warnings: string[] }>)[
-    Symbol.for('wds.devtools.history@1')
-  ] as { changes: DevChange[]; warnings: string[] };
+const isDevView = (value: unknown): value is DevView =>
+  isRecord(value) &&
+  ['changes', 'warnings', 'layers', 'shortcuts'].every(key => typeof value[key] === 'function');
+const wds = (): DevView => {
+  const view = globalThis.__WDS__;
+  if (!isDevView(view)) throw new Error('No __WDS__ console view');
+  return view;
+};
+type History = { changes: DevChange[]; warnings: string[] };
+const isHistory = (value: unknown): value is History =>
+  isRecord(value) && Array.isArray(value.changes) && Array.isArray(value.warnings);
+const history = (): History => {
+  const found = prop(globalThis, Symbol.for('wds.devtools.history@1'));
+  if (!isHistory(found)) throw new Error('No development history');
+  return found;
+};
 
 function Box(props: ComponentProps<typeof Checkbox.Root>) {
   return (
@@ -216,7 +228,16 @@ describe('focus', () => {
 
 describe('codes', () => {
   it('an unknown slot suggests the closest name', () => {
-    expect(() => createParts(accordion, { trigerr: 'button' } as never)).toThrow(
+    const elements = {
+      root: 'div',
+      item: 'div',
+      heading: 'div',
+      trigerr: 'button',
+      trigger: 'button',
+      indicator: 'span',
+      content: 'div',
+    } as const;
+    expect(() => createParts(accordion, elements)).toThrow(
       '[behaviors] accordion has no slot "trigerr". Did you mean "trigger"? (WDS-B020)',
     );
   });

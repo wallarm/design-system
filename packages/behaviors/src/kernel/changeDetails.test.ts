@@ -25,12 +25,10 @@ describe('changeDetails', () => {
   it('keeps the reason literal and canceled readonly in its type', () => {
     const details = changeDetails('item-press');
     const typed: Equals<typeof details, ChangeDetails<'item-press'>> = true;
-    expect(typed).toBe(true);
-    // Type-only: a getter-only property throws on assignment at runtime.
-    const assign = () => {
-      // @ts-expect-error canceled is readonly
-      details.canceled = true;
-    };
-    expect(assign).toThrow(TypeError);
+    const readonly: Equals<Pick<typeof details, 'canceled'>, { readonly canceled: boolean }> = true;
+    expect([typed, readonly]).toEqual([true, true]);
+    // A getter-only property: an assignment does nothing.
+    expect(Reflect.set(details, 'canceled', true)).toBe(false);
+    expect(details.canceled).toBe(false);
   });
 });
