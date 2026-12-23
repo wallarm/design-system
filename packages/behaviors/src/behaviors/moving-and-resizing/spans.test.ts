@@ -3,6 +3,7 @@
 // `editor-blocks.test.ts`.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { defined } from '../../tests/dom';
 import { setAnnouncer } from '../platform/announce';
 import { createSpans, isSpanFree, type Span, type SpansDraft, stackSpans } from './spans';
 
@@ -41,17 +42,7 @@ function box(
   parent: Element = document.body,
 ) {
   const el = document.createElement('div');
-  el.getBoundingClientRect = () =>
-    ({
-      left,
-      top,
-      width,
-      height,
-      right: left + width,
-      bottom: top + height,
-      x: left,
-      y: top,
-    }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(left, top, width, height);
   parent.append(el);
   return el;
 }
@@ -157,7 +148,7 @@ describe('createSpans', () => {
     spans.keydown(key('ArrowRight'), 'a');
     expect(instance.get().events[0]?.track).toBe('tue');
     expect(set).toHaveBeenCalledTimes(5);
-    expect(set.mock.calls.at(-1)![1]).toMatchObject({
+    expect(defined(set.mock.calls.at(-1), 'the last set')[1]).toMatchObject({
       reason: 'move-key',
       id: 'a',
       action: 'move',
@@ -261,7 +252,7 @@ describe('createSpans', () => {
       expect(spans.spanAttrs(instance.get(), 'a')['data-dragging']).toBe(undefined);
 
       spans.keydown(key('ArrowDown'), 'a');
-      expect(set.mock.calls.at(-1)![0][0]).toMatchObject({
+      expect(defined(set.mock.calls.at(-1), 'the last set')[0][0]).toMatchObject({
         track: 'tue',
         start: 615,
         end: 645,

@@ -59,44 +59,54 @@ export type MenuData = (
 )[];
 
 type Kind = 'string' | 'boolean' | 'strings' | 'nullable';
-type Fields = Record<string, [Kind, 'required'?]>;
+type Fields = Readonly<Record<string, readonly [Kind, 'required'?]>>;
+interface KindType {
+  string: string;
+  boolean: boolean;
+  strings: string[];
+  nullable: string | null;
+}
+type RequiredKeys<F extends Fields> = {
+  [K in keyof F]: F[K] extends readonly [Kind, 'required'] ? K : never;
+}[keyof F];
+/** What an entry whose fields fit `F` has: each required field, and each optional one maybe. */
+type Shape<F extends Fields> = { -readonly [K in RequiredKeys<F>]: KindType[F[K][0]] } & {
+  -readonly [K in Exclude<keyof F, RequiredKeys<F>>]?: KindType[F[K][0]];
+};
 
-const ITEM: Fields = {
+const ITEM = {
   value: ['string', 'required'],
   label: ['string', 'required'],
   disabled: ['boolean'],
   keywords: ['strings'],
-};
-const MENU_FIELDS: Record<string, Fields> = {
-  item: { ...ITEM, closeOnSelect: ['boolean'], shortcut: ['string'], destructive: ['boolean'] },
-  checkbox: {
-    value: ['string', 'required'],
-    label: ['string', 'required'],
-    checked: ['boolean'],
-    defaultChecked: ['boolean'],
-    disabled: ['boolean'],
-    closeOnSelect: ['boolean'],
-  },
-  'radio-group': {
-    name: ['string', 'required'],
-    label: ['string'],
-    value: ['nullable'],
-    defaultValue: ['nullable'],
-  },
-  group: { label: ['string'] },
-  submenu: { label: ['string', 'required'], disabled: ['boolean'] },
-  separator: {},
-};
-const RADIO: Fields = {
+} as const satisfies Fields;
+const MENU_ITEM = {
+  ...ITEM,
+  closeOnSelect: ['boolean'],
+  shortcut: ['string'],
+  destructive: ['boolean'],
+} as const satisfies Fields;
+const CHECKBOX = {
+  value: ['string', 'required'],
+  label: ['string', 'required'],
+  checked: ['boolean'],
+  defaultChecked: ['boolean'],
+  disabled: ['boolean'],
+  closeOnSelect: ['boolean'],
+} as const satisfies Fields;
+const RADIO_GROUP = {
+  name: ['string', 'required'],
+  label: ['string'],
+  value: ['nullable'],
+  defaultValue: ['nullable'],
+} as const satisfies Fields;
+const GROUP = { label: ['string'] } as const satisfies Fields;
+const SUBMENU = { label: ['string', 'required'], disabled: ['boolean'] } as const satisfies Fields;
+const RADIO = {
   value: ['string', 'required'],
   label: ['string', 'required'],
   disabled: ['boolean'],
-};
-const LIST_FIELDS: Record<string, Fields> = {
-  item: ITEM,
-  group: { label: ['string'] },
-  separator: {},
-};
+} as const satisfies Fields;
 const LIST_TYPES = ['separator', 'group'];
 const MENU_TYPES = ['separator', 'group', 'item', 'checkbox', 'radio-group', 'submenu'];
 
@@ -117,14 +127,22 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
 interface Walk {
-  menu: boolean;
   problems: string[];
 }
+type Seen = Map<string, string>;
+type Keep<E> = (entry: unknown, at: string, seen: Seen, walk: Walk) => E[];
+type Entry = Record<string, unknown>;
 
 /** Whether `entry`'s fields fit `fields`; names each one that doesn't. */
-function fieldsFit(entry: Record<string, unknown>, fields: Fields, at: string, walk: Walk) {
+function fieldsFit<F extends Fields>(
+  entry: Entry,
+  fields: F,
+  at: string,
+  walk: Walk,
+): entry is Entry & Shape<F> {
   let ok = true;
-  for (const [key, [kind, required]] of Object.entries(fields)) {
+  const table: Fields = fields;
+  for (const [key, [kind, required]] of Object.entries(table)) {
     const value = entry[key];
     if (value === undefined) {
       if (required) walk.problems.push(`${at}.${key} is missing`);
@@ -137,8 +155,12 @@ function fieldsFit(entry: Record<string, unknown>, fields: Fields, at: string, w
   return ok;
 }
 
+/** Whether `entry` is of `type`. */
+const isType = <T extends string>(entry: Entry, type: T): entry is Entry & { type: T } =>
+  entry.type === type;
+
 /** Whether `value` is new in this menu or list; names the entry it duplicates if not. */
-function unique(value: string, at: string, seen: Map<string, string>, walk: Walk) {
+function unique(value: string, at: string, seen: Seen, walk: Walk) {
   const first = seen.get(value);
   if (first !== undefined) walk.problems.push(`${at} duplicates ${first}`);
   else seen.set(value, at);
@@ -152,68 +174,104 @@ function isList(data: unknown, at: string, walk: Walk): data is unknown[] {
   return Array.isArray(data);
 }
 
-function entries(data: unknown[], at: string, seen: Map<string, string>, walk: Walk): unknown[] {
+function entries<E>(data: unknown[], at: string, seen: Seen, walk: Walk, keep: Keep<E>): E[] {
   return data.flatMap((entry, index) => keep(entry, `${at}[${index}]`, seen, walk));
 }
 
-// One entry, as a one-element array to keep, or an empty one to leave out.
-function keep(entry: unknown, at: string, seen: Map<string, string>, walk: Walk): unknown[] {
-  if (typeof entry === 'string') return unique(entry, at, seen, walk) ? [entry] : [];
+// An object entry of a known type, or `undefined` once its problem is named.
+function known(entry: unknown, at: string, types: string[], walk: Walk): Entry | undefined {
   if (!isRecord(entry)) {
     walk.problems.push(`${at} must be a string or an object`);
-    return [];
+    return undefined;
   }
-  const types = walk.menu ? MENU_TYPES : LIST_TYPES;
-  const type = entry.type ?? 'item';
-  if (entry.type !== undefined && !types.includes(type as string)) {
+  const { type } = entry;
+  if (type !== undefined && !(typeof type === 'string' && types.includes(type))) {
     const hint = typeof type === 'string' ? closest(type, types) : undefined;
     const mean = hint ? `; did you mean "${hint}"?` : '';
     walk.problems.push(`${at}.type ${JSON.stringify(type)} is not ${types.join(', ')}${mean}`);
-    return [];
+    return undefined;
   }
-  const fields = (walk.menu ? MENU_FIELDS : LIST_FIELDS)[type as string] ?? {};
-  const fit = fieldsFit(entry, fields, at, walk);
-  const nested = type === 'group' || type === 'submenu' || type === 'radio-group';
-  const list = nested && isList(entry.items, `${at}.items`, walk);
-  if (!fit || (nested && !list)) return [];
-  const items = entry.items as unknown[];
-  switch (type) {
-    case 'separator':
-      return [entry];
-    case 'group':
-      return [{ ...entry, items: entries(items, `${at}.items`, seen, walk) }];
-    case 'submenu':
-      return [{ ...entry, items: entries(items, `${at}.items`, new Map(), walk) }];
-    case 'radio-group': {
-      const radios = items.flatMap((radio, index) => {
-        const where = `${at}.items[${index}]`;
-        if (!isRecord(radio)) {
-          walk.problems.push(`${where} must be an object`);
-          return [];
-        }
-        const ok = fieldsFit(radio, RADIO, where, walk);
-        return ok && unique(radio.value as string, `${where}.value`, seen, walk) ? [radio] : [];
-      });
-      return [{ ...entry, items: radios }];
-    }
-    default:
-      return unique(entry.value as string, `${at}.value`, seen, walk) ? [entry] : [];
-  }
+  return entry;
 }
 
-function clean(data: unknown, menu: boolean) {
-  const walk: Walk = { menu, problems: [] };
-  const items = isList(data, 'items', walk) ? entries(data, 'items', new Map(), walk) : [];
+// The nested entries of a group, submenu or radio group whose fields fit, else `undefined`.
+function nested(entry: Entry, fit: boolean, at: string, walk: Walk): unknown[] | undefined {
+  const { items } = entry;
+  return isList(items, `${at}.items`, walk) && fit ? items : undefined;
+}
+
+// One list entry, as a one-element array to keep, or an empty one to leave out.
+function keepList(value: unknown, at: string, seen: Seen, walk: Walk): ListData {
+  if (typeof value === 'string') return unique(value, at, seen, walk) ? [value] : [];
+  const entry = known(value, at, LIST_TYPES, walk);
+  if (!entry) return [];
+  if (isType(entry, 'separator')) return [entry];
+  if (isType(entry, 'group')) {
+    const items = nested(entry, fieldsFit(entry, GROUP, at, walk), at, walk);
+    return items ? [{ ...entry, items: entries(items, `${at}.items`, seen, walk, keepList) }] : [];
+  }
+  return fieldsFit(entry, ITEM, at, walk) && unique(entry.value, `${at}.value`, seen, walk)
+    ? [entry]
+    : [];
+}
+
+// One menu entry, as a one-element array to keep, or an empty one to leave out.
+function keepMenu(value: unknown, at: string, seen: Seen, walk: Walk): MenuData {
+  if (typeof value === 'string') return unique(value, at, seen, walk) ? [value] : [];
+  const entry = known(value, at, MENU_TYPES, walk);
+  if (!entry) return [];
+  if (isType(entry, 'separator')) return [entry];
+  if (isType(entry, 'group')) {
+    const items = nested(entry, fieldsFit(entry, GROUP, at, walk), at, walk);
+    return items ? [{ ...entry, items: entries(items, `${at}.items`, seen, walk, keepMenu) }] : [];
+  }
+  if (isType(entry, 'submenu')) {
+    const fit = fieldsFit(entry, SUBMENU, at, walk);
+    const items = nested(entry, fit, at, walk);
+    return fit && items
+      ? [{ ...entry, items: entries(items, `${at}.items`, new Map(), walk, keepMenu) }]
+      : [];
+  }
+  if (isType(entry, 'radio-group')) {
+    const fit = fieldsFit(entry, RADIO_GROUP, at, walk);
+    const items = nested(entry, fit, at, walk);
+    if (!fit || !items) return [];
+    const radios = items.flatMap((radio, index) => {
+      const where = `${at}.items[${index}]`;
+      if (!isRecord(radio)) {
+        walk.problems.push(`${where} must be an object`);
+        return [];
+      }
+      return fieldsFit(radio, RADIO, where, walk) &&
+        unique(radio.value, `${where}.value`, seen, walk)
+        ? [radio]
+        : [];
+    });
+    return [{ ...entry, items: radios }];
+  }
+  if (isType(entry, 'checkbox')) {
+    return fieldsFit(entry, CHECKBOX, at, walk) && unique(entry.value, `${at}.value`, seen, walk)
+      ? [entry]
+      : [];
+  }
+  return fieldsFit(entry, MENU_ITEM, at, walk) && unique(entry.value, `${at}.value`, seen, walk)
+    ? [entry]
+    : [];
+}
+
+function clean<E>(data: unknown, keep: Keep<E>): { items: E[]; problems: string[] } {
+  const walk: Walk = { problems: [] };
+  const items = isList(data, 'items', walk) ? entries(data, 'items', new Map(), walk, keep) : [];
   return { items, problems: walk.problems };
 }
 
 /** `data`'s renderable entries (bad ones left out, nested lists cleaned) and every problem. */
-export const cleanListData = (data: unknown) =>
-  clean(data, false) as { items: ListData; problems: string[] };
+export const cleanListData = (data: unknown): { items: ListData; problems: string[] } =>
+  clean(data, keepList);
 
 /** `data`'s renderable entries (bad ones left out, nested menus cleaned) and every problem. */
-export const cleanMenuData = (data: unknown) =>
-  clean(data, true) as { items: MenuData; problems: string[] };
+export const cleanMenuData = (data: unknown): { items: MenuData; problems: string[] } =>
+  clean(data, keepMenu);
 
 /**
  * Every problem in list data a model wrote, as `items[<i>]…: <what>`: `items[3].value duplicates
@@ -221,14 +279,14 @@ export const cleanMenuData = (data: unknown) =>
  * `type` with a "did you mean". Empty when the data is valid.
  * @experimental
  */
-export const listDataProblems = (data: unknown): string[] => clean(data, false).problems;
+export const listDataProblems = (data: unknown): string[] => clean(data, keepList).problems;
 
 /**
  * Every problem in menu data a model wrote, like `listDataProblems`. Values are unique within
  * one menu, radio items included; a submenu starts its own.
  * @experimental
  */
-export const menuDataProblems = (data: unknown): string[] => clean(data, true).problems;
+export const menuDataProblems = (data: unknown): string[] => clean(data, keepMenu).problems;
 
 const SCHEMA = 'https://json-schema.org/draft/2020-12/schema';
 const str = { type: 'string' } as const;

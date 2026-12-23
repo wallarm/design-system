@@ -232,17 +232,20 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
   // Ours: an image or a link under the press would start the browser's own drag, whose
   // pointercancel ends this one after its first move.
   const onNativeDrag = (event: Event) => event.preventDefault();
-  const listeners: [string, (event: PointerEvent) => void][] = [
+  const listeners: [
+    'pointermove' | 'pointerup' | 'pointercancel',
+    (event: PointerEvent) => void,
+  ][] = [
     ['pointermove', onMove],
     ['pointerup', onUp],
     ['pointercancel', onCancel],
-    ['dragstart', onNativeDrag],
   ];
   // Listening on the document too covers pointers the element couldn't
   // capture, and the moves pointer lock sends to the locked element.
   for (const [type, listener] of listeners) {
-    el.ownerDocument.addEventListener(type, listener as EventListener);
+    el.ownerDocument.addEventListener(type, listener);
   }
+  el.ownerDocument.addEventListener('dragstart', onNativeDrag);
   if (started && options.cancelOnEscape) {
     el.ownerDocument.addEventListener('keydown', onEscape, true);
   }
@@ -254,8 +257,9 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
     }
     frame = 0;
     for (const [type, listener] of listeners) {
-      el.ownerDocument.removeEventListener(type, listener as EventListener);
+      el.ownerDocument.removeEventListener(type, listener);
     }
+    el.ownerDocument.removeEventListener('dragstart', onNativeDrag);
     el.ownerDocument.removeEventListener('keydown', onEscape, true);
     view.removeEventListener('blur', onBlur);
     if (el.hasPointerCapture?.(pointerId)) {
@@ -385,9 +389,12 @@ function createDragSession(onDestroy?: (cleanup: () => void) => void) {
       const doc = el.ownerDocument;
       const ours = (event: PointerEvent) => event.pointerId === down.pointerId;
       // Ours: plain listeners, where UI SDK uses its kernel's `on`.
-      const on = (type: string, listener: (event: PointerEvent) => void) => {
-        doc.addEventListener(type, listener as EventListener);
-        return () => doc.removeEventListener(type, listener as EventListener);
+      const on = (
+        type: 'pointermove' | 'pointerup' | 'pointercancel',
+        listener: (event: PointerEvent) => void,
+      ) => {
+        doc.addEventListener(type, listener);
+        return () => doc.removeEventListener(type, listener);
       };
       const stopWaiting = () => {
         for (const off of offs) off();
@@ -465,7 +472,8 @@ function requestLock(el: HTMLElement) {
     return;
   }
   try {
-    const result = el.requestPointerLock() as unknown;
+    // A Promise in newer browsers, nothing in older ones.
+    const result: unknown = el.requestPointerLock();
     if (result instanceof Promise) {
       result.catch(() => undefined);
     }
@@ -493,7 +501,8 @@ function swallowNextClick(
     if (!ours(event)) {
       return;
     }
-    if (!spared.some(el => el.contains(event.target as Node))) {
+    const { target } = event;
+    if (!spared.some(el => target instanceof view.Node && el.contains(target))) {
       event.preventDefault();
       event.stopPropagation();
     }

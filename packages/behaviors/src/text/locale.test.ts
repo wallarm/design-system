@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { defined } from '../tests/dom';
 import { bindPageLocale, localeOf, pageLocale, toLocale } from './locale';
 
 describe('toLocale', () => {
@@ -45,12 +46,12 @@ describe('pageLocale', () => {
   it('reads the nearest lang, through toLocale', () => {
     document.body.innerHTML =
       '<div lang="de_DE"><span lang="nope!!"><b id="target"></b></span></div>';
-    const target = document.getElementById('target') as Element;
+    const target = defined(document.getElementById('target'), 'target');
     // The nearest [lang] wins even when Intl rejects it, then the user's language.
     stubLanguages(['fr-FR']);
     expect(pageLocale(target)).toBe('fr-FR');
     document.body.innerHTML = '<div lang="de_DE"><b id="target"></b></div>';
-    expect(pageLocale(document.getElementById('target') as Element)).toBe('de-DE');
+    expect(pageLocale(defined(document.getElementById('target'), 'target'))).toBe('de-DE');
     document.documentElement.setAttribute('lang', 'ru');
     expect(pageLocale()).toBe('ru');
   });
@@ -58,14 +59,14 @@ describe('pageLocale', () => {
   it("falls back to the user's language", () => {
     stubLanguages(['pt-BR', 'en']);
     document.body.innerHTML = '<b id="target"></b>';
-    expect(pageLocale(document.getElementById('target') as Element)).toBe('pt-BR');
+    expect(pageLocale(defined(document.getElementById('target'), 'target'))).toBe('pt-BR');
     expect(pageLocale()).toBe('pt-BR');
   });
 
   it('bindPageLocale reads a connected element at once and a detached one a microtask later', async () => {
     document.body.innerHTML = '<div lang="de"><b id="target"></b></div>';
     const set = rs.fn();
-    bindPageLocale(document.getElementById('target') as Element, set);
+    bindPageLocale(defined(document.getElementById('target'), 'target'), set);
     expect(set).toHaveBeenCalledWith('de');
 
     const detached = document.createElement('div');

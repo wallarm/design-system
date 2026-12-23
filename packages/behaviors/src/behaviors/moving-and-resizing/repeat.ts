@@ -6,6 +6,7 @@
 // steps at once, then after `delay` every `interval` until the pointer is released, cancelled or
 // leaves `el` (Zag ends the spin on pointerleave; UI SDK only pauses it), or a step returns
 // `false`, like at a bound. Keys, touch taps and the click after a press are left to the caller.
+import { isPressEvent } from '../../kernel/narrow';
 import { bindHold, type HoldDetails, type HoldInput } from './hold';
 
 /**
@@ -50,9 +51,21 @@ export function holdToRepeat(
   };
 }
 
-function on<E extends Event>(target: EventTarget, type: string, listener: (event: E) => void) {
-  target.addEventListener(type, listener as EventListener);
-  return () => target.removeEventListener(type, listener as EventListener);
+type Events = GlobalEventHandlersEventMap;
+
+/** An element or a document: each fires every event of `Events`. */
+interface Listens {
+  addEventListener<K extends keyof Events>(type: K, listener: (event: Events[K]) => void): void;
+  removeEventListener<K extends keyof Events>(type: K, listener: (event: Events[K]) => void): void;
+}
+
+function on<K extends keyof Events>(
+  target: Listens,
+  type: K,
+  listener: (event: Events[K]) => void,
+) {
+  target.addEventListener(type, listener);
+  return () => target.removeEventListener(type, listener);
 }
 
 /**
@@ -131,7 +144,7 @@ function bindRepeatPresses(
 
   function follow(down: PointerEvent) {
     const bounds = el.getBoundingClientRect();
-    unfollow = on<PointerEvent>(el.ownerDocument, 'pointermove', move => {
+    unfollow = on(el.ownerDocument, 'pointermove', move => {
       if (move.pointerId !== down.pointerId) return;
       inside =
         move.clientX >= bounds.left &&
@@ -160,15 +173,16 @@ function bindRepeatPresses(
       }
       count = 0;
       stopped = false;
+      const { event } = press;
       if (press.input === 'touch' || press.input === 'pen') {
-        follow(press.event as PointerEvent);
+        if ('pointerId' in event) follow(event);
         return;
       }
       // The hold starts only once this returns, so a first step that unbinds or moves focus ends
       // the press here instead of leaving it repeating.
       let blur: FocusEvent | undefined;
-      const unlistenBlur = on<FocusEvent>(el, 'blur', event => {
-        blur = event;
+      const unlistenBlur = on(el, 'blur', focus => {
+        blur = focus;
       });
       step(press.event, press.input);
       unlistenBlur();
@@ -178,7 +192,7 @@ function bindRepeatPresses(
         options.onEnd?.({ event: blur, input: press.input, count });
         return false;
       }
-      if (press.input === 'mouse') follow(press.event as PointerEvent);
+      if (press.input === 'mouse' && 'pointerId' in event) follow(event);
     },
     onHold: ({ event, input }) => !inside || step(event, input),
     onEnd: ({ event, input, held, canceled }) => {
@@ -189,7 +203,7 @@ function bindRepeatPresses(
         inside &&
         !options.disabled?.();
       reset();
-      if (tapped) step(event as PointerEvent, input);
+      if (tapped && isPressEvent(event)) step(event, input);
       options.onEnd?.({ event, input, count });
     },
   });
@@ -222,10 +236,10 @@ export function bindRepeat(el: HTMLElement, options: BindRepeatOptions = {}): ()
   // Space, and once per repeat of a held Enter.
   function ignoreKeyClicks({ event }: HoldDetails) {
     refusedKey?.();
-    const { key } = event as KeyboardEvent;
+    const key = 'key' in event ? event.key : undefined;
     const view = el.ownerDocument.defaultView ?? window;
     const listeners = [
-      on<KeyboardEvent>(el.ownerDocument, 'keyup', up => {
+      on(el.ownerDocument, 'keyup', up => {
         if (up.key === key) view.setTimeout(() => refusedKey?.());
       }),
       on(el, 'blur', () => refusedKey?.()),
@@ -255,7 +269,7 @@ export function bindRepeat(el: HTMLElement, options: BindRepeatOptions = {}): ()
       if (press.input === 'keyboard') ignoreKeyClicks(press);
     },
   );
-  const unlistenClick = on<MouseEvent>(el, 'click', event => {
+  const unlistenClick = on(el, 'click', event => {
     if (
       event.detail !== 0 ||
       event.defaultPrevented ||

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mount } from '../../testing/mount';
+import { ofType } from '../../tests/dom';
 import { createDragSession, dragThreshold } from './drag';
 import { createDragPreview } from './dragPreview';
 
@@ -8,11 +9,19 @@ const box = (el: Element, left: number, top: number, width = 200, height = 32) =
   el.getBoundingClientRect = () => new DOMRect(left, top, width, height);
 };
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+// jsdom has no `animate`, `matchMedia` or constructed sheets: a test puts in its own.
+const stub = (target: object, key: string, value: unknown) =>
+  Object.defineProperty(target, key, { value, configurable: true, writable: true });
+const sheetClass = Object.getOwnPropertyDescriptor(window, 'CSSStyleSheet');
 
 afterEach(() => {
   document.body.replaceChildren();
   document.documentElement.style.cursor = '';
   rs.restoreAllMocks();
+  if (sheetClass) Object.defineProperty(window, 'CSSStyleSheet', sheetClass);
+  Reflect.deleteProperty(document, 'adoptedStyleSheets');
+  Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+  Reflect.deleteProperty(window, 'matchMedia');
 });
 
 describe('createDragPreview', () => {
@@ -24,7 +33,7 @@ describe('createDragPreview', () => {
     box(source, 10, 100);
     const preview = createDragPreview();
     preview.start(source, 30, 110);
-    const copy = preview.element?.firstElementChild?.firstElementChild as HTMLElement;
+    const copy = ofType(preview.element?.firstElementChild?.firstElementChild, HTMLElement);
     expect([copy.style.position, copy.style.top]).toEqual(['relative', 'auto']);
     preview.stop();
   });
@@ -43,7 +52,7 @@ describe('createDragPreview', () => {
         this.text = text;
       }
     }
-    rs.spyOn(window, 'CSSStyleSheet', 'get').mockReturnValue(Sheet as never);
+    stub(window, 'CSSStyleSheet', Sheet);
     Object.defineProperty(document, 'adoptedStyleSheets', {
       value: [],
       writable: true,
@@ -79,7 +88,6 @@ describe('createDragPreview', () => {
     expect(document.querySelector('[data-drag-preview]')).toBeNull();
     expect(document.documentElement.style.cursor).toBe('');
     expect(document.adoptedStyleSheets).toHaveLength(0);
-    delete (document as { adoptedStyleSheets?: unknown }).adoptedStyleSheets;
   });
 
   test('drop flies the copy to where the item landed, then removes it', async () => {
@@ -95,7 +103,7 @@ describe('createDragPreview', () => {
         flights.push(resolve);
       }),
     }));
-    (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
+    stub(HTMLElement.prototype, 'animate', animate);
     const preview = createDragPreview({ duration: 120 });
     preview.start(source, 5, 5);
     preview.move(5, 80);
@@ -115,29 +123,26 @@ describe('createDragPreview', () => {
     finish();
     await dropped;
     expect(document.querySelector('[data-drag-preview]')).toBeNull();
-    delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
   });
 
   test('with reduced motion the copy is removed without flying', async () => {
     const source = document.createElement('div');
     document.body.append(source);
     const animate = rs.fn();
-    (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce') })) as never;
+    stub(HTMLElement.prototype, 'animate', animate);
+    stub(window, 'matchMedia', (query: string) => ({ matches: query.includes('reduce') }));
     const preview = createDragPreview();
     preview.start(source, 0, 0);
     await preview.drop();
     expect(animate).not.toHaveBeenCalled();
     expect(document.querySelector('[data-drag-preview]')).toBeNull();
-    delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
-    delete (window as { matchMedia?: unknown }).matchMedia;
   });
 
   test('a mounted drag shows the copy while it runs and drops it at the end', async () => {
     const seen: (string | null)[] = [];
     const rows = definePrimitive({
       name: 'rows',
-      state: () => ({ dragging: null as string | null }),
+      state: (): { dragging: string | null } => ({ dragging: null }),
       api: ctx => {
         const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
         const preview = createDragPreview();

@@ -561,7 +561,9 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
         const view = el.ownerDocument.defaultView;
         if (!resizes && view?.ResizeObserver) {
           resizes = new view.ResizeObserver(entries => {
-            for (const entry of entries) resized.add(entry.target as HTMLElement);
+            for (const entry of entries) {
+              if (entry.target instanceof view.HTMLElement) resized.add(entry.target);
+            }
             if (resizeFrame) return;
             resizeFrame = view.requestAnimationFrame(() => {
               resizeFrame = 0;

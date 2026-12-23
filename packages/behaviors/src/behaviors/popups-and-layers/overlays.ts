@@ -4,6 +4,7 @@
 // component that the app mounts once. It renders every entry by its type.
 // Core never renders anything itself. The toast region hosts toasters, `OverlayHost` confirms.
 import { DEV, devWarn } from '#dev';
+import { isRecord, shared } from '../../kernel/narrow';
 
 /**
  * One overlay a host renders.
@@ -117,6 +118,13 @@ export function createOverlays(): Overlays {
  * two copies of the package load on one page.
  * @experimental
  */
-export const overlays = ((globalThis as Record<symbol, unknown>)[
-  Symbol.for('wallarm.overlays@1')
-] ??= createOverlays()) as Overlays;
+export const overlays: Overlays = shared(
+  'wallarm.overlays@1',
+  // Every method there, from whichever copy made it.
+  (value): value is Overlays =>
+    isRecord(value) &&
+    ['mount', 'unmount', 'entries', 'subscribe', 'attachHost', 'hasHost'].every(
+      key => typeof value[key] === 'function',
+    ),
+  createOverlays,
+);

@@ -13,6 +13,7 @@ import { select } from '../../primitives/select/selectPrimitive';
 import { slider } from '../../primitives/slider/sliderPrimitive';
 import { toggleGroup } from '../../primitives/toggleGroup/toggleGroupPrimitive';
 import { mount } from '../../testing/mount';
+import { byTestId, defined, ofType, query } from '../../tests/dom';
 import {
   afterReset,
   hideOnLeave,
@@ -51,7 +52,7 @@ it('a trigger rendered as a span opens nothing while its fieldset is disabled, a
     { items: () => items },
     '<fieldset disabled><root><trigger as="span" aria-label="Plan"></trigger><hidden-select as="select"></hidden-select></root></fieldset>',
   );
-  const trigger = mounted.part('trigger') as HTMLElement;
+  const trigger = ofType(mounted.part('trigger'), HTMLElement, 'trigger');
   expect(trigger.hasAttribute('data-disabled')).toBe(true);
   trigger.click();
   expect(mounted.state.open).toBe(false);
@@ -118,10 +119,10 @@ it("an agent can't change a slider inside a disabled fieldset", async () => {
 it('watches every fieldset around a control, and leaves one in the first legend enabled', async () => {
   document.body.innerHTML =
     '<fieldset><legend><i data-testid="legend"></i></legend><fieldset><b data-testid="inner"></b></fieldset></fieldset>';
-  const outer = document.querySelector('fieldset') as HTMLFieldSetElement;
+  const outer = query(document, 'fieldset', HTMLFieldSetElement);
   const heard: string[] = [];
   for (const id of ['legend', 'inner']) {
-    const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`) as HTMLElement;
+    const el = byTestId(id, HTMLElement);
     cleanups.push(watchFieldsets(el, disabled => heard.push(`${id}:${disabled}`)));
   }
   outer.disabled = true;
@@ -133,16 +134,29 @@ it('watches every fieldset around a control, and leaves one in the first legend 
   expect(heard).toHaveLength(3);
 });
 
+const inFieldset = (markup: string) => `<fieldset disabled>${markup}</fieldset>`;
+
 it.each([
-  ['number input', numberInput, {}, '<root><input aria-label="Count"></input></root>'],
-  ['slider', slider, {}, '<root><thumb index="0" aria-label="Volume"></thumb></root>'],
-  ['combobox', combobox, { items }, '<root><input as="input" aria-label="Plan"></input></root>'],
-] as const)('a disabled fieldset disables a %s', async (_name, primitive, options, markup) => {
-  const { container } = mountIn(
-    primitive as unknown as Primitive<object, object, unknown, unknown>,
-    options,
-    `<fieldset disabled>${markup}</fieldset>`,
-  );
+  [
+    'number input',
+    () => mountIn(numberInput, {}, inFieldset('<root><input aria-label="Count"></input></root>')),
+  ],
+  [
+    'slider',
+    () =>
+      mountIn(slider, {}, inFieldset('<root><thumb index="0" aria-label="Volume"></thumb></root>')),
+  ],
+  [
+    'combobox',
+    () =>
+      mountIn(
+        combobox,
+        { items },
+        inFieldset('<root><input as="input" aria-label="Plan"></input></root>'),
+      ),
+  ],
+] as const)('a disabled fieldset disables a %s', async (_name, mountControl) => {
+  const { container } = mountControl();
   const marked = () => container.querySelector('[data-disabled]') !== null;
   expect(marked()).toBe(true);
   container.querySelector('fieldset')?.removeAttribute('disabled');
@@ -154,8 +168,8 @@ it.each([
 
 it('afterReset runs a task after the form reset its controls, unless the reset was canceled', async () => {
   document.body.innerHTML = '<form><input value="first"></form>';
-  const form = document.querySelector('form') as HTMLFormElement;
-  const input = form.querySelector('input') as HTMLInputElement;
+  const form = query(document, 'form', HTMLFormElement);
+  const input = query(form, 'input', HTMLInputElement);
   const heard: string[] = [];
   form.addEventListener('reset', event => afterReset(event, () => heard.push(input.value)));
   input.value = 'typed';
@@ -176,7 +190,7 @@ it('a canceled reset leaves a combobox as it is', async () => {
     '<form><root><input as="input" aria-label="Plan"></input></root></form>',
   );
   mounted.api.setValue('c');
-  const form = mounted.container.querySelector('form') as HTMLFormElement;
+  const form = query(mounted.container, 'form', HTMLFormElement);
   form.addEventListener('reset', event => event.preventDefault());
   form.reset();
   await settle();
@@ -228,48 +242,68 @@ it('a disabled combobox returns to its default on a form reset', async () => {
 
 const radios =
   '<root aria-label="Size"><item value="a"><item-input aria-label="A"></item-input></item><item value="b"><item-input aria-label="B"></item-input></item></root>';
-// Each control with a controlled value, the value it holds and a default it could return to.
-const controls = {
+type Controlled = { withDefault: boolean; onValueChange: () => void };
+// Each control with a controlled value: the default it could return to, and how it mounts in a
+// form holding its value, with that default or without.
+const controls: Record<
+  string,
+  { fallback: unknown; mount: (controlled: Controlled) => { container: HTMLElement } }
+> = {
   select: {
-    primitive: select,
-    value: [['a']],
     fallback: [['b']],
-    markup:
-      '<root><trigger aria-label="Plan"></trigger><hidden-select as="select"></hidden-select></root>',
+    mount: ({ withDefault, onValueChange }) =>
+      mountIn(
+        select,
+        {
+          items: () => items,
+          value: [['a']],
+          ...(withDefault ? { defaultValue: [['b']] } : {}),
+          onValueChange,
+        },
+        '<form><root><trigger aria-label="Plan"></trigger><hidden-select as="select"></hidden-select></root></form>',
+      ),
   },
   combobox: {
-    primitive: combobox,
-    value: 'a',
     fallback: 'b',
-    markup: '<root><input as="input" aria-label="Plan"></input></root>',
+    mount: ({ withDefault, onValueChange }) =>
+      mountIn(
+        combobox,
+        { items, value: 'a', ...(withDefault ? { defaultValue: 'b' } : {}), onValueChange },
+        '<form><root><input as="input" aria-label="Plan"></input></root></form>',
+      ),
   },
-  radioGroup: { primitive: radioGroup, value: 'a', fallback: 'b', markup: radios },
+  radioGroup: {
+    fallback: 'b',
+    mount: ({ withDefault, onValueChange }) =>
+      mountIn(
+        radioGroup,
+        { value: 'a', ...(withDefault ? { defaultValue: 'b' } : {}), onValueChange },
+        `<form>${radios}</form>`,
+      ),
+  },
   slider: {
-    primitive: slider,
-    value: [30],
     fallback: [60],
-    markup: '<root><thumb index="0" aria-label="Volume"></thumb></root>',
+    mount: ({ withDefault, onValueChange }) =>
+      mountIn(
+        slider,
+        { value: [30], ...(withDefault ? { defaultValue: [60] } : {}), onValueChange },
+        '<form><root><thumb index="0" aria-label="Volume"></thumb></root></form>',
+      ),
   },
   checkboxGroup: {
-    primitive: checkboxGroup,
-    value: ['a'],
     fallback: ['b'],
-    markup: '<root aria-label="Toppings"></root>',
+    mount: ({ withDefault, onValueChange }) =>
+      mountIn(
+        checkboxGroup,
+        { value: ['a'], ...(withDefault ? { defaultValue: ['b'] } : {}), onValueChange },
+        '<form><root aria-label="Toppings"></root></form>',
+      ),
   },
 };
 const resetControlled = async (name: string, withDefault: boolean) => {
-  const { primitive, value, fallback, markup } = controls[name as keyof typeof controls];
+  const { fallback, mount: mountControl } = defined(controls[name], name);
   const onValueChange = rs.fn();
-  const mounted = mountIn(
-    primitive as unknown as Primitive<object, object, unknown, unknown>,
-    {
-      ...(name === 'select' ? { items: () => items } : name === 'combobox' ? { items } : {}),
-      value,
-      ...(withDefault ? { defaultValue: fallback } : {}),
-      onValueChange,
-    },
-    `<form>${markup}</form>`,
-  );
+  const mounted = mountControl({ withDefault, onValueChange });
   mounted.container.querySelector('form')?.reset();
   await settle();
   return { onValueChange, fallback };

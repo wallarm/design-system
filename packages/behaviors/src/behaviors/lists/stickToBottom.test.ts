@@ -2,6 +2,25 @@
 // The createStickToBottom cases of UI SDK's packages/core/test/rebuilt-blocks.test.ts.
 import { afterEach, describe, expect, test } from '@rstest/core';
 import { createStickToBottom } from '../../index';
+import { defined } from '../../tests/dom';
+
+// The boxes of a row, as jsdom draws none.
+class Rects implements DOMRectList {
+  [index: number]: DOMRect;
+  readonly length: number;
+  constructor(private readonly rects: DOMRect[]) {
+    this.length = rects.length;
+    rects.forEach((rect, index) => {
+      this[index] = rect;
+    });
+  }
+  item(index: number) {
+    return this.rects[index] ?? null;
+  }
+  [Symbol.iterator]() {
+    return this.rects[Symbol.iterator]();
+  }
+}
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -24,9 +43,9 @@ function scroller(height: number, contentHeight: () => number) {
       },
     },
   });
-  el.scrollTo = ((options: ScrollToOptions) => {
-    el.scrollTop = options.top ?? top;
-  }) as typeof el.scrollTo;
+  el.scrollTo = (options?: ScrollToOptions | number) => {
+    if (typeof options === 'object') el.scrollTop = options.top ?? top;
+  };
   document.body.append(el);
   return el;
 }
@@ -90,7 +109,7 @@ describe('createStickToBottom', () => {
         const top = [...el.children].indexOf(p) * 50 - el.scrollTop;
         return new DOMRect(0, top, 300, 50);
       };
-      p.getClientRects = () => [p.getBoundingClientRect()] as unknown as DOMRectList;
+      p.getClientRects = () => new Rects([p.getBoundingClientRect()]);
       return p;
     };
     for (let i = 0; i < 10; i++) {
@@ -102,16 +121,16 @@ describe('createStickToBottom', () => {
     el.scrollTop = 220;
     el.dispatchEvent(new Event('scroll'));
     const first = el.children[4];
-    el.children[0]!.remove();
-    el.children[0]!.remove();
+    defined(el.children[0], 'row').remove();
+    defined(el.children[0], 'row').remove();
     el.append(row());
     await Promise.resolve();
     expect(el.scrollTop).toBe(120);
-    expect(first!.getBoundingClientRect().top).toBe(-20);
+    expect(defined(first, 'first').getBoundingClientRect().top).toBe(-20);
     expect(log.get()).toMatchObject({ following: false, unseen: true });
     el.prepend(row());
     await Promise.resolve();
-    expect(first!.getBoundingClientRect().top).toBe(-20);
+    expect(defined(first, 'first').getBoundingClientRect().top).toBe(-20);
     expect(log.get().unseen).toBe(true);
     // The page's own scroll as a row arrives stays where it went.
     el.scrollTop = 50;
@@ -122,15 +141,15 @@ describe('createStickToBottom', () => {
     el.scrollTop = 370;
     el.dispatchEvent(new Event('scroll'));
     const last = el.children[8];
-    el.children[0]!.remove();
-    el.children[0]!.remove();
+    defined(el.children[0], 'row').remove();
+    defined(el.children[0], 'row').remove();
     // The browser clamps to the shorter content.
     // biome-ignore lint/correctness/noSelfAssign: the fake scroller's setter clamps, as a browser does (upstream's line)
     el.scrollTop = el.scrollTop;
     expect(el.scrollTop).toBe(350);
     await Promise.resolve();
     expect(el.scrollTop).toBe(270);
-    expect(last!.getBoundingClientRect().top).toBe(30);
+    expect(defined(last, 'last').getBoundingClientRect().top).toBe(30);
   });
 
   test("rows in a wrapper, like Scroll Area's content, stay still when rows above them go", async () => {
@@ -144,7 +163,7 @@ describe('createStickToBottom', () => {
         const top = [...content.children].indexOf(p) * 50 - el.scrollTop;
         return new DOMRect(0, top, 300, 50);
       };
-      p.getClientRects = () => [p.getBoundingClientRect()] as unknown as DOMRectList;
+      p.getClientRects = () => new Rects([p.getBoundingClientRect()]);
       return p;
     };
     for (let i = 0; i < 10; i++) {
@@ -156,12 +175,12 @@ describe('createStickToBottom', () => {
     el.scrollTop = 220;
     el.dispatchEvent(new Event('scroll'));
     const first = content.children[4];
-    content.children[0]!.remove();
-    content.children[0]!.remove();
+    defined(content.children[0], 'row').remove();
+    defined(content.children[0], 'row').remove();
     content.append(row());
     await Promise.resolve();
     expect(el.scrollTop).toBe(120);
-    expect(first!.getBoundingClientRect().top).toBe(-20);
+    expect(defined(first, 'first').getBoundingClientRect().top).toBe(-20);
     expect(log.get()).toMatchObject({ following: false, unseen: true });
   });
 
@@ -175,7 +194,7 @@ describe('createStickToBottom', () => {
         const top = [...el.children].indexOf(p) * 300 - el.scrollTop;
         return new DOMRect(0, top, 300, 300);
       };
-      p.getClientRects = () => [p.getBoundingClientRect()] as unknown as DOMRectList;
+      p.getClientRects = () => new Rects([p.getBoundingClientRect()]);
       return p;
     };
     const first = row();
@@ -187,7 +206,7 @@ describe('createStickToBottom', () => {
     el.dispatchEvent(new Event('scroll'));
     el.prepend(row());
     await Promise.resolve();
-    expect(first!.getBoundingClientRect().top).toBe(-100);
+    expect(defined(first, 'first').getBoundingClientRect().top).toBe(-100);
   });
 
   test('prepend called after older rows went in above leaves them where they are', async () => {
@@ -199,7 +218,7 @@ describe('createStickToBottom', () => {
         const top = [...el.children].indexOf(p) * 50 - el.scrollTop;
         return new DOMRect(0, top, 300, 50);
       };
-      p.getClientRects = () => [p.getBoundingClientRect()] as unknown as DOMRectList;
+      p.getClientRects = () => new Rects([p.getBoundingClientRect()]);
       return p;
     };
     for (let i = 0; i < 10; i++) {
@@ -213,7 +232,7 @@ describe('createStickToBottom', () => {
     el.prepend(row(), row(), row());
     log.prepend();
     await Promise.resolve();
-    expect(first!.getBoundingClientRect().top).toBe(0);
+    expect(defined(first, 'first').getBoundingClientRect().top).toBe(0);
   });
 
   test('prepend keeps the distance from the end', () => {

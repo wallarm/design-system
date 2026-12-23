@@ -33,7 +33,7 @@ function isTabbable(el: Element): el is HTMLElement {
   // Only one radio button per group takes Tab: the checked one, or the first.
   // Without a form, a radio's group is the same-named radios outside a form in
   // its document or shadow root. A checked radio that can't take focus leaves the rest reachable.
-  const group = (el as HTMLInputElement).checked ? [] : radioGroup(el);
+  const group = el instanceof HTMLInputElement && el.checked ? [] : radioGroup(el);
   if (group.some(radio => radio.checked && isTabbable(radio))) {
     return false;
   }
@@ -50,11 +50,12 @@ function radioGroup(el: Element) {
   if (!(el instanceof HTMLInputElement) || el.type !== 'radio' || !el.name) {
     return [];
   }
+  const root = el.getRootNode();
   const scope = el.form
     ? Array.from(el.form.elements)
-    : Array.from(
-        (el.getRootNode() as ParentNode).querySelectorAll(`input[name="${CSS.escape(el.name)}"]`),
-      );
+    : root instanceof Document || root instanceof DocumentFragment || root instanceof Element
+      ? Array.from(root.querySelectorAll(`input[name="${CSS.escape(el.name)}"]`))
+      : [];
   return scope.filter(
     (radio): radio is HTMLInputElement =>
       radio instanceof HTMLInputElement &&
@@ -114,11 +115,9 @@ function takesFocus(node: Element, root: Element) {
   while (inert && inertByModal(inert)) {
     inert = inert.parentElement?.closest('[inert]') ?? null;
   }
-  return (
-    (node as HTMLElement).tabIndex >= 0 &&
-    !node.matches(':disabled') &&
-    !(inert !== root && root.contains(inert))
-  );
+  // `tabIndex` of an HTML, SVG or MathML element; none on another.
+  const { tabIndex = -1 }: Partial<HTMLElement> = node;
+  return tabIndex >= 0 && !node.matches(':disabled') && !(inert !== root && root.contains(inert));
 }
 
 function holdsFocusableNode(node: Node, root: Element) {

@@ -1,13 +1,13 @@
 import { createChange } from '../../kernel/createChange';
-import type { PrimitiveContext } from '../../kernel/types';
+import type { FieldOf, PrimitiveContext } from '../../kernel/types';
 
 /** @stable */
 export type DisclosureReason = 'trigger-press' | 'list-navigation' | 'find-in-page' | 'imperative';
 
 /** @experimental */
-export interface DisclosureOptions<S> {
+export interface DisclosureOptions<S, Key extends keyof S & string = keyof S & string> {
   /** The state key holding the open keys as `string[]` (single mode keeps at most one). */
-  key: keyof S & string;
+  key: Key;
   /** Items open independently; otherwise opening one closes the other. */
   multiple: () => boolean;
   /** Single: the open item can be closed, leaving none open. Multiple items always close. */
@@ -41,17 +41,25 @@ export interface Disclosure {
  * `on<Key>Change(value, details)`, controlled mode and `cancel()` work.
  * @experimental
  */
-export function createDisclosure<O, S>(
-  ctx: PrimitiveContext<O, S>,
-  options: DisclosureOptions<S>,
-): Disclosure {
-  const change = createChange(ctx);
+export function createDisclosure<
+  O,
+  S extends Partial<Record<Key, string[]>>,
+  Key extends FieldOf<S, string[]> = FieldOf<S, string[]>,
+>(ctx: PrimitiveContext<O, S>, options: DisclosureOptions<S, Key>): Disclosure {
+  // `Key` holds a `string[]` that a `string[]` can be written to.
+  const change: {
+    to(
+      key: Key,
+      value: string[] | undefined,
+      details: { reason: DisclosureReason; event?: Event },
+    ): boolean;
+  }['to'] = createChange(ctx);
   const { key } = options;
-  const openKeys = () => (ctx.store.get()[key] as readonly string[] | undefined) ?? [];
+  const openIn = (state: Partial<Record<Key, string[]>>) => state[key];
+  const openKeys = (): readonly string[] => openIn(ctx.store.get()) ?? [];
   const isOpen = (item: string) => openKeys().includes(item);
   const write = (value: string[], reason: DisclosureReason, event?: Event) =>
-    (options.before?.(value, reason, event) ?? true) &&
-    change(key, value as S[typeof key], { reason, event });
+    (options.before?.(value, reason, event) ?? true) && change(key, value, { reason, event });
 
   const open = (items: string | readonly string[], reason: DisclosureReason, event?: Event) => {
     const add = (typeof items === 'string' ? [items] : items).filter(item => !isOpen(item));

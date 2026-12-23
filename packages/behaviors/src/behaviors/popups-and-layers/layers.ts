@@ -11,6 +11,7 @@
 // Escape, outside presses and outside focus go to the right layer, the way
 // Ark's (Zag's) dismissable layers send them.
 import { isComposing } from '../../kernel/events';
+import { isRecord, prop, shared, viewOf } from '../../kernel/narrow';
 import { activeElement, composedContains } from '../focus-and-keys/keepFocus';
 
 /** @experimental */
@@ -114,12 +115,7 @@ interface Shared {
   openTooltip: { close(): void } | null;
 }
 
-// The record is the protocol between package copies: change its shape only with a new key.
-const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.layers@1')] ??= {
-  layers: [],
-  shared: { openTooltip: null },
-  stop: null,
-}) as {
+interface Realm {
   layers: Entry[];
   shared: Shared;
   stop: (() => void) | null;
@@ -136,7 +132,18 @@ const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.layers@1'
   frames?: Map<Document, { layers: number; stop: () => void }>;
   /** When a layer last took Escape (`performance.now()`), so a close watcher ignores that key. */
   escapeAt?: number;
-};
+}
+
+// Its containers, which every copy's record has; the entries in them are every copy's own.
+const isRealm = (value: unknown): value is Realm =>
+  isRecord(value) && Array.isArray(value.layers) && isRecord(value.shared);
+
+// The record is the protocol between package copies: change its shape only with a new key.
+const realm = shared(
+  'wds.layers@1',
+  isRealm,
+  (): Realm => ({ layers: [], shared: { openTooltip: null }, stop: null }),
+);
 
 const persistent = () => (realm.persistent ??= new Set());
 const exiting = () => (realm.exiting ??= new Set());
@@ -150,8 +157,15 @@ function parentOf(entry: Entry): Layer | null {
   return (typeof parent === 'function' ? parent() : parent) ?? null;
 }
 
+// Every layer is an entry, ours or another copy's: an open one is in the stack.
+const entryOf = (layer: Layer) => realm.layers.find(entry => entry === layer);
+const above = (layer: Layer) => {
+  const entry = entryOf(layer);
+  return entry ? parentOf(entry) : null;
+};
+
 const descends = (entry: Entry, ancestor: Layer) => {
-  for (let at = parentOf(entry); at; at = parentOf(at as Entry)) if (at === ancestor) return true;
+  for (let at = parentOf(entry); at; at = above(at)) if (at === ancestor) return true;
   return false;
 };
 
@@ -228,9 +242,9 @@ function inRect(entry: Entry, event: MouseEvent) {
 
 // The element whose scrollbar a press landed on, rather than its content.
 function pressedScrollbar(event: MouseEvent, node: Node): Element | null {
-  // No `instanceof`: an iframe's nodes have their own `Element`.
-  if (node.nodeType !== Node.ELEMENT_NODE) return null;
-  const target = node as Element;
+  // An iframe's nodes have their own `Element`.
+  if (!(node instanceof viewOf(node).Element)) return null;
+  const target = node;
   const root = target.ownerDocument.documentElement;
   if (target === root) {
     const outside = event.clientX >= root.clientWidth || event.clientY >= root.clientHeight;
@@ -345,18 +359,26 @@ let answering: (() => void)[] | undefined;
 // never closes two popups. `close` returns whether the layer stays open.
 // Returns a cleanup, or nothing where unsupported.
 function watchClose(close: (event: Event) => boolean) {
-  const Watcher = (globalThis as { CloseWatcher?: new () => EventTarget & { destroy: () => void } })
-    .CloseWatcher;
-  if (!Watcher || typeof navigator === 'undefined' || !/Android/.test(navigator.userAgent)) return;
-  let watcher: (EventTarget & { destroy: () => void }) | undefined;
+  // Not in the DOM types yet: checked by what it makes.
+  const Watcher = prop(globalThis, 'CloseWatcher');
+  if (typeof Watcher !== 'function') return;
+  if (typeof navigator === 'undefined' || !/Android/.test(navigator.userAgent)) return;
+  let destroyWatcher: (() => void) | undefined;
   let stopped = false;
   const watch = () => {
     if (stopped) return;
+    let watcher: unknown;
     try {
-      watcher = new Watcher();
+      watcher = Reflect.construct(Watcher, []);
     } catch {
       return;
     }
+    const destroy = prop(watcher, 'destroy');
+    if (!(watcher instanceof EventTarget) || typeof destroy !== 'function') return;
+    const made = watcher;
+    destroyWatcher = () => {
+      Reflect.apply(destroy, made, []);
+    };
     let answered = false;
     watcher.addEventListener('cancel', event => {
       // One back gesture asks every watcher made with no user activation
@@ -386,14 +408,17 @@ function watchClose(close: (event: Event) => boolean) {
   watch();
   return () => {
     stopped = true;
-    watcher?.destroy();
+    destroyWatcher?.();
   };
 }
 
-const targetOf = (event: Event) => (event.composedPath()[0] ?? event.target) as Node;
-
 function listen(doc: Document) {
-  const win = doc.defaultView ?? window;
+  const win = doc.defaultView ?? globalThis;
+  // A node of `doc`, which an event on it always has.
+  const targetOf = (event: Event) => {
+    const target = event.composedPath()[0] ?? event.target;
+    return target instanceof win.Node ? target : null;
+  };
   let pressing = false;
   let touch: { event: PointerEvent; target: Node; open: Entry[] } | null = null;
   // A press outside a layer whose `outsidePress` is `click`, waiting for its release.
@@ -406,6 +431,7 @@ function listen(doc: Document) {
     held = null;
     const open = stack();
     const target = targetOf(event);
+    if (!target) return;
     touch = event.pointerType === 'touch' ? { event, target, open } : null;
     if (touch) return;
     // ponytail: only the top layer the press would reach picks the timing (UI SDK's first dismissed).
@@ -420,7 +446,8 @@ function listen(doc: Document) {
     pressing = false;
     const press = held;
     held = null;
-    if (!press || !realm.layers.includes(press.top) || owns(press.top, targetOf(event))) return;
+    const target = targetOf(event);
+    if (!press || !realm.layers.includes(press.top) || !target || owns(press.top, target)) return;
     dismissOutside(press.target, press.event, press.open, event, 'outside-press');
   };
   // A touch that turned into a scroll gets no click; a later keyboard click must not pick it up.
@@ -439,7 +466,7 @@ function listen(doc: Document) {
     if (pressing) return;
     const open = stack();
     const target = targetOf(event);
-    requestAnimationFrame(() => dismissOutside(target, null, open, event, 'focus-out'));
+    if (target) requestAnimationFrame(() => dismissOutside(target, null, open, event, 'focus-out'));
   };
   // A layer's content hears Escape first (`escapeLayer`); here, what no content took.
   const onKeyDown = (event: KeyboardEvent) => escapeTop(doc, event);
@@ -454,24 +481,26 @@ function listen(doc: Document) {
     });
   };
 
-  const listeners = [
-    ['pointerdown', onPointerDown],
-    ['pointerup', onPointerUp],
-    ['pointercancel', onPointerCancel],
-    ['click', onClick],
-    ['focusin', onFocusIn],
-  ] as const;
+  const capture = <K extends keyof DocumentEventMap>(
+    type: K,
+    listener: (event: DocumentEventMap[K]) => void,
+  ) => {
+    doc.addEventListener(type, listener, true);
+    return () => doc.removeEventListener(type, listener, true);
+  };
   // Presses and focus while capturing, like Ark; Escape while bubbling, after the content and its
   // children had it.
-  for (const [type, listener] of listeners) {
-    doc.addEventListener(type, listener as EventListener, true);
-  }
+  const listeners = [
+    capture('pointerdown', onPointerDown),
+    capture('pointerup', onPointerUp),
+    capture('pointercancel', onPointerCancel),
+    capture('click', onClick),
+    capture('focusin', onFocusIn),
+  ];
   doc.addEventListener('keydown', onKeyDown);
   win.addEventListener('blur', onBlur);
   return () => {
-    for (const [type, listener] of listeners) {
-      doc.removeEventListener(type, listener as EventListener, true);
-    }
+    for (const stop of listeners) stop();
     doc.removeEventListener('keydown', onKeyDown);
     win.removeEventListener('blur', onBlur);
   };
@@ -515,7 +544,7 @@ function sync() {
 
 const depth = (entry: Entry) => {
   let n = 0;
-  for (let at = parentOf(entry); at; at = parentOf(at as Entry)) n++;
+  for (let at = parentOf(entry); at; at = above(at)) n++;
   return n;
 };
 
@@ -701,7 +730,9 @@ export function layerShared(): Shared {
  * every copy's entry carries. For the shortcut registry.
  */
 export function layerFlags(layer: Layer): { modal: boolean; takesEscape: boolean } {
-  const { modal, dismissOnEscape, takesEscape } = (layer as Entry).options;
+  const entry = entryOf(layer);
+  if (!entry) return { modal: false, takesEscape: false };
+  const { modal, dismissOnEscape, takesEscape } = entry.options;
   return {
     modal: modal?.() ?? false,
     takesEscape: (takesEscape?.() ?? true) && (dismissOnEscape?.() ?? true),

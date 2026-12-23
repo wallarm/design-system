@@ -8,7 +8,9 @@ import { createFilteredListbox } from '../../collections/listboxFilter';
 import { listStep } from '../../collections/listboxKeyboard';
 import { optionId } from '../../collections/listboxKeys';
 import type { ListData } from '../../collections/listData';
-import type { ListHighlightDetails, PrimitiveContext } from '../../kernel/types';
+import { viewOf } from '../../kernel/narrow';
+import { entry } from '../../kernel/store';
+import type { FieldOf, ListHighlightDetails, PrimitiveContext, Store } from '../../kernel/types';
 import { isTypeaheadKey } from '../../text/typeahead';
 import { isApple } from '../focus-and-keys/shortcut';
 
@@ -33,9 +35,12 @@ type ListboxOption = {
  * What `createListbox` takes.
  * @experimental
  */
-type ListboxBehaviorOptions<State extends object> = {
+type ListboxBehaviorOptions<
+  State extends object,
+  Key extends keyof State & string = keyof State & string,
+> = {
   /** The state key that holds the highlighted option's key. Start it at `null`. */
-  key: keyof State & string;
+  key: Key;
   /** `"real"` moves focus to the highlighted option. `"virtual"` keeps it where it is, like in an input that points `aria-activedescendant` at `activeId(state)`. Defaults to `"real"`. */
   focus?: 'real' | 'virtual';
   /** The options as data: items, plain strings, groups and separators. Without it, the bound parts are the options, in document order. */
@@ -74,15 +79,21 @@ type ListboxBehaviorOptions<State extends object> = {
  * yours: write it with `createChange`, or `createSelection` for several.
  * @experimental
  */
-function createListbox<State extends object>(
+function createListbox<
+  State extends Record<Key, string | null>,
+  // `never` for `ListboxBehavior<State>`, whose type doesn't depend on the key.
+  Key extends FieldOf<State, string | null> = never,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'id' | 'store'> &
     Partial<Pick<PrimitiveContext<unknown, State>, 'onConnect'>>,
-  options: ListboxBehaviorOptions<State>,
+  options: ListboxBehaviorOptions<State, Key>,
 ) {
   const { id, store } = context;
   const { key: stateKey } = options;
+  // The highlight's own field of the state, which `Key` holds as `string | null`.
+  const own: Store<Record<Key, string | null>> = store;
   const focus = options.focus ?? 'real';
-  const highlighted = (state = store.get()) => state[stateKey] as string | null;
+  const highlighted = (state: Record<Key, string | null> = own.get()) => state[stateKey];
   // Ours: `SlotView.key` may be undefined.
   const keyOf = (part: ListboxOption) => part.key ?? '';
   let list: HTMLElement | undefined;
@@ -102,7 +113,9 @@ function createListbox<State extends object>(
     onDestroy: context.onConnect && (cleanup => context.onConnect?.(() => cleanup)),
     store: {
       get: () => ({ highlighted: highlighted() }),
-      set: patch => store.set({ [stateKey]: patch.highlighted } as Partial<State>),
+      // The engine always sets `highlighted`.
+      set: patch =>
+        own.set(entry<Record<Key, string | null>, Key>(stateKey, patch.highlighted ?? null)),
     },
     focus,
     items: () => options.items?.(),
@@ -146,7 +159,8 @@ function createListbox<State extends object>(
     /** Joins a bound option. Call it from the option slot's `bind` and return its cleanup. */
     bind(el: HTMLElement, part: ListboxOption): () => void {
       if (!list?.isConnected) {
-        list = el.closest<HTMLElement>('[role="listbox"]') ?? undefined;
+        const found = el.closest('[role="listbox"]');
+        list = found instanceof viewOf(el).HTMLElement ? found : undefined;
       }
       const key = keyOf(part);
       const unregister = engine.register(key, el, () => metaOf(part));

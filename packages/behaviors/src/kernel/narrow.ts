@@ -5,6 +5,13 @@
 export const isRecord = (value: unknown): value is Record<PropertyKey, unknown> =>
   typeof value === 'object' && value !== null;
 
+/**
+ * Whether `key` is an own key of `table`, a `satisfies`-typed table of a union's members, so it is
+ * one of them. @internal
+ */
+export const isKeyOf = <T extends object>(table: T, key: PropertyKey): key is keyof T =>
+  Object.hasOwn(table, key);
+
 /** `value[key]` when `value` is an object, else `undefined`. @internal */
 export const prop = (value: unknown, key: PropertyKey): unknown =>
   isRecord(value) ? value[key] : undefined;
@@ -28,6 +35,18 @@ export function shared<T>(key: string, is: (value: unknown) => value is T, creat
  */
 export const viewOf = (node: Node | null | undefined): typeof globalThis =>
   node?.ownerDocument?.defaultView ?? globalThis;
+
+/**
+ * The element an id names in the tree `el` is in, so one inside a shadow root is found.
+ * @internal
+ */
+export function byId(el: Element, id: string): Element | null {
+  const root = el.getRootNode();
+  const view = viewOf(el);
+  return root instanceof view.Document || root instanceof view.DocumentFragment
+    ? root.getElementById(id)
+    : null;
+}
 
 /**
  * Whether `event` is a press: a click (`MouseEvent`, a `PointerEvent` too) or a key

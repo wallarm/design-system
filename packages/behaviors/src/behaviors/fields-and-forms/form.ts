@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // A control and the form around it: a form reset puts its default back, a
 // disabled fieldset disables it, and its own check can make it invalid.
+import { shared } from '../../kernel/narrow';
 
 /**
  * Runs once a form reset has put every control back, unless it was canceled.
@@ -82,9 +83,11 @@ function watchFieldsets(el: HTMLElement, listener: (disabled: boolean) => void):
 // Fields that read their controls' validity again when a component changes it
 // in a way no event reports. Ours: one realm record (R290), so a field hears a control made with
 // another copy of behaviors. Its shape is a protocol between copies.
-const validityListeners = ((globalThis as Record<symbol, unknown>)[
-  Symbol.for('wds.validityListeners@1')
-] ??= new Set()) as Set<(el: HTMLElement) => void>;
+const validityListeners = shared(
+  'wds.validityListeners@1',
+  (value): value is Set<(el: HTMLElement) => void> => value instanceof Set,
+  () => new Set<(el: HTMLElement) => void>(),
+);
 
 // Calls `listener` with the control whenever its component changes its validity. Returns a cleanup.
 function onValidityChange(listener: (el: HTMLElement) => void): () => void {
@@ -155,7 +158,7 @@ function hideOnLeave(el: HTMLElement, hide: () => void): () => void {
     hide();
   };
   const ownForm = (event: Event) =>
-    event.target === ((el as HTMLInputElement).form ?? el.closest('form'));
+    event.target === ((el instanceof HTMLInputElement ? el.form : null) ?? el.closest('form'));
   // Captured, so the field is a password field before the page's own
   // submit handlers run, and before the browser decides whether to offer to save it.
   const onSubmit = (event: Event) => {

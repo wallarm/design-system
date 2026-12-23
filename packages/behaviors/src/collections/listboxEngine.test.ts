@@ -14,7 +14,7 @@ import type { ListData } from './listData';
 const tick = () => new Promise<void>(resolve => queueMicrotask(resolve));
 
 function setup(options: Partial<ListboxEngineConfig> = {}) {
-  const store = createStore({ highlighted: null as string | null });
+  const store = createStore<{ highlighted: string | null }>({ highlighted: null });
   const listbox = createFilteredListbox({
     store,
     focus: 'virtual',
@@ -115,7 +115,7 @@ describe('listbox engine, UI SDK 64223f12 fixes', () => {
 
 describe('listbox engine, ours', () => {
   it('noFiltering keeps every item for any query', () => {
-    const store = createStore({ highlighted: null as string | null });
+    const store = createStore<{ highlighted: string | null }>({ highlighted: null });
     const listbox = createListboxEngine(
       {
         store,

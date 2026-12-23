@@ -16,6 +16,7 @@
 // - `onCancel` hears a cancel, with its reason; `returnFocus` names where focus goes back to when
 //   the element that started editing was replaced while it ran, or `false` to leave it.
 import { isComposing } from '../../kernel/events';
+import { prop } from '../../kernel/narrow';
 import type { Store } from '../../kernel/types';
 import { focusables } from '../focus-and-keys/tabbable';
 
@@ -44,9 +45,28 @@ export type InlineEditSubmitOn = 'enter' | 'blur' | 'both' | 'none';
  * How `createInlineEdit` reads and saves values.
  * @experimental
  */
-export interface InlineEditOptions<State extends object, Value = string> {
+export type InlineEditOptions<State extends object, Value = string> = {
   /** The state key that holds the id being edited, or `null`. */
   key: keyof State & string;
+} & InlineEditValues<Value>;
+
+/**
+ * The values `createInlineEdit` reads and saves: a `Value` that isn't a string comes from
+ * `draft`; without `draft`, the value is the bound input's text, so it is a string.
+ * @experimental
+ */
+export type InlineEditValues<Value = string> =
+  | (InlineEditValueOptions<Value> & {
+      /** Reads the edited value, for an editor that isn't a text input (a select, a date). */
+      draft: (id: string) => Value;
+    })
+  | (InlineEditValueOptions<string> & { draft?: undefined });
+
+/**
+ * What `createInlineEdit` takes besides `key` and `draft`.
+ * @experimental
+ */
+export interface InlineEditValueOptions<Value> {
   /** The value an id shows now, put in the input when editing starts. */
   value: (id: string) => Value;
   /**
@@ -61,11 +81,6 @@ export interface InlineEditOptions<State extends object, Value = string> {
   ) => boolean | Promise<boolean>;
   /** Whether an id can't be edited. */
   disabled?: (id: string) => boolean;
-  /**
-   * Reads the edited value, for an editor that isn't a text input (a select, a date). Without
-   * it, the value is the bound input's text.
-   */
-  draft?: (id: string) => Value;
   /** Commits a value equal to the shown one too. By default it ends without calling `commit`. */
   commitUnchanged?: boolean;
   /** Whether two values are the same. Defaults to `Object.is`. */
@@ -122,17 +137,26 @@ export function createInlineEdit<State extends object, Value = string>(
   const { store } = context;
   // A function is read at each use, so a framework can pass its latest options.
   const read = typeof options === 'function' ? options : () => options;
-  const editing = () => store.get()[read().key] as string | null;
+  // `key` names any key of the state, so the id is read and written by name.
+  const editingIn = (state: State) => {
+    const id = prop(state, read().key);
+    return typeof id === 'string' ? id : null;
+  };
+  const editing = () => editingIn(store.get());
   let input: HTMLInputElement | HTMLTextAreaElement | undefined;
   // Where focus was when editing started, to go back to, and the value the input starts with.
   let origin: HTMLElement | undefined;
-  let start: { value: Value; text: string; typed: boolean } | undefined;
+  let start: { text: string; typed: boolean } | undefined;
   // The Rename button or menu item that started editing may be gone by the
   // end, so focus can fall back to the focusable element around the input.
   let inputHolder: HTMLElement | null = null;
   // The commit under way: an end or a cancel replaces it, so a late answer finds it changed.
   let pending: symbol | null = null;
-  const set = (id: string | null) => store.set({ [read().key]: id } as Partial<State>);
+  const set = (id: string | null) => {
+    const patch: Partial<State> = {};
+    Reflect.set(patch, read().key, id);
+    store.set(patch);
+  };
 
   function finish(id: string, refocus: boolean) {
     set(null);
@@ -160,7 +184,7 @@ export function createInlineEdit<State extends object, Value = string>(
   const api = {
     /** The id being edited, or `null`. */
     editing(state: State) {
-      return state[read().key] as unknown as string | null;
+      return editingIn(state);
     },
     /** Whether a commit's Promise is still running. */
     pending() {
@@ -181,8 +205,8 @@ export function createInlineEdit<State extends object, Value = string>(
       const value = read().value(id);
       start =
         details.text === undefined
-          ? { value, text: String(value ?? ''), typed: false }
-          : { value, text: details.text, typed: true };
+          ? { text: String(value ?? ''), typed: false }
+          : { text: details.text, typed: true };
       pending = null;
       set(id);
       return true;
@@ -276,41 +300,10 @@ export function createInlineEdit<State extends object, Value = string>(
           return false;
         }
       }
-      const { draft } = read();
-      const value = draft ? draft(id) : ((input?.value ?? start?.text ?? '') as unknown as Value);
-      const refocus = reason !== 'focus-out';
-      const settle = (saved: boolean, token: symbol | null) => {
-        if (pending !== token || editing() !== id) return false;
-        pending = null;
-        if (!saved) {
-          if (refocus) input?.focus();
-          return false;
-        }
-        finish(id, refocus);
-        return true;
-      };
-      if (!read().commitUnchanged && (read().equals ?? Object.is)(value, read().value(id))) {
-        return settle(true, null);
-      }
-      // Pending from the call on: a commit that moves focus (a confirmation) re-enters as a
-      // focus-out, which must wait.
-      const token = Symbol('inline-edit-commit');
-      pending = token;
-      let result: boolean | Promise<boolean>;
-      try {
-        result = read().commit(id, value, { reason, event });
-      } catch {
-        result = false;
-      }
-      if (typeof result === 'boolean') {
-        if (pending !== token) return false;
-        pending = null;
-        return settle(result, null);
-      }
-      return Promise.resolve(result).then(
-        saved => settle(saved, token),
-        () => settle(false, token),
-      );
+      const options = read();
+      return options.draft
+        ? save(id, options, options.draft(id), reason, event)
+        : save(id, options, input?.value ?? start?.text ?? '', reason, event);
     },
     /** Stops editing without saving, and drops the answer of a commit still running. */
     cancel(reason: InlineEditReason = 'imperative', event?: Event) {
@@ -321,6 +314,49 @@ export function createInlineEdit<State extends object, Value = string>(
       }
     },
   };
+
+  // Commits `value` with the options that read it: the draft's `Value`, or the input's text.
+  function save<V>(
+    id: string,
+    options: InlineEditValueOptions<V>,
+    value: V,
+    reason: InlineEditReason,
+    event: Event | undefined,
+  ): boolean | Promise<boolean> {
+    const refocus = reason !== 'focus-out';
+    const settle = (saved: boolean, token: symbol | null) => {
+      if (pending !== token || editing() !== id) return false;
+      pending = null;
+      if (!saved) {
+        if (refocus) input?.focus();
+        return false;
+      }
+      finish(id, refocus);
+      return true;
+    };
+    if (!options.commitUnchanged && (options.equals ?? Object.is)(value, options.value(id))) {
+      return settle(true, null);
+    }
+    // Pending from the call on: a commit that moves focus (a confirmation) re-enters as a
+    // focus-out, which must wait.
+    const token = Symbol('inline-edit-commit');
+    pending = token;
+    let result: boolean | Promise<boolean>;
+    try {
+      result = options.commit(id, value, { reason, event });
+    } catch {
+      result = false;
+    }
+    if (typeof result === 'boolean') {
+      if (pending !== token) return false;
+      pending = null;
+      return settle(result, null);
+    }
+    return Promise.resolve(result).then(
+      saved => settle(saved, token),
+      () => settle(false, token),
+    );
+  }
   return api;
 }
 

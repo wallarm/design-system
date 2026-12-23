@@ -49,7 +49,8 @@ function bindDragPreview(el: HTMLElement, from: { x: number; y: number }) {
   const doc = el.ownerDocument;
   const rect = el.getBoundingClientRect();
   const computed = getComputedStyle(el);
-  const copy = el.cloneNode(true) as HTMLElement;
+  // A deep clone, typed: the document is the element's own.
+  const copy = doc.importNode(el, true);
   for (const node of [copy, ...copy.querySelectorAll('[id]')]) {
     node.removeAttribute('id');
   }

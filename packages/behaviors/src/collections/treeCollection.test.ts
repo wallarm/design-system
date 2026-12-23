@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { describe, expect, it } from '@rstest/core';
+import { defined } from '../tests/dom';
 import {
   createTreeCollection,
   type TreeItemData,
@@ -119,14 +120,11 @@ describe('treeFromPaths', () => {
       'src/app.ts',
     ]);
     expect(items.map(item => item.value)).toEqual(['src', 'docs', 'README.md']);
-    const src = items[0] as TreeItemData;
+    const src = defined(items[0], 'src');
     expect(src.label).toBe('src');
-    expect(src.children!.map(item => item.value)).toEqual([
-      'src/lib',
-      'src/index.ts',
-      'src/app.ts',
-    ]);
-    expect(src.children![0]?.children).toEqual([{ value: 'src/lib/util.ts', label: 'util.ts' }]);
+    const children = defined(src.children, 'src children');
+    expect(children.map(item => item.value)).toEqual(['src/lib', 'src/index.ts', 'src/app.ts']);
+    expect(children[0]?.children).toEqual([{ value: 'src/lib/util.ts', label: 'util.ts' }]);
     expect(items[1]).toEqual({ value: 'docs', label: 'docs', children: [] });
   });
 

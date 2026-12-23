@@ -18,7 +18,7 @@ const watchers = new WeakMap<TextControl, Set<(source: ValueSource) => void>>();
 
 // The setter on the element's prototype, under whatever own `value` a framework added.
 function prototypeValue(el: TextControl): PropertyDescriptor {
-  return Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value') as PropertyDescriptor;
+  return Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value') ?? {};
 }
 
 /**
@@ -86,7 +86,7 @@ function intercept(el: TextControl) {
       wrapper,
       unwrap: () => {
         if (own) Object.defineProperty(el, 'value', own);
-        else delete (el as { value?: string }).value;
+        else Reflect.deleteProperty(el, 'value');
       },
     };
     wrapped.set(el, layer);

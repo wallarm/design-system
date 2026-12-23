@@ -2,6 +2,7 @@
 // The `actions` block of `toggle.test.ts`. Ours: its button cases and `action-source.test.ts`'s run
 // on `useAction` (`react/useAction.test.tsx`) and our Dialog parts (`parts/dialog/Dialog.test.tsx`).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { ofType } from '../../tests/dom';
 import { isPromise, popupResult, runAction } from './action';
 
 const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -37,7 +38,10 @@ describe('actions', () => {
       failed,
     });
     await new Promise(resolve => setTimeout(resolve));
-    expect(failed.mock.calls.map(([error]) => (error as Error).message)).toEqual(['sync', 'async']);
+    expect(failed.mock.calls.map(([error]) => ofType(error, Error).message)).toEqual([
+      'sync',
+      'async',
+    ]);
     expect(warn.mock.calls.map(([text]) => String(text))).toEqual([
       expect.stringMatching(/sync.*\(WDS-B031\)/),
       expect.stringMatching(/async.*\(WDS-B031\)/),
