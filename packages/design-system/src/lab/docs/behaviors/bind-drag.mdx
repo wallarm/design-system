@@ -113,7 +113,8 @@ The keys are yours to choose. This splitter moves 5 percent on Left and Right, t
 
 ```ts
 keydown(event: KeyboardEvent) {
-  const by = ({ ArrowLeft: -5, ArrowRight: 5 } as Record<string, number>)[event.key];
+  const steps: Record<string, number> = { ArrowLeft: -5, ArrowRight: 5 };
+  const by = steps[event.key];
   if (!by) return;
   event.preventDefault();
   change('size', clampSplit(store.get().size + by), { reason: 'keyboard', event });
