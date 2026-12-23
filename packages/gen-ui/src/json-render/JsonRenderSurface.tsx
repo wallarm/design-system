@@ -76,9 +76,14 @@ export const JsonRenderSurface: FC<JsonRenderSurfaceProps> = ({
 };
 
 /** Renders `specFromLines`' pending elements (and any unknown type) as a placeholder. */
-const PendingElement: FC<ComponentRenderProps> = ({ element }) => (
-  <Placeholder id={String(element.props.id ?? element.type)} />
-);
+const PendingElement: FC<ComponentRenderProps> = ({ element }) => {
+  const { id } = element.props;
+  return (
+    <Placeholder
+      id={typeof id === 'string' || typeof id === 'number' ? String(id) : element.type}
+    />
+  );
+};
 
 /** JSON Pointer → value for every leaf; arrays are leaves (rows are replaced, not merged). */
 const leaves = (value: Record<string, unknown>, prefix = ''): Record<string, unknown> =>

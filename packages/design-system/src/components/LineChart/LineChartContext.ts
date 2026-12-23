@@ -153,7 +153,7 @@ export interface LineChartItemContextValue {
   selected: boolean;
   interactive: boolean;
   active: boolean;
-  color: ChartColor | string | undefined;
+  color: ChartColor | (string & {}) | undefined;
   label: string | undefined;
 }
 

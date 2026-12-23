@@ -14,6 +14,7 @@ const createState = (doc: string): EditorState => {
 };
 
 const shape = (state: EditorState): string =>
+  // oxlint-disable-next-line typescript/no-base-to-string -- lezer Tree has a toString() at runtime that its .d.ts does not declare
   (ensureSyntaxTree(state, state.doc.length, 5000) ?? syntaxTree(state)).toString();
 
 const JSON_REQUEST = [

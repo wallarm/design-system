@@ -25,6 +25,7 @@ describe('languageExtension', () => {
 
   it('parses JSON and YAML', () => {
     const jsonTree = ensureSyntaxTree(stateFor('{"a": [1]}', 'json'), 10, 5000);
+    // oxlint-disable-next-line typescript/no-base-to-string -- lezer Tree has a toString() at runtime that its .d.ts does not declare
     expect(jsonTree?.toString()).toBe(
       'JsonText(Object("{",Property(PropertyName,":",Array("[",Number,"]")),"}"))',
     );

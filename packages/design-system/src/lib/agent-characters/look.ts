@@ -30,7 +30,8 @@ export function rng(seed: number): () => number {
 
 /** The page's seed hash (reference line 1734). It iterates code points but reads charCodeAt(0), so an astral
  *  character counts by its high surrogate only, exactly as on the page. */
-export const hash32 = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7);
+export const hash32 = (s: string) =>
+  Array.from(s).reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7);
 
 const BLUE = new Set(['cobalt', 'sky', 'powder', 'petrol']);
 

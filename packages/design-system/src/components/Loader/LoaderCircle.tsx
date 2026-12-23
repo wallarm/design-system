@@ -1,7 +1,7 @@
 import type { FC, SVGProps } from 'react';
 
 type LoaderCircleProps = SVGProps<SVGSVGElement> & {
-  background: boolean;
+  background?: boolean;
 };
 
 export const LoaderCircle: FC<LoaderCircleProps> = ({ background = true, ...props }) => (

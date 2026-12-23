@@ -18,6 +18,7 @@ function install() {
   const ctx = document.createElement('canvas').getContext('2d');
   const real = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
   if (!ctx || !real?.set) return;
+  // oxlint-disable-next-line typescript/unbound-method -- always invoked as setRealText.call(span, …)
   const setRealText = real.set;
 
   const span = document.createElement('span');
@@ -34,7 +35,8 @@ function install() {
   Object.defineProperty(span, 'textContent', {
     configurable: true,
     get: () => text,
-    set: (value: unknown) => {
+    // Recharts writes a string; null clears, as the native setter does.
+    set: (value: string | number | null) => {
       text = String(value ?? '');
     },
   });

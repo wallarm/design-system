@@ -26,7 +26,9 @@ export const CHART_PALETTE_FILL: Record<ChartColor, string> = {
  * Returns `undefined` only when `color` is undefined — the caller decides the
  * fallback (line/slice fall back to slate; popover dots stay transparent).
  */
-export const resolveChartColor = (color: ChartColor | string | undefined): string | undefined => {
+export const resolveChartColor = (
+  color: ChartColor | (string & {}) | undefined,
+): string | undefined => {
   if (color === undefined) return undefined;
   if (color in CHART_PALETTE_FILL) return CHART_PALETTE_FILL[color as ChartColor];
   return color;
