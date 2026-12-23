@@ -1,4 +1,4 @@
-import { base, tailwind } from '@wallarm-org/oxlint-config';
+import { base, designSystemClasses, tailwind } from '@wallarm-org/oxlint-config';
 import { defineConfig } from 'oxlint';
 
 export default defineConfig({
@@ -7,13 +7,7 @@ export default defineConfig({
     tailwind({
       cwd: import.meta.dirname,
       entryPoint: '.storybook/preview.css',
-      // These classes come from unlayered CSS; detection only covers @layer components.
-      ignore: [
-        '^sb-(annotation(-alt)?|unstyled)$',
-        '^docs-frame-(rule|muted)$',
-        '^lg-(frame|mesh|blob)$',
-        '^animate-skeleton$',
-      ],
+      ignore: designSystemClasses,
     }),
   ],
   ignorePatterns: [

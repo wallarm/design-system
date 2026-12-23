@@ -278,6 +278,14 @@ export const base = defineConfig({
   ],
 });
 
+/** Unlayered classes of the design system's stylesheet: detection only covers @layer components. */
+export const designSystemClasses = [
+  '^sb-(annotation(-alt)?|unstyled)$',
+  '^docs-frame-(rule|muted)$',
+  '^lg-(frame|mesh|blob)$',
+  '^animate-skeleton$',
+];
+
 interface TailwindOptions {
   /** Directory of the package whose Tailwind setup the classes are checked against. */
   cwd: string;
@@ -302,16 +310,18 @@ export const tailwind = ({ cwd, entryPoint, ignore = [] }: TailwindOptions): Oxl
         specifier: fileURLToPath(import.meta.resolve('eslint-plugin-better-tailwindcss')),
       },
     ],
-    rules: {
-      ...Object.fromEntries(
-        Object.entries(betterTailwindcss.configs['correctness-warn'].rules).map(([rule, level]) => [
-          rule,
-          [level, stylesheet],
-        ]),
-      ),
-      'better-tailwindcss/no-unknown-classes': ['warn', { ...stylesheet, ignore }],
-    },
     overrides: [
+      {
+        files: ['**/*.{js,jsx,ts,tsx}'],
+        rules: {
+          ...Object.fromEntries(
+            Object.entries(betterTailwindcss.configs['correctness-warn'].rules).map(
+              ([rule, level]) => [rule, [level, stylesheet]],
+            ),
+          ),
+          'better-tailwindcss/no-unknown-classes': ['warn', { ...stylesheet, ignore }],
+        },
+      },
       // Tests deliberately pass arbitrary class names to verify forwarding and merging.
       {
         files: ['**/*.{test,spec,e2e}.{ts,tsx,js,jsx}'],

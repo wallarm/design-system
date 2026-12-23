@@ -246,8 +246,8 @@ Tailwind uses [`eslint-plugin-better-tailwindcss`](https://github.com/schoero/es
 published **correctness-warn** preset, loaded directly by Oxlint through `tailwind({ cwd,
 entryPoint, ignore })` in the design system, website and playground configs. It checks
 unknown, conflicting and dynamically concatenated classes against the real v4
-stylesheet and design tokens. Only known unlayered CSS classes (the website's `landing-`, `sk-`, `doc-` and `site-`
-classes from `styles/global.css`), Rspress's `rp-` namespace, and arbitrary class
+stylesheet and design tokens. Only known unlayered CSS classes (`designSystemClasses` of the design system's stylesheet,
+and the website's `landing-`, `sk-`, `doc-` and `site-` classes from `styles/global.css`), Rspress's `rp-` namespace, and arbitrary class
 names in forwarding tests are exempted from the unknown-class check.
 The plugin is pinned because Oxlint's JavaScript plugin API is still experimental;
 no ESLint runner is needed.

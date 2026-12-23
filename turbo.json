@@ -68,8 +68,8 @@
     "lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/configs/oxlint-config/**",
-        "$TURBO_ROOT$/packages/configs/oxfmt-config/**",
+        "$TURBO_ROOT$/packages/configs/oxlint-config/{index.mts,package.json}",
+        "$TURBO_ROOT$/packages/configs/oxfmt-config/{index.mts,package.json}",
         "$TURBO_ROOT$/packages/design-system/.storybook/**/*.css",
         "$TURBO_ROOT$/packages/design-system/src/theme/**/*.css",
         "$TURBO_ROOT$/apps/website/styles/**/*.css"
@@ -146,7 +146,7 @@
     "format:check": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/configs/oxfmt-config/**",
+        "$TURBO_ROOT$/packages/configs/oxfmt-config/{index.mts,package.json}",
         "$TURBO_ROOT$/packages/design-system/.storybook/**/*.css",
         "$TURBO_ROOT$/packages/design-system/src/theme/**/*.css"
       ]

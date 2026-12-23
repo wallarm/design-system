@@ -1,4 +1,4 @@
-import { base, tailwind } from '@wallarm-org/oxlint-config';
+import { base, designSystemClasses, tailwind } from '@wallarm-org/oxlint-config';
 import { defineConfig } from 'oxlint';
 
 export default defineConfig({
@@ -8,6 +8,7 @@ export default defineConfig({
     tailwind({
       cwd: `${import.meta.dirname}/../../packages/design-system`,
       entryPoint: '.storybook/preview.css',
+      ignore: designSystemClasses,
     }),
   ],
 });
