@@ -44,6 +44,9 @@ const meta = {
       },
     },
   },
+  args: {
+    fullWidth: false,
+  },
   argTypes: {
     value: {
       control: { type: 'text' },
@@ -56,7 +59,6 @@ const meta = {
     fullWidth: {
       control: { type: 'boolean' },
       description: 'Whether the segmented control should take full width',
-      defaultValue: false,
     },
   },
 } satisfies Meta<typeof SegmentedControl>;

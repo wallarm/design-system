@@ -1,19 +1,23 @@
 # Multi-stage build for UI Storybook
 FROM node:26-alpine AS base
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Use the same pnpm release as CI.
+WORKDIR /app
+COPY package.json ./
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
 
 # Install build dependencies
 FROM base AS deps
 WORKDIR /app
 
 # Copy workspace configuration files
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY patches ./patches
 
 # Copy package.json files for all packages for proper dependency installation
 COPY packages/design-system/package.json ./packages/design-system/
-COPY packages/configs/eslint-config/package.json ./packages/configs/eslint-config/
+COPY packages/mcp-core/package.json ./packages/mcp-core/
+COPY packages/configs/publishing/package.json ./packages/configs/publishing/
 COPY packages/configs/playwright-config/package.json ./packages/configs/playwright-config/
 COPY packages/configs/rsbuild-config/package.json ./packages/configs/rsbuild-config/
 COPY packages/configs/tailwind-config/package.json ./packages/configs/tailwind-config/
@@ -21,7 +25,7 @@ COPY packages/configs/typescript-config/package.json ./packages/configs/typescri
 COPY packages/configs/rstest-config/package.json ./packages/configs/rstest-config/
 
 # Install dependencies
-RUN pnpm install --frozen-lockfile --filter=@wallarm/design-system...
+RUN pnpm install --frozen-lockfile --filter=@wallarm-org/design-system...
 
 # Build Storybook
 FROM base AS builder
@@ -34,11 +38,11 @@ COPY --from=deps /app/packages ./packages
 # Copy source code
 COPY . .
 
-# Build configs
-RUN pnpm build:configs
+# Build configs and the metadata schemas
+RUN pnpm build:configs && pnpm --filter=@wallarm-org/mcp-core build
 
 # Build Storybook
-RUN pnpm --filter=@wallarm/design-system build-storybook
+RUN pnpm --filter=@wallarm-org/design-system build-storybook
 
 # Production stage - Nginx for static files
 FROM nginx:alpine AS production

@@ -19,8 +19,6 @@ permissions:
 
 env:
   HUSKY: "0"
-  PNPM_VERSION: "10.33.2"
-  PLAYWRIGHT_VERSION: "1.66.1"
   SCREENSHOT_COMMIT_MESSAGE: "🖼️ Update screenshots"
   # Anything that changes the built Storybook or the test run. Dependency versions (incl.
   # catalog and pnpm.overrides) all land in pnpm-lock.yaml. Pathspecs, used unquoted.
@@ -56,12 +54,18 @@ jobs:
       base: ${{ steps.base.outputs.sha }}
       unit-changed-since: ${{ steps.unit-scope.outputs.since }}
       should-release-mcp: ${{ steps.check-mcp.outputs.should_release }}
-      playwright-version: ${{ env.PLAYWRIGHT_VERSION }}
+      playwright-version: ${{ steps.playwright.outputs.version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Read Playwright image version from the pnpm catalog
+        id: playwright
+        run: |
+          version=$(bash scripts/ci/playwright-version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Check screenshot update trigger
         id: check-screenshots
@@ -263,8 +267,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -309,6 +311,27 @@ jobs:
             pnpm ${{ matrix.check }}
           fi
 
+      # Dependabot runs with a read-only token. On version drift, attach the
+      # manifest and lockfile fix to this run for review on the same PR.
+      - name: Prepare dependency migration
+        if: failure() && matrix.check == 'test:harness' && github.actor == 'dependabot[bot]'
+        id: migration
+        run: |
+          node scripts/ci/sync-deps.mjs
+          if ! git diff --quiet -- packages/design-system/package.json; then
+            pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+            git diff -- packages/design-system/package.json pnpm-lock.yaml > "$RUNNER_TEMP/deps.patch"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload dependency migration
+        if: failure() && steps.migration.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dependency-migration
+          path: ${{ runner.temp }}/deps.patch
+          retention-days: 7
+
       - name: Prune Turborepo cache
         if: matrix.check == 'typecheck'
         run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
@@ -336,8 +359,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -426,8 +447,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -594,8 +613,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -862,8 +879,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -931,8 +946,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -1159,8 +1172,6 @@ jobs:
       - name: Setup pnpm
         if: steps.check.outputs.release == 'true'
         uses: pnpm/action-setup@v6
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
         if: steps.check.outputs.release == 'true'

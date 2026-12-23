@@ -16,7 +16,7 @@ export async function transformCanvasSource(
     plugins: [
       ...(/\.stories\.|\/(?:stories|story-content)\//.test(filename) ? [] : [refComponentsPlugin]),
       ...(options.globalExports
-        ? [globalImportsPlugin(filename, new Set(options.globalExports))]
+        ? [() => globalImportsPlugin(filename, new Set(options.globalExports))]
         : []),
     ],
   });

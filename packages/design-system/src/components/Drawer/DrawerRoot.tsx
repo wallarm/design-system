@@ -119,6 +119,7 @@ export const DrawerRoot: FC<DrawerRootProps> = ({
       closeOnEscape={closeOnEscape}
       closeOnInteractOutside={closeOnOutsideClick}
       modal={modal}
+      restoreFocus={modal}
       onRequestDismiss={keepOpenUnlessAncestorCloses(ancestorIds)}
       onFocusOutside={ignoreProgrammaticFocusOutside(modal)}
       onInteractOutside={onInteractOutside}

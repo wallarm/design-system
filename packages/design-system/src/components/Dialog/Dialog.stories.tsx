@@ -79,6 +79,11 @@ const meta = {
       },
     },
   },
+  args: {
+    width: DIALOG_SIZES.small,
+    minWidth: DIALOG_WIDTH_CONSTRAINTS.min,
+    maxWidth: DIALOG_WIDTH_CONSTRAINTS.max,
+  },
   argTypes: {
     open: {
       control: { type: 'boolean' },
@@ -87,17 +92,14 @@ const meta = {
     width: {
       control: { type: 'number' },
       description: `Initial width of the dialog. Presets: small=${DIALOG_SIZES.small}, medium=${DIALOG_SIZES.medium}, large=${DIALOG_SIZES.large}`,
-      defaultValue: DIALOG_SIZES.small,
     },
     minWidth: {
       control: { type: 'number' },
       description: 'Minimum width',
-      defaultValue: DIALOG_WIDTH_CONSTRAINTS.min,
     },
     maxWidth: {
       control: { type: 'number' },
       description: 'Maximum width',
-      defaultValue: DIALOG_WIDTH_CONSTRAINTS.max,
     },
   },
   decorators: [],

@@ -9,6 +9,6 @@
   },
   "type": "module",
   "dependencies": {
-    "tsx": "4.23.15"
+    "tsx": "catalog:"
   }
 }

@@ -103,11 +103,12 @@ describe('Field description and error wiring', () => {
     expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', description.id);
   });
 
-  it('points the control aria-errormessage at FieldError when the Field is invalid', () => {
+  it('describes an invalid control with its error and helper text', () => {
     render(
       <Field data-testid='name' invalid>
         <FieldLabel>Name</FieldLabel>
         <Input />
+        <FieldDescription>Shown on your profile</FieldDescription>
         <FieldError>Required</FieldError>
       </Field>,
     );
@@ -115,7 +116,12 @@ describe('Field description and error wiring', () => {
     const error = screen.getByRole('alert');
     expect(error).toBe(screen.getByTestId('name--error'));
     expect(error.id).not.toBe('');
-    expect(screen.getByRole('textbox')).toHaveAttribute('aria-errormessage', error.id);
+    const control = screen.getByRole('textbox');
+    expect(control).toHaveAttribute('aria-invalid', 'true');
+    expect(control.getAttribute('aria-describedby')?.split(' ')).toEqual(
+      expect.arrayContaining([error.id, screen.getByTestId('name--description').id]),
+    );
+    expect(control).toHaveAccessibleDescription('Required Shown on your profile');
   });
 
   it('still renders FieldError in a valid Field, without wiring it', () => {
@@ -128,6 +134,7 @@ describe('Field description and error wiring', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Required');
     expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-errormessage');
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-describedby');
   });
 
   it('describes a checkbox-group Field (fieldset) by its FieldDescription and FieldError', () => {

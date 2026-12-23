@@ -67,11 +67,9 @@ Also separately (PRs only, `pr-title.yml`): `check-pr-title` validates conventio
 
 ## Environment
 
-```yaml
-# Node.js comes from .nvmrc (setup-node `node-version-file: .nvmrc`), not an env var
-PNPM_VERSION: "10.33.2"
-PLAYWRIGHT_VERSION: "1.66.1"
-```
+- Node.js comes from `.nvmrc`.
+- `pnpm/action-setup` uses the root `package.json` field `packageManager`.
+- `scripts/ci/playwright-version.sh` reads the browser image version from the pnpm catalog.
 
 ## Caching Strategy
 
@@ -101,7 +99,7 @@ PLAYWRIGHT_VERSION: "1.66.1"
 1. Check `gh run list` and `gh run view <id>` for recent failures
 2. Look at the specific job logs for error messages
 3. Common issues:
-   - **Playwright version mismatch** — check `PLAYWRIGHT_VERSION` env var matches `package.json`
+   - **Playwright version mismatch** — compare the image tag with `bash scripts/ci/playwright-version.sh`
    - **Storybook readiness timeout** — `http-server` did not serve `iframe.html` within the 60s `curl` polling loop
    - **Screenshot diff** — visual regression detected, may need `[update-screenshots]`
    - **pnpm lock mismatch** — run `pnpm install` locally and commit lockfile

@@ -42,6 +42,9 @@ const meta = {
       },
     },
   },
+  args: {
+    fullWidth: false,
+  },
   argTypes: {
     value: {
       control: { type: 'text' },
@@ -54,7 +57,6 @@ const meta = {
     fullWidth: {
       control: { type: 'boolean' },
       description: 'Whether the segmented tabs should take full width',
-      defaultValue: false,
     },
   },
 } satisfies Meta<typeof SegmentedTabs>;

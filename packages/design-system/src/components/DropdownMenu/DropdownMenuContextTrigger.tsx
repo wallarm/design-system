@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
 
+import { ark } from '@ark-ui/react/factory';
 import { Menu } from '@ark-ui/react/menu';
 
 import { cn } from '../../utils/cn';
@@ -21,16 +22,17 @@ export const DropdownMenuContextTrigger: FC<DropdownMenuContextTriggerProps> = (
   const testId = useTestId('context-trigger', testIdProp);
 
   return (
-    <Menu.ContextTrigger
-      {...props}
-      // Zag.js forces `user-select: none` (inline style) on the context-trigger so a
-      // touch long-press reliably opens the menu instead of the OS text-selection
-      // callout. Restore selection for mouse/trackpad only (`pointer: fine`) — touch
-      // keeps the library default so long-press-to-open still wins there.
-      className={cn('[@media(pointer:fine)]:select-text!', className)}
-      data-testid={testId}
-    >
-      {children}
+    // Ark consumes `value` as a trigger ID. Keep native attributes on the button
+    // so form values still reach the DOM, including when the caller uses asChild.
+    <Menu.ContextTrigger asChild>
+      <ark.button
+        {...props}
+        // Restore selection for mouse/trackpad while preserving Zag's touch long-press.
+        className={cn('[@media(pointer:fine)]:select-text!', className)}
+        data-testid={testId}
+      >
+        {children}
+      </ark.button>
     </Menu.ContextTrigger>
   );
 };

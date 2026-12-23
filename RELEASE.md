@@ -179,7 +179,7 @@ npm install modal-rc@npm:@wallarm-org/design-system@1.1.0-rc-feat-modal.1
 ## Requirements
 
 The release toolchain uses semantic-release 26 and its `@semantic-release/core` 1
-plugin contract. It requires Node >=26.13; CI reads the pinned Node version from
+plugin contract. The workspace requires Node >=26.13.1. CI reads the pinned Node version from
 `.nvmrc`. `@semantic-release/npm` is the publishing plugin, not the npm CLI.
 
 Run `pnpm test:harness` to check release rules, breaking changes, reverts, notes,

@@ -3,7 +3,7 @@
 
 services:
   playwright-design-system:
-    image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:-1.66.1}-noble
+    image: &playwright-image mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:?Use pnpm e2e:docker}-noble
     platform: linux/amd64
     working_dir: /app
     shm_size: '2gb'
@@ -27,7 +27,7 @@ services:
       - -c
       - |
         echo 'Setting up pnpm...' &&
-        npm install -g pnpm@10.33.2 &&
+        npm install -g "$$(node -p 'require("./package.json").packageManager')" &&
         echo 'Installing dependencies...' &&
         pnpm install --frozen-lockfile &&
         echo 'Building playwright-config...' &&
@@ -45,7 +45,7 @@ services:
       - design-system
 
   playwright-design-system-update:
-    image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:-1.66.1}-noble
+    image: *playwright-image
     platform: linux/amd64
     working_dir: /app
     shm_size: '2gb'
@@ -69,7 +69,7 @@ services:
       - -c
       - |
         echo 'Setting up pnpm...' &&
-        npm install -g pnpm@10.33.2 &&
+        npm install -g "$$(node -p 'require("./package.json").packageManager')" &&
         echo 'Installing dependencies...' &&
         pnpm install --frozen-lockfile &&
         echo 'Building playwright-config...' &&

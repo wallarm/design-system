@@ -100,11 +100,14 @@ const preview: Preview = {
       },
     },
   },
+  initialGlobals: {
+    dateOrder: 'day-first',
+    hourCycle: 'locale',
+  },
   globalTypes: {
     dateOrder: {
       name: 'Date order',
       description: 'Segment order for every temporal input and calendar',
-      defaultValue: 'day-first',
       toolbar: {
         icon: 'calendar',
         items: [
@@ -117,7 +120,6 @@ const preview: Preview = {
     hourCycle: {
       name: 'Hour cycle',
       description: 'Time format for every temporal input and time dropdown',
-      defaultValue: 'locale',
       toolbar: {
         icon: 'time',
         items: [

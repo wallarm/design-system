@@ -211,8 +211,7 @@ export const syntaxErrorDiagnostics = (
  * Languages whose syntax errors come from Lezer error nodes. JSON regions use `JSON.parse`;
  * javascript/typescript use `@babel/parser` (spec §14 A5).
  *
- * Known limitation (@lezer/python 1.1.19, not filtered): valid `lambda a, /, b=1: ...` and
- * parenthesised context managers `with (open(a) as f, open(b) as g):` are misreported.
+ * Known limitation: @lezer/python 1.1.22 misreports valid `lambda a, /, b=1: ...`.
  */
 const ERROR_NODE_LANGUAGES: ReadonlySet<CodeEditorLanguage> = new Set(['yaml', 'python']);
 

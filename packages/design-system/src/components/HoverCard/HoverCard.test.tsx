@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import {
@@ -9,24 +9,10 @@ import {
   HoverCardTitle,
   HoverCardTrigger,
 } from '.';
+import { advance, nextFrame, setupOverlayTimers } from '../../testUtils/overlayTimers';
 import { AgentAvatar } from '../AgentAvatar';
 import { Avatar, AvatarContent, AvatarName } from '../Avatar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
-
-// zag runs a state's effects (the delay timers) and its DOM updates a microtask after the event,
-// so flush before and after moving the clock.
-const flushMicrotasks = () => act(() => Promise.resolve());
-
-const advance = async (ms: number) => {
-  await flushMicrotasks();
-  await act(async () => {
-    rs.advanceTimersByTime(ms);
-  });
-};
-
-// Presence unmounts the closed content on the next animation frame (requestAnimationFrame stays real).
-const nextFrame = () =>
-  act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
 
 interface CardProps {
   onFocus?: () => void;
@@ -55,14 +41,7 @@ const pointerEnter = (el: Element) => fireEvent.pointerEnter(el, { pointerType: 
 const pointerLeave = (el: Element) => fireEvent.pointerLeave(el, { pointerType: 'mouse' });
 
 describe('HoverCard — behaviour', () => {
-  beforeEach(() => {
-    // Only the delay timers: faking queueMicrotask stalls zag's state flush.
-    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  });
-
-  afterEach(() => {
-    rs.useRealTimers();
-  });
+  setupOverlayTimers();
 
   it('should not mount the content before open', () => {
     renderCard();
@@ -188,13 +167,7 @@ const renderWithTooltip = (order: 'card-outer' | 'tooltip-outer') => {
 };
 
 describe('HoverCard — trigger shared with a Tooltip', () => {
-  beforeEach(() => {
-    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  });
-
-  afterEach(() => {
-    rs.useRealTimers();
-  });
+  setupOverlayTimers();
 
   for (const order of ['card-outer', 'tooltip-outer'] as const) {
     it(`should put ids.trigger on the one link element (${order})`, () => {

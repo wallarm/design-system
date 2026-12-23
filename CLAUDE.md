@@ -16,7 +16,7 @@ You are an expert AI assistant for the Wallarm monorepo project. This is a moder
 - **React Compiler**: enabled everywhere (library build, Storybook, playground, Rstest) via Rspack's native SWC compiler — `pluginReact({ reactCompiler: true })` in `packages/configs/rsbuild-config` and `packages/design-system/rslib.config.ts`, plus `tools.swc` in `packages/configs/rstest-config/src/react.ts`. Published output imports `react/compiler-runtime` (React 19 peer). Audit bailouts with `pnpm --filter @wallarm-org/design-system compiler:audit`
 - **Styling**: Tailwind CSS
 - **Testing**: Rstest (unit), Playwright (E2E)
-- **Documentation**: Storybook 10+
+- **Documentation**: Storybook 11
 - **Package Manager**: pnpm 10.33.2
 - **Monorepo Tool**: Turborepo
 - **CI/CD**: GitHub Actions with sharded testing
@@ -129,8 +129,8 @@ New compound component workflow: `component-architect` → `design-system` → `
 ### CI/CD Environment
 
 - **Node.js**: v26 LTS — single source `.nvmrc` (every `setup-node` reads it via `node-version-file`)
-- **pnpm**: v10.33.2
-- **Playwright**: v1.66.1-noble
+- **pnpm**: from `packageManager` in the root `package.json`
+- **Playwright**: `-noble` image matching `@playwright/test` in the pnpm catalog
 - **Runners**: Ubuntu latest
 
 ## 🎯 Best Practices

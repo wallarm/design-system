@@ -27,15 +27,15 @@
     "format:check": "oxfmt --check ."
   },
   "dependencies": {
-    "@internationalized/date": "3.12.4",
-    "@rspress/core": "2.0.23",
-    "@tanstack/react-router": "1.170.41",
+    "@internationalized/date": "catalog:",
+    "@rspress/core": "2.2.0",
+    "@tanstack/react-router": "catalog:",
     "@wallarm-org/design-system": "workspace:*",
     "@wallarm-org/gen-ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
     "storybook": "catalog:",
-    "storybook-react-rsbuild": "3.6.0",
+    "storybook-react-rsbuild": "catalog:",
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:"
   },
@@ -52,7 +52,7 @@
     "@wallarm-org/tailwind-config": "workspace:*",
     "@wallarm-org/typescript-config": "workspace:*",
     "jsdom": "catalog:",
-    "tsx": "4.23.15",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }

@@ -37,7 +37,7 @@ src/
 │   ├── express.tsx       /a2ui/express: A2UI Express, the compact text form, compiled by @a2ui/agent
 │   ├── prompt.ts         /a2ui/prompt: a2uiPrompt, the system prompt (Express or JSON) with the actions
 │   ├── check.ts          checkA2uiAnswer: the agent's mistakes in a finished answer
-│   └── toA2uiSchema.ts   zod 4 props → the zod 3 schema A2UI's binder reads
+│   └── toA2uiSchema.ts   Zod 4 props → the zod/v3 schema shape A2UI's binder reads
 ├── json-render/          @wallarm-org/gen-ui/json-render
 │   ├── catalog.tsx       createJsonRenderCatalog: entries → catalog (prompt()) + registry
 │   ├── check.ts          checkJsonRenderAnswer: the same check for a spec
@@ -143,27 +143,32 @@ pnpm --filter @wallarm-org/playground dev
 
 ## Bundle size
 
-What each entry point adds to an app, minified (gzip), with React and the DS external. Measured
-with esbuild from `dist` on 2026-11-12; re-measure after a dependency bump.
+Sizes in KiB for a minified browser bundle, with gzip sizes in parentheses. Measured on 2026-12-23
+with esbuild 0.28.2 from `dist`, exporting all symbols as ESM and keeping React, React DOM and
+the design system external. Re-measure after a dependency bump.
 
 | Entry | Size | Most of it |
 | --- | --- | --- |
-| `.` (the catalog) | 110K (33K) | zod 4 |
-| `/a2ui` + the catalog | 498K (137K) | `@a2ui/web_core`, zod 3 and zod 4 |
-| `/a2ui/express` | 634K (176K) | `@a2ui/web_core`, `antlr4ng`, `@a2ui/agent` |
-| `/json-render` + the catalog | 532K (119K) | zod 4 with all its locales |
-| `/openui` + the catalog | 564K (132K) | zod 4 with all its locales, `@openuidev/lang-core` |
+| `.` (the catalog) | 166 (49) | zod 4 |
+| `/a2ui` + the catalog | 614 (167) | `@a2ui/web_core`, Zod 3 and Zod 4 |
+| `/a2ui/express` | 707 (193) | `@a2ui/web_core`, `antlr4ng`, `@a2ui/agent` |
+| `/json-render` + the catalog | 597 (139) | zod 4 with all its locales |
+| `/openui` + the catalog | 632 (154) | zod 4 with all its locales, `@openuidev/lang-core` |
 
 - Import zod as `import * as z from 'zod'`. `import { z } from 'zod'` keeps every zod locale in the
-  bundle (443K instead of 83K). json-render and OpenUI import it that way themselves, so their entries still pay for them.
+  bundle. json-render and OpenUI pull in the locales through their own imports.
 - Express and the prompt have their own entry points because `@a2ui/agent` and its parser are most
   of the weight. Compile Express on the server when you can, and send the browser A2UI JSON.
 - `@a2ui/agent` imports `fs` and `path` in modules gen-ui doesn't use. Rspack drops them; a
   bundler that resolves them anyway needs `fs: false, path: false` as fallbacks.
 
-## Why two versions of zod
+## How A2UI uses Zod
 
-json-render needs zod 4, and the definitions are in zod 4. `@a2ui/web_core` pins zod 3 and reads
-zod 3 internals to decide what binds, what's an action and what holds children.
-`a2ui/toA2uiSchema.ts` rewrites each schema with the `zod/v3` API that zod 4 ships. The two
-packages' TS types don't match, so `a2ui/catalog.tsx` casts at that one boundary.
+The catalog uses Zod 4. The binder and catalog serializer in `@a2ui/web_core` 0.18 use Zod 3.
+`a2ui/toA2uiSchema.ts` builds their schema shape with the `zod/v3` entry point of Zod 4.
+`src/tests/formats.test.tsx` checks the serialized references and how bindings parse.
+
+Upgrade `@a2ui/react`, `@a2ui/agent` and `@a2ui/web_core` together. Version 0.19.0 of
+`@a2ui/web_core` requires Zod 4 but still imports `ZodEffects`, which breaks the playground
+build. Until a compatible release lands, the Zod 3 dependency remains affected by
+[GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).

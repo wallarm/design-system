@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it, rs } from '@rstest/core';
+// @rstest-environment node
+// These adapters don't need the DOM. Shiki decompresses its Wasm with Blob.stream(), missing in jsdom.
+
+import { describe, expect, it, onTestFinished, rs } from '@rstest/core';
 
 import { highlightJsAdapter } from './highlightjs';
 import { plainAdapter } from './plain';
@@ -115,11 +118,15 @@ describe('prismAdapter', () => {
 });
 
 describe('shikiAdapter', () => {
-  afterEach(() => {
-    rs.doUnmock('shiki/core');
-    rs.restoreAllMocks();
+  // Keep the real highlighter cached across languages. Only mock tests need fresh modules.
+  const isolateShikiMock = () => {
     rs.resetModules();
-  });
+    onTestFinished(() => {
+      rs.doUnmock('shiki/core');
+      rs.restoreAllMocks();
+      rs.resetModules();
+    });
+  };
 
   const examples = {
     javascript: 'const x = 42;',
@@ -221,7 +228,7 @@ describe('shikiAdapter', () => {
   });
 
   it('lazy-loads highlighter on first use', async () => {
-    rs.resetModules();
+    isolateShikiMock();
 
     const createHighlighterCore = rs.fn().mockResolvedValue({
       codeToTokensBase: () => [[{ content: 'test', explanation: [] }]],
@@ -238,12 +245,10 @@ describe('shikiAdapter', () => {
 
     // Highlighter created only once despite two highlight calls
     expect(createHighlighterCore).toHaveBeenCalledTimes(1);
-
-    rs.restoreAllMocks();
   });
 
   it('falls back to plain tokens on error', async () => {
-    rs.resetModules();
+    isolateShikiMock();
 
     rs.doMock('shiki/core', () => ({
       createHighlighterCore: rs.fn().mockRejectedValue(new Error('shiki load failed')),
@@ -255,8 +260,6 @@ describe('shikiAdapter', () => {
     expect(result.tokens).toHaveLength(2);
     expect(result.tokens[0]).toEqual([{ content: 'hello', type: 'plain' }]);
     expect(result.tokens[1]).toEqual([{ content: 'world', type: 'plain' }]);
-
-    rs.restoreAllMocks();
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, rstest } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { wallarmComponents } from '../components';
 import { formatNumber } from '../core/format';
@@ -105,6 +106,7 @@ describe('OpenUI Lang', () => {
   });
 
   it("passes the app's actions with their context and drops the rest", async () => {
+    const user = userEvent.setup();
     const onAction = rstest.fn();
     const program = [
       'root = Stack("row", null, [ok, away])',
@@ -120,8 +122,8 @@ describe('OpenUI Lang', () => {
       />,
     );
     // The app's action goes through; @OpenUrl would leave the page and is dropped.
-    (await screen.findByText('Open')).click();
-    (await screen.findByText('Block')).click();
+    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    await user.click(await screen.findByRole('button', { name: 'Block' }));
     await waitFor(() =>
       expect(onAction).toHaveBeenCalledWith('block_ips', { ips: ['203.0.113.7'] }),
     );

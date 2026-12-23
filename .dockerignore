@@ -1,18 +1,19 @@
 # Dependencies
-node_modules
+**/node_modules
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
 # Built outputs
-dist
+**/dist
 build
 out
 .next
 .nuxt
 .vuepress/dist
-storybook-static
+**/storybook-static
+**/.turbo
 
 # Environment files
 .env

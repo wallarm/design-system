@@ -18,8 +18,8 @@ const findTrigger = (contentId: string) =>
   ).find(trigger => trigger.getAttribute('aria-controls') === contentId) ?? null;
 
 /**
- * zag returns focus on close only through the modal focus trap, so a non-modal drawer leaves focus
- * on <body> once its focused content unmounts. While a non-modal drawer is open this tracks the page
+ * DrawerRoot disables Zag's automatic focus return for non-modal drawers so an outside click
+ * can leave focus on the page. While a non-modal drawer is open this tracks the page
  * element that last opened it (a master-detail list retargets an open drawer from row to row) and,
  * when the drawer closes, returns focus to that element without scrolling the page. It does so only
  * if focus was lost with the drawer — on <body>, inside this drawer, or inside a layer that is

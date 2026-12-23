@@ -6,6 +6,7 @@ import { Button } from '../Button';
 import { DropdownMenu } from './DropdownMenu';
 import { DropdownMenuCheckboxItem } from './DropdownMenuCheckboxItem';
 import { DropdownMenuContent } from './DropdownMenuContent';
+import { DropdownMenuContextTrigger } from './DropdownMenuContextTrigger';
 import { DropdownMenuInput } from './DropdownMenuInput';
 import { DropdownMenuItem } from './DropdownMenuItem';
 import { DropdownMenuRadioGroup } from './DropdownMenuRadioGroup';
@@ -14,6 +15,36 @@ import { DropdownMenuTrigger } from './DropdownMenuTrigger';
 import { DropdownMenuTriggerItem } from './DropdownMenuTriggerItem';
 
 describe('Attribute pass-through', () => {
+  it('keeps the native button value on a context trigger', () => {
+    render(
+      <DropdownMenu data-testid='menu'>
+        <DropdownMenuContextTrigger value={42}>Open</DropdownMenuContextTrigger>
+      </DropdownMenu>,
+    );
+
+    expect(screen.getByTestId('menu--context-trigger')).toHaveAttribute('value', '42');
+  });
+
+  it('forwards attributes to the context trigger child and opens on right click', async () => {
+    const user = userEvent.setup();
+    render(
+      <DropdownMenu data-testid='menu'>
+        <DropdownMenuContextTrigger asChild value='edit' data-analytics-id='EDIT'>
+          <button type='button'>Edit</button>
+        </DropdownMenuContextTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem data-testid='item'>Rename</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+
+    const trigger = screen.getByTestId('menu--context-trigger');
+    expect(trigger).toHaveAttribute('value', 'edit');
+    expect(trigger).toHaveAttribute('data-analytics-id', 'EDIT');
+    await user.pointer({ target: trigger, keys: '[MouseRight]' });
+    expect(await screen.findByTestId('item')).toBeInTheDocument();
+  });
+
   it('forwards data-analytics-id to DropdownMenuTrigger via asChild', async () => {
     render(
       <DropdownMenu>

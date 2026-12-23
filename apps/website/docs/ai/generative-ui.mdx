@@ -41,7 +41,7 @@ pnpm add @wallarm-org/gen-ui
 ```
 
 It renders with the design system you already have: `@wallarm-org/design-system` (4.14 or later),
-React 19 and zod 4 are peer dependencies. Import only the format you use: `@wallarm-org/gen-ui/a2ui`,
+React 19 and Zod 4 are peer dependencies. Import only the format you use, such as `@wallarm-org/gen-ui/a2ui`,
 `/a2ui/express`, `/json-render` or `/openui`, plus `/a2ui/prompt` on the server.
 
 ## How it works
@@ -419,7 +419,7 @@ The differences:
 | Binding | `{ "@path": "/stats/attacks" }` | `{ "$state": "/stats/attacks" }` | `$stats.attacks` |
 | Action | `{ "event": { "name", "context" } }` on a prop | `on: { press: { action, params } }` on the element | `@block_ips({…})` as an argument |
 | Stream | Messages: `createSurface`, `updateComponents`, `updateDataModel` | RFC 6902 JSON Patch lines | OpenUI Lang statements |
-| Packages | `@a2ui/react`, `@a2ui/web_core` 0.15 | `@json-render/core`, `@json-render/react` 0.22 | `@openuidev/react-lang` 1.1 |
+| Packages | `@a2ui/react` 0.17.1, `@a2ui/web_core` 0.18, `@a2ui/agent` 0.4.0 | `@json-render/core` and `@json-render/react` 0.24 | `@openuidev/react-lang` 1.3 |
 
 Because the definitions are shared, the choice can follow the agent stack: A2UI for agents that
 already speak A2A or AG-UI, json-render for agents built on the Vercel AI SDK, OpenUI for agents on
@@ -449,28 +449,15 @@ import { ExpressSurfaces } from '@wallarm-org/gen-ui/a2ui/express';
 `chunks` is the text so far, in the pieces it arrived in; a block the compiler rejects goes to
 `onError` and the rest still renders.
 
-## Two versions of zod
+## How A2UI uses Zod
 
-json-render needs zod 4, and the definitions are written in zod 4 like the rest of the repository.
-A2UI's `@a2ui/web_core` still depends on zod 3: its binder reads the structure of a schema to
-decide which props bind to data, which are actions and which hold children, and it reads zod 3
-internals to do so (`_def.typeName`, `ZodEffects`, `REF:` descriptions). It also builds the catalog
-document with `zod-to-json-schema`, which supports zod 3 only.
+Use Zod 4 for your component definitions. A2UI also depends on Zod 3, so pnpm may report
+an unmet Zod 3 peer for `@a2ui/react`. Keep both versions installed. The A2UI adapter uses
+the `zod/v3` entry point that ships with Zod 4 to build the schema shape the A2UI binder reads.
 
-So the package has both, kept apart:
-
-- The definitions stay in zod 4 and pass to json-render unchanged.
-- `toA2uiSchema` rewrites each props schema with the zod 3 API that zod 4 ships as `zod/v3`.
-  String, number and boolean props become A2UI's bindable `DynamicString`, `DynamicNumber` and
-  `DynamicBoolean`. Arrays and objects take a literal or one binding for the whole value.
-- This works because web_core recognises schemas by `_def.typeName` rather than `instanceof`, so a
-  schema from another copy of zod is accepted.
-
-Two costs remain. The TypeScript types of the two zod copies do not match, so the A2UI glue casts at
-that boundary. pnpm also warns `unmet peer zod@^3.25.76` for `@a2ui/react`. The rendering is covered
-by tests in both formats. Forcing one version with `pnpm.overrides` is not an option: web_core's
-binder would stop recognising the schemas. When A2UI moves to zod 4, `toA2uiSchema` reduces to
-swapping in the bindable leaf types, and the casts go away.
+The adapter maps string, number and boolean props to `DynamicString`, `DynamicNumber` and
+`DynamicBoolean`. Each accepts a literal or a binding to the data model. Arrays and objects
+accept a literal or one binding for the whole value.
 
 ## Limitations
 
@@ -485,8 +472,9 @@ swapping in the bindable leaf types, and the casts go away.
   because the binder reads that description itself.
 - An array or object prop binds as a whole; its fields can't bind one by one.
 - Data-attribute forwarding for analytics is not wired through the catalog yet.
-- Size: A2UI with the catalog adds about 137K gzip to an app, json-render about 119K, OpenUI
-  about 132K and `/a2ui/express` about 176K, since it carries a parser. Compile Express on the server when you can.
+- With the catalog included, the gzipped browser bundle is about 167 KiB for A2UI, 139 KiB for
+  json-render and 154 KiB for OpenUI. The `/a2ui/express` entry alone is about 193 KiB because it
+  includes a parser. Compile Express on the server when you can.
 
 ## Try it
 
