@@ -4,14 +4,7 @@
  * emitted in both formats, chunk by chunk, so a renderer shows placeholders until a part arrives.
  */
 import type { GenUiAction } from '../core/define';
-import {
-  bind,
-  type LayoutNode,
-  type LiveData,
-  node as n,
-  type Scenario,
-  toStreams,
-} from './stream';
+import { bind, type LayoutNode, node as n, type Scenario, toStreams } from './stream';
 
 // ── The app's data (what its API returns for "last 24 hours") ──────────────────
 

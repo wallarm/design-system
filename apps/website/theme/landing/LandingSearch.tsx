@@ -1,5 +1,5 @@
 // The design system's Command over Rspress's full-text index. Trigger: an icon with the shortcut beside it.
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 
 import {
   type DefaultMatchResult,
@@ -31,6 +31,12 @@ import { SectionIcon } from '../SectionIcon';
 
 const LIMIT = 30;
 
+// The platform never changes during a visit: read, never watched.
+const noSubscription = () => () => {};
+const platformModKey = () => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl ');
+// The server can't know the platform; the hint settles after hydration.
+const modKeyOnServer = () => 'Ctrl ';
+
 // RenderType is an ambient const enum, which verbatimModuleSyntax can't read; compare its value.
 const isDefault = (group: MatchResult[number]): group is DefaultMatchResult =>
   String(group.renderType) === 'default';
@@ -58,9 +64,13 @@ const AFTER_ENTRANCE = 350;
  */
 function SearchIndex({ onReady }: { onReady: (search: SearchFn) => void }) {
   const { initialized, search } = useFullTextSearch();
-  // `search` is re-bound on every render and only becomes usable once `initialized` flips.
+  // `search` is re-bound on every render and only becomes usable once `initialized` flips, so
+  // the latest one is handed over from an effect event that only `initialized` triggers.
+  const ready = useEffectEvent(() => {
+    if (search) onReady(search);
+  });
   useEffect(() => {
-    if (initialized && search) onReady(search);
+    if (initialized) ready();
   }, [initialized]);
   return null;
 }
@@ -71,7 +81,7 @@ function Results({ query, search }: { query: string; search: SearchFn | null }) 
   const initialized = search !== null;
 
   useEffect(() => {
-    if (!search || !query) return setResult([]);
+    if (!search || !query) return;
     let stale = false;
     search(query, LIMIT).then(r => {
       if (!stale) setResult(r);
@@ -151,11 +161,7 @@ export function LandingSearch() {
     const timer = window.setTimeout(() => setWanted(true), AFTER_ENTRANCE);
     return () => window.clearTimeout(timer);
   }, [open, wanted]);
-  // The server can't know the platform; settle the hint after hydration.
-  const [modKey, setModKey] = useState('Ctrl ');
-  useEffect(() => {
-    if (/Mac|iPhone|iPad/.test(navigator.userAgent)) setModKey('⌘');
-  }, []);
+  const modKey = useSyncExternalStore(noSubscription, platformModKey, modKeyOnServer);
 
   return (
     <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
@@ -176,7 +182,8 @@ export function LandingSearch() {
       <CommandContent>
         <CommandInput placeholder='Search the docs' />
         <CommandBody>
-          <Results query={query} search={search} />
+          {/* Remounted when the query is cleared, so a new query starts from no results. */}
+          <Results key={query ? 'query' : 'sections'} query={query} search={search} />
         </CommandBody>
         <CommandFooter />
       </CommandContent>

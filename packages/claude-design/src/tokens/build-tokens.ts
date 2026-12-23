@@ -389,7 +389,7 @@ export function buildTokens({
     if (!target) return true;
     return validAlias(target, theme, new Set([...seen, name]));
   };
-  for (const name of [...colors.keys()]) {
+  for (const name of colors.keys()) {
     if (!THEMES.every(theme => validAlias(name, theme))) {
       colors.delete(name);
       skipped.add(`${name}: missing, cyclic, or excessive color alias; retained in bundle.css.`);

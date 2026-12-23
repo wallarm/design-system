@@ -69,7 +69,7 @@ function createRuntime(): Runtime {
       : null;
   const subs = new Set<() => void>();
   const notify = () => {
-    for (const fn of [...subs]) fn();
+    for (const fn of Array.from(subs)) fn();
   };
   let uid = 0;
   let lastT = 0;

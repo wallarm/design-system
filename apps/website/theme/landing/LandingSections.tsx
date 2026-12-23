@@ -46,6 +46,7 @@ import { Switch, SwitchControl, SwitchLabel } from '@wallarm-org/design-system/S
 // Written by scripts/generate.ts before every dev run and build: the sidebar of the Components tab.
 import componentGroups from '../../docs/components/_meta.json';
 import { AgentScene } from './AgentScene';
+import { useReducedMotion } from './useReducedMotion';
 
 const TILE =
   'flex flex-col overflow-hidden landing-round border border-border-primary-light bg-bg-light-primary p-32 max-sm:p-24';
@@ -522,10 +523,13 @@ export function CreditTicker() {
   const [start, setStart] = useState(0);
   const [shown, setShown] = useState(0);
   const [phase, setPhase] = useState<TickerPhase>('typing');
+  // With reduced motion the line stands there whole.
+  const still = useReducedMotion();
+  const typedCount = still ? Number.MAX_SAFE_INTEGER : shown;
 
   const batch = creditBatch(start, capacity);
   const line = batch.join(SEPARATOR);
-  const typed = line.length > 0 && shown >= line.length;
+  const typed = line.length > 0 && typedCount >= line.length;
 
   useEffect(() => {
     const el = strip.current;
@@ -542,7 +546,6 @@ export function CreditTicker() {
     const resize = new ResizeObserver(measure);
     resize.observe(el);
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (still.matches) setShown(Number.MAX_SAFE_INTEGER);
     const seen = new IntersectionObserver(([entry]) =>
       setRunning(Boolean(entry?.isIntersecting) && !still.matches),
     );
@@ -577,7 +580,7 @@ export function CreditTicker() {
     return () => window.clearTimeout(timer);
   }, [running, phase, shown, typed, line, batch.length]);
 
-  const visible = phase === 'cleared' ? '' : line.slice(0, shown);
+  const visible = phase === 'cleared' ? '' : line.slice(0, typedCount);
   const selected = phase === 'selected';
 
   return (

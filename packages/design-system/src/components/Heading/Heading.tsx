@@ -4,6 +4,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { lineClampClass } from '../../utils/lineClampClass';
 import type { TestableProps } from '../../utils/testId';
 import type { PolymorphicComponentProps } from '../Polymorphic';
 
@@ -84,7 +85,7 @@ export const Heading: FC<
       {...props}
       className={cn(
         headingVariants({ size, weight, truncate, color, align, grow }),
-        lineClamp && `line-clamp-${lineClamp}`,
+        lineClampClass(lineClamp),
       )}
     />
   );

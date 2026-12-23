@@ -140,6 +140,7 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
 
   // After every render: fold one more level while the trail overflows, bring one back when
   // there is room for it. Runs before paint, so the steps in between are never seen.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- measures the DOM after every render; each setState is guarded (changed value only, folded within 0..foldable.length), so it converges.
   useLayoutEffect(() => {
     const nav = navRef.current;
     const list = listRef.current;

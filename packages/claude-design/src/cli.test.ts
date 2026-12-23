@@ -56,7 +56,7 @@ beforeEach(() => {
   for (const asset of ASSETS) writeFileSync(join(root, 'dist', asset.path), asset.svg);
   writeFileSync(
     join(root, 'dist/assets.json'),
-    JSON.stringify(ASSETS.map(({ svg, ...asset }) => asset)),
+    JSON.stringify(ASSETS.map(({ svg: _svg, ...asset }) => asset)),
   );
   writeFileSync(join(root, 'dist/project/components/index.d.ts'), 'export {};');
   writeFileSync(join(root, 'dist/SETUP.md'), '# Setup');

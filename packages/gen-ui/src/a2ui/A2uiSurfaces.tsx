@@ -44,6 +44,7 @@ export const A2uiSurfaces: FC<A2uiSurfacesProps> = ({
   });
 
   const [processor] = useState(
+    // oxlint-disable-next-line react/refs -- latest.current is read when the processor dispatches an action, never during render.
     () =>
       new MessageProcessor([catalog], action => {
         const { actions: allowed, onAction: dispatch } = latest.current;

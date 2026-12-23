@@ -62,6 +62,7 @@ export function useBakedLayers(
       alive = false;
       for (const k of held) release(k);
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `signature` encodes size and the layers' content (layers are rebuilt every render); `run` is an injected runner, not a reason to re-bake.
   }, [signature]);
 
   return baked;

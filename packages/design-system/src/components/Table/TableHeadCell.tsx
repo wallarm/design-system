@@ -93,6 +93,7 @@ export const TableHeadCell = <T extends RowData>({
   const [customSortTriggers, setCustomSortTriggers] = useState(0);
   const [customColumnMenus, setCustomColumnMenus] = useState(0);
   const [registrationsKnown, setRegistrationsKnown] = useState(!isFunctionHeader);
+  // oxlint-disable-next-line react/set-state-in-effect -- must run after the children's layout effects (their override registrations), before the first paint; not derivable in render.
   useLayoutEffect(() => setRegistrationsKnown(true), []);
   const registerOverride = (kind: HeadCellOverride) => {
     const setCount = kind === 'sort' ? setCustomSortTriggers : setCustomColumnMenus;

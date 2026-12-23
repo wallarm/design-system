@@ -24,6 +24,7 @@ export function LandingAnchors() {
   useEffect(() => {
     const found = [...document.querySelectorAll<HTMLElement>('[data-anchor]')];
     sections.current = found;
+    // oxlint-disable-next-line react/set-state-in-effect -- The sections are other components' committed DOM; they can only be read after mount.
     setNames(found.map(el => el.dataset.anchor ?? ''));
   }, []);
 
