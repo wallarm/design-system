@@ -1,6 +1,12 @@
 import { isDatePreset } from '../FilterInputMenu/FilterInputDateValueMenu/constants';
 import type { Condition, FieldMetadata, FieldType, FieldValueOption } from '../types';
-import { collectLeaves, getFieldValues, hasStaticAllowlist } from './fields';
+import {
+  collectLeaves,
+  findOptionByValue,
+  findValueLabelInFields,
+  getFieldValues,
+  hasStaticAllowlist,
+} from './fields';
 
 /**
  * Whether a value conforms to a field's data type. Catches a value left over
@@ -64,6 +70,35 @@ export const canBorrowCrossFieldLabel = (
   if (value == null) return false;
   if (!field) return true;
   return validateValueForField(field, value);
+};
+
+/**
+ * Resolve a value's display label: prefer the current field's option, otherwise
+ * fall back to any other field that defines this value. After changing a chip's
+ * field — across data types too (e.g. `application_id = API Console` → field
+ * changed to `IP Address`) — the value no longer matches the new field, but its
+ * human-readable label still lives on the field it came from, so the chip and
+ * the error message keep showing the label instead of the raw value. Returns
+ * undefined when no field defines the value, so genuinely freeform values stay
+ * raw.
+ *
+ * An own option labelled with its raw value (backend samples such as
+ * `{ value: '3', label: '3' }` on `status_code`) is no real label: a foreign
+ * value still borrows past it, the same rule the value menu applies.
+ *
+ * The cross-field fallback is gated by `canBorrowCrossFieldLabel` (AS-1171).
+ */
+export const resolveValueLabel = (
+  value: string | number | boolean | null | undefined,
+  field: FieldMetadata | undefined,
+  fields: FieldMetadata[],
+): string | undefined => {
+  const own = findOptionByValue(field, value)?.label;
+  if (own !== undefined && own !== String(value)) return own;
+  const borrowed = canBorrowCrossFieldLabel(field, value)
+    ? findValueLabelInFields(value, fields)
+    : undefined;
+  return borrowed ?? own;
 };
 
 /** Find a field value option matching by label or value (case-insensitive) */

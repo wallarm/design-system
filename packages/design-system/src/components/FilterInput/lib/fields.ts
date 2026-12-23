@@ -61,6 +61,8 @@ export const findOptionByValue = (
  * nested groups). Used when a value isn't defined on its current field (e.g.
  * after a field change) but its label still lives on the field it came from, so
  * the chip and the value menu can both show the label instead of the raw value.
+ * An option labelled with its own raw value (`{ value: '3', label: '3' }`) is no
+ * label and is skipped, so it can't shadow a real one on a later field.
  */
 export const findValueLabelInFields = (
   value: string | number | boolean | null | undefined,
@@ -70,7 +72,7 @@ export const findValueLabelInFields = (
   const key = String(value);
   for (const f of fields) {
     const opt = findLeafInOptions(f.values, key);
-    if (opt) return opt.label;
+    if (opt && opt.label !== key) return opt.label;
   }
   return undefined;
 };
