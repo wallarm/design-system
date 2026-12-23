@@ -261,7 +261,7 @@ const [leave] = useState(() => (el: HTMLInputElement | null) => {
 A control that isn't a native element reads the field's state and renders the attributes itself. `fieldControlAttrs(state, id)` is the whole set: the control's `id`, its ARIA references, `aria-invalid`, its `data-*` states and the native `required`, `disabled` and `readOnly`. `adopt` registers it, so the root stops writing to the DOM. Put your own props after the attributes:
 
 ```tsx
-import type { ComponentProps, Ref } from 'react';
+import type { ComponentProps } from 'react';
 import { fieldControlAttrs } from '@wallarm-org/behaviors';
 import { useFieldState } from '@wallarm-org/behaviors/react';
 
@@ -272,9 +272,9 @@ export const TokenInput = (props: ComponentProps<'input'>) => {
   }));
   return (
     <input
-      {...(field?.attrs as ComponentProps<'input'>)}
+      {...field?.attrs}
       {...props}
-      ref={field?.adopt as Ref<HTMLInputElement>}
+      ref={el => (el && field ? field.adopt(el) : undefined)}
     />
   );
 };

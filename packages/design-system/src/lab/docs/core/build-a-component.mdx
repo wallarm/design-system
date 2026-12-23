@@ -247,7 +247,11 @@ import { Rating, RatingStar } from './index';
 import { rating } from './ratingPrimitive';
 
 const stars = '<star value="1">1</star><star value="2">2</star><star value="3">3</star>';
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = ({ container }: { container: Element }) => {
+  const el = container.firstElementChild;
+  if (!el) throw new Error('Nothing rendered');
+  return el;
+};
 
 it('Rating passes check:component', async () => {
   const report = await checkComponent(

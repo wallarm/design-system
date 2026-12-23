@@ -100,7 +100,8 @@ const permissions = definePrimitive({
   controlled: ['checked'],
   options: { checked: 'list' },
   api: ctx => {
-    let states = { checked: [] as string[], read: treeCheckedStates(tree, []) };
+    const none: string[] = [];
+    let states = { checked: none, read: treeCheckedStates(tree, none) };
     const checkedOf = (state: { checked: string[] }, key: string): TreeCheckedState => {
       if (states.checked !== state.checked) {
         states = { checked: state.checked, read: treeCheckedStates(tree, state.checked) };

@@ -1193,6 +1193,7 @@ describe('Public API parity with components/HoverCard', () => {
         | 'escape-key'
         | 'outside-press'
         | 'parent-close'
+        | 'imperative'
         | 'window-blur'
         | 'anchor-hidden'
       >,

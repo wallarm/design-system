@@ -27,16 +27,8 @@ export type CalendarValueChangeReason =
   | 'clear-press'
   /** An agent's `setValue`. */
   | 'imperative';
-export type CalendarOpenChangeReason =
-  | 'trigger-press'
-  | 'item-press'
-  | 'action'
-  | 'escape-key'
-  | 'outside-press'
-  | 'focus-out'
-  | 'parent-close'
-  /** An agent closing it. */
-  | 'imperative';
+/** The popover's reasons: `back` is Android's back gesture, `imperative` an agent closing it. */
+export type CalendarOpenChangeReason = PopoverReason;
 export type CalendarMonthChangeReason =
   | 'previous-press'
   | 'next-press'
@@ -137,11 +129,6 @@ const isValue = (mode: CalendarMode, value: unknown): value is CalendarValue =>
 export const Calendar: FC<CalendarProps> = props => {
   const { open, defaultOpen, onOpenChange, 'data-testid': testId, ...rest } = props;
   const [control, setControl] = useState<HTMLElement | null>(null);
-  const handleOpenChange = (next: boolean, details: ChangeDetails<PopoverReason>) => {
-    // A calendar has no close part and the kernel sends no `back`: neither reason comes.
-    if (details.reason === 'close-press' || details.reason === 'back') return;
-    onOpenChange?.(next, details);
-  };
   // The kernel's value is either shape; each mode's handler gets its own.
   const handleValueChange = (
     next: CalendarValue,
@@ -152,12 +139,7 @@ export const Calendar: FC<CalendarProps> = props => {
     } else if (next === null || typeof next === 'string') rest.onValueChange?.(next, details);
   };
   const tree = (
-    <PopoverRoot
-      open={open}
-      defaultOpen={defaultOpen}
-      onOpenChange={onOpenChange && handleOpenChange}
-      anchor={control}
-    >
+    <PopoverRoot open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} anchor={control}>
       <CalendarFrame
         {...rest}
         onValueChange={rest.onValueChange && handleValueChange}

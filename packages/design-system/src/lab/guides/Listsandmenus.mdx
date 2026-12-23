@@ -202,10 +202,21 @@ const panel = cn(menuPanelClasses, 'w-240 max-h-240');
 const item = menuItemRecipe({ variant: 'default', inset: false });
 const note = 'px-8 py-6 text-sm text-text-secondary';
 
+type City = { value: string; label: string };
+const isCity = (item: unknown): item is City =>
+  typeof item === 'object' &&
+  item !== null &&
+  'value' in item &&
+  typeof item.value === 'string' &&
+  'label' in item &&
+  typeof item.label === 'string';
+
 const searchCities = async (query: string, { signal }: AsyncOptionsContext) => {
   const response = await fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal });
   if (!response.ok) throw new Error('Could not load cities');
-  return (await response.json()) as { value: string; label: string }[];
+  const cities: unknown = await response.json();
+  // Check what the server sent: only `{ value, label }` entries are options.
+  return Array.isArray(cities) ? cities.filter(isCity) : [];
 };
 
 export const CitySearch = () => {

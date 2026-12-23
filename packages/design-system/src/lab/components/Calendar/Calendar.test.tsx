@@ -1858,9 +1858,11 @@ describe('Public API (calendar-api)', () => {
       Equals<
         CalendarOpenChangeReason,
         | 'trigger-press'
+        | 'close-press'
         | 'item-press'
         | 'action'
         | 'escape-key'
+        | 'back'
         | 'outside-press'
         | 'focus-out'
         | 'parent-close'
@@ -1921,7 +1923,7 @@ describe('Public API (calendar-api)', () => {
     ];
     expect(pins.every(Boolean)).toBe(true);
     // Renamed or removed DS props, on either mode.
-    type Gone<K extends string> = HasKey<S, K> | HasKey<R, K>;
+    type Gone<K extends string> = HasKey<S | R, K>;
     const gone: [
       Gone<'type'>, // mode
       Gone<'minDate'>, // min
