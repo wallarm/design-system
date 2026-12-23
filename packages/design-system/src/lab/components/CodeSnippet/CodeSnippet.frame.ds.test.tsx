@@ -21,6 +21,9 @@ beforeEach(() => {
 const makeCode = (lineCount: number) =>
   Array.from({ length: lineCount }, (_, index) => `line ${index + 1}`).join('\n');
 
+/** The probe's JSON, as `unknown`: the matchers check its shape. */
+const probe = (): unknown => JSON.parse(screen.getByTestId('probe').textContent ?? '');
+
 const FrameProbe = () => {
   const frame = useCodeSnippetFrame();
   return (
@@ -61,7 +64,7 @@ describe('CodeSnippet frame context', () => {
       </CodeSnippetRoot>,
     );
 
-    expect(JSON.parse(screen.getByTestId('probe').textContent ?? '')).toEqual({
+    expect(probe()).toEqual({
       code: makeCode(10),
       size: 'md',
       maxLines: 4,
@@ -82,9 +85,7 @@ describe('CodeSnippet frame context', () => {
 
     await userEvent.click(screen.getByTestId('show-more-btn'));
 
-    const state = JSON.parse(screen.getByTestId('probe').textContent ?? '');
-    expect(state.isExpanded).toBe(true);
-    expect(state.hiddenLineCount).toBe(6);
+    expect(probe()).toMatchObject({ isExpanded: true, hiddenLineCount: 6 });
   });
 
   it('reports hiddenLineCount 0 when maxLines is disabled', () => {
@@ -94,7 +95,7 @@ describe('CodeSnippet frame context', () => {
       </CodeSnippetRoot>,
     );
 
-    expect(JSON.parse(screen.getByTestId('probe').textContent ?? '').hiddenLineCount).toBe(0);
+    expect(probe()).toMatchObject({ hiddenLineCount: 0 });
   });
 });
 

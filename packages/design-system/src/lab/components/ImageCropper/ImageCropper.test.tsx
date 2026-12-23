@@ -791,7 +791,10 @@ describe('ImageCropper types (R132)', () => {
         Parameters<NonNullable<ImageCropperProps['onCropChange']>>,
         [ImageCropperCrop | null, ImageCropperCropChangeDetails]
       >,
-      Equals<ImageCropperZoomChangeReason, 'wheel' | 'pinch' | 'zoom-key' | 'image-load'>,
+      Equals<
+        ImageCropperZoomChangeReason,
+        'wheel' | 'pinch' | 'zoom-key' | 'image-load' | 'imperative'
+      >,
       Equals<
         ImageCropperCropChangeReason,
         | 'image-load'
@@ -803,6 +806,7 @@ describe('ImageCropper types (R132)', () => {
         | 'zoom-key'
         | 'zoom-input'
         | 'aspect-ratio-change'
+        | 'imperative'
       >,
       Equals<
         ImageCropperCropChangeDetails,

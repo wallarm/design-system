@@ -56,10 +56,12 @@ interface LazyTreeOptions {
 
 const lazyTree = definePrimitive({
   name: 'lazyTree',
-  state: (options: LazyTreeOptions) => ({
-    stop: null as string | null,
+  state: (
+    options: LazyTreeOptions,
+  ): { stop: string | null; expanded: string[]; loads: Record<string, LoadStatus> } => ({
+    stop: null,
     expanded: options.expanded ?? options.defaultExpanded ?? [],
-    loads: {} as Record<string, LoadStatus>,
+    loads: {},
   }),
   controlled: ['expanded'],
   options: { items: 'value', loadChildren: 'action', onLoad: 'callback', expanded: 'list' },
@@ -192,10 +194,15 @@ The children a load returns can be branches too, with `children: []`. In the exa
 `load` gets `{ signal }`. Pass it to `fetch`, so an aborted load stops on the network too. A load that ignores the signal still can't land: once aborted, its result is dropped.
 
 ```ts
+// Your check of what the server sends (a schema library, or a guard by hand).
+declare function isFolder(value: unknown): value is TreeItemData[];
+
 const loadFolder = async (key: string, { signal }: { signal: AbortSignal }) => {
   const response = await fetch(`/api/files?folder=${encodeURIComponent(key)}`, { signal });
   if (!response.ok) throw new Error(response.statusText);
-  return (await response.json()) as TreeItemData[];
+  const children: unknown = await response.json();
+  if (!isFolder(children)) throw new Error('Not a folder');
+  return children;
 };
 ```
 
@@ -255,7 +262,8 @@ const lazy = createLazyChildren<TreeItemData>({
 });
 
 const handleOpen = (event: MouseEvent) => {
-  const key = (event.target as HTMLElement).closest<HTMLElement>('[data-key]')?.dataset.key;
+  const row = event.target instanceof Element ? event.target.closest('[data-key]') : null;
+  const key = row?.getAttribute('data-key');
   if (key) lazy.load(key);
 };
 document.addEventListener('click', handleOpen);

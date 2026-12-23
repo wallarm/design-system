@@ -1,5 +1,4 @@
 import { Children, type FC, isValidElement, type ReactElement, type ReactNode } from 'react';
-import type { TourOpenChange } from '@wallarm-org/behaviors';
 import { Portal, TourBackdrop, TourRoot, TourSpotlight } from '@wallarm-org/behaviors/react';
 import { Overlay } from '../../../components/Overlay';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
@@ -25,9 +24,6 @@ export interface TourProps extends TestableProps {
   /** A `<TourClose>` here replaces the default X; other children are ignored. */
   children?: ReactNode;
 }
-
-const isLabDetails = (details: TourOpenChange): details is TourOpenChangeDetails =>
-  details.status !== 'started';
 
 const findCustomClose = (children: ReactNode): ReactElement | undefined =>
   Children.toArray(children).find(
@@ -79,14 +75,8 @@ export const Tour: FC<TourProps> = ({
     steps={steps}
     open={open}
     defaultOpen={defaultOpen}
-    // The kernel's details as they are (a copy would break `cancel()`). Opening never calls back
-    // (T3): the kernel's `started` (an agent's open) is dropped.
-    onOpenChange={
-      onOpenChange &&
-      ((next, details) => {
-        if (isLabDetails(details)) onOpenChange(next, details);
-      })
-    }
+    // The kernel's details as they are (a copy would break `cancel()`).
+    onOpenChange={onOpenChange}
     step={step}
     defaultStep={defaultStep}
     onStepChange={onStepChange}

@@ -148,7 +148,7 @@ describe('Props', () => {
         TooltipProps['onOpenChange'],
         ((open: boolean, details: TooltipOpenChangeDetails) => void) | undefined
       >,
-      // The kernel union without `imperative`: only HoldClosed sends it, and that close is unreported.
+      // The kernel union: `imperative` is an agent's setOpen (HoldClosed's close is unreported).
       Equals<
         TooltipOpenChangeReason,
         | 'trigger-hover'
@@ -162,8 +162,8 @@ describe('Props', () => {
         | 'parent-close'
         | 'tooltip-switch'
         | 'disabled'
+        | 'imperative'
       >,
-      Equals<Extract<TooltipOpenChangeReason, 'imperative'>, never>,
       Equals<TooltipOpenChangeDetails['reason'], TooltipOpenChangeReason>,
       Equals<TooltipProps['openDelay'], number | undefined>,
       Equals<TooltipProps['closeDelay'], number | undefined>,
@@ -182,7 +182,6 @@ describe('Props', () => {
       Equals<'id' extends keyof TooltipContentProps ? true : false, false>,
     ];
     const pins: Pins = [
-      true,
       true,
       true,
       true,

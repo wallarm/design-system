@@ -1,8 +1,11 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import type { ChangeDetails, Placement, PositionOptions } from '@wallarm-org/behaviors';
 
-/** Why the tour closed. No callback reports a start (T3): run that code where `open` turns true. */
-export type TourStatus = 'completed' | 'skipped' | 'dismissed' | 'not-found';
+/**
+ * Why the tour closed. A user's start never calls back (T3): run that code where `open` turns
+ * true. Only an agent's start reports `started`, so a controlled tour can follow it.
+ */
+export type TourStatus = 'started' | 'completed' | 'skipped' | 'dismissed' | 'not-found';
 
 export type TourOpenChangeReason =
   | 'imperative'

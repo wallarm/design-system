@@ -24,9 +24,13 @@ const isRegions = (value: unknown): value is Regions =>
   value.listeners instanceof Set &&
   [...value.listeners].every(listener => typeof listener === 'function');
 const REGIONS_KEY = Symbol.for('wds.toaster.regions@1');
-const found: unknown = Reflect.get(globalThis, REGIONS_KEY);
-const regions: Regions = isRegions(found) ? found : { mounted: [], listeners: new Set() };
-if (regions !== found) Reflect.set(globalThis, REGIONS_KEY, regions);
+// Made by the first copy only: one that replaced a record it can't read would fork the registry.
+if (Reflect.get(globalThis, REGIONS_KEY) === undefined)
+  Reflect.set(globalThis, REGIONS_KEY, { mounted: [], listeners: new Set() });
+const shared: unknown = Reflect.get(globalThis, REGIONS_KEY);
+if (!isRegions(shared))
+  throw new Error('wds.toaster.regions@1 holds a record this copy cannot read');
+const regions: Regions = shared;
 const notify = () => {
   for (const listener of regions.listeners) listener();
 };

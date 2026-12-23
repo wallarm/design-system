@@ -1752,7 +1752,10 @@ describe('Public API (stepper-api)', () => {
         Parameters<NonNullable<StepperProps['onStepChange']>>,
         [number, StepperStepChangeDetails]
       >,
-      Equals<StepperStepChangeReason, 'item-press' | 'previous-press' | 'next-press'>,
+      Equals<
+        StepperStepChangeReason,
+        'item-press' | 'previous-press' | 'next-press' | 'imperative'
+      >,
       Equals<StepperStepChangeDetails, ChangeDetails<StepperStepChangeReason>>,
       // B2: renamed parts, same props.
       Equals<StepperPreviousProps, DsStepperPrevTriggerProps>,

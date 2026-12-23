@@ -5,7 +5,8 @@ import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/te
 import { SuppressTooltipsContext } from './SuppressTooltipsContext';
 
 /** Why it opens or closes. The kernel's `imperative` is not reported: only HoldClosed sends it. */
-export type TooltipOpenChangeReason = Exclude<TooltipReason, 'imperative'>;
+/** The kernel's reasons; `imperative` comes from an agent's `setOpen`. */
+export type TooltipOpenChangeReason = TooltipReason;
 export type TooltipOpenChangeDetails = ChangeDetails<TooltipOpenChangeReason>;
 
 export interface TooltipProps extends TestableProps {
@@ -67,7 +68,7 @@ export const Tooltip: FC<TooltipProps> = ({
   // and shows again once unsuppressed if its `open` is still true.
   const handleOpenChange = (open: boolean, details: ChangeDetails<TooltipReason>) => {
     if (suppressed) return open ? details.cancel() : undefined;
-    if (details.reason !== 'imperative') onOpenChange?.(open, details);
+    onOpenChange?.(open, details);
   };
 
   return (

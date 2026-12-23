@@ -1,5 +1,5 @@
 import { type ComponentPropsWithoutRef, type FC, type ReactNode, type Ref, useId } from 'react';
-import type { ChangeDetails } from '@wallarm-org/behaviors';
+import type { ChangeDetails, StepperReason } from '@wallarm-org/behaviors';
 import { StepperRoot } from '@wallarm-org/behaviors/react';
 import { stepperVariants } from '../../../components/Stepper/classes';
 import type { StepperStatusLabels } from '../../../components/Stepper/types';
@@ -8,8 +8,11 @@ import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { StepperRootContext } from './StepperContext';
 import { useStepperGuards } from './useStepper';
 
-/** Why the step changed: a step trigger, `StepperPrevious` or `StepperNext` was pressed. */
-export type StepperStepChangeReason = 'item-press' | 'previous-press' | 'next-press';
+/**
+ * Why the step changed: a step trigger, `StepperPrevious` or `StepperNext` was pressed, or an agent
+ * set it (`imperative`).
+ */
+export type StepperStepChangeReason = StepperReason;
 /** Cancelable: `cancel()` vetoes an uncontrolled change; a controlled `step` is the parent's call. */
 export type StepperStepChangeDetails = ChangeDetails<StepperStepChangeReason>;
 
@@ -76,13 +79,8 @@ export const Stepper: FC<StepperProps> = ({
       count={count}
       step={guarded.step}
       defaultStep={guarded.defaultStep}
-      // The kernel object as is (a copy would freeze `canceled`); `imperative` never fires here.
-      onStepChange={
-        onStepChange &&
-        ((next, details) => {
-          if (details.reason !== 'imperative') onStepChange(next, details);
-        })
-      }
+      // The kernel object as is (a copy would freeze `canceled`).
+      onStepChange={onStepChange}
       ref={ref}
       data-testid={testId}
       className={cn(stepperVariants(), className)}

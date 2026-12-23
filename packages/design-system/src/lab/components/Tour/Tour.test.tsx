@@ -1118,8 +1118,8 @@ describe('Public API', () => {
         Parameters<NonNullable<TourProps['onStepChange']>>,
         [string | null, TourStepChangeDetails]
       >,
-      Equals<TourStatus, 'completed' | 'skipped' | 'dismissed' | 'not-found'>,
-      Equals<Extract<TourStatus, 'started'>, never>,
+      // `started` only from an agent's start: a user's start never calls back (T3).
+      Equals<TourStatus, 'started' | 'completed' | 'skipped' | 'dismissed' | 'not-found'>,
       Equals<
         TourOpenChangeReason,
         | 'imperative'
@@ -1183,7 +1183,6 @@ describe('Public API', () => {
       Equals<TourCloseProps, Omit<DsTourCloseProps, 'asChild' | 'key'>>,
     ];
     const pins: Pins = [
-      true,
       true,
       true,
       true,

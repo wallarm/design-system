@@ -830,13 +830,13 @@ describe('Slider — lab API', () => {
         SliderProps['onValueCommit'],
         ((value: number[], details: SliderValueCommitDetails) => void) | undefined
       >,
-      // A form reset reports `reset` (DS); it ends no gesture, so it commits nothing.
+      // A form reset reports `reset` (DS); an agent's setValue reports `imperative`.
       Equals<
         SliderValueChangeReason,
-        'drag' | 'track-press' | 'step-key' | 'input-commit' | 'reset'
+        'drag' | 'track-press' | 'step-key' | 'input-commit' | 'reset' | 'imperative'
       >,
       Equals<SliderValueChangeDetails['reason'], SliderValueChangeReason>,
-      Equals<SliderValueCommitReason, Exclude<SliderValueChangeReason, 'reset'>>,
+      Equals<SliderValueCommitReason, SliderValueChangeReason>,
       Equals<
         SliderValueCommitDetails,
         { reason: SliderValueCommitReason; event?: Event; source: ChangeSource; thumb: number }

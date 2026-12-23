@@ -32,9 +32,20 @@ It does nothing on its own: no load runs until you call `setQuery`, `reload` or 
 ```ts
 import type { AsyncOptionsContext } from '@wallarm-org/behaviors';
 
+type City = { value: string; label: string };
+const isCity = (item: unknown): item is City =>
+  typeof item === 'object' &&
+  item !== null &&
+  'value' in item &&
+  typeof item.value === 'string' &&
+  'label' in item &&
+  typeof item.label === 'string';
+
 const searchCities = async (query: string, { signal }: AsyncOptionsContext) => {
   const response = await fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal });
-  return (await response.json()) as { value: string; label: string }[];
+  const cities: unknown = await response.json();
+  // Check what the server sent: only `{ value, label }` entries are options.
+  return Array.isArray(cities) ? cities.filter(isCity) : [];
 };
 ```
 
@@ -139,11 +150,16 @@ const rules = useAsyncOptions(loadRules, { immediate: true });
 When `load` answers `{ items, hasMore }`, `hasMore` tells whether there's another page. `loadMore()` asks for the next one with `page` set to 1, 2… and appends it. It does nothing while a load runs or when `hasMore` is false. New text starts again from page 0. Pass `loadMore` as the list's `onLoadMore`: Combobox calls it when the highlight or scrolling reaches the last item.
 
 ```tsx
+// Your check of what the server sends (a schema library, or a guard by hand).
+declare function isRulePage(value: unknown): value is { items: Rule[]; total: number };
+
 const loadRules = async (query: string, { signal, page }: AsyncOptionsContext) => {
   const response = await fetch(`/api/rules?q=${encodeURIComponent(query)}&page=${page}`, {
     signal,
   });
-  const { items, total } = (await response.json()) as { items: Rule[]; total: number };
+  const body: unknown = await response.json();
+  if (!isRulePage(body)) throw new Error('Not a page of rules');
+  const { items, total } = body;
   return { items, hasMore: (page + 1) * 20 < total };
 };
 
@@ -192,7 +208,7 @@ import {
 
 const citySearch = definePrimitive({
   name: 'city-search',
-  state: () => ({ items: [] as string[], status: 'idle' as AsyncOptionsStatus }),
+  state: (): { items: string[]; status: AsyncOptionsStatus } => ({ items: [], status: 'idle' }),
   api: ctx => {
     const cities = createAsyncOptions(searchCities, { minLength: 1 });
     ctx.onConnect(() => {
@@ -210,7 +226,9 @@ const citySearch = definePrimitive({
   slots: {
     input: {
       on: {
-        input: (event, ctx) => ctx.api.search((event.currentTarget as HTMLInputElement).value),
+        input: (_event, ctx) => {
+          if (ctx.el instanceof HTMLInputElement) ctx.api.search(ctx.el.value);
+        },
       },
     },
     list: {

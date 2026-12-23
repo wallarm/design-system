@@ -14,13 +14,12 @@ import { controlAttr, useField, useFieldControl } from '../Field/FieldContext';
 import { SliderContextProvider } from './SliderContext';
 
 /**
- * What a user action sends; the kernel's `imperative` (its api `setValue`) is not exposed. A form
- * reset also calls `onValueChange`, with `reset`, as DS.
+ * What a user action sends, plus `imperative` for an agent's `setValue`. A form reset also calls
+ * `onValueChange`, with `reset`, as DS.
  */
-export type SliderValueChangeReason = Exclude<SliderReason, 'imperative'>;
+export type SliderValueChangeReason = SliderReason;
 export type SliderValueChangeDetails = ChangeDetails<SliderValueChangeReason>;
-/** A gesture's end: a form reset commits nothing. */
-export type SliderValueCommitReason = Exclude<SliderValueChangeReason, 'reset'>;
+export type SliderValueCommitReason = SliderReason;
 
 /** What `onValueCommit` gets besides the value: no `cancel()`, the value is already set. */
 export interface SliderValueCommitDetails {
@@ -129,20 +128,8 @@ export const Slider: FC<SliderProps> = ({
       id={controlAttr(control, 'id')}
       value={value && normalizeSliderValues(value, range)}
       defaultValue={normalizeSliderValues(defaultValue, range)}
-      // The kernel's `imperative` never fires here: its api is not exposed.
-      onValueChange={
-        onValueChange &&
-        ((next, details) => {
-          if (details.reason !== 'imperative') onValueChange(next, details);
-        })
-      }
-      onValueCommit={
-        onValueCommit &&
-        ((next, { reason, ...rest }) => {
-          if (reason !== 'imperative' && reason !== 'reset')
-            onValueCommit(next, { ...rest, reason });
-        })
-      }
+      onValueChange={onValueChange}
+      onValueCommit={onValueCommit}
       min={min}
       max={max}
       step={step}

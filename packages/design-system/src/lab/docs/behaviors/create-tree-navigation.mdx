@@ -55,8 +55,8 @@ interface FileTreeOptions {
 
 const fileTree = definePrimitive({
   name: 'fileTree',
-  state: (options: FileTreeOptions) => ({
-    stop: null as string | null,
+  state: (options: FileTreeOptions): { stop: string | null; expanded: string[] } => ({
+    stop: null,
     expanded: options.expanded ?? options.defaultExpanded ?? [],
   }),
   controlled: ['expanded'],

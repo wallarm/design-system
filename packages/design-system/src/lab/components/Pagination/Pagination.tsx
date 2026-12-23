@@ -1,5 +1,5 @@
 import type { ComponentProps, FC, ReactNode, Ref } from 'react';
-import type { ChangeDetails, PaginationOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails, PaginationOptions, PaginationReason } from '@wallarm-org/behaviors';
 import { PaginationRoot } from '@wallarm-org/behaviors/react';
 import { paginationVariants } from '../../../components/Pagination/classes';
 import { PAGINATION_ROOT_LABEL } from '../../../components/Pagination/constants';
@@ -9,14 +9,10 @@ import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 
 /**
  * Why the page changed. `page-size-reset`: a page size commit left the page out of range;
+ * `first-press` / `last-press`: a composed `PaginationFirst` / `PaginationLast`;
  * `imperative`: an agent's `setPage`.
  */
-export type PaginationPageChangeReason =
-  | 'item-press'
-  | 'previous-press'
-  | 'next-press'
-  | 'page-size-reset'
-  | 'imperative';
+export type PaginationPageChangeReason = PaginationReason;
 /** Why the page size changed: a pick in `PaginationPageSize`, or an agent's `setPageSize` (`imperative`). */
 export type PaginationPageSizeChangeReason = 'item-press' | 'imperative';
 /** Cancelable (`cancel()` vetoes an uncontrolled change), with the page size in effect. */
@@ -73,14 +69,8 @@ export const Pagination: FC<PaginationProps> = ({
   'aria-label': ariaLabel = PAGINATION_ROOT_LABEL,
   ...props
 }) => {
-  // The kernel object as is (a copy would freeze `canceled`). The lab has no first or last
-  // trigger, so their reasons never come.
-  const handlePageChange: PaginationOptions['onPageChange'] =
-    onPageChange &&
-    ((page, details) => {
-      if (details.reason !== 'first-press' && details.reason !== 'last-press')
-        onPageChange(page, details);
-    });
+  // The kernel objects as they are (a copy would freeze `canceled`). Only a pick or an agent
+  // changes the page size.
   const handlePageSizeChange: PaginationOptions['onPageSizeChange'] =
     onPageSizeChange &&
     ((pageSize, details) => {
@@ -94,7 +84,7 @@ export const Pagination: FC<PaginationProps> = ({
           {...props}
           siblings={siblingCount}
           boundaries={boundaryCount}
-          onPageChange={handlePageChange}
+          onPageChange={onPageChange}
           onPageSizeChange={handlePageSizeChange}
           aria-label={ariaLabel}
           className={cn(paginationVariants({ align }), className)}

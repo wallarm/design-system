@@ -5,6 +5,7 @@ import type {
   ListStatus,
   TreeCheckReason,
   TreeCheckStrategy,
+  TreeExpandReason,
   TreeItemData,
   TreeSelectReason,
 } from '@wallarm-org/behaviors';
@@ -31,11 +32,11 @@ export type TreeViewValueChangeDetails = ChangeDetails<TreeViewValueChangeReason
 export type TreeViewCheckedChangeReason = TreeCheckReason;
 export type TreeViewCheckedChangeDetails = ChangeDetails<TreeViewCheckedChangeReason>;
 /**
- * A branch row's press (click, Enter, Space: `item-press`, UI SDK's), its toggle (`trigger-press`)
- * or an arrow key / `*` (`list-navigation`). The kernel's `imperative` is sent only by its api
- * calls and `current`, which the lab doesn't expose.
+ * A branch row's press (click, Enter, Space: `item-press`, UI SDK's), its toggle (`trigger-press`),
+ * an arrow key / `*` (`list-navigation`), a find-in-page match (`find-in-page`, `virtual.findable`)
+ * or an agent's `setExpanded` / `current` (`imperative`).
  */
-export type TreeViewExpandedChangeReason = 'item-press' | 'trigger-press' | 'list-navigation';
+export type TreeViewExpandedChangeReason = TreeExpandReason;
 export type TreeViewExpandedChangeDetails = ChangeDetails<TreeViewExpandedChangeReason>;
 /** Flat mode: a keyboard move landed; `details.index` is the row's index in the visible rows. */
 export type TreeViewHighlightDetails = ListHighlightDetails;
@@ -192,15 +193,7 @@ export const TreeView: FC<TreeViewProps> = ({
         <VirtualWindows value={windows}>
           <TreeRoot
             {...props}
-            // The kernel's other reasons (`imperative`, `find-in-page`) never come from a tree the
-            // lab renders; the filter only narrows the details to the lab's reasons.
-            onExpandedChange={
-              onExpandedChange &&
-              ((expanded, details) => {
-                if (details.reason !== 'imperative' && details.reason !== 'find-in-page')
-                  onExpandedChange(expanded, details);
-              })
-            }
+            onExpandedChange={onExpandedChange}
             ref={windowed ? rootRef : ref}
             onHighlight={windowed ? reveal : onHighlight}
             data-testid={testId}

@@ -112,7 +112,7 @@ const stops = tabbables(dialog);
 const first = stops[0];
 const last = stops.at(-1);
 
-isTabbable(document.activeElement as Element);
+if (document.activeElement) isTabbable(document.activeElement);
 ```
 
 `isTabbable` turns down an element that:
