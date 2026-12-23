@@ -111,24 +111,35 @@ export const useNestedValueMenuState = ({
     }));
   }, [openParentRow]);
 
-  const toggleValue = useCallback((value: ConditionValue) => {
-    setCheckedValues(prev => {
-      const key = String(value);
-      return prev.some(v => String(v) === key)
-        ? prev.filter(v => String(v) !== key)
-        : [...prev, value];
-    });
+  // The ref is written here, not only after the render: a toggle from Ark's menu
+  // renders a few ms later, and an outside click in between commits through the
+  // ref — it would drop the last check.
+  const setChecked = useCallback((next: ConditionValue[]) => {
+    checkedValuesRef.current = next;
+    setCheckedValues(next);
   }, []);
 
+  const toggleValue = useCallback(
+    (value: ConditionValue) => {
+      const prev = checkedValuesRef.current;
+      const key = String(value);
+      setChecked(
+        prev.some(v => String(v) === key) ? prev.filter(v => String(v) !== key) : [...prev, value],
+      );
+    },
+    [setChecked],
+  );
+
   /** Bulk add/remove a set of leaf values (used for group rows + Select all). */
-  const toggleMany = useCallback((values: ConditionValue[], on: boolean) => {
-    if (values.length === 0) return;
-    setCheckedValues(prev => {
+  const toggleMany = useCallback(
+    (values: ConditionValue[], on: boolean) => {
+      if (values.length === 0) return;
       const keys = new Set(values.map(String));
-      const without = prev.filter(v => !keys.has(String(v)));
-      return on ? [...without, ...values] : without;
-    });
-  }, []);
+      const without = checkedValuesRef.current.filter(v => !keys.has(String(v)));
+      setChecked(on ? [...without, ...values] : without);
+    },
+    [setChecked],
+  );
 
   // ---- commit plumbing (mirrors flat useValueMenuState) ---------------------
   const onCommitRef = useRef(onCommit);

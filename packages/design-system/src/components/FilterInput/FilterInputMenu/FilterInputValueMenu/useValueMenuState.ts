@@ -61,14 +61,18 @@ export const useValueMenuState = ({
     setCheckedValues(initialValues);
   }, [initialValues]);
 
+  // The ref is written here, not only after the render: a toggle from Ark's menu
+  // renders a few ms later, and an outside click in between commits through the
+  // ref — it would drop the last check.
   const toggleValue = (val: ConditionValue) => {
-    setCheckedValues(prev => {
-      // Loose match — checkedValues may be stringified after parser round-trip
-      // (e.g. "1" from paste vs canonical 1); strict .includes would dupe.
-      const key = String(val);
-      const exists = prev.some(v => String(v) === key);
-      return exists ? prev.filter(v => String(v) !== key) : [...prev, val];
-    });
+    const prev = checkedValuesRef.current;
+    // Loose match — checkedValues may be stringified after parser round-trip
+    // (e.g. "1" from paste vs canonical 1); strict .includes would dupe.
+    const key = String(val);
+    const exists = prev.some(v => String(v) === key);
+    const next = exists ? prev.filter(v => String(v) !== key) : [...prev, val];
+    checkedValuesRef.current = next;
+    setCheckedValues(next);
   };
 
   const onCommitRef = useRef(onCommit);
