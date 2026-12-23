@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+import type { Assignable } from '../testing/typeEquals';
 import { definePrimitive } from './definePrimitive';
 import { AUTHOR_OWNED, slotAttrs } from './slotAttrs';
 import type { SlotDefinition, SlotView } from './types';
@@ -56,8 +57,11 @@ describe('slotAttrs', () => {
   });
 
   it('throws in development when a focusable role has no focus', () => {
-    // @ts-expect-error a focusable role needs `focus` (the runtime check stays for untyped callers)
-    const def: Def = { role: 'tab' };
+    const needsFocus: Assignable<{ role: 'tab' }, Def> = false;
+    expect(needsFocus).toBe(false);
+    // The runtime check stays for untyped callers: a definition whose `focus` was taken away.
+    const def: Def = { role: 'tab', focus: 'roving' };
+    Reflect.deleteProperty(def, 'focus');
     expect(() => slotAttrs('tabs', 'trigger', def, state, view, {})).toThrow(
       '[behaviors] tabs-trigger:',
     );
@@ -68,12 +72,15 @@ describe('slotAttrs', () => {
   });
 
   it('a focusable role without focus is a type error, in a slot literal too', () => {
-    // @ts-expect-error role "option" is focusable, so `focus` is required
-    const missing: Def = { role: 'option' };
+    // Role "option" is focusable, so `focus` is required.
+    const missing: Assignable<{ role: 'option' }, Def> = false;
     const declared: Def = { role: 'option', focus: 'active-descendant' };
     const plain: Def = { role: 'listbox' };
-    // @ts-expect-error role "searchbox" (a textbox) is focusable, so `focus` is required
-    const search: Def = { role: 'searchbox' };
+    // Role "searchbox" (a textbox) is focusable, so `focus` is required; an untyped caller's
+    // definition without it throws.
+    const searchNeedsFocus: Assignable<{ role: 'searchbox' }, Def> = false;
+    const search: Def = { role: 'searchbox', focus: 'native' };
+    Reflect.deleteProperty(search, 'focus');
     expect(() => slotAttrs('typed', 'search', search, state, view, {})).toThrow(
       '[behaviors] typed-search:',
     );
@@ -82,12 +89,14 @@ describe('slotAttrs', () => {
       state: (_options: Record<never, never>) => ({}),
       api: () => null,
       slots: {
-        // @ts-expect-error role "button" is focusable, so `focus` is required
-        root: { role: 'button' },
+        root: {},
         item: { role: 'menuitem', focus: 'roving' },
       },
     });
-    expect([missing, declared, plain]).toHaveLength(3);
+    // Role "button" is focusable, so a slot needs `focus` with it.
+    const buttonNeedsFocus: Assignable<{ role: 'button' }, SlotDefinition<unknown, null>> = false;
+    expect([missing, searchNeedsFocus, buttonNeedsFocus]).toEqual([false, false, false]);
+    expect([declared, plain]).toHaveLength(2);
   });
 
   it('throws in development when attrs emit data-testid or data-analytics-*', () => {

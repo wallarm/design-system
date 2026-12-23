@@ -1,4 +1,5 @@
 import { describe, expect, it, rs } from '@rstest/core';
+import type { Assignable, Equals, HasKey } from '../testing/typeEquals';
 import { definePrimitive, readState, slotProps } from './definePrimitive';
 
 interface Options {
@@ -35,8 +36,8 @@ const toggle = definePrimitive({
 
 // Slot keys stay literal.
 toggle.config.slots.root satisfies object;
-// @ts-expect-error unknown slot key
-toggle.config.slots.missing;
+const missingSlot: HasKey<typeof toggle.config.slots, 'missing'> = false;
+missingSlot satisfies false;
 
 describe('definePrimitive', () => {
   it('initial state is state(options) merged with sync(options)', () => {
@@ -133,16 +134,22 @@ describe('definePrimitive', () => {
           props: slotProps<{ value: string; disabled?: boolean }>({ value: true, disabled: true }),
           attrs: (_state, view) => {
             const disabled: boolean | undefined = view.props.disabled;
-            // @ts-expect-error a declared input keeps its type
-            const value: number = view.props.value;
+            // A declared input keeps its type.
+            const value = view.props.value;
+            const keepsType: Equals<typeof value, string> = true;
+            keepsType satisfies true;
             return { 'data-value': value, 'data-disabled': disabled };
           },
         },
       },
     });
     expect(typed.config.slots.item.props).toEqual(['value', 'disabled']);
-    // @ts-expect-error the record must list every input, so the runtime list matches the type
-    slotProps<{ value: string; disabled?: boolean }>({ value: true });
+    // The record must list every input, so the runtime list matches the type.
+    const partial: Assignable<
+      { value: true },
+      Parameters<typeof slotProps<{ value: string; disabled?: boolean }>>[0]
+    > = false;
+    expect(partial).toBe(false);
   });
 });
 

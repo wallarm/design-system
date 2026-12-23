@@ -33,10 +33,10 @@ afterEach(() => {
 });
 
 /** The context of the next instance `primitive` creates, as its `api` receives it. */
-function captureContext(primitive: { config: object }) {
-  const config = primitive.config as { api(ctx: PrimitiveContext<unknown, unknown>): unknown };
+function captureContext<O, S, A>(primitive: { config: { api(ctx: PrimitiveContext<O, S>): A } }) {
+  const { config } = primitive;
   const api = config.api;
-  const captured: { ctx?: PrimitiveContext<unknown, unknown> } = {};
+  const captured: { ctx?: PrimitiveContext<O, S> } = {};
   config.api = ctx => {
     captured.ctx = ctx;
     return api(ctx);

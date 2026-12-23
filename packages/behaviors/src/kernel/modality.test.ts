@@ -3,9 +3,11 @@ import { describe, expect, it } from '@rstest/core';
 import { trustedEvent } from '../testing/input';
 import { isFocusFromKeyboard, moveFocus, restoreFocus, sourceOf, trackInput } from './modality';
 
-// Stand-ins for DOM events, so the source cases need no real event.
-const event = (type: string, init: Record<string, unknown> = {}) =>
-  ({ type, isTrusted: true, ...init }) as unknown as Event;
+// Trusted events with the fields each source case reads, set on a plain `Event`.
+const event = (type: string, { isTrusted, ...init }: Record<string, unknown> = {}) => {
+  const made = Object.assign(new Event(type), init);
+  return isTrusted === false ? made : trustedEvent(made);
+};
 
 // Runs `run` on a screen with this many touch points (jsdom has none).
 function withTouchPoints<T>(count: number, run: () => T): T {
@@ -13,7 +15,7 @@ function withTouchPoints<T>(count: number, run: () => T): T {
   try {
     return run();
   } finally {
-    delete (navigator as { maxTouchPoints?: number }).maxTouchPoints;
+    Reflect.deleteProperty(navigator, 'maxTouchPoints');
   }
 }
 
