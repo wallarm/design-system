@@ -397,6 +397,8 @@ Treat everything the agent sends as untrusted input.
   includes its built-in actions (`setState`, `pushState`, `removeState`, `push`, `pop`,
   `validateForm`) and `watch` bindings, and a binding's `confirm`, `onSuccess` and `onError` are
   removed, so the library's own confirm dialog never opens.
+- **A failing action stays contained.** If `onAction` throws or returns a rejected promise, the
+  failure is reported with a console warning in every format, and the surface keeps working.
 - **Side effects need approval.** A button only asks: the app shows an approval card with the
   details and runs the action after the user confirms.
 - **Props are validated before rendering.** A component renders only with props that match its

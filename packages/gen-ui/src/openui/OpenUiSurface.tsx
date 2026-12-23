@@ -4,6 +4,7 @@ import { type ActionEvent, type OpenUIError, Renderer } from '@openuidev/react-l
 
 import type { GenUiActionHandler } from '../core/define';
 import { isRecord } from '../core/guards';
+import { runAction } from '../render/runAction';
 import { SurfaceBoundary } from '../render/SurfaceBoundary';
 import { warn } from '../render/warn';
 import type { OpenUiLibrary } from './catalog';
@@ -41,7 +42,7 @@ export const OpenUiSurface: FC<OpenUiSurfaceProps> = ({
       warn(`action "${type}" is not in the allowlist, dropped`);
       return;
     }
-    onAction(type, isRecord(params.context) ? params.context : {});
+    void runAction(onAction, type, isRecord(params.context) ? params.context : {});
   };
   // Mid-stream every statement is partial; report only what the finished program still has.
   const handleErrors = (errors: OpenUIError[]) => {

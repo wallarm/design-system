@@ -17,6 +17,7 @@ import * as z from 'zod';
 import type { GenUiAction, GenUiComponent } from '../core/define';
 import { isRecord } from '../core/guards';
 import { GuardedView } from '../render/GuardedView';
+import { warn } from '../render/warn';
 
 /**
  * The OpenUI library for the catalog (what the model is prompted with: `library.prompt()`). Each
@@ -106,7 +107,13 @@ const renderer = (component: GenUiComponent) => {
       setQueued([]);
       for (const event of queued) {
         const plan = props[event];
-        if (isRecord(plan)) void triggerAction('', undefined, plan);
+        // OpenUI's triggerAction is async. The app's onAction is guarded in OpenUiSurface; this
+        // reports anything else OpenUI rejects with.
+        if (isRecord(plan)) {
+          Promise.resolve(triggerAction('', undefined, plan)).catch((error: unknown) =>
+            warn(`OpenUI could not run "${event}"`, error),
+          );
+        }
       }
     }, [queued, props, triggerAction]);
     const children = Array.isArray(props.children) ? props.children : [];
