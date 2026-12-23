@@ -4,15 +4,23 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { addDays, type DateRangePreset, dateRangePreset } from '@wallarm-org/behaviors';
 import { createRequire } from 'node:module';
 
-type ZagDate = { toString(): string };
-type ZagDateUtils = {
-  getDateRangePreset: (preset: DateRangePreset, locale: string, timeZone: string) => ZagDate[];
-};
-
 const fromHere = createRequire(import.meta.url);
-const zag = createRequire(fromHere.resolve('@ark-ui/react/package.json'))(
+const zag: unknown = createRequire(fromHere.resolve('@ark-ui/react/package.json'))(
   '@zag-js/date-utils',
-) as ZagDateUtils;
+);
+
+/** Zag's `getDateRangePreset`, each date as its string. */
+const zagPreset = (preset: DateRangePreset, locale: string, timeZone: string): string[] => {
+  const run =
+    typeof zag === 'object' && zag && 'getDateRangePreset' in zag
+      ? zag.getDateRangePreset
+      : undefined;
+  if (typeof run !== 'function') throw new Error('@zag-js/date-utils has no getDateRangePreset');
+  const dates: unknown = run(preset, locale, timeZone);
+  if (!Array.isArray(dates)) throw new Error('getDateRangePreset returned no list');
+  const list: unknown[] = dates;
+  return list.map(date => String(date));
+};
 
 const PRESETS: DateRangePreset[] = [
   'thisWeek',
@@ -42,7 +50,7 @@ describe('dateRangePreset matches Zag', () => {
       const today = addDays('2025-12-01', i);
       rs.setSystemTime(Date.parse(`${today}T12:00:00Z`));
       for (const preset of PRESETS) {
-        const expected = zag.getDateRangePreset(preset, 'en-US', 'UTC').map(d => d.toString());
+        const expected = zagPreset(preset, 'en-US', 'UTC');
         const actual = dateRangePreset(preset, { today });
         if (actual.join() !== expected.join()) {
           mismatches.push(`${today} ${preset}: ${actual.join()} vs ${expected.join()}`);

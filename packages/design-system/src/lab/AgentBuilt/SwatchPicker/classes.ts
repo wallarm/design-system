@@ -21,33 +21,29 @@ const fill = (color: BadgeColor) =>
   });
 
 /** Each color's solid badge fill; the strings come from the DS dist, which the theme scans. */
-export const swatchFill = Object.fromEntries(
-  (
-    [
-      'slate',
-      'red',
-      'w-orange',
-      'amber',
-      'yellow',
-      'lime',
-      'green',
-      'emerald',
-      'teal',
-      'cyan',
-      'sky',
-      'blue',
-      'indigo',
-      'violet',
-      'fuchsia',
-      'pink',
-      'rose',
-      'gray',
-      'zinc',
-      'neutral',
-      'stone',
-    ] as const
-  ).map(color => [color, fill(color)]),
-) as Record<BadgeColor, string>;
+export const swatchFill: Record<BadgeColor, string> = {
+  slate: fill('slate'),
+  red: fill('red'),
+  'w-orange': fill('w-orange'),
+  amber: fill('amber'),
+  yellow: fill('yellow'),
+  lime: fill('lime'),
+  green: fill('green'),
+  emerald: fill('emerald'),
+  teal: fill('teal'),
+  cyan: fill('cyan'),
+  sky: fill('sky'),
+  blue: fill('blue'),
+  indigo: fill('indigo'),
+  violet: fill('violet'),
+  fuchsia: fill('fuchsia'),
+  pink: fill('pink'),
+  rose: fill('rose'),
+  gray: fill('gray'),
+  zinc: fill('zinc'),
+  neutral: fill('neutral'),
+  stone: fill('stone'),
+};
 
 export const swatchPickerClasses = 'inline-flex';
 export const triggerClasses = cn(

@@ -34,7 +34,8 @@ const isInputChild = (child: ReactNode): boolean => {
   if (child.type === DropdownMenuInput) return true;
   return (
     typeof child.type === 'function' &&
-    (child.type as { dropdownMenuSlot?: string }).dropdownMenuSlot === 'input'
+    'dropdownMenuSlot' in child.type &&
+    child.type.dropdownMenuSlot === 'input'
   );
 };
 const isFooterChild = (child: ReactNode) =>

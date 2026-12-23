@@ -97,6 +97,14 @@ interface AttackSummary {
   blocked: number;
 }
 
+const isAttackSummary = (data: unknown): data is AttackSummary =>
+  typeof data === 'object' &&
+  data !== null &&
+  'total' in data &&
+  typeof data.total === 'number' &&
+  'blocked' in data &&
+  typeof data.blocked === 'number';
+
 const OVERRIDES: ChatSnapshot = {
   ...CONVERSATION,
   messages: [
@@ -373,7 +381,8 @@ export const Overrides: StoryFn<typeof meta> = () => {
 
   const renderPart: ChatViewConfig['renderPart'] = part => {
     if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return undefined;
-    const { total, blocked } = part.data as AttackSummary;
+    if (!isAttackSummary(part.data)) return undefined;
+    const { total, blocked } = part.data;
     return (
       <div
         data-testid='attack-summary'

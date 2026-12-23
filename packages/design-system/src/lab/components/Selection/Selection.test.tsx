@@ -1,12 +1,13 @@
 // The lab Selection against DS: the same props, look (lookParity on the DS stories) and Shift
 // ranges that take the pressed item's new state (createKeySelection `toggle`, K7).
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type * as Ds from '../../../components/Selection';
 import * as DsStories from '../../../components/Selection/Selection.stories';
-import { labStory } from '../../testing/labStory';
+import { ofType } from '../../testing/dom';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import type * as Lab from './index';
@@ -14,8 +15,9 @@ import { Selection, SelectionAll, SelectionItem } from './index';
 import * as LabStories from './Selection.stories';
 
 const items = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id }));
+const NONE: string[] = [];
 
-function Harness({ initial = [] as string[], locked = '' }) {
+function Harness({ initial = NONE, locked = '' }: { initial?: string[]; locked?: string }) {
   const [value, setValue] = useState(initial);
   return (
     <Selection items={items} getItemId={item => item.id} value={value} onChange={setValue}>
@@ -29,9 +31,9 @@ function Harness({ initial = [] as string[], locked = '' }) {
   );
 }
 
-const box = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name });
+const box = (name: string) => ofType(screen.getByRole('checkbox', { name }), HTMLInputElement);
 const shiftClick = (name: string) =>
-  fireEvent.click(box(name).closest('label') as HTMLElement, { shiftKey: true });
+  fireEvent.click(ofType(box(name).closest('label'), HTMLElement), { shiftKey: true });
 
 describe('Selection on createKeySelection', () => {
   it('keeps the DS props', () => {
@@ -69,11 +71,9 @@ describe('Selection on createKeySelection', () => {
 });
 
 describe('Selection look parity', () => {
-  const Lab_ = LabStories as unknown as Record<string, FC>;
-  const Ds_ = DsStories as unknown as Record<string, FC>;
   it.each(['Default', 'WithSelectAll', 'WithDisabled', 'Grid'])('%s looks as in DS', async name => {
-    const Story = Lab_[name] as FC;
-    const DsStory = Ds_[name] as FC;
+    const Story = storyComponent(LabStories, name);
+    const DsStory = storyComponent(DsStories, name);
     const prepare = async () => {
       const first = screen.getAllByTestId('selection--item')[0]?.querySelector('input');
       if (first) await userEvent.click(first);

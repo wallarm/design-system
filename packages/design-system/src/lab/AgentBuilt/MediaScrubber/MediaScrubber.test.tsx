@@ -13,6 +13,7 @@ import {
   keys,
   mount,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   MediaScrubber,
   MediaScrubberChapter,
@@ -25,7 +26,8 @@ import {
   mediaScrubber,
 } from './index';
 
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 const tick = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
 const markup =
   '<root aria-label="Seek"><track><range></range></track><chapter start="0" label="Intro"></chapter><chapter start="120" label="Setup"></chapter><thumb></thumb><preview></preview></root>';

@@ -14,7 +14,7 @@ import * as Stories from './UtilityPage.stories';
 
 // jsdom has no 2D canvas or matchMedia; the AnimatedBackground engine only needs calls that do
 // nothing, and draws one static frame under reduced motion (as the DS e2e spec takes it).
-const noopContext = new Proxy({}, { get: () => () => undefined }) as CanvasRenderingContext2D;
+const getContext = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext');
 const reducedMotion = (query: string) => ({
   matches: true,
   media: query,
@@ -22,10 +22,15 @@ const reducedMotion = (query: string) => ({
   removeEventListener: () => undefined,
 });
 beforeEach(() => {
-  rs.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(noopContext);
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+    configurable: true,
+    writable: true,
+    value: () => new Proxy({}, { get: () => () => undefined }),
+  });
   rs.stubGlobal('matchMedia', reducedMotion);
 });
 afterEach(() => {
+  if (getContext) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', getContext);
   rs.restoreAllMocks();
   rs.unstubAllGlobals();
 });

@@ -2,13 +2,17 @@
 // slots, fieldset mode (components/Field/Field.test.tsx lines 30 and 41), the R58 inheritance, the
 // R61 fixes and look parity. The DS description and error scenarios (lines 90, 104, 119) run with
 // the lab Input; line 150 (outside a Field) is 'FieldDescription and FieldError outside a Field'.
+
 import type { ComponentProps, FC, ReactElement, ReactNode } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import * as Ds from '../../../components/Field';
+import { ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Checkbox, CheckboxGroup, type CheckboxGroupProps, CheckboxLabel } from '../Checkbox';
 import { Input } from '../Input';
 import { RadioGroup, RadioGroupItem } from '../Radio';
@@ -208,17 +212,14 @@ describe('lab Field', () => {
   });
 
   it('FieldAction type is gone and Field internals are not exported (field-api #1)', () => {
-    // @ts-expect-error FieldAction type → color (the native type stays omitted)
-    const typed = <FieldAction type='muted'>Lab</FieldAction>;
-    // @ts-expect-error FieldActionType → FieldActionColor
-    type GoneType = import('./index').FieldActionType;
-    // @ts-expect-error definedProps is internal (import it from ./FieldContext)
-    type GoneDefined = typeof import('./index').definedProps;
-    // @ts-expect-error FieldControlScope is internal (import it from ./FieldContext)
-    type GoneScope = typeof import('./index').FieldControlScope;
-    const gone: GoneType | GoneDefined | GoneScope | undefined = undefined;
-    expect(typed).toBeDefined();
-    expect(gone).toBeUndefined();
+    // FieldAction type → color (the native type stays omitted).
+    const typeGone: HasKey<Lab.FieldActionProps, 'type'> = false;
+    // FieldActionType → FieldActionColor.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(/\bFieldActionType\b/);
+    // definedProps and FieldControlScope are internal (import them from ./FieldContext).
+    const definedGone: HasKey<typeof Lab, 'definedProps'> = false;
+    const scopeGone: HasKey<typeof Lab, 'FieldControlScope'> = false;
+    expect([typeGone, definedGone, scopeGone]).toEqual([false, false, false]);
     expect(Object.keys(Lab)).not.toContain('definedProps');
     expect(Object.keys(Lab)).not.toContain('FieldControlScope');
     const partProps: [
@@ -233,9 +234,9 @@ describe('lab Field', () => {
   });
 
   it('FieldAction does not submit a form', async () => {
-    const onSubmit = rs.fn((event: SubmitEvent) => event.preventDefault());
+    const onSubmit = rs.fn((event: Event) => event.preventDefault());
     render(
-      <form onSubmit={e => onSubmit(e.nativeEvent as SubmitEvent)}>
+      <form onSubmit={e => onSubmit(e.nativeEvent)}>
         <Field>
           <FieldAction>Reset</FieldAction>
         </Field>
@@ -405,7 +406,7 @@ describe('lab Field', () => {
   it('useFieldControl gives a control part the attrs; FieldControlScope null fences it', async () => {
     function Control({ name }: { name: string }) {
       const control = useFieldControl();
-      return <input {...(control?.attrs as object)} ref={control?.ref} name={name} />;
+      return <input {...control?.attrs} ref={control?.ref} name={name} />;
     }
     render(
       <Field id='c' invalid>
@@ -441,7 +442,7 @@ describe('lab Field', () => {
     const user = userEvent.setup();
     render(<Field required>{group(options)}</Field>);
     await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(2));
-    const inputs = screen.getAllByRole('checkbox') as HTMLInputElement[];
+    const inputs = screen.getAllByRole('checkbox').map(el => ofType(el, HTMLInputElement));
     // DS asserts unique ids (Ark gives each input its own). The kernel input has none, so no id is
     // shared. R66: a checkbox in a group takes nothing from the Field, found-control mode included.
     for (const input of inputs) {

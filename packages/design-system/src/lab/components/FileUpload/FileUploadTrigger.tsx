@@ -1,5 +1,5 @@
-import type { FC, Ref } from 'react';
-import { FileInputTrigger } from '@wallarm-org/behaviors/react';
+import type { FC } from 'react';
+import { FileInputTrigger, useMergedRef } from '@wallarm-org/behaviors/react';
 import { Button, type ButtonProps } from '../../../components/Button';
 import { Share } from '../../../icons';
 import { useTestId } from '../../../utils/testId';
@@ -27,6 +27,8 @@ export const FileUploadTrigger: FC<FileUploadTriggerProps> = ({
 }) => {
   const ctx = useRequiredFileUploadRootContext('FileUploadTrigger');
   const testId = useTestId('trigger', testIdProp);
+  // A callback of `HTMLElement` (Button's ref type), so it fits the button trigger.
+  const asChildRef = useMergedRef<HTMLElement>(props.ref, undefined);
 
   if (ctx.pickerHidden) return null;
 
@@ -43,14 +45,14 @@ export const FileUploadTrigger: FC<FileUploadTriggerProps> = ({
 
   if (asChild) {
     // Button-only props must not reach the DOM.
-    const { variant, color, size, loading, fullWidth, ref, value, ...rest } = props;
+    const { variant, color, size, loading, fullWidth, ref: _ref, value, ...rest } = props;
     return (
       <FileInputTrigger
         {...rest}
         {...shared}
         // A DOM `value` attribute is a string.
         value={value?.toString()}
-        ref={ref as Ref<HTMLButtonElement>}
+        ref={asChildRef}
         asChild
       >
         {children}

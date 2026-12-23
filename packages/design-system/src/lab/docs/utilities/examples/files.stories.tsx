@@ -111,7 +111,9 @@ export const Basic: StoryFn<typeof meta> = () => {
   };
   // A dragleave into the zone's own icon or text is still over the zone.
   const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(undefined);
+    const { relatedTarget } = event;
+    if (!(relatedTarget instanceof Node && event.currentTarget.contains(relatedTarget)))
+      setDrag(undefined);
   };
   const handleDrop = () => setDrag(undefined);
 

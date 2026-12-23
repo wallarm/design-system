@@ -55,6 +55,10 @@ interface View {
 
 const select = (state: View): View => state;
 
+/** The segment's type when one types into it (the kernel marks those `editable`), else `null`. */
+const editableType = ({ type, editable }: DateInputSegmentData): EditableType | null =>
+  editable && type !== 'literal' && type !== 'era' ? type : null;
+
 const kebab = (type: string) => type.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
 
 export interface DateSegmentsProps {
@@ -76,16 +80,17 @@ export function DateSegments({ kind, order, testId, segmentAria }: DateSegmentsP
   const parts = kind === 'date' ? dateParts : timeParts;
   const { segments, description, readOnly, disabled, format } = view;
   // The layout the kernel was given, for each literal's origin (DS-inserted or the locale's).
-  const types = segments.filter(item => item.editable).map(item => item.type as EditableType);
+  const types = segments.flatMap(item => editableType(item) ?? []);
   const layout = dsLayouts[order](types, format);
   return (
     <>
-      {segments.map((segment, index) =>
-        segment.editable ? (
+      {segments.map((segment, index) => {
+        const type = editableType(segment);
+        return type ? (
           <parts.Segment
-            key={segment.type}
-            {...segmentAria?.(segment.type as EditableType)}
-            type={segment.type as EditableType}
+            key={type}
+            {...segmentAria?.(type)}
+            type={type}
             suppressContentEditableWarning
             data-testid={testId && `${testId}--segment-${kebab(segment.type)}`}
             className={segmentClass(segment.placeholder, disabled, readOnly)}
@@ -101,8 +106,8 @@ export function DateSegments({ kind, order, testId, segmentAria }: DateSegmentsP
           >
             {segment.text}
           </parts.Literal>
-        ),
-      )}
+        );
+      })}
       <parts.Description>{description}</parts.Description>
       <parts.HiddenInput />
     </>

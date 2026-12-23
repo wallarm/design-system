@@ -130,7 +130,7 @@ export const FlatValueMenu: FC<FilterInputValueMenuProps> = ({
                   handleItemSelect({
                     id: String(option.value),
                     label: option.label,
-                    value: option.value as string | number | boolean,
+                    value: option.value,
                   })
                 }
               />

@@ -4,15 +4,14 @@
 import { describe, expect, it } from '@rstest/core';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined, query } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './Selection.stories';
 
 const inputs = () =>
-  screen
-    .getAllByTestId('selection--item')
-    .map(item => item.querySelector('input') as HTMLInputElement);
+  screen.getAllByTestId('selection--item').map(item => query(item, 'input', HTMLInputElement));
 const labels = () =>
-  screen.getAllByTestId('selection--item').map(item => item.querySelector('label') as HTMLElement);
+  screen.getAllByTestId('selection--item').map(item => query(item, 'label', HTMLElement));
 const state = (label: HTMLElement) => label.getAttribute('data-state');
 const bar = () => screen.queryByTestId('selection-bulk-bar');
 const count = () => screen.getByTestId('bulk-count');
@@ -20,10 +19,10 @@ const count = () => screen.getByTestId('bulk-count');
 describe('Selection', () => {
   it('Should toggle selection when checkbox is clicked', async () => {
     renderStory(Stories.Default);
-    await userEvent.click(inputs()[0] as HTMLElement);
-    expect(state(labels()[0] as HTMLElement)).toBe('checked');
-    await userEvent.click(inputs()[0] as HTMLElement);
-    expect(state(labels()[0] as HTMLElement)).toBe('unchecked');
+    await userEvent.click(defined(inputs()[0]));
+    expect(state(defined(labels()[0]))).toBe('checked');
+    await userEvent.click(defined(inputs()[0]));
+    expect(state(defined(labels()[0]))).toBe('unchecked');
   });
 
   it('Should select all when SelectionAll is clicked', async () => {
@@ -34,16 +33,16 @@ describe('Selection', () => {
 
   it('Should clear selection via Clear link in bulk bar', async () => {
     renderStory(Stories.Default);
-    await userEvent.click(inputs()[0] as HTMLElement);
+    await userEvent.click(defined(inputs()[0]));
     await userEvent.click(within(screen.getByTestId('selection--bulk-bar')).getByText('Clear'));
-    expect(state(labels()[0] as HTMLElement)).toBe('unchecked');
+    expect(state(defined(labels()[0]))).toBe('unchecked');
     expect(screen.queryByTestId('selection--bulk-bar')).toBeNull();
   });
 
   it('Should select range when shift-clicking', async () => {
     renderStory(Stories.RangeSelection);
-    await userEvent.click(inputs()[0] as HTMLElement);
-    fireEvent.click(labels()[2] as HTMLElement, { shiftKey: true });
+    await userEvent.click(defined(inputs()[0]));
+    fireEvent.click(defined(labels()[2]), { shiftKey: true });
     expect(labels().slice(0, 3).map(state)).toEqual(['checked', 'checked', 'checked']);
   });
 
@@ -54,26 +53,26 @@ describe('Selection', () => {
 
   it('Should expose toolbar role on bulk bar', async () => {
     renderStory(Stories.Default);
-    await userEvent.click(inputs()[0] as HTMLElement);
+    await userEvent.click(defined(inputs()[0]));
     expect(screen.getByRole('toolbar', { name: 'Bulk actions' })).toBeVisible();
   });
 
   it('Should toggle via keyboard Space on a checkbox', async () => {
     renderStory(Stories.Default);
-    (inputs()[0] as HTMLElement).focus();
+    defined(inputs()[0]).focus();
     await userEvent.keyboard(' ');
-    expect(state(labels()[0] as HTMLElement)).toBe('checked');
+    expect(state(defined(labels()[0]))).toBe('checked');
   });
 
   it('Should expose mixed aria state on indeterminate SelectionAll', async () => {
     renderStory(Stories.WithSelectAll);
-    await userEvent.click(inputs()[0] as HTMLElement);
+    await userEvent.click(defined(inputs()[0]));
     expect(screen.getByTestId('selection--all')).toHaveAttribute('data-state', 'indeterminate');
   });
 });
 
 describe('SelectionBulkBar', () => {
-  const pick = (at: number) => userEvent.click(inputs()[at] as HTMLElement);
+  const pick = (at: number) => userEvent.click(defined(inputs()[at]));
 
   it('Should remain hidden until at least one item is selected', async () => {
     renderStory(Stories.CompoundBulkBar);
@@ -128,7 +127,7 @@ describe('SelectionBulkBar', () => {
   it('Should hoist the consumer summary into the summary slot, not the actions row', async () => {
     renderStory(Stories.CompoundBulkBar);
     await pick(0);
-    const summary = within(bar() as HTMLElement).getByTestId('bulk-summary');
+    const summary = within(defined(bar())).getByTestId('bulk-summary');
     expect(summary).toHaveTextContent('Select all');
     expect(summary).toHaveTextContent('Clear');
     expect(within(summary).queryByTestId('bulk-delete')).toBeNull();

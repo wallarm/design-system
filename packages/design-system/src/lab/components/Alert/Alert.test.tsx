@@ -3,13 +3,12 @@
 // icon, text and the DS Button lack (the lab Button's comes from its primitive; the DS text's
 // `tooltip-trigger` is Ark markup), so the classes of every element in the alerts are compared too.
 
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsIndex from '../../../components/Alert';
 import * as DsStories from '../../../components/Alert/Alert.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabStories from './Alert.stories';
 import * as LabIndex from './index';
@@ -42,7 +41,7 @@ const classesIn = (container: HTMLElement) =>
 
 describe('look parity with components/Alert', () => {
   it.each(STORIES)('%s looks the same', async name => {
-    const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+    const Ds = storyComponent(DsStories, name);
     expect(
       await lookParity(labStory(LabStories[name]), <Ds />, {
         ignoreSlots: ['tooltip-trigger', 'button'],
@@ -51,7 +50,7 @@ describe('look parity with components/Alert', () => {
   });
 
   it.each(STORIES)('%s has the same classes on every element', name => {
-    const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+    const Ds = storyComponent(DsStories, name);
     const lab = render(labStory(LabStories[name]));
     const labClasses = classesIn(lab.container);
     lab.unmount();

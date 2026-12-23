@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
 import { type TestableProps, useTestId } from '../../../utils/testId';
+import { buttonClick } from '../../lib/buttonClick';
 import { AgentGlyph } from '../AgentGlyph';
 import { Button, type ButtonProps } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -15,11 +16,14 @@ export interface ChatTriggerProps
 // The lab TooltipTrigger's `data-state` wins over its child's (behaviors `mergeProps`); Ark's child
 // props win. So, as the DS, an outer trigger's state (a `DrawerTrigger asChild` drawer, open) is put
 // back after the tooltip's, and the ghost button keeps its open look (as the lab MessageAction).
+// `data-state` is no declared prop: an outer trigger's `asChild` passes it in.
+const stateOf = (props: object) =>
+  'data-state' in props && typeof props['data-state'] === 'string'
+    ? props['data-state']
+    : undefined;
+
 const StatefulButton: FC<ButtonProps & { outerState?: string }> = ({ outerState, ...props }) => (
-  <Button
-    {...props}
-    data-state={outerState ?? (props as { 'data-state'?: string })['data-state']}
-  />
+  <Button {...props} data-state={outerState ?? stateOf(props)} />
 );
 
 /**
@@ -34,10 +38,11 @@ export const ChatTrigger: FC<ChatTriggerProps> = ({
   ref,
   label = 'Ask Wally',
   'data-testid': testIdProp,
+  onClick,
   ...rest
 }) => {
   const testId = useTestId('trigger', testIdProp);
-  const outerState = (rest as { 'data-state'?: string })['data-state'];
+  const outerState = stateOf(rest);
 
   return (
     <Tooltip data-testid={testId}>
@@ -49,6 +54,7 @@ export const ChatTrigger: FC<ChatTriggerProps> = ({
           aria-label={label}
           type='button'
           {...rest}
+          onClick={buttonClick(onClick)}
           outerState={outerState}
           ref={ref}
           data-testid={testId}

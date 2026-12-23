@@ -116,6 +116,12 @@ export interface CodeEditorRootProps
 const EMPTY_LINES: Record<number, LineConfig> = {};
 const EMPTY_COMPLETIONS: CodeEditorCompletionSource[] = [];
 const EMPTY_DIAGNOSTICS: CodeEditorDiagnostic[] = [];
+
+// plainAdapter ignores the language, so any language reads as plain text.
+const anyLanguagePlainAdapter: SyntaxAdapter<string> = {
+  ...plainAdapter,
+  highlight: code => plainAdapter.highlight(code, 'text'),
+};
 const ROW_HEIGHT = 20;
 const VERTICAL_PADDING = 16;
 
@@ -175,8 +181,7 @@ export const CodeEditorRoot = ({
   ...props
 }: CodeEditorRootProps) => {
   const adapterContext = useAdapter();
-  // plainAdapter ignores the language, so widening its language parameter is safe (same as CodeSnippetRoot).
-  const adapter = (adapterContext?.adapter ?? plainAdapter) as SyntaxAdapter<string>;
+  const adapter = adapterContext?.adapter ?? anyLanguagePlainAdapter;
 
   const [valueState, setValue] = useControlled<string>({
     controlled: valueProp,

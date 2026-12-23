@@ -1,7 +1,6 @@
 // Lab-only checks; the DS tests run unchanged on the twin as `TableOfContents*.ds.test.tsx`. The
 // item is the DS file re-exported; the root is on the lab Button and the Minimized popover on the
 // behaviors popover.
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as DsIndex from '../../../components/TableOfContents';
@@ -23,8 +22,6 @@ const base = {
       [...el.classList].filter(token => /^(aria|data)-disabled:/.test(token)).join(' '),
   },
 };
-
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 
 // The behaviors layer attaches and the popover flushes a frame after the tap.
 const frame = () => act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
@@ -70,14 +67,14 @@ describe('Look parity with components/TableOfContents stories', () => {
   ] as const;
 
   it.each(names)('%s', async name => {
-    const Story = Ds[name];
-    expect(await lookParity(labStory(Stories[name]), <Story />, base)).toBe('');
+    // A DS story has no lab half, so `labStory` renders it whole, its state kept as a hook's.
+    expect(await lookParity(labStory(Stories[name]), labStory(DsStories[name]), base)).toBe('');
   });
 
   it('Minimized, popover open', async () => {
     // The kernel names the content `popover-content`; the DS passes its own slot to Ark's.
     expect(
-      await lookParity(labStory(Stories.Minimized), <Ds.Minimized />, {
+      await lookParity(labStory(Stories.Minimized), labStory(DsStories.Minimized), {
         ...base,
         prepare: tapDashes,
         aliases: { ...base.aliases, 'table-of-contents-popover': 'popover-content' },

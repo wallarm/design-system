@@ -9,9 +9,11 @@ import {
   keys,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import { SpeedDial, SpeedDialAction, SpeedDialActions, SpeedDialTrigger, speedDial } from './index';
 
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 
 const ACTIONS = [
   { value: 'copy', label: 'Copy' },

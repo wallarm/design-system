@@ -369,12 +369,16 @@ export const FilterDropdownAllOption: FC<FilterDropdownAllOptionProps> = ({
 };
 FilterDropdownAllOption.displayName = 'FilterDropdownAllOption';
 
-export interface FilterDropdownSelectedProps<T extends SelectDataItem = SelectDataItem>
+/**
+ * `T` stays only so `FilterDropdownSelected<Item>` still compiles: the rows come as
+ * `SelectDataItem`s, which the context carries.
+ */
+export interface FilterDropdownSelectedProps<_T extends SelectDataItem = SelectDataItem>
   extends Omit<ComponentProps<typeof SelectGroup>, 'children'> {
   /** Default 'Selected'. */
   label?: ReactNode;
   /** Renders one row; return the same `FilterDropdownOption` as in the list. */
-  children?: (item: T) => ReactNode;
+  children?: (item: SelectDataItem) => ReactNode;
 }
 
 /**
@@ -397,7 +401,7 @@ export const FilterDropdownSelected = <T extends SelectDataItem>({
         <SelectGroupLabel>{label}</SelectGroupLabel>
         {selectedItems.map(item => (
           <FilterDropdownAliasContext key={item.value} value={`${SELECTED_PREFIX}${item.value}`}>
-            {children ? children(item as T) : <FilterDropdownOption item={item} />}
+            {children ? children(item) : <FilterDropdownOption item={item} />}
           </FilterDropdownAliasContext>
         ))}
       </SelectGroup>

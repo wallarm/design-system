@@ -48,10 +48,11 @@ export const TourContent = ({ steps, customClose }: TourContentProps) => {
   useEffect(() => {
     if (hasEffect) return;
     const actions = ref.current?.querySelectorAll<HTMLElement>('[data-slot=tour-action]');
-    actions?.[actions.length - 1]?.focus({
+    const options: FocusOptions & { focusVisible: boolean } = {
       focusVisible: true,
       preventScroll: true,
-    } as FocusOptions);
+    };
+    actions?.[actions.length - 1]?.focus(options);
   }, [hasEffect, stepId]);
 
   function handleKeyDownCapture(event: KeyboardEvent) {

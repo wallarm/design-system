@@ -50,7 +50,7 @@ export const Basic: StoryFn<typeof meta> = () => {
     setLastClick('card');
   };
 
-  const handleButtonClick = (e: MouseEvent<HTMLButtonElement>) => {
+  const handleButtonClick = (e: MouseEvent<HTMLElement>) => {
     onButtonClick(e);
     setLastClick('button');
   };

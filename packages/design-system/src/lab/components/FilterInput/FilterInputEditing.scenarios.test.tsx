@@ -13,6 +13,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { defined, ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './stories/FilterInputComposition.stories';
 
@@ -34,9 +35,10 @@ const segmentInput = () =>
       .getAllByTestId(/^filter-input--condition-chip--(attribute|operator|value)$/)
       .flatMap(el => [...el.querySelectorAll('input')]);
     if (found.length !== 1) throw new Error(`${found.length} segment inputs`);
-    return found[0] as HTMLInputElement;
+    return ofType(found[0], HTMLInputElement, 'the segment input');
   });
-const expression = () => JSON.parse(screen.getByTestId('expression-debug').textContent ?? '');
+const expression = (): unknown =>
+  JSON.parse(screen.getByTestId('expression-debug').textContent ?? '');
 
 /** The first menu item, or the first one with `text`, once it is there. */
 const menuItem = (text?: string) =>
@@ -134,7 +136,7 @@ describe('Interactions', () => {
     // "Active" is not a Priority value.
     await user.click(await menuItem('Priority'));
 
-    await waitFor(() => expect(expression().error).toBe('value'));
+    await waitFor(() => expect(expression()).toMatchObject({ error: 'value' }));
   });
 
   it('Should mark chip as error when custom unknown attribute is typed', async () => {
@@ -144,7 +146,7 @@ describe('Interactions', () => {
     await user.keyboard('{Enter}');
 
     await waitFor(() => expect(chipWith('UnknownField')).toBeVisible());
-    expect(expression().error).toBe('attribute');
+    expect(expression()).toMatchObject({ error: 'attribute' });
   });
 
   it('Should open field dropdown when clicking attribute of error chip', async () => {
@@ -164,7 +166,7 @@ describe('Interactions', () => {
   it('Should not auto-highlight first dropdown item when focus is on input', async () => {
     const user = setup();
     await user.click(input());
-    const menu = fieldMenu() as HTMLElement;
+    const menu = defined(fieldMenu(), 'the field menu');
     expect(menu).toBeVisible();
     const highlighted = () =>
       within(menu)
@@ -180,7 +182,7 @@ describe('Interactions', () => {
     const user = setup(Stories.Default);
     await createMultiSelectChip(user, 'Blocking Status', 'IN', ['Monitoring', 'Blocked']);
 
-    await press(user, segment(chips()[0] as HTMLElement, 'value'));
+    await press(user, segment(defined(chips()[0], 'a chip'), 'value'));
     await menuItem();
     // All three options show, not filtered by the committed text, in config order.
     expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([

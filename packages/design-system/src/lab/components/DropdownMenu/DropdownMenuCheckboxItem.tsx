@@ -20,7 +20,8 @@ export interface DropdownMenuCheckboxItemProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'onSelect'>,
     DropdownMenuCheckboxItemVariantsProps,
     TestableProps {
-  checked: boolean;
+  /** Pass it with `onCheckedChange` to control it; without it the item keeps its own (`defaultChecked`). */
+  checked?: boolean;
   onCheckedChange?: (
     checked: boolean,
     details: DropdownMenuCheckboxItemCheckedChangeDetails,

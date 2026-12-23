@@ -11,6 +11,7 @@ import {
   ERROR_TURN,
 } from '../../../components/WallyAssistant/mocks';
 import type { ChatContextItem, ChatMessage } from '../../../components/WallyAssistant/model/model';
+import { ofType } from '../../testing/dom';
 import { CodeSnippetAdapterProvider, type SyntaxAdapter } from '../CodeSnippet';
 import { Drawer, DrawerContent } from '../Drawer';
 import {
@@ -191,7 +192,7 @@ describe('WallyAssistant', () => {
       rerender(view('approved'));
       expect(document.activeElement).not.toBe(document.body);
       expect(screen.getByTestId('wally--approval-card')).toContainElement(
-        document.activeElement as HTMLElement,
+        ofType(document.activeElement, HTMLElement, 'the focused element'),
       );
     });
 

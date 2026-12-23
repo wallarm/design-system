@@ -2,20 +2,23 @@ import { describe, expect, it, rstest } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, fixture, formatReport, mount } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import { Rating, RatingStar } from './index';
 import { rating } from './ratingPrimitive';
 
 const STARS = ['1', '2', '3', '4', '5'];
 const stars = STARS.map(star => `<star value="${star}">${star}</star>`).join('');
 const markup = `<root aria-label="Rating">${stars}</root>`;
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 const states = (view: { part(slot: string, key?: string): HTMLElement | undefined }) =>
   STARS.map(star => view.part('star', star)?.getAttribute('data-state'));
 
 // mount gives parts boxes; pin star boxes to 0..20 so a point picks a half.
 const box = (el: HTMLElement | null | undefined) => {
-  if (el) el.getBoundingClientRect = () => new DOMRect(0, 0, 20, 20);
-  return el as HTMLElement;
+  const star = defined(el, 'star');
+  star.getBoundingClientRect = () => new DOMRect(0, 0, 20, 20);
+  return star;
 };
 const pointer = (type: string, el: HTMLElement, clientX: number, detail = 0) =>
   el.dispatchEvent(
@@ -144,7 +147,7 @@ describe('pointer', () => {
       expect(view.part('root')?.hasAttribute('data-hovering')).toBe(true);
       expect(view.state.value).toBe(1);
       expect(view.changes).toEqual([]);
-      pointer('pointerleave', view.part('root') as HTMLElement, 0);
+      pointer('pointerleave', defined(view.part('root'), 'root'), 0);
       expect(states(view)).toEqual(['on', 'off', 'off', 'off', 'off']);
     } finally {
       view.unmount();

@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ChangeDetails, setAnnouncer } from '@wallarm-org/behaviors';
+import { defined } from '../../testing/dom';
 import type { Equals } from '../../testing/typeEquals';
 import {
   Canvas,
@@ -61,7 +62,10 @@ const edges: CanvasEdgeData[] = [
 const surface = () => screen.getByTestId('canvas');
 const world = () => screen.getByTestId('canvas--world');
 const node = (label: string) =>
-  screen.getAllByTestId('canvas--node').find(el => el.textContent === label) as HTMLElement;
+  defined(
+    screen.getAllByTestId('canvas--node').find(el => el.textContent === label),
+    `node ${label}`,
+  );
 const view = () => {
   const [x = 0, y = 0, zoom = 1] = (world().style.transform.match(/-?[\d.]+/g) ?? []).map(Number);
   return { x, y, zoom };
@@ -281,7 +285,7 @@ describe('lab Canvas', () => {
         viewport={{ x: 0, y: 0, zoom: 1 }}
         selection={[]}
         positions={{ ...positions, reply: { x: 0, y: 0 } }}
-        edges={[edges[0] as CanvasEdgeData]}
+        edges={[defined(edges[0], 'the first edge')]}
       />,
     );
     expect(world().style.transform).toBe('translate(0px,0px) scale(1)');
@@ -383,7 +387,8 @@ describe('Keyed details names', () => {
       Equals<CanvasPositionsChangeDetails, ChangeDetails<CanvasPositionsChangeReason>>,
       Equals<CanvasEdgesChangeReason, 'drag' | 'connect-key' | 'remove-press'>,
       Equals<CanvasEdgesChangeDetails, ChangeDetails<CanvasEdgesChangeReason>>,
-      Equals<CanvasSelectionChangeReason, 'item-press' | 'escape-key' | 'lasso'>,
+      // `imperative` is an agent's `select`.
+      Equals<CanvasSelectionChangeReason, 'item-press' | 'escape-key' | 'lasso' | 'imperative'>,
       Equals<CanvasSelectionChangeDetails, ChangeDetails<CanvasSelectionChangeReason>>,
       // `imperative` is the mount auto-fit (R222).
       Equals<

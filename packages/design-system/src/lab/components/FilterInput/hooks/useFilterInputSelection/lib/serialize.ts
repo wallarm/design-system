@@ -16,8 +16,8 @@ export const serializeSelectedOrAll = (
     const selected = selectedIndices.flatMap(i => (conditions[i] ? [conditions[i]] : []));
     // connectors[n] is the connector between condition[n] and condition[n+1]
     const selectedConnectors = selectedIndices
-      .slice(1)
-      .map((_, i) => connectors[selectedIndices[i]!] ?? 'and');
+      .slice(0, -1)
+      .map(index => connectors[index] ?? 'and');
     return serializeExpression(buildExpression(selected, selectedConnectors));
   }
 

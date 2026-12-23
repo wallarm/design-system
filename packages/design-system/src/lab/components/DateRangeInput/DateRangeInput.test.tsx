@@ -3,7 +3,7 @@
 // per-field cases become `details.field` tests), the DateRangeInput.e2e.ts scenarios by test id, the
 // recon date-range-input.md §6 rows (items 2–10) as jsdom tests, the named fixes (spec §4
 // date-range-input-api), the public API, and look parity against the DS stories.
-import type { FC, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { CalendarDate, CalendarDateTime } from '@internationalized/date';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -18,8 +18,10 @@ import {
 import * as DsStories from '../../../components/DateRangeInput/DateRangeInput.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined, ofType, query } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import * as LabStories from './DateRangeInput.stories';
 import * as LabIndex from './index';
@@ -35,19 +37,28 @@ const byId = (id: string) => screen.getByTestId(id);
 const seg = (side: 'start' | 'end', type: string, id = 'r') =>
   byId(`${id}--${side}--segment-${type}`);
 const field = (side: 'start' | 'end', id = 'r') => byId(`${id}--${side}`);
-const group = (id = 'r') => field('start', id).closest('[role="group"]') as HTMLElement;
+const group = (id = 'r') =>
+  ofType(field('start', id).closest('[role="group"]'), HTMLElement, 'the group');
 const clearButton = (id = 'r') => byId(`${id}--clear`);
 /** What a field shows: its segments and literals in order. */
 const shown = (side: 'start' | 'end', id = 'r') => field(side, id).textContent;
 const focusedTestId = () => document.activeElement?.getAttribute('data-testid');
+/** `[value, reason, field]` of each call. */
 const calls = (fn: ReturnType<typeof rs.fn>) =>
-  fn.mock.calls.map(([value, details]) => [
-    value,
-    (details as DateRangeInputValueChangeDetails).reason,
-    (details as DateRangeInputValueChangeDetails).field,
-  ]);
+  fn.mock.calls.map(([value, details]: unknown[]) => {
+    if (typeof details !== 'object' || details === null) throw new Error('No change details');
+    return [
+      value,
+      'reason' in details ? details.reason : undefined,
+      'field' in details ? details.field : undefined,
+    ];
+  });
 const focus = (el: HTMLElement) => act(() => el.focus());
-const blur = () => act(() => (document.activeElement as HTMLElement | null)?.blur());
+const blur = () =>
+  act(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  });
 const filled: DateRangeInputValue = ['2026-01-01', '2026-01-16'];
 
 beforeEach(() => {
@@ -522,7 +533,7 @@ describe('Value, form and cancel', () => {
         <DateRangeInput startName='from' endName='to' defaultValue={filled} />
       </form>,
     );
-    const data = new FormData(container.querySelector('form') as HTMLFormElement);
+    const data = new FormData(query(container, 'form', HTMLFormElement));
     expect(data.getAll('period')).toEqual(['2026-01-01', '2026-01-16']);
     expect([data.get('from'), data.get('to')]).toEqual(['2026-01-01', '2026-01-16']);
   });
@@ -582,7 +593,7 @@ describe('TimeDropdown per field (recon §6 item 9)', () => {
   it('a mouse pick on the end list sets the end and keeps focus on the segment (OB-R8)', async () => {
     renderMinute();
     await userEvent.click(seg('end', 'hour'));
-    await userEvent.click(options('end')[3] as HTMLElement);
+    await userEvent.click(defined(options('end')[3], 'the 4th end option'));
     expect(shown('end')).toBe('8 Jul, 2026 01:30 AM');
     expect(seg('end', 'hour')).toHaveFocus();
   });
@@ -593,7 +604,7 @@ describe('TimeDropdown per field (recon §6 item 9)', () => {
     await userEvent.keyboard('0101202609');
     await userEvent.keyboard('30p');
     await userEvent.click(seg('start', 'minute'));
-    await userEvent.click(options('start')[2] as HTMLElement);
+    await userEvent.click(defined(options('start')[2], 'the 3rd start option'));
     expect(shown('start')).toBe('1 Jan, 2026 01:00 AM');
   });
 
@@ -701,7 +712,12 @@ const LabReadOnly = () => (
   </HStack>
 );
 
-const Ds = DsStories as unknown as Record<'States' | 'Sizes' | 'Filled' | 'ReadOnly', FC>;
+const Ds = {
+  States: storyComponent(DsStories, 'States'),
+  Sizes: storyComponent(DsStories, 'Sizes'),
+  Filled: storyComponent(DsStories, 'Filled'),
+  ReadOnly: storyComponent(DsStories, 'ReadOnly'),
+};
 
 // react-aria segments and literals carry no data-slot, so the kernel's are never paired (the
 // segment-class test below compares them); the description and hidden inputs are lab-only nodes.
@@ -740,7 +756,7 @@ describe('Segment classes against DS (react-aria segments carry no data-slot)', 
       .sort()
       .join(' ');
   const range = { start: new CalendarDate(2026, 1, 1), end: new CalendarDate(2026, 1, 16) };
-  const cases: [string, Partial<DateRangeInputProps>, Partial<DsDateRangeInputProps>][] = [
+  const cases: [string, Partial<DateRangeInputProps>, DsDateRangeInputProps][] = [
     ['placeholder', {}, {}],
     ['filled', { defaultValue: filled }, { defaultValue: range }],
     [
@@ -759,7 +775,7 @@ describe('Segment classes against DS (react-aria segments carry no data-slot)', 
       const { unmount } = render(<DateRangeInput data-testid='lab' {...labProps} />);
       const lab = labSegments();
       unmount();
-      const { container } = render(<DsDateRangeInput {...(dsProps as DsDateRangeInputProps)} />);
+      const { container } = render(<DsDateRangeInput {...dsProps} />);
       // Read for the comparison only: DS read-only segments are aria-hidden spans.
       expect(lab).toEqual([...container.querySelectorAll('[data-segment]')].map(tokens));
     });
@@ -819,7 +835,13 @@ describe('Public API (date-range-input-api)', () => {
       >,
       Equals<
         DateRangeInputValueChangeReason,
-        'input-change' | 'step-key' | 'paste' | 'item-press' | 'clear-press' | 'reset'
+        | 'input-change'
+        | 'step-key'
+        | 'paste'
+        | 'item-press'
+        | 'clear-press'
+        | 'reset'
+        | 'imperative'
       >,
       Equals<
         DateRangeInputValueChangeDetails,
@@ -870,12 +892,9 @@ describe('Public API (date-range-input-api)', () => {
       true,
     ];
     expect(pins.every(Boolean)).toBe(true);
-    const removed = [
-      // @ts-expect-error onChange is onValueChange
-      <DateRangeInput key='1' onChange={() => undefined} />,
-      // @ts-expect-error error is invalid
-      <DateRangeInput key='2' error />,
-    ];
-    expect(removed).toHaveLength(2);
+    // onChange is onValueChange; error is invalid.
+    const removed: [HasKey<DateRangeInputProps, 'onChange'>, HasKey<DateRangeInputProps, 'error'>] =
+      [false, false];
+    expect(removed).toEqual([false, false]);
   });
 });

@@ -1,18 +1,17 @@
 // Lab-only checks; the DS tests run on the twin as `*.ds.test.tsx`.
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as DsStories from '../../../components/CodeEditor/CodeEditor.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import * as LabStories from './CodeEditor.stories';
 
 const { default: _meta, ...stories } = LabStories;
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
+const DsEditingWorkflow = storyComponent(DsStories, 'EditingWorkflow');
 
 // The lab CodeSnippet's parity options (CodeSnippet.test.tsx): the chrome around the editor is its.
 const CLIP = '[&:not([data-overflow-x]):not([data-overflow-y])]:!overflow-clip';
@@ -46,8 +45,8 @@ const enginesLoaded = async () => {
 
 describe('Look parity with components/CodeEditor CodeEditor', () => {
   it.each(Object.keys(stories))('%s looks the same', async name => {
-    const DsStory = (Ds as Record<string, FC>)[name] as FC;
-    const lab = (stories as Record<string, unknown>)[name];
+    const DsStory = storyComponent(DsStories, name);
+    const lab: unknown = Reflect.get(stories, name);
     expect(
       await lookParity(labStory(lab), <DsStory />, { ...PARITY, prepare: enginesLoaded }),
     ).toBe('');
@@ -68,7 +67,7 @@ describe('Look parity with components/CodeEditor CodeEditor', () => {
         button.setAttribute('data-slot', 'button');
     };
     expect(
-      await lookParity(labStory(stories.EditingWorkflow), <Ds.EditingWorkflow />, {
+      await lookParity(labStory(stories.EditingWorkflow), <DsEditingWorkflow />, {
         ...PARITY,
         prepare: openSearch,
       }),

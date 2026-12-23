@@ -6,11 +6,14 @@
 // becomes "lands data-analytics-id on the input, not on the label". The interaction scenario of
 // Radio.e2e.ts is ported too (as a jsdom test). The rest pins the lab API, look parity with every
 // components/Radio story, the pattern check, the keyboard and the form behavior.
-import type { ComponentType, CSSProperties, ReactElement, ReactNode, Ref } from 'react';
-import { useState } from 'react';
+
+import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern, patternProblems } from '@wallarm-org/behaviors/testing';
 import {
   Field,
@@ -30,6 +33,8 @@ import { HStack } from '../../../components/Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/Tooltip';
 import { Info } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { byTestId, defined, ofType, query } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import { CheckboxGroup } from '../Checkbox';
@@ -220,10 +225,10 @@ describe('Props', () => {
   });
 
   it('radio-group-api: the unkeyed details name is gone', () => {
-    // @ts-expect-error RadioGroupChangeDetails → RadioGroupValueChangeDetails
-    type Gone = import('./index').RadioGroupChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // RadioGroupChangeDetails → RadioGroupValueChangeDetails
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bRadioGroupChangeDetails\b/,
+    );
   });
 });
 
@@ -332,10 +337,9 @@ const labStories: Record<string, ReactElement> = {
   ),
 };
 
-const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'default') as [
-  string,
-  ComponentType,
-][];
+const arkStories = Object.keys(ArkStories)
+  .filter(name => name !== 'default')
+  .map(name => [name, storyComponent(ArkStories, name)] as const);
 
 // The input is the radio in both; Ark's carries no data-scope/data-part, the lab's a data-slot.
 // RadioDescription renders its own `data-scope="radio"`, so Ark's description reads as
@@ -367,10 +371,10 @@ describe('Look parity with components/Radio', () => {
 
   for (const [name, ArkStory] of arkStories) {
     it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
-      expect(await lookParity(labStories[name] as ReactElement, <ArkStory />, PARITY)).toBe('');
+      expect(await lookParity(defined(labStories[name], name), <ArkStory />, PARITY)).toBe('');
     });
     it(`${name}: unslotted elements inside each item have the Ark classes`, () => {
-      const lab = inner(labStories[name] as ReactElement);
+      const lab = inner(defined(labStories[name], name));
       expect(lab.length).toBeGreaterThan(0);
       expect(lab).toEqual(inner(<ArkStory />));
     });
@@ -411,7 +415,7 @@ describe('Look parity with components/Radio', () => {
       container.querySelector('[data-slot="radio-group-item-control"], [data-part="item-control"]');
     const snap = () =>
       controlAttrs.map(attr => `${attr}=${control()?.getAttribute(attr)}`).join(' ');
-    const item = container.querySelector('label') as HTMLElement;
+    const item = query(container, 'label', HTMLElement);
     const seen: string[] = [];
     await userEvent.hover(item);
     seen.push(snap());
@@ -423,7 +427,10 @@ describe('Look parity with components/Radio', () => {
     await userEvent.click(item);
     seen.push(snap());
     await userEvent.unhover(item);
-    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    act(() => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement) active.blur();
+    });
     await userEvent.tab();
     seen.push(snap());
     unmount();
@@ -453,9 +460,14 @@ describe('Look parity with components/Radio', () => {
   });
 });
 
-const radio = (name: string | RegExp) => screen.getByRole('radio', { name }) as HTMLInputElement;
+const radio = (name: string | RegExp) =>
+  ofType(screen.getByRole('radio', { name }), HTMLInputElement, 'the radio');
 const checkedValues = () =>
-  (screen.getAllByRole('radio') as HTMLInputElement[]).filter(el => el.checked).map(el => el.value);
+  screen
+    .getAllByRole('radio')
+    .map(el => ofType(el, HTMLInputElement, 'a radio'))
+    .filter(el => el.checked)
+    .map(el => el.value);
 
 // The stories as the pattern runs them, with three changes their content forces, all the same in
 // Ark: the Tooltip trigger inside a label is a second tab stop and a button inside the radiogroup
@@ -543,7 +555,7 @@ describe('Behavior', () => {
     ] as const) {
       const { container, unmount } = render(tree(Group, Item));
       const problems = await patternProblems(
-        container.firstElementChild as Element,
+        ofType(container.firstElementChild, Element, 'the group'),
         'radio-group',
         {
           act,
@@ -555,7 +567,7 @@ describe('Behavior', () => {
   });
 
   it('selects a different option when clicked (data-state on the item)', async () => {
-    render(labStories.Basic as ReactElement);
+    render(defined(labStories.Basic, 'Basic'));
     const react = screen.getByTestId('radio-react');
     expect(react).toHaveAttribute('data-state', 'unchecked');
     await userEvent.click(react);
@@ -610,7 +622,7 @@ describe('Behavior', () => {
   });
 
   it('labels the input with RadioGroupLabel and describes it with RadioGroupDescription', () => {
-    render(labStories.Basic as ReactElement);
+    render(defined(labStories.Basic, 'Basic'));
     expect(radio('React')).toHaveAccessibleDescription(terms);
   });
 
@@ -700,7 +712,7 @@ describe('Behavior', () => {
         </RadioGroup>
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     const data = () => [...new FormData(form)].map(([name, value]) => `${name}=${value}`);
     expect(data()).toEqual(['size=m']);
     expect(form.checkValidity()).toBe(false);
@@ -722,7 +734,7 @@ describe('Behavior', () => {
         ),
         items: ['a', 'b'].map(value => {
           const item = screen.getByTestId(value);
-          const input = item.querySelector('input') as HTMLInputElement;
+          const input = query(item, 'input', HTMLInputElement);
           return [
             item.getAttribute('data-readonly'),
             item.getAttribute('data-disabled'),
@@ -735,7 +747,7 @@ describe('Behavior', () => {
       await userEvent.click(screen.getByText('b'));
       await userEvent.keyboard('{ArrowDown}');
       const checked = ['a', 'b'].map(
-        value => (screen.getByTestId(value).querySelector('input') as HTMLInputElement).checked,
+        value => query(screen.getByTestId(value), 'input', HTMLInputElement).checked,
       );
       unmount();
       return { marks, checked };
@@ -825,13 +837,13 @@ describe('Test ids, refs and props', () => {
   });
 
   it('renders no derived test id without a root one', () => {
-    const { container } = render(labStories.Card as ReactElement);
+    const { container } = render(defined(labStories.Card, 'Card'));
     expect(container.querySelectorAll('[data-testid]')).toHaveLength(0);
   });
 
   it('ref lands on the input; className and style on the label; div props on the group', () => {
-    const ref = { current: null as HTMLInputElement | null };
-    const groupRef = { current: null as HTMLDivElement | null };
+    const ref = createRef<HTMLInputElement>();
+    const groupRef = createRef<HTMLDivElement>();
     render(
       <RadioGroup ref={groupRef} aria-label='Options' className='extra-group'>
         <RadioGroupItem

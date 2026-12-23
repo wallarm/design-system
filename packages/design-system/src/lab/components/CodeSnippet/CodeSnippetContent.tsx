@@ -34,6 +34,12 @@ export type CodeSnippetContentProps = HTMLAttributes<HTMLDivElement> & {
   nativeScroll?: boolean;
 };
 
+const isLineNumbers = (child: ReturnType<typeof Children.toArray>[number]): child is ReactElement =>
+  isValidElement(child) &&
+  typeof child.type !== 'string' &&
+  'displayName' in child.type &&
+  child.type.displayName === 'CodeSnippetLineNumbers';
+
 export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
   className,
   children,
@@ -51,16 +57,8 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
 
   // Separate line numbers from other children
   const childrenArray = Children.toArray(children);
-  const lineNumbersElement = childrenArray.find(
-    (child): child is ReactElement =>
-      isValidElement(child) &&
-      (child.type as { displayName?: string })?.displayName === 'CodeSnippetLineNumbers',
-  );
-  const otherChildren = childrenArray.filter(
-    child =>
-      !isValidElement(child) ||
-      (child.type as { displayName?: string })?.displayName !== 'CodeSnippetLineNumbers',
-  );
+  const lineNumbersElement = childrenArray.find(isLineNumbers);
+  const otherChildren = childrenArray.filter(child => !isLineNumbers(child));
 
   const hasLineNumbers = Boolean(lineNumbersElement);
   const needsGutterElements = hasHighlights || hasLineNumbers || hasAnyPrefix || hasFolds;

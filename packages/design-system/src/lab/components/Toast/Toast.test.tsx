@@ -1,11 +1,14 @@
 // components/Toast has no unit tests. Toast.e2e.ts and ToastTheme.e2e.ts are ported here by test id
 // (jsdom: colors as class assertions, the stacking as `elementFromPoint`-free inert and z checks),
 // plus the R158 store and timer rules, the O-fixes, types, exports, stories and look parity.
+
 import { type ComponentProps, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { REMOVE_DELAY } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ToastAction } from '@wallarm-org/behaviors/react';
 import { Button } from '../../../components/Button';
 import { Toaster as DsToaster, toaster as dsToaster } from '../../../components/Toast';
@@ -33,6 +36,38 @@ import { REGION_CLASSES } from './Toaster';
 const STATIC = Number.MAX_SAFE_INTEGER;
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 const byId = (id: string) => screen.queryByTestId(id);
+
+// A CSS animation as jsdom has none, at a time in ms that the test moves.
+class FakeAnimation extends EventTarget implements Animation {
+  id = '';
+  currentTime = 0;
+  overallProgress: number | null = null;
+  effect: AnimationEffect | null = null;
+  pending = false;
+  playState: AnimationPlayState = 'running';
+  playbackRate = 1;
+  replaceState: AnimationReplaceState = 'active';
+  startTime: CSSNumberish | null = null;
+  timeline: AnimationTimeline | null = null;
+  oncancel = null;
+  onfinish = null;
+  onremove = null;
+  readonly ready: Promise<Animation> = Promise.resolve(this);
+  readonly finished: Promise<Animation> = Promise.resolve(this);
+  cancel = () => undefined;
+  commitStyles = () => undefined;
+  finish = () => undefined;
+  pause = () => undefined;
+  persist = () => undefined;
+  play = () => undefined;
+  reverse = () => undefined;
+  updatePlaybackRate = () => undefined;
+}
+class FakeCssAnimation extends FakeAnimation implements CSSAnimation {
+  constructor(readonly animationName: string) {
+    super();
+  }
+}
 const create = (options: ToastOptions) => {
   let id = '';
   act(() => {
@@ -129,7 +164,7 @@ describe('Toast.e2e.ts, by test id', () => {
   });
 
   it('a DS Button in ToastActions opts into the behaviors ToastAction: pending, then dismissed', async () => {
-    let finish = () => undefined as void;
+    let finish: () => void = () => undefined;
     const handleUndo = () => new Promise<void>(resolve => (finish = resolve));
     render(<Toaster />);
     create({
@@ -211,14 +246,14 @@ describe('Toast.e2e.ts, by test id', () => {
     render(<Toaster />);
     create({ id: 't', title: 'T', description: 'D', closable: false, duration: STATIC });
     expect(byId('t')?.querySelectorAll('button')).toHaveLength(0);
-    fireEvent.keyDown(byId('t') as HTMLElement, { key: 'Escape' });
+    fireEvent.keyDown(screen.getByTestId('t'), { key: 'Escape' });
     expect(toaster.isVisible('t')).toBe(true);
   });
 
   it('Escape on a focused closable toast dismisses it', () => {
     render(<Toaster />);
     create({ id: 't', title: 'T', duration: STATIC });
-    fireEvent.keyDown(byId('t') as HTMLElement, { key: 'Escape' });
+    fireEvent.keyDown(screen.getByTestId('t'), { key: 'Escape' });
     expect(toaster.isVisible('t')).toBe(false);
   });
 
@@ -277,7 +312,7 @@ describe('Toast.e2e.ts Interactions: nested overlays (M4)', () => {
     expect(screen.getByRole('region', { name: 'Notifications' })).toHaveClass(
       '!z-(--toast-z-index)',
     );
-    await user.click(byId('saved--close') as HTMLElement);
+    await user.click(screen.getByTestId('saved--close'));
     expect(toaster.isVisible('saved')).toBe(false);
     expect(byId('overlay-drawer--content')).toHaveAttribute('data-state', 'open');
     expect(byId('overlay-dialog--content')).toHaveAttribute('data-state', 'open');
@@ -467,11 +502,9 @@ describe('durations and the store (R158)', () => {
   it('the progress bar follows the kernel timer, freezes while paused and restarts with it (O8)', () => {
     // A CSS animation over --toast-duration that the part seeks to the timer; jsdom has none, so
     // one stub animation stands in, advanced with the clock while it isn't paused.
-    const animation = { animationName: 'enter', currentTime: 0 };
+    const animation = new FakeCssAnimation('enter');
     Element.prototype.getAnimations = function (this: Element) {
-      return this.classList.contains('bg-states-primary-alt-default-alt')
-        ? ([animation] as unknown as Animation[])
-        : [];
+      return this.classList.contains('bg-states-primary-alt-default-alt') ? [animation] : [];
     };
     try {
       render(<Toaster />);
@@ -496,7 +529,7 @@ describe('durations and the store (R158)', () => {
       expect(animation.currentTime).toBe(0);
       expect(bar()?.style.getPropertyValue('--toast-duration')).toBe('8000ms');
     } finally {
-      delete (Element.prototype as Partial<Element>).getAnimations;
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
     }
   });
 
@@ -554,22 +587,22 @@ describe('Toaster', () => {
 
 describe('types and exports', () => {
   it('pins the API (R132)', () => {
-    const checks: true[] = [
-      true as Equals<Parameters<ToasterApi['create']>, [options: ToastOptions]>,
-      true as Equals<ReturnType<ToasterApi['create']>, string>,
-      true as Equals<Parameters<ToasterApi['update']>, [id: string, options: ToastUpdateOptions]>,
-      true as Equals<Parameters<ToasterApi['dismiss']>, [id?: string]>,
-      true as Equals<Parameters<ToasterApi['isVisible']>, [id: string]>,
+    type Pins = [
+      Equals<Parameters<ToasterApi['create']>, [options: ToastOptions]>,
+      Equals<ReturnType<ToasterApi['create']>, string>,
+      Equals<Parameters<ToasterApi['update']>, [id: string, options: ToastUpdateOptions]>,
+      Equals<Parameters<ToasterApi['dismiss']>, [id?: string]>,
+      Equals<Parameters<ToasterApi['isVisible']>, [id: string]>,
       // Row 3: remove, getCount, pause, resume, expand, collapse, promise, the typed shortcuts,
       // getVisibleToasts, isDismissed, subscribe, attrs and __arkToaster are gone.
-      true as Equals<keyof ToasterApi, 'create' | 'update' | 'dismiss' | 'isVisible'>,
-      true as Equals<typeof toaster, ToasterApi>,
-      true as Equals<ReturnType<typeof useToast>, ToasterApi>,
-      true as Equals<ToastType, 'success' | 'error' | 'warning' | 'info' | 'loading' | 'default'>,
-      true as Equals<ToastVariant, 'simple' | 'extended'>,
+      Equals<keyof ToasterApi, 'create' | 'update' | 'dismiss' | 'isVisible'>,
+      Equals<typeof toaster, ToasterApi>,
+      Equals<ReturnType<typeof useToast>, ToasterApi>,
+      Equals<ToastType, 'success' | 'error' | 'warning' | 'info' | 'loading' | 'default'>,
+      Equals<ToastVariant, 'simple' | 'extended'>,
       // Row 4: `priority` is gone.
-      true as Equals<Extract<keyof ToastOptions, 'priority'>, never>,
-      true as Equals<
+      Equals<Extract<keyof ToastOptions, 'priority'>, never>,
+      Equals<
         keyof ToastOptions,
         | 'id'
         | 'title'
@@ -581,23 +614,41 @@ describe('types and exports', () => {
         | 'closable'
         | 'duration'
       >,
-      true as Equals<ToastUpdateOptions, Omit<ToastOptions, 'id'>>,
-      true as Equals<ToasterProps, { 'data-testid'?: string }>,
+      Equals<ToastUpdateOptions, Omit<ToastOptions, 'id'>>,
+      Equals<ToasterProps, { 'data-testid'?: string }>,
       // DS ToastActions has no Props export: its props are the lab's.
-      true as Equals<ToastActionsProps, ComponentProps<typeof DsToastActions>>,
+      Equals<ToastActionsProps, ComponentProps<typeof DsToastActions>>,
+    ];
+    const checks: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
     ];
     expect(checks.every(Boolean)).toBe(true);
-    // Row 8: the DS type names are gone from the index.
-    // @ts-expect-error UseToastReturn → ToasterApi
-    type Gone1 = import('./index').UseToastReturn;
-    // @ts-expect-error CreateToastOptions → ToastOptions
-    type Gone2 = import('./index').CreateToastOptions;
-    // @ts-expect-error UpdateToastOptions → ToastUpdateOptions
-    type Gone3 = import('./index').UpdateToastOptions;
-    // @ts-expect-error DismissToastOptions → dismiss(id?)
-    type Gone4 = import('./index').DismissToastOptions;
-    const gone: [Gone1, Gone2, Gone3, Gone4] | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // Row 8: the DS type names are gone from the index, which names every export: UseToastReturn
+    // → ToasterApi, CreateToastOptions → ToastOptions, UpdateToastOptions → ToastUpdateOptions,
+    // DismissToastOptions → dismiss(id?).
+    const index = readFileSync(join(__dirname, 'index.ts'), 'utf8');
+    for (const gone of [
+      'UseToastReturn',
+      'CreateToastOptions',
+      'UpdateToastOptions',
+      'DismissToastOptions',
+    ]) {
+      expect(index).not.toMatch(new RegExp(`\\b${gone}\\b`));
+    }
   });
 
   it('exports exactly these values (row 5: no Toast renderer)', () => {
@@ -653,14 +704,13 @@ const settle = async () => {
 describe('look parity', () => {
   const specs: [string, ToastOptions[]][] = [
     ...(['success', 'error', 'warning', 'info', 'loading', 'default'] as const).flatMap(
-      type =>
+      (type): [string, ToastOptions[]][] => [
+        [`${type} simple`, [{ id: 't', title: 'Title', type, duration: STATIC }]],
         [
-          [`${type} simple`, [{ id: 't', title: 'Title', type, duration: STATIC }]],
-          [
-            `${type} extended`,
-            [{ id: 't', title: 'Title', description: 'Text', type, duration: STATIC }],
-          ],
-        ] as [string, ToastOptions[]][],
+          `${type} extended`,
+          [{ id: 't', title: 'Title', description: 'Text', type, duration: STATIC }],
+        ],
+      ],
     ),
     [
       'a collapsed stack of 3',

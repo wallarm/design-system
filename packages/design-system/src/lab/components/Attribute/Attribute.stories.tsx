@@ -2373,7 +2373,9 @@ HorizontalWithActionsMenuOnly.storyName =
 /** Click "Checkout API", type, press Enter: it commits. */
 export const WithInlineEdit: Story = () => {
   const [name, setName] = useState('Checkout API');
-  const handleCommit = (value: unknown) => setName(value as string);
+  const handleCommit = (value: unknown) => {
+    if (typeof value === 'string') setName(value);
+  };
   // DS: WithInlineEdit (from components/Attribute/Attribute.stories.tsx)
   const [dsName, setDsName] = useState('Checkout API');
   const handleValueCommit = (value: string) => setDsName(value);
@@ -2419,7 +2421,9 @@ export const WithInlineEdit: Story = () => {
 
 export const HorizontalWithInlineEdit: Story = () => {
   const [name, setName] = useState('Checkout API');
-  const handleCommit = (value: unknown) => setName(value as string);
+  const handleCommit = (value: unknown) => {
+    if (typeof value === 'string') setName(value);
+  };
   // DS: HorizontalWithInlineEdit (from components/Attribute/Attribute.stories.tsx)
   const [dsName, setDsName] = useState('Checkout API');
   const handleValueCommit = (value: string) => setDsName(value);
@@ -2464,7 +2468,9 @@ export const HorizontalWithInlineEdit: Story = () => {
 };
 export const Mixed: Story = () => {
   const [name, setName] = useState('Checkout API');
-  const handleCommit = (value: unknown) => setName(value as string);
+  const handleCommit = (value: unknown) => {
+    if (typeof value === 'string') setName(value);
+  };
   const handleInvestigate = () => {
     // story mock
   };
@@ -2575,7 +2581,9 @@ Mixed.storyName = 'Mixed (plain + Actions + InlineEdit)';
 
 export const HorizontalMixed: Story = () => {
   const [name, setName] = useState('Checkout API');
-  const handleCommit = (value: unknown) => setName(value as string);
+  const handleCommit = (value: unknown) => {
+    if (typeof value === 'string') setName(value);
+  };
   const handleInvestigate = () => {
     // story mock
   };
@@ -2713,10 +2721,20 @@ export const EditableAttributes: Story = () => {
   const [date, setDate] = useState<string | null>('2026-06-15');
   const [time, setTime] = useState<string | null>('14:30');
   const [orientation, setOrientation] = useState<AttributeProps['orientation']>('vertical');
-  const handleName = (value: unknown) => setName(value as string);
-  const handleRole = (value: unknown) => setRole(value as string[]);
-  const handleDate = (value: unknown) => setDate(value as string | null);
-  const handleTime = (value: unknown) => setTime(value as string | null);
+  const handleName = (value: unknown) => {
+    if (typeof value === 'string') setName(value);
+  };
+  const handleRole = (value: unknown) => {
+    if (!Array.isArray(value)) return;
+    const picked: unknown[] = value;
+    setRole(picked.filter(item => typeof item === 'string'));
+  };
+  const handleDate = (value: unknown) => {
+    if (value === null || typeof value === 'string') setDate(value);
+  };
+  const handleTime = (value: unknown) => {
+    if (value === null || typeof value === 'string') setTime(value);
+  };
   const handleOrientation = () =>
     setOrientation(current => (current === 'horizontal' ? 'vertical' : 'horizontal'));
   // A render function of InlineEditControl: the trigger DateInput takes the draft from the context.
@@ -2725,7 +2743,7 @@ export const EditableAttributes: Story = () => {
       <CalendarTrigger>
         <DateInput
           data-testid='attr-date--input'
-          value={value as string | null}
+          value={typeof value === 'string' ? value : null}
           onValueChange={setValue}
           granularity='day'
           size='inline-edit'

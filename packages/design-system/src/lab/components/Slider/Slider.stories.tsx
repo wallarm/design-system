@@ -14,7 +14,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Slider (behaviors `slider` primitive) above, the DS `Slider` story below, in the same state. Story args (the callbacks in the Actions panel) go to both halves, `invalid` as the Ark `error`; `onValueCommit` is logged by the lab half only.',
+  'The lab Slider (behaviors `slider` primitive) above, the DS `Slider` story below, in the same state. Story args go to both halves, `invalid` as the Ark `error`; the callbacks in the Actions panel (`onValueChange`, `onValueCommit`) are logged by the lab half only.',
   'Look and behavior are meant to be the same, measured on the DS half: a thumb press drags from where it was grabbed (the 44px hit area counts), a track press jumps the closest thumb (a tie to the higher one) and drags it, thumbs never cross, keys step by `step` (Shift and Page keys by 10 steps, Home/End to the thumb’s bounds, Up/Down do nothing), one `onValueChange` per pointermove that changes the value and an `onValueCommit` on release and after every handled key. A press on a tick is a track press, and its click then lands the nearest thumb on the tick (a second end). The `WithTooltip` bubble opens only while dragging.',
   'Not copied from Ark: on a quick click (press and release) Ark’s bubble fades out at the page’s top-left corner, because it closes before it is ever placed; the lab’s fades out above the thumb.',
   'The `Field` stories use the lab `Field`, read as DS reads the DS one: a single thumb is labelled by the mounted `FieldLabel` and described by the `FieldDescription`, `invalid` on the Field gives the danger look (`error || field.invalid`, DS’s rule), and `SliderInput` takes the Field’s description, error and invalid but keeps its own id. The Slider root takes the Field’s control id, so the `FieldLabel htmlFor` names an element (Ark’s names nothing).',
@@ -38,14 +38,22 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<SliderProps>;
-// The lab args in the DS names, for the DS half: `invalid` → `error`; `onValueCommit` stays with
-// the lab half. The lab `onValueChange` also takes the change details, which the DS one never
-// passes.
-const toDs = ({ invalid, onValueCommit: _commit, ...rest }: SliderProps) =>
-  ({
-    ...rest,
-    ...(invalid === undefined ? {} : { error: invalid }),
-  }) as DS.SliderProps;
+// The lab args in the DS names, for the DS half: `invalid` → `error`, `getAriaValueText(value,
+// index)` → Ark's `({ value, index })`. The callbacks stay with the lab half: the lab
+// `onValueChange` takes the change details, which the DS one never passes.
+const toDs = ({
+  invalid,
+  getAriaValueText,
+  onValueChange: _change,
+  onValueCommit: _commit,
+  ...rest
+}: SliderProps): DS.SliderProps => ({
+  ...rest,
+  ...(invalid === undefined ? {} : { error: invalid }),
+  ...(getAriaValueText && {
+    getAriaValueText: ({ value, index }) => getAriaValueText(value, index),
+  }),
+});
 
 const label = 'text-xs text-text-secondary mb-8';
 const half = 'w-380';

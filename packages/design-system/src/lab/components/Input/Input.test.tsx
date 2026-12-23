@@ -7,7 +7,7 @@ import { userEvent } from '@testing-library/user-event';
 import * as DsField from '../../../components/Field';
 import { Input as DsInput } from '../../../components/Input';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import { watchAdd } from '../../testing/watchAdd';
 import * as LabField from '../Field';
 import { Input, type InputProps, type InputSize } from '.';
@@ -245,7 +245,11 @@ describe('look parity with DS Input', () => {
       const { invalid, ...rest } = props;
       const lab = <Input placeholder='Placeholder' {...props} />;
       const ark = (
-        <DsInput placeholder='Placeholder' {...rest} error={invalid as boolean | undefined} />
+        <DsInput
+          placeholder='Placeholder'
+          {...rest}
+          error={typeof invalid === 'boolean' ? invalid : undefined}
+        />
       );
       // The input primitive marks a disabled field with `data-disabled`, which no DS class reads.
       const labOnlyAttrs: Record<string, string[]> = props.disabled
@@ -287,10 +291,9 @@ describe('Props', () => {
     ];
     const pins: Pins = [true, true, true];
     expect(pins).toHaveLength(3);
-    // Type-only: never rendered, so no unknown `error` attribute reaches the DOM.
-    // @ts-expect-error `error` is gone; it is `invalid`.
-    const withError = () => <Input error />;
-    expect(withError).toBeTypeOf('function');
+    // `error` is gone; it is `invalid`.
+    const errorGone: HasKey<InputProps, 'error'> = false;
+    expect(errorGone).toBe(false);
   });
 });
 

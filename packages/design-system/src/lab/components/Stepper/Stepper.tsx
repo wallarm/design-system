@@ -1,5 +1,5 @@
 import { type ComponentPropsWithoutRef, type FC, type ReactNode, type Ref, useId } from 'react';
-import type { ChangeDetails, StepperOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { StepperRoot } from '@wallarm-org/behaviors/react';
 import { stepperVariants } from '../../../components/Stepper/classes';
 import type { StepperStatusLabels } from '../../../components/Stepper/types';
@@ -76,8 +76,13 @@ export const Stepper: FC<StepperProps> = ({
       count={count}
       step={guarded.step}
       defaultStep={guarded.defaultStep}
-      // The kernel object as is (a copy would freeze `canceled`); the lab narrows its reasons.
-      onStepChange={onStepChange as StepperOptions['onStepChange']}
+      // The kernel object as is (a copy would freeze `canceled`); `imperative` never fires here.
+      onStepChange={
+        onStepChange &&
+        ((next, details) => {
+          if (details.reason !== 'imperative') onStepChange(next, details);
+        })
+      }
       ref={ref}
       data-testid={testId}
       className={cn(stepperVariants(), className)}

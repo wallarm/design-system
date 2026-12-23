@@ -1,6 +1,7 @@
 // Ported from components/FileUpload/FileUpload.values.test.tsx: every scenario, on the lab parts and the lab Field.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { defined, ofType } from '../../testing/dom';
 import { FileUpload } from './FileUpload';
 import {
   byTestId,
@@ -25,13 +26,19 @@ afterEach(() => {
 });
 
 /** `toHaveBeenCalledWith` compares Files structurally (equal name/size/type pass) — check identity. */
-const lastFiles = (spy: ReturnType<typeof rs.fn>) => spy.mock.lastCall?.[0] as File[] | undefined;
+const lastFiles = (spy: ReturnType<typeof rs.fn>): File[] | undefined => {
+  const files: unknown = spy.mock.lastCall?.[0];
+  return Array.isArray(files) ? files.map(file => ofType(file, File, 'a file')) : undefined;
+};
 
 const names = () => screen.getAllByTestId('fu--item-name').map(n => n.textContent);
 const replaceWith = (index: number, file: File) =>
-  fireEvent.change(screen.getAllByTestId('fu--item-replace-input')[index] as HTMLInputElement, {
-    target: { files: [file] },
-  });
+  fireEvent.change(
+    defined(screen.getAllByTestId('fu--item-replace-input')[index], 'replace input'),
+    {
+      target: { files: [file] },
+    },
+  );
 
 describe('FileUpload — initial files go with the form', () => {
   it.each(['defaultValue', 'value'] as const)(
@@ -45,7 +52,7 @@ describe('FileUpload — initial files go with the form', () => {
       );
       await waitFor(() => expect(hiddenInput(container).files?.[0]).toBe(file));
       expect(hiddenInput(container).files).toHaveLength(1);
-      const data = new FormData(byTestId('form') as HTMLFormElement);
+      const data = new FormData(ofType(byTestId('form'), HTMLFormElement));
       expect(data.get('artifact')).toBe(file);
     },
   );

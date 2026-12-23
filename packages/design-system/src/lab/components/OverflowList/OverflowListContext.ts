@@ -8,8 +8,11 @@ export interface OverflowListContextValue<T = unknown> {
   visibleItems: T[];
   /** Items folded into the overflow indicator. */
   hiddenItems: T[];
-  /** The list's own `itemRenderer`, reused by `OverflowListMoreItems`. */
-  itemRenderer: (item: T, index: number) => ReactNode;
+  /**
+   * The list's own `itemRenderer`, reused by `OverflowListMoreItems`. A method, so a list's
+   * value fits the context's `OverflowListContextValue<unknown>`.
+   */
+  itemRenderer(item: T, index: number): ReactNode;
   /** The row element — the anchor for `OverflowListMore placement='cover'`. */
   containerRef: RefObject<HTMLDivElement | null>;
   /**
@@ -25,14 +28,14 @@ const OverflowListContext = createContext<OverflowListContextValue | null>(null)
 
 export const OverflowListProvider = OverflowListContext.Provider;
 
-export const useOverflowListContext = <T = unknown>(): OverflowListContextValue<T> => {
+export const useOverflowListContext = (): OverflowListContextValue => {
   const context = useContext(OverflowListContext);
   if (!context) {
     throw new Error(
       'OverflowListMore parts must be rendered inside an OverflowList overflowRenderer',
     );
   }
-  return context as OverflowListContextValue<T>;
+  return context;
 };
 
 const OverflowListMoreTriggerRefContext = createContext<RefObject<HTMLButtonElement | null> | null>(

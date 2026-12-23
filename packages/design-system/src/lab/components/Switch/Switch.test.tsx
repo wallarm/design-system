@@ -5,11 +5,14 @@
 // <input>" becomes "lands data-analytics-id on the input, not on the label". The interaction and
 // accessibility scenarios of Switch.e2e.ts are ported too (as jsdom tests). The rest pins the lab
 // API, look parity with every components/Switch story, the pattern check and the form behavior.
-import type { ComponentType, CSSProperties, ReactElement, ReactNode, Ref } from 'react';
-import { useState } from 'react';
+
+import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { VStack } from '../../../components/Stack';
 import {
@@ -21,6 +24,8 @@ import * as ArkStories from '../../../components/Switch/Switch.stories';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/Tooltip';
 import { Info } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined, ofType, query } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import * as Lab from '../Field';
@@ -167,10 +172,10 @@ describe('Props', () => {
   });
 
   it('switch-api: the unkeyed details name is gone', () => {
-    // @ts-expect-error SwitchChangeDetails → SwitchCheckedChangeDetails
-    type Gone = import('./index').SwitchChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // SwitchChangeDetails → SwitchCheckedChangeDetails: the index names every export, not it.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bSwitchChangeDetails\b/,
+    );
   });
 });
 
@@ -248,10 +253,10 @@ const labStories: Record<string, ReactElement> = {
   ),
 };
 
-const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'default') as [
-  string,
-  ComponentType,
-][];
+const arkStories = Object.keys(ArkStories)
+  .filter(name => name !== 'default')
+  .map(name => [name, storyComponent(ArkStories, name)] as const);
+const lab = (name: string) => defined(labStories[name], `lab story ${name}`);
 
 // The input is the control in both; Ark's carries no data-scope/data-part, the lab's a data-slot.
 const IGNORE = { ignoreSlots: ['switch-input'] };
@@ -278,12 +283,12 @@ describe('Look parity with components/Switch', () => {
 
   for (const [name, ArkStory] of arkStories) {
     it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
-      expect(await lookParity(labStories[name] as ReactElement, <ArkStory />, IGNORE)).toBe('');
+      expect(await lookParity(lab(name), <ArkStory />, IGNORE)).toBe('');
     });
     it(`${name}: every element inside each track has the Ark classes`, () => {
-      const lab = inner(labStories[name] as ReactElement);
-      expect(lab.length).toBeGreaterThan(0);
-      expect(lab).toEqual(inner(<ArkStory />));
+      const looks = inner(lab(name));
+      expect(looks.length).toBeGreaterThan(0);
+      expect(looks).toEqual(inner(<ArkStory />));
     });
   }
 
@@ -294,7 +299,7 @@ describe('Look parity with components/Switch', () => {
     const track = () =>
       container.querySelector('[data-slot="switch-control"], [data-part="control"]');
     const snap = () => trackAttrs.map(attr => `${attr}=${track()?.getAttribute(attr)}`).join(' ');
-    const root = container.querySelector('label') as HTMLElement;
+    const root = query(container, 'label', HTMLElement);
     const seen: string[] = [];
     await userEvent.hover(root);
     seen.push(snap());
@@ -304,7 +309,10 @@ describe('Look parity with components/Switch', () => {
     await userEvent.click(root);
     seen.push(snap());
     await userEvent.unhover(root);
-    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    act(() => {
+      const { activeElement } = document;
+      if (activeElement instanceof HTMLElement) activeElement.blur();
+    });
     await userEvent.tab();
     seen.push(snap());
     await userEvent.keyboard(' ');
@@ -332,7 +340,7 @@ describe('Look parity with components/Switch', () => {
 });
 
 const control = (name: string | RegExp = 'Wi-Fi') =>
-  screen.getByRole('switch', { name }) as HTMLInputElement;
+  ofType(screen.getByRole('switch', { name }), HTMLInputElement);
 
 // Checked and the checked ones in Disabled/Multiple/AccessibilityMode are read-only (controlled,
 // no handler): Space can't change them, so the pattern runs on uncontrolled defaults.
@@ -371,26 +379,26 @@ describe('Behavior', () => {
   for (const [name, story] of Object.entries(patternCases)) {
     it(`${name}: passes checkPattern switch`, async () => {
       const { container } = render(story);
-      await checkPattern(container.firstElementChild as Element, 'switch', { act });
+      await checkPattern(ofType(container.firstElementChild, Element), 'switch', { act });
     });
   }
 
   it('the input is a native checkbox with role switch', () => {
-    render(labStories.Basic as ReactElement);
-    const input = screen.getByTestId('switch--input') as HTMLInputElement;
+    render(lab('Basic'));
+    const input = ofType(screen.getByTestId('switch--input'), HTMLInputElement);
     expect(input.type).toBe('checkbox');
     expect(input).toHaveAttribute('role', 'switch');
     expect(input).toHaveAccessibleName('Enable notifications');
   });
 
   it('Checked stays as given: controlled without a handler', async () => {
-    render(labStories.Checked as ReactElement);
+    render(lab('Checked'));
     await userEvent.click(control(/Enable/));
     expect(control(/Enable/)).toBeChecked();
   });
 
   it('toggles on when clicked, off when clicked again (data-state on the label)', async () => {
-    render(labStories.Basic as ReactElement);
+    render(lab('Basic'));
     const switchEl = screen.getByTestId('switch');
     expect(switchEl).toHaveAttribute('data-state', 'unchecked');
     await userEvent.click(switchEl);
@@ -400,7 +408,7 @@ describe('Behavior', () => {
   });
 
   it('is toggleable via keyboard Space key after Tab', async () => {
-    render(labStories.Basic as ReactElement);
+    render(lab('Basic'));
     await userEvent.tab();
     await userEvent.keyboard(' ');
     expect(screen.getByTestId('switch')).toHaveAttribute('data-state', 'checked');
@@ -420,7 +428,7 @@ describe('Behavior', () => {
   });
 
   it('labels the input with SwitchLabel and describes it with SwitchDescription', () => {
-    render(labStories.WithDescription as ReactElement);
+    render(lab('WithDescription'));
     expect(screen.getByRole('switch')).toHaveAccessibleName('Enable notifications');
     expect(screen.getByRole('switch')).toHaveAccessibleDescription(
       'Receive notifications about updates and new features.',
@@ -482,7 +490,7 @@ describe('Behavior', () => {
         </Switch>
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = ofType(screen.getByTestId('form'), HTMLFormElement);
     const data = () => [...new FormData(form)].map(([name, value]) => `${name}=${value}`);
     expect(form.checkValidity()).toBe(false);
     expect(data()).toEqual(['bt=yes']);
@@ -513,13 +521,13 @@ describe('Test ids, refs and props', () => {
   });
 
   it('renders no derived test id without a root one', () => {
-    const { container } = render(labStories.WithDescription as ReactElement);
+    const { container } = render(lab('WithDescription'));
     expect(container.querySelectorAll('[data-testid]')).toHaveLength(0);
   });
 
   it('ref lands on the input; className and style on the label; span props on the indicator', () => {
-    const ref = { current: null as HTMLInputElement | null };
-    const trackRef = { current: null as HTMLSpanElement | null };
+    const ref = createRef<HTMLInputElement>();
+    const trackRef = createRef<HTMLSpanElement>();
     render(
       <Switch ref={ref} id='wifi' className='extra' style={{ order: 1 }} data-testid='s'>
         <SwitchIndicator ref={trackRef} className='extra-track' />

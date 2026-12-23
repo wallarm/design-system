@@ -179,12 +179,7 @@ export const TextEditor: StoryFn<typeof meta> = args => {
       <Attribute>
         <AttributeLabel>Name</AttributeLabel>
         <AttributeValue>
-          <InlineEdit
-            {...args}
-            value={text}
-            onValueCommit={v => setText(v as string)}
-            data-testid='text'
-          >
+          <InlineEdit {...args} value={text} onValueCommit={v => setText(v)} data-testid='text'>
             <InlineEditPreview data-analytics-id='inline-edit-name'>{text}</InlineEditPreview>
             <InlineEditControl>
               <InlineEditInput data-analytics-id='inline-edit-name-input' aria-label='Name' />
@@ -206,12 +201,7 @@ export const NumberEditor: StoryFn<typeof meta> = args => {
       <Attribute>
         <AttributeLabel>Port</AttributeLabel>
         <AttributeValue>
-          <InlineEdit
-            {...args}
-            value={port}
-            onValueCommit={v => setPort(v as string)}
-            data-testid='number'
-          >
+          <InlineEdit {...args} value={port} onValueCommit={v => setPort(v)} data-testid='number'>
             <InlineEditPreview>{port}</InlineEditPreview>
             <InlineEditControl>
               <InlineEditNumber />
@@ -237,7 +227,7 @@ export const TextareaEditor: StoryFn<typeof meta> = args => {
           <InlineEdit
             {...args}
             value={about}
-            onValueCommit={v => setAbout(v as string)}
+            onValueCommit={v => setAbout(v)}
             data-testid='textarea'
           >
             <InlineEditPreview lineClamp={3}>{about}</InlineEditPreview>
@@ -262,12 +252,7 @@ export const SelectEditor: StoryFn<typeof meta> = args => {
       <Attribute>
         <AttributeLabel>Role</AttributeLabel>
         <AttributeValue>
-          <InlineEdit
-            {...args}
-            value={role}
-            onValueCommit={v => setRole(v as string[])}
-            data-testid='select'
-          >
+          <InlineEdit {...args} value={role} onValueCommit={v => setRole(v)} data-testid='select'>
             <InlineEditPreview>
               <InlineEditPreviewValue>{roleLabel}</InlineEditPreviewValue>
               <InlineEditPreviewIcon>
@@ -308,7 +293,7 @@ export const MultiSelectEditor: StoryFn<typeof meta> = args => {
           <InlineEdit
             {...args}
             value={roles}
-            onValueCommit={v => setRoles(v as string[])}
+            onValueCommit={v => setRoles(v)}
             data-testid='multi-select'
           >
             <InlineEditPreview>
@@ -348,12 +333,7 @@ export const TagsEditor: StoryFn<typeof meta> = args => {
       <Attribute>
         <AttributeLabel>Tags</AttributeLabel>
         <AttributeValue>
-          <InlineEdit
-            {...args}
-            value={tags}
-            onValueCommit={v => setTags(v as string[])}
-            data-testid='tags'
-          >
+          <InlineEdit {...args} value={tags} onValueCommit={v => setTags(v)} data-testid='tags'>
             <InlineEditPreview>
               <InlineEditPreviewValue>
                 <OverflowList
@@ -401,12 +381,7 @@ export const DateEditor: StoryFn<typeof meta> = args => {
         <Attribute>
           <AttributeLabel>Date</AttributeLabel>
           <AttributeValue>
-            <InlineEdit
-              {...args}
-              value={date}
-              onValueCommit={v => setDate(v as DateValue | null)}
-              data-testid='date'
-            >
+            <InlineEdit {...args} value={date} onValueCommit={v => setDate(v)} data-testid='date'>
               <InlineEditPreview>
                 <InlineEditPreviewValue>{dateLabel}</InlineEditPreviewValue>
                 <InlineEditPreviewIcon>
@@ -443,12 +418,7 @@ export const TimeEditor: StoryFn<typeof meta> = args => {
         <Attribute>
           <AttributeLabel>Time</AttributeLabel>
           <AttributeValue>
-            <InlineEdit
-              {...args}
-              value={time}
-              onValueCommit={v => setTime(v as TimeValue | null)}
-              data-testid='time'
-            >
+            <InlineEdit {...args} value={time} onValueCommit={v => setTime(v)} data-testid='time'>
               <InlineEditPreview>
                 <InlineEditPreviewValue>{timeLabel}</InlineEditPreviewValue>
                 <InlineEditPreviewIcon>
@@ -486,7 +456,7 @@ export const DateTimeEditor: StoryFn<typeof meta> = args => {
             <InlineEdit
               {...args}
               value={dateTime}
-              onValueCommit={v => setDateTime(v as CalendarDateTime | null)}
+              onValueCommit={v => setDateTime(v)}
               data-testid='datetime'
             >
               <InlineEditPreview>
@@ -533,7 +503,7 @@ export const HorizontalLayout: StoryFn<typeof meta> = args => {
           <InlineEdit
             {...args}
             value={name}
-            onValueCommit={v => setName(v as string)}
+            onValueCommit={v => setName(v)}
             data-testid='horizontal-text'
           >
             <InlineEditPreview>{name}</InlineEditPreview>
@@ -551,7 +521,7 @@ export const HorizontalLayout: StoryFn<typeof meta> = args => {
           <InlineEdit
             {...args}
             value={role}
-            onValueCommit={v => setRole(v as string[])}
+            onValueCommit={v => setRole(v)}
             data-testid='horizontal-select'
           >
             <InlineEditPreview>
@@ -647,12 +617,12 @@ export const States: StoryFn<typeof meta> = args => (
  */
 export const Async: StoryFn<typeof meta> = args => {
   const [value, setValue] = useState('Checkout API');
-  const save = (v: unknown) =>
+  const save = (v: string) =>
     new Promise<void>((resolve, reject) => {
       setTimeout(() => {
-        if ((v as string).trim().length === 0) reject(new Error('Name is required.'));
+        if (v.trim().length === 0) reject(new Error('Name is required.'));
         else {
-          setValue(v as string);
+          setValue(v);
           resolve();
         }
       }, 1200);
@@ -744,7 +714,7 @@ export const ConfirmCommit: StoryFn<typeof meta> = args => {
             onBeforeValueCommit={(next, prev) =>
               next === prev || confirmChange(`Change email to ${next as string}?`)
             }
-            onValueCommit={v => setEmail(v as string)}
+            onValueCommit={v => setEmail(v)}
             data-testid='confirm-email'
           >
             <InlineEditPreview>{email}</InlineEditPreview>
@@ -770,7 +740,7 @@ export const ConfirmCommit: StoryFn<typeof meta> = args => {
                 roleItems.find(i => i.value === (next as string[])[0])?.label ?? nextRole;
               return confirmChange(`Change role to ${label}?`);
             }}
-            onValueCommit={v => setRole(v as string[])}
+            onValueCommit={v => setRole(v)}
             data-testid='confirm-role'
           >
             <InlineEditPreview>

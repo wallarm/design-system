@@ -5,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { PasswordInput as DsPasswordInput } from '../../../components/PasswordInput';
+import { defined, query } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Field } from '../Field';
 import { PasswordInput, type PasswordInputProps } from '.';
 
-const inputOf = (testId: string) =>
-  screen.getByTestId(testId).querySelector('input') as HTMLInputElement;
+const inputOf = (testId: string) => query(screen.getByTestId(testId), 'input', HTMLInputElement);
 
 describe('PasswordInput', () => {
   it('renders as password type by default', () => {
@@ -102,17 +102,17 @@ describe('PasswordInput', () => {
   // New (security): DS leaves a shown password shown, so the browser may save or cache it as text.
   it('a shown password hides again when its form submits or resets and on pagehide', async () => {
     const user = userEvent.setup();
-    const onSubmit = rs.fn((event: SubmitEvent) => {
+    const onSubmit = rs.fn((event: Event) => {
       event.preventDefault();
       return inputOf('pw').type;
     });
     render(
-      <form onSubmit={e => onSubmit(e.nativeEvent as SubmitEvent)}>
+      <form onSubmit={e => onSubmit(e.nativeEvent)}>
         <PasswordInput data-testid='pw' />
       </form>,
     );
     const show = () => user.click(screen.getByRole('button', { name: 'Show password' }));
-    const form = inputOf('pw').form as HTMLFormElement;
+    const form = defined(inputOf('pw').form, 'the form');
 
     await show();
     expect(inputOf('pw').type).toBe('text');
@@ -233,9 +233,8 @@ describe('Props', () => {
     ];
     const pins: Pins = [true, true, true];
     expect(pins).toHaveLength(3);
-    // Type-only: never rendered, so no unknown `error` attribute reaches the DOM.
-    // @ts-expect-error `error` is gone; it is `invalid`.
-    const withError = () => <PasswordInput error />;
-    expect(withError).toBeTypeOf('function');
+    // `error` is gone; it is `invalid`.
+    const errorGone: HasKey<PasswordInputProps, 'error'> = false;
+    expect(errorGone).toBe(false);
   });
 });

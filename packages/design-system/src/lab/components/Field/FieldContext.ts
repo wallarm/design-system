@@ -111,10 +111,19 @@ export const useFieldSet = (): FieldSetContextValue | undefined => {
  * references (Ark: id and describedby). Its state goes to the primitive, which draws the parts.
  */
 export const fieldInputAttrs = (control: FieldControl | undefined) => ({
-  id: control?.attrs.id as string | undefined,
-  'aria-describedby': control?.attrs['aria-describedby'] as string | undefined,
-  'aria-errormessage': control?.attrs['aria-errormessage'] as string | undefined,
+  id: controlAttr(control, 'id'),
+  'aria-describedby': controlAttr(control, 'aria-describedby'),
+  'aria-errormessage': controlAttr(control, 'aria-errormessage'),
 });
+
+/** One of the control's id references (`id`, `aria-describedby`, `aria-errormessage`), if set. */
+export const controlAttr = (
+  control: FieldControl | undefined,
+  name: 'id' | 'aria-describedby' | 'aria-errormessage',
+): string | undefined => {
+  const value = control?.attrs[name];
+  return typeof value === 'string' ? value : undefined;
+};
 
 export interface FieldGroupProps {
   id?: string;
@@ -138,7 +147,7 @@ export const useFieldGroup = (own: FieldGroupProps) => {
   return {
     fieldset,
     props: {
-      id: own.id ?? (control?.attrs.id as string | undefined),
+      id: own.id ?? controlAttr(control, 'id'),
       'aria-labelledby': own['aria-labelledby'] ?? (control && field?.ariaLabelledby),
       disabled: own.disabled ?? fieldset?.disabled,
       invalid: own.invalid ?? fieldset?.invalid,
@@ -151,5 +160,11 @@ export const useFieldGroup = (own: FieldGroupProps) => {
  * A control's own props without the `undefined` ones, to spread over the field's attrs: Ark spreads
  * `{...field, ...props}`, so `id={undefined}` erases the field's id; here it never does (R56).
  */
-export const definedProps = <P extends object>(props: P): P =>
-  Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as P;
+export const definedProps = <P extends object>(props: P): Partial<P> => {
+  const defined: Partial<P> = { ...props };
+  for (const key of Object.keys(defined)) {
+    const value: unknown = Reflect.get(defined, key);
+    if (value === undefined) Reflect.deleteProperty(defined, key);
+  }
+  return defined;
+};

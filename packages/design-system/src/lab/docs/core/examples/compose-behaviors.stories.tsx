@@ -140,8 +140,7 @@ const rangeTagList = definePrimitive({
         tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
       }),
       press: (ctx, event) => {
-        const modifiers = event as Partial<MouseEvent> | undefined;
-        ctx.api.selection.press(String(ctx.key), event, { shift: Boolean(modifiers?.shiftKey) });
+        ctx.api.selection.press(String(ctx.key), event, { shift: Boolean(event?.shiftKey) });
       },
       on: {
         keydown: (event, ctx) => {
@@ -348,7 +347,9 @@ const fruitSearch = definePrimitive({
         'aria-autocomplete': 'list',
       }),
       on: {
-        input: (event, { api }) => api.search((event.target as HTMLInputElement).value),
+        input: (event, { api }) => {
+          if (event.target instanceof HTMLInputElement) api.search(event.target.value);
+        },
         keydown(event, { api, store }) {
           const { highlighted } = store.get();
           if (event.key === 'Enter' && highlighted !== null) api.choose(highlighted, event);

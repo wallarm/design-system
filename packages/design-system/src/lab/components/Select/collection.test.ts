@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+import { defined } from '../../testing/dom';
 import { createListCollection, type SelectDataItem } from './collection';
 
 const items: SelectDataItem[] = [
@@ -47,8 +48,8 @@ describe('createListCollection', () => {
     expect(collection.stringify('py')).toBe('Python');
     expect(collection.stringify('nope')).toBe('');
     // isItemDisabled replaces item.disabled, as Ark's option does.
-    expect(collection.isItemDisabled(items[0] as SelectDataItem)).toBe(true);
-    expect(collection.isItemDisabled(items[1] as SelectDataItem)).toBe(false);
+    expect(collection.isItemDisabled(defined(items[0]))).toBe(true);
+    expect(collection.isItemDisabled(defined(items[1]))).toBe(false);
     expect(collection.firstValue).toBe('js');
     expect(
       createListCollection({ items: [{ value: 'x', label: 'X', disabled: true }] }).firstValue,

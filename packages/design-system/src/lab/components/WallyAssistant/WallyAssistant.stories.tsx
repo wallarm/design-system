@@ -104,6 +104,15 @@ interface AttackSummary {
   blocked: number;
 }
 
+// A custom part's `data` is the app's own: check it before drawing it.
+const isAttackSummary = (data: unknown): data is AttackSummary =>
+  typeof data === 'object' &&
+  data !== null &&
+  'total' in data &&
+  typeof data.total === 'number' &&
+  'blocked' in data &&
+  typeof data.blocked === 'number';
+
 const OVERRIDES: ChatSnapshot = {
   ...CONVERSATION,
   messages: [
@@ -618,7 +627,8 @@ export const Overrides: StoryFn<typeof meta> = () => {
   };
   const renderPart: ChatViewConfig['renderPart'] = part => {
     if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return undefined;
-    const { total, blocked } = part.data as AttackSummary;
+    if (!isAttackSummary(part.data)) return undefined;
+    const { total, blocked } = part.data;
     return (
       <div
         data-testid='attack-summary'
@@ -671,7 +681,8 @@ export const Overrides: StoryFn<typeof meta> = () => {
 
   const dsRenderPart: DS.ChatViewConfig['renderPart'] = part => {
     if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return undefined;
-    const { total, blocked } = part.data as AttackSummary;
+    if (!isAttackSummary(part.data)) return undefined;
+    const { total, blocked } = part.data;
     return (
       <div
         data-testid='attack-summary'

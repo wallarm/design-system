@@ -194,7 +194,7 @@ export const Indeterminate: StoryFn<typeof meta> = () => (
 // Probe-only: the recon §2 edge values, lab and DS side by side. The DS half throws at mount on
 // 150 and -5 (OB-1); the lab half does not.
 // `value` is required in the type; the 'none' row checks the runtime midpoint (OB-5).
-const edgeRows: { id: string; props: Partial<ProgressProps> }[] = [
+const edgeRows: { id: string; props: { value?: number; min?: number; max?: number } }[] = [
   { id: 'none', props: {} },
   { id: '0', props: { value: 0 } },
   { id: '20', props: { value: 20 } },
@@ -208,12 +208,18 @@ const edgeRows: { id: string; props: Partial<ProgressProps> }[] = [
   { id: 'neg5', props: { value: -5 } },
   { id: 'nan', props: { value: Number.NaN } },
 ];
+// A row's props as an untyped caller passes them: the 'none' row has no `value` at all.
+const labProps = ({ value, ...rest }: (typeof edgeRows)[number]['props']): ProgressProps => {
+  const props: ProgressProps = { ...rest, value: value ?? null };
+  if (value === undefined) Reflect.deleteProperty(props, 'value');
+  return props;
+};
 export const Values: StoryFn<typeof meta> = () => (
   <div className='flex w-[600px] gap-32'>
     <div data-testid='lab' className='flex w-280 flex-col gap-16'>
       <p className={label}>Lab</p>
       {edgeRows.map(({ id, props }: (typeof edgeRows)[number]) => (
-        <Progress key={id} {...(props as ProgressProps)} showValue data-testid={`lab-${id}`} />
+        <Progress key={id} {...labProps(props)} showValue data-testid={`lab-${id}`} />
       ))}
     </div>
     <div data-testid='ds' className='flex w-280 flex-col gap-16'>
@@ -221,7 +227,7 @@ export const Values: StoryFn<typeof meta> = () => (
       {edgeRows.map(({ id, props }: (typeof edgeRows)[number]) => (
         // DS half by hand: the DS Basic story (components/Progress/Progress.stories.tsx) for each row
         <div key={id} className='w-280'>
-          <DS.Progress {...(props as DsProgressProps)} showLabel data-testid={`ds-${id}`} />
+          <DS.Progress {...props} showLabel data-testid={`ds-${id}`} />
         </div>
       ))}
     </div>

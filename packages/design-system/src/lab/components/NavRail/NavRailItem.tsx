@@ -5,7 +5,6 @@ import {
   type FC,
   Fragment,
   isValidElement,
-  type ReactElement,
   type ReactNode,
   type Ref,
   useId,
@@ -102,9 +101,7 @@ export const NavRailItem: FC<NavRailItemProps> = ({
   // asChild, as the DS's Radix `Slottable`: the consumer's element takes the icon and label
   // before its own children.
   const child =
-    asChild && isValidElement(children)
-      ? (children as ReactElement<{ children?: ReactNode }>)
-      : undefined;
+    asChild && isValidElement<{ children?: ReactNode }>(children) ? children : undefined;
 
   const element = (
     <NavRailParts.Item

@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { FileUpload } from './FileUpload';
 import { byTestId, makeFile, pick, queryByTestId } from './FileUpload.test.helpers';
 import { FileUploadItem } from './FileUploadItem';
@@ -188,7 +189,7 @@ describe('FileUpload — row actions', () => {
     pick(container, makeFile('a.wasm'), makeFile('b.wasm'));
     await waitForRows(2);
     const replaceInputs = screen.getAllByTestId('fu--item-replace-input');
-    fireEvent.change(replaceInputs[0] as HTMLInputElement, {
+    fireEvent.change(defined(replaceInputs[0], 'the first replace input'), {
       target: { files: [makeFile('c.wasm')] },
     });
     await waitFor(() => expect(names()).toEqual(['c.wasm', 'b.wasm']));
@@ -202,7 +203,7 @@ describe('FileUpload — row actions', () => {
     pick(container, makeFile('a.wasm'), makeFile('b.wasm'));
     await waitForRows(2);
     const replaceInputs = screen.getAllByTestId('fu--item-replace-input');
-    fireEvent.change(replaceInputs[0] as HTMLInputElement, {
+    fireEvent.change(defined(replaceInputs[0], 'the first replace input'), {
       target: { files: [makeFile('evil.txt')] },
     });
     expect(names()).toEqual(['a.wasm', 'b.wasm']);

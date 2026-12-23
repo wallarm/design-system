@@ -1,5 +1,5 @@
 // components/AssistantMessage/AssistantMessageMarkdown.test.tsx on the lab twin: only the import lines change.
-import { createRef, type ReactNode } from 'react';
+import { type ComponentProps, createRef } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { safeHref } from '../../../components/AssistantMessage/lib/markdown';
@@ -8,6 +8,7 @@ import {
   STREAMING_SNAPSHOTS,
   WALLY_ANSWER,
 } from '../../../components/AssistantMessage/mocks';
+import { defined, ofType } from '../../testing/dom';
 import {
   AssistantMessage,
   AssistantMessageContent,
@@ -171,7 +172,7 @@ describe('AssistantMessageMarkdown — streaming snapshots', () => {
           </AssistantMessageContent>
         </AssistantMessage>,
       );
-      const clone = content().cloneNode(true) as HTMLElement;
+      const clone = ofType(content().cloneNode(true), HTMLElement);
       for (const code of clone.querySelectorAll('code, pre, [data-testid="m--code-block"]'))
         code.remove();
       expect(clone.textContent, `prefix ${n}`).not.toMatch(/\*\*|`|\||\[[ x]\]/);
@@ -317,7 +318,8 @@ describe('AssistantMessageMarkdown — untrusted content', () => {
   });
 });
 
-const linkSpy = rs.fn();
+const linkSpy =
+  rs.fn<(props: ComponentProps<NonNullable<AssistantMessageMarkdownComponents['a']>>) => void>();
 const imgSpy = rs.fn();
 const OVERRIDES: Partial<AssistantMessageMarkdownComponents> = {
   a: props => {
@@ -339,11 +341,7 @@ describe('AssistantMessageMarkdown — overrides', () => {
         components: OVERRIDES,
       },
     );
-    const props = linkSpy.mock.lastCall?.[0] as {
-      href: string;
-      variant: string;
-      children: ReactNode;
-    };
+    const [props] = defined(linkSpy.mock.lastCall, 'the link call');
     expect(props.href).toBe('https://a.example');
     expect(props.variant).toBe('answer');
     expect(screen.getByTestId('m--link')).toHaveAttribute('data-analytics-id', 'wally.answer.link');

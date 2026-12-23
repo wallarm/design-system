@@ -1,13 +1,12 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
-  type ConfirmEntry,
-  type ConfirmOptions,
   confirm,
+  confirmQuestion,
   defaultToastDuration,
+  type HostedConfirm,
   overlays,
   sharedToastStore,
-  type ToastStore,
 } from '@wallarm-org/behaviors';
 import {
   DialogBackdrop,
@@ -100,8 +99,8 @@ const readEntries = () =>
  * styled with the DS recipes. The agreeing Close has `value="confirm"` and carries
  * `requiresHuman` as `data-agent-human`.
  */
-function ConfirmDialog({ entry }: { entry: ConfirmEntry }) {
-  const question = (entry.payload ?? {}) as Partial<ConfirmOptions>;
+function ConfirmDialog({ entry }: { entry: HostedConfirm }) {
+  const question = confirmQuestion(entry.payload);
   const handleOpenChangeComplete = (open: boolean) => {
     if (!open) entry.done();
   };
@@ -170,9 +169,15 @@ export const Confirm: StoryFn<typeof meta> = () => {
   );
 };
 
-type Note = { title: string };
-
-const toasts = sharedToastStore<Note>();
+const toasts = sharedToastStore();
+// Any copy of the package writes to the shared store, so a toast's content is read with a check.
+const titleOf = (content: unknown) =>
+  typeof content === 'object' &&
+  content !== null &&
+  'title' in content &&
+  typeof content.title === 'string'
+    ? content.title
+    : '';
 let published = 0;
 
 // Plain code: no React. It shows a loading toast, then turns it into a success.
@@ -207,10 +212,10 @@ export const ToastFromCode: StoryFn<typeof meta> = () => {
         <span className={label}>overlays.entries()</span>
         <span>{entries}</span>
       </div>
-      <ToastRegion store={toasts as ToastStore} className={region}>
+      <ToastRegion store={toasts} className={region}>
         {list.map(item => (
           <ToastRoot key={item.id} value={item.id} className={toast}>
-            <ToastTitle className={toastTitle}>{item.content.title}</ToastTitle>
+            <ToastTitle className={toastTitle}>{titleOf(item.content)}</ToastTitle>
             <ToastClose className={toastClose} aria-label='Close'>
               <X size='md' />
             </ToastClose>

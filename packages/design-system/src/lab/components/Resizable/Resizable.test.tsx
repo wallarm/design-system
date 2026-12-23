@@ -15,6 +15,7 @@ import type {
   ResizablePanelProps as DsPanelProps,
 } from '../../../components/Resizable';
 import * as DsIndex from '../../../components/Resizable';
+import { defined } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import * as LabIndex from './index';
@@ -26,6 +27,7 @@ import {
   type ResizablePanelGroupProps,
   type ResizablePanelProps,
 } from './index';
+import { toSize } from './parts';
 
 // What the DS separators said in a browser (components/Resizable stories; 600 px wide groups).
 const DS_RECON = {
@@ -77,7 +79,7 @@ afterEach(() => {
 
 const flush = () => act(() => Promise.resolve());
 const separators = () => screen.getAllByRole('separator');
-const separator = () => separators()[0] as HTMLElement;
+const separator = () => defined(separators()[0], 'the first separator');
 const now = (el = separator()) => el.getAttribute('aria-valuenow');
 const press = (key: string, init: { shiftKey?: boolean } = {}, el = separator()) => {
   fireEvent.keyDown(el, { key, ...init });
@@ -145,13 +147,13 @@ describe('DS oracle (browser recon of components/Resizable)', () => {
         ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map(name => el.getAttribute(name)),
       ),
     ).toEqual(DS_RECON.three.initial);
-    const focused = () => separators().indexOf(document.activeElement as HTMLElement);
+    const focused = () => separators().findIndex(el => el === document.activeElement);
     act(() => separator().focus());
     fireEvent.keyDown(separator(), { key: 'F6' });
     expect(focused()).toBe(DS_RECON.three.f6);
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'F6' });
+    fireEvent.keyDown(defined(document.activeElement, 'the focus'), { key: 'F6' });
     expect(focused()).toBe(DS_RECON.three.f6again);
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'F6', shiftKey: true });
+    fireEvent.keyDown(defined(document.activeElement, 'the focus'), { key: 'F6', shiftKey: true });
     expect(focused()).toBe(DS_RECON.three.shiftF6);
   });
 
@@ -383,5 +385,18 @@ describe('Public API', () => {
     const panel: Equals<ResizablePanelProps, DsPanelProps> = true;
     const handle: Equals<ResizableHandleProps, DsHandleProps> = true;
     expect([group, panel, handle]).toEqual([true, true, true]);
+  });
+});
+
+describe('toSize', () => {
+  it('a number is pixels, a unit stays, no unit is the kernel percent, unreadable stays NaN', () => {
+    expect([240, '30%', ' 2rem ', '50', undefined].map(toSize)).toEqual([
+      '240px',
+      '30%',
+      '2rem',
+      50,
+      undefined,
+    ]);
+    expect(toSize('wide')).toBeNaN();
   });
 });

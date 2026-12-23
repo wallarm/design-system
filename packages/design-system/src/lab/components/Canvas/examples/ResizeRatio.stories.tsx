@@ -22,14 +22,14 @@ const meta = {
 
 export default meta;
 
-const places: Partial<Record<ResizeHandle, string>> = {
-  nw: 'top left',
-  ne: 'top right',
-  e: 'right',
-  se: 'bottom right',
-  sw: 'bottom left',
-  w: 'left',
-};
+const places = [
+  ['nw', 'top left'],
+  ['ne', 'top right'],
+  ['e', 'right'],
+  ['se', 'bottom right'],
+  ['sw', 'bottom left'],
+  ['w', 'left'],
+] as const satisfies readonly (readonly [ResizeHandle, string])[];
 
 export const ResizeRatio: StoryFn<typeof meta> = () => {
   const [locked, setLocked] = useState(true);
@@ -69,11 +69,11 @@ export const ResizeRatio: StoryFn<typeof meta> = () => {
             className='box-border grid cursor-move touch-none place-items-center rounded-4 bg-bg-strong-primary text-xs font-medium text-text-primary-alt'
           >
             <Play aria-hidden='true' className='size-20' />
-            {(Object.keys(places) as ResizeHandle[]).map(name => (
+            {places.map(([name, place]) => (
               <VideoHandle
                 key={name}
                 handle={name}
-                aria-label={`Resize ${places[name]}`}
+                aria-label={`Resize ${place}`}
                 className={resizeHandleClass}
               />
             ))}

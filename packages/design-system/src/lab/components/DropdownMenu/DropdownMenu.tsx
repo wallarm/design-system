@@ -11,33 +11,14 @@ import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/te
 import { DropdownMenuContext, useDropdownMenuContext } from './DropdownMenuContext';
 
 /**
- * Why it opens or closes: every word a menu `setOpen` / `closeChain` sender passes. The kernel api's
- * no-reason `imperative` default is not reachable from here.
+ * Why it opens or closes: every reason the kernel menu reports, `window-blur`, `anchor-hidden` and
+ * an agent's `imperative` included.
  */
-export type DropdownMenuOpenChangeReason = Extract<
-  MenuReason,
-  | 'trigger-press'
-  | 'item-press'
-  | 'escape-key'
-  | 'outside-press'
-  | 'focus-out'
-  | 'trigger-hover'
-  | 'submenu-switch'
-  | 'parent-close'
->;
+export type DropdownMenuOpenChangeReason = MenuReason;
 export type DropdownMenuOpenChangeDetails = ChangeDetails<DropdownMenuOpenChangeReason>;
-/** Why the highlight moves: every word a menu `highlight(` sender passes (`close`: the menu closed). */
-export type DropdownMenuHighlightChangeReason = Extract<
-  MenuHighlightReason,
-  'item-hover' | 'list-navigation' | 'close'
->;
+/** Why the highlight moves (`close`: the menu closed; `imperative`: the api without a reason). */
+export type DropdownMenuHighlightChangeReason = MenuHighlightReason;
 export type DropdownMenuHighlightChangeDetails = ChangeDetails<DropdownMenuHighlightChangeReason>;
-
-type KernelOpenChange = (open: boolean, details: ChangeDetails<MenuReason>) => void;
-type KernelHighlightChange = (
-  value: string | null,
-  details: ChangeDetails<MenuHighlightReason>,
-) => void;
 
 export interface DropdownMenuProps extends TestableProps {
   children: ReactNode;
@@ -99,8 +80,8 @@ export const DropdownMenu: FC<DropdownMenuProps> = ({
       <TestIdProvider value={testId}>
         <MenuRoot
           {...options}
-          onOpenChange={onOpenChange as KernelOpenChange | undefined}
-          onHighlightChange={onHighlightChange as KernelHighlightChange | undefined}
+          onOpenChange={onOpenChange}
+          onHighlightChange={onHighlightChange}
           data-testid={testId}
           positioning={positioning ?? (isNested ? SUB_POSITIONING : ROOT_POSITIONING)}
           // DS (Ark): an outside press reaches what it hit, and Tab stays in the content.

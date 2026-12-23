@@ -21,7 +21,7 @@ export const OverflowTooltipTrigger: FC<OverflowTooltipTriggerProps> = ({
   const merged = useMergedRef<HTMLElement>(triggerRef, ref);
 
   return (
-    <TooltipTrigger asChild={asChild} ref={merged as Ref<HTMLButtonElement>}>
+    <TooltipTrigger asChild={asChild} ref={merged}>
       {children}
     </TooltipTrigger>
   );

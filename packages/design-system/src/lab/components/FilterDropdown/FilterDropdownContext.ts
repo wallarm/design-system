@@ -64,19 +64,15 @@ export interface UseFilterDropdownResult<T extends SelectDataItem = SelectDataIt
   clear: (event?: MouseEvent | KeyboardEvent) => void;
 }
 
-/** The state of the surrounding `FilterDropdown`: chiefly the filtered items and groups. */
+/**
+ * The state of the surrounding `FilterDropdown`: chiefly the filtered items and groups. They come
+ * as `SelectDataItem`s: the context can't carry the collection's item type. `T` stays only so
+ * `useFilterDropdown<Item>()` still compiles; it changes nothing.
+ */
 export const useFilterDropdown = <
-  T extends SelectDataItem = SelectDataItem,
->(): UseFilterDropdownResult<T> => {
+  _T extends SelectDataItem = SelectDataItem,
+>(): UseFilterDropdownResult => {
   const { filteredCollection, groups, query, isSearchActive, multiple, value, clear } =
     useFilterDropdownContext();
-  return {
-    filteredCollection: filteredCollection as unknown as ListCollection<T>,
-    groups: groups as [string, T[]][],
-    query,
-    isSearchActive,
-    multiple,
-    value,
-    clear,
-  };
+  return { filteredCollection, groups, query, isSearchActive, multiple, value, clear };
 };

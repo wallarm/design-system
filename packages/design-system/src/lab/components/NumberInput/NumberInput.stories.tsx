@@ -51,8 +51,12 @@ const toDs = ({ value, defaultValue, invalid, ...rest }: SharedArgs): DsArgs => 
   ...(invalid === undefined ? {} : { error: invalid }),
 });
 // The DS StoryObj stories' args in the lab API: the text as a number, `error` → `invalid`.
-const toLab = ({ value, error, ...rest }: DsArgs): SharedArgs => ({
-  ...(rest as SharedArgs),
+const toLab = ({
+  value,
+  error,
+  disabled,
+}: Pick<DsArgs, 'value' | 'error' | 'disabled'>): SharedArgs => ({
+  ...(disabled === undefined ? {} : { disabled }),
   ...(value === undefined ? {} : { value: value === '' ? null : Number(value) }),
   ...(error === undefined ? {} : { invalid: error }),
 });

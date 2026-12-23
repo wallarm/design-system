@@ -61,10 +61,11 @@ export const parseFilterInputErrors = (
         break;
 
       case SEGMENT_VARIANT.value: {
-        if (field?.validate) {
+        const validate = field?.validate;
+        if (validate) {
           const values = Array.isArray(condition.value) ? condition.value : [condition.value];
           const invalidValues = values.filter(
-            (v): v is string | number | boolean => v != null && field.validate!(v),
+            (v): v is string | number | boolean => v != null && validate(v),
           );
           if (invalidValues.length > 0) {
             const formatted = invalidValues.map(v => String(v)).join(', ');
