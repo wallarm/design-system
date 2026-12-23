@@ -157,12 +157,11 @@ function parentOf(entry: Entry): Layer | null {
   return (typeof parent === 'function' ? parent() : parent) ?? null;
 }
 
-// Every layer is an entry, ours or another copy's: an open one is in the stack.
-const entryOf = (layer: Layer) => realm.layers.find(entry => entry === layer);
-const above = (layer: Layer) => {
-  const entry = entryOf(layer);
-  return entry ? parentOf(entry) : null;
-};
+// Every layer is an entry, ours or another copy's, in the stack or not (a parent that closed):
+// told by its options, which the record's protocol gives every copy's entry.
+const isEntry = (layer: Layer): layer is Entry => 'options' in layer && isRecord(layer.options);
+const entryOf = (layer: Layer) => (isEntry(layer) ? layer : undefined);
+const above = (layer: Layer) => (isEntry(layer) ? parentOf(layer) : null);
 
 const descends = (entry: Entry, ancestor: Layer) => {
   for (let at = parentOf(entry); at; at = above(at)) if (at === ancestor) return true;

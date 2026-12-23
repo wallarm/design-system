@@ -1,9 +1,20 @@
-import type { Store } from './types';
+import type { FieldOf, Store } from './types';
 
 /** A one-key patch of `S`: `store.set(entry(key, value))` for a key only known as a type. */
 export function entry<S, K extends keyof S>(key: K, value: S[K]): Partial<S> {
   const patch: Partial<S> = {};
   patch[key] = value;
+  return patch;
+}
+
+/**
+ * A one-key patch of `S` writing a `V` to `key`, a field that takes one (`FieldOf<S, V>`). TS
+ * can't see through `S[K]` that a `V` fits, so the key is written by name: the type of `key` is
+ * what makes it sound.
+ */
+export function fieldEntry<S, V>(key: FieldOf<S, V>, value: V): Partial<S> {
+  const patch: Partial<S> = {};
+  Reflect.set(patch, key, value);
   return patch;
 }
 

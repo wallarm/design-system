@@ -142,12 +142,9 @@ function bindIndicator(options: IndicatorOptions) {
     itemOf: target => {
       const list = options.list();
       if (options.items) {
-        const items = new Map(
-          Array.from(options.items(), (item): [Element, HTMLElement] => [item, item]),
-        );
+        const items = new Set<Element>(options.items());
         for (let node: Element | null = target; node && node !== list; node = node.parentElement) {
-          const item = items.get(node);
-          if (item) return item;
+          if (items.has(node) && node instanceof viewOf(node).HTMLElement) return node;
         }
         return undefined;
       }

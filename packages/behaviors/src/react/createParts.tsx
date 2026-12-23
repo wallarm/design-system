@@ -591,7 +591,7 @@ interface AnyOwner {
  */
 function ownerOf<O, S, A>(
   owner: AnyOwner | undefined,
-  primitive: object,
+  primitive: Primitive<O, S, A, unknown>,
 ): owner is Owner<O, S, A> & AnyOwner {
   return owner?.handle.primitive === primitive;
 }
@@ -653,7 +653,7 @@ export function useNearest<O, S, A>(
   primitive: Primitive<O, S, A, unknown>,
 ): PrimitiveHandle<O, S, A> | undefined {
   const owner = useContext(scopeOf(primitive).Owner);
-  return ownerOf<O, S, A>(owner, primitive) ? owner.handle : undefined;
+  return ownerOf(owner, primitive) ? owner.handle : undefined;
 }
 
 /**
@@ -682,7 +682,7 @@ export function usePart<O, S, A, T extends Tag = 'div'>(
   const primitive = 'instance' in target ? target.primitive : target;
   const context = scopeOf(primitive);
   const around = useContext(context.Owner);
-  const nearest = ownerOf<O, S, A>(around, primitive) ? around : undefined;
+  const nearest = ownerOf(around, primitive) ? around : undefined;
   const aroundScope = useContext(context.Scope);
   const depth = useContext(context.Depth) + 1;
   const own: PartInput = props ?? {};
@@ -822,9 +822,9 @@ function isParts<O, E extends Record<string, PartSpec>, Slots, A>(
     const hand = useContext(shared.Hand);
     const nearest = useContext(shared.Owner);
     // This set's Root, unless a `usePart` root sits between it and the part.
-    if (own && hand && hand.depth > ownDepth && ownerOf<O, S, A>(hand, primitive)) return hand;
+    if (own && hand && hand.depth > ownDepth && ownerOf(hand, primitive)) return hand;
     if (own) return own;
-    return ownerOf<O, S, A>(nearest, primitive) ? nearest : undefined;
+    return ownerOf(nearest, primitive) ? nearest : undefined;
   }
 
   for (const [slot, spec] of Object.entries(elements)) {

@@ -46,7 +46,11 @@ Give the root a name with `aria-label` or `aria-labelledby`. Put `DateInputDescr
 ## Usage
 
 ```tsx
-import type { DateInputSegmentData, EditableType } from '@wallarm-org/behaviors';
+import type {
+  DateInputSegmentData,
+  DateInputSegmentType,
+  EditableType,
+} from '@wallarm-org/behaviors';
 import {
   DateInputDescription,
   DateInputHiddenInput,
@@ -56,9 +60,13 @@ import {
   useDateInputState,
 } from '@wallarm-org/behaviors/react';
 
+// The editable segments: every type but the text between them.
+const isEditable = (type: DateInputSegmentType): type is EditableType =>
+  type !== 'literal' && type !== 'era';
+
 const renderSegment = (item: DateInputSegmentData, index: number) =>
-  item.editable ? (
-    <DateInputSegment key={item.type} type={item.type as EditableType}>
+  item.editable && isEditable(item.type) ? (
+    <DateInputSegment key={item.type} type={item.type}>
       {item.text}
     </DateInputSegment>
   ) : (

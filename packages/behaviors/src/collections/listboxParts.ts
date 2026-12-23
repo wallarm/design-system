@@ -12,7 +12,7 @@
 // list inside a popup.
 import type { AsyncOptionsStatus } from '../behaviors/lists/asyncOptions';
 import { slotProps } from '../kernel/definePrimitive';
-import { viewOf } from '../kernel/narrow';
+import { targetElement, viewOf } from '../kernel/narrow';
 import { entry } from '../kernel/store';
 import type { SlotDefinition, Store } from '../kernel/types';
 import { type ListNameState, listName } from './fieldName';
@@ -363,7 +363,7 @@ function createTouchPress() {
   return {
     start(event: PointerEvent) {
       if (event.pointerType !== 'touch') return;
-      const doc = event.view?.document ?? document;
+      const doc = targetElement(event)?.ownerDocument ?? document;
       const types = ['click', 'pointercancel', 'pointerdown'] as const;
       for (const type of types) doc.addEventListener(type, end, { capture: true });
       stop = () => {

@@ -74,7 +74,11 @@ const View = guarded(entry);
 expect(checkEntry(entry, samples)).toEqual([]);
 for (const props of samples) {
   const report = await checkComponent(
-    () => render(<View props={props} />).container.firstElementChild as Element,
+    () => {
+      const el = render(<View props={props} />).container.firstElementChild;
+      if (!el) throw new Error('Nothing rendered');
+      return el;
+    },
     { name: entry.name },
   );
   expect(report.problems.filter(problem => problem.check === 'conventions')).toEqual([]);

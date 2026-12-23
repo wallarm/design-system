@@ -18,7 +18,9 @@ export const prop = (value: unknown, key: PropertyKey): unknown =>
 
 /**
  * The value every bundle shares on `globalThis` under `Symbol.for(key)`: the one there when `is`
- * accepts it, else a new one from `create`, stored for the next reader. @internal
+ * accepts it, else a new one from `create`, stored for the next reader. `is` checks the record's
+ * shape (its fields, a `Map`, a `Set`); what the containers hold can't be checked at runtime and
+ * is the versioned key's protocol: a copy that changes it bumps the key. @internal
  */
 export function shared<T>(key: string, is: (value: unknown) => value is T, create: () => T): T {
   const symbol = Symbol.for(key);
@@ -54,3 +56,14 @@ export function byId(el: Element, id: string): Element | null {
  */
 export const isPressEvent = (event: Event): event is MouseEvent | KeyboardEvent =>
   'button' in event || 'key' in event;
+
+/**
+ * `event.target` as an element of whichever frame it is in, else `null`: checked against the frame
+ * of `near` (an element the handler knows), the event's own window and this one. @internal
+ */
+export function targetElement(event: UIEvent, near?: Node | null): Element | null {
+  const { target } = event;
+  for (const view of [viewOf(near), event.view?.document.defaultView ?? globalThis])
+    if (target instanceof view.Element) return target;
+  return null;
+}
