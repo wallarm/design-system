@@ -78,7 +78,7 @@ export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
  */
 export interface PartInput {
   children?: ReactNode;
-  ref?: Ref<HTMLElement> | undefined;
+  ref?: Ref<Element> | undefined;
   'data-testid'?: string | undefined;
   [prop: string]: unknown;
 }
