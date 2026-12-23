@@ -65,7 +65,7 @@ export const Colors: StoryFn<typeof meta> = () => (
       <Loader color='primary' />
       <Loader color='brand' />
       <Loader color='danger' />
-      <div className='flex gap-4 bg-slate-950'>
+      <div className='flex gap-4 bg-component-toast-bg'>
         <Loader color='primary-alt' />
 
         <Loader color='primary-alt-fixed' />
@@ -76,7 +76,7 @@ export const Colors: StoryFn<typeof meta> = () => (
       <Loader type='sonner' color='primary' />
       <Loader type='sonner' color='brand' />
       <Loader type='sonner' color='danger' />
-      <div className='flex gap-4 bg-slate-950'>
+      <div className='flex gap-4 bg-component-toast-bg'>
         <Loader type='sonner' color='primary-alt' />
 
         <Loader type='sonner' color='primary-alt-fixed' />

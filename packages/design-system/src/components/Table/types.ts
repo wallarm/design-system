@@ -188,6 +188,7 @@ export interface TableDisplayColumnDef<T> extends TableColumnBase<T, never> {
  * so `unknown` would reject concrete types like `TableAccessorColumnDef<T, string>`.
  * This mirrors TanStack Table's own `ColumnDef<T, any>`.
  */
+// oxlint-disable-next-line typescript/no-explicit-any -- invariant V, see above
 export type TableColumnDef<T> = TableAccessorColumnDef<T, any> | TableDisplayColumnDef<T>;
 
 // ---------------------------------------------------------------------------

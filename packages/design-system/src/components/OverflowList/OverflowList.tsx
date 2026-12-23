@@ -1,6 +1,5 @@
 import {
   type HTMLAttributes,
-  memo,
   type ReactElement,
   type ReactNode,
   useCallback,
@@ -63,7 +62,7 @@ const NO_ITEMS: never[] = [];
 
 const renderDefaultOverflow = () => <OverflowListMore />;
 
-const OverflowListComponent = <T,>({
+export const OverflowList = <T,>({
   items,
   itemRenderer,
   overflowRenderer = renderDefaultOverflow,
@@ -210,8 +209,3 @@ const OverflowListComponent = <T,>({
     </>
   );
 };
-
-// Export with memo to prevent unnecessary re-renders
-export const OverflowList = memo(OverflowListComponent) as <T>(
-  props: OverflowListProps<T>,
-) => ReactElement;

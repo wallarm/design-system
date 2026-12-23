@@ -292,7 +292,7 @@ export const Wrap: StoryFn<SkeletonProps> = () => (
 
 /** `transparent`, the default, animates over invisible content so the surface behind shows through; `transparent={false}` fills the box with `surface-1`. */
 export const Transparent: StoryFn<SkeletonProps> = () => (
-  <div className='flex flex-col gap-8 rounded-8 bg-orange-100 p-8'>
+  <div className='flex flex-col gap-8 rounded-8 bg-bg-brand p-8'>
     <div className='flex items-center justify-end gap-24'>
       <span className='sb-annotation'>transparent</span>
       <Skeleton data-testid='skeleton' width='200px' height='20px' />
