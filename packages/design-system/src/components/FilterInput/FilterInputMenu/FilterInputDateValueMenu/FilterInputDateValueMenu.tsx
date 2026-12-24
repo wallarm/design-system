@@ -14,6 +14,7 @@ import {
 } from '../../../Calendar';
 import { DropdownMenu, DropdownMenuContent } from '../../../DropdownMenu';
 import { keepOpenOnMenuHandoff } from '../../lib';
+import { useFilterInputMenuMotion } from '../menuMotion';
 import { ApplyButton } from './ApplyButton';
 import { dateValueToIso, tryParseDateValue } from './utils';
 
@@ -51,6 +52,7 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
   menuRef,
   className,
 }) => {
+  const motion = useFilterInputMenuMotion('value');
   const parsedInitial = useMemo(() => tryParseDateValue(initialValue), [initialValue]);
   const parsedRangeFrom = useMemo(
     () => tryParseDateValue(initialRangeValue?.[0]),
@@ -92,7 +94,8 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
     >
       <DropdownMenuContent
         ref={menuRef}
-        className={cn('w-fit', className)}
+        className={cn('w-fit', motion.className, className)}
+        data-motion-handoff={motion['data-motion-handoff']}
         data-filter-input-menu='true'
         onKeyDown={e => {
           if (e.key === 'Escape') {

@@ -43,6 +43,56 @@ const sampleFields = [
 ];
 
 describe('FilterInput', () => {
+  it('keeps the value menu payload through the final exit after discarding the builder', async () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = `
+      .motion-popup { animation-name: none; }
+      .motion-popup[data-state='closed']:not([data-motion-handoff]) {
+        animation-name: ds-presence-hold;
+      }
+    `;
+    document.head.append(sheet);
+    try {
+      const user = userEvent.setup();
+      render(<FilterInput fields={sampleFields} data-testid='fi' />);
+      await user.click(screen.getByRole('combobox'));
+      await user.click(await findMenuitem('Status'));
+      await user.click(await findMenuitem(/^is =$/));
+      await findMenuitem('Active');
+      const valueMenu = screen.getByRole('menu');
+      await user.keyboard('{Escape}');
+      expect(valueMenu).toBeInTheDocument();
+      expect(valueMenu).toHaveAttribute('data-state', 'closed');
+      expect(valueMenu).not.toHaveAttribute('data-motion-handoff');
+      expect(within(valueMenu).getByText('Active')).toBeInTheDocument();
+      fireEvent.animationEnd(valueMenu, { animationName: 'ds-presence-hold' });
+      await waitFor(() => expect(valueMenu).not.toBeInTheDocument());
+    } finally {
+      sheet.remove();
+    }
+  });
+
+  it('suppresses motion only during menu handoffs and restores it for a new session', async () => {
+    const user = userEvent.setup();
+    render(<FilterInput fields={sampleFields} data-testid='fi' />);
+    await user.click(screen.getByRole('combobox'));
+    const fieldMenu = await screen.findByTestId('fi--field-menu');
+    expect(fieldMenu).not.toHaveAttribute('data-motion-handoff');
+    await user.click(await findMenuitem('Status'));
+    const operatorMenu = await screen.findByTestId('fi--operator-menu');
+    expect(operatorMenu).toHaveAttribute('data-motion-handoff', 'true');
+    await user.click(await findMenuitem(/^is =$/));
+    const valueMenu = await screen.findByRole('menu');
+    expect(valueMenu).toHaveAttribute('data-motion-handoff', 'true');
+    await user.click(await findMenuitem('Active'));
+    // Commit returns focus to the input and opens the next field menu.
+    await screen.findByTestId('fi--field-menu');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('combobox'));
+    expect(await screen.findByTestId('fi--field-menu')).not.toHaveAttribute('data-motion-handoff');
+  });
+
   describe('basic rendering', () => {
     it('renders with default placeholder', () => {
       render(<FilterInput fields={sampleFields} />);
