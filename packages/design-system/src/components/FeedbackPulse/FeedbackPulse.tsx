@@ -230,7 +230,9 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
           ) : (
             <>
               <div className='flex items-start justify-between gap-8'>
-                <span className='flex-1 text-sm font-medium text-text-primary'>{question}</span>
+                <span className='flex-1 text-sm font-medium text-balance text-text-primary'>
+                  {question}
+                </span>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button

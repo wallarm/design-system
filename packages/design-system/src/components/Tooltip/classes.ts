@@ -4,7 +4,7 @@ import { cva } from 'class-variance-authority';
 export const tooltipContentVariants = cva(
   [
     // Base
-    'rounded-8 bg-component-tooltip-bg py-4 text-xs font-medium text-text-primary-alt',
+    'rounded-8 bg-component-tooltip-bg py-4 text-xs font-medium text-pretty text-text-primary-alt',
     // Behavior: tooltips sit on a dedicated top tier above nested
     // drawer/dialog positioners (50 + layer * 20). They can't reuse the
     // layer-aware formula from DropdownMenu/Popover because zag never

@@ -206,7 +206,15 @@ const renderBlock = (t: MarkedToken, key: number, w: Walk): ReactNode => {
         </Fragment>
       );
     case 'heading': {
-      const H = c[HEADINGS[t.depth - 1] ?? 'h6'];
+      const Tag = HEADINGS[t.depth - 1] ?? 'h6';
+      const H = c[Tag];
+      if (H === DEFAULTS[Tag]) {
+        return (
+          <Tag key={key} className={cn(!w.streaming && 'text-balance')}>
+            {renderInline(t.tokens, w)}
+          </Tag>
+        );
+      }
       return <H key={key}>{renderInline(t.tokens, w)}</H>;
     }
     case 'code':

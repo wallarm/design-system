@@ -50,7 +50,7 @@ export const emptyStateMessageVariants = cva('flex flex-col items-center', {
   },
 });
 
-export const emptyStateTitleVariants = cva('text-center break-words', {
+export const emptyStateTitleVariants = cva('text-center text-balance break-words', {
   variants: {
     type: {
       'collection-empty': 'font-pixel text-base leading-base text-text-primary',

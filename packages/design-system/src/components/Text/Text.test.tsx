@@ -6,6 +6,40 @@ import { render, screen } from '@testing-library/react';
 import { Text } from './Text';
 
 describe('Text', () => {
+  it('preserves authored line breaks while opting into pretty wrapping', () => {
+    const body = 'First line\nSecond line';
+    render(<Text data-testid='text'>{body}</Text>);
+
+    expect(screen.getByTestId('text')).toHaveClass('whitespace-pre-wrap', 'text-pretty');
+    expect(screen.getByTestId('text').textContent).toBe(body);
+  });
+
+  it('keeps pretty wrapping off truncated and clamped text, and restores it when unclamped', () => {
+    const { rerender } = render(
+      <Text data-testid='text' truncate>
+        Body
+      </Text>,
+    );
+    expect(screen.getByTestId('text')).toHaveClass('truncate');
+    expect(screen.getByTestId('text')).not.toHaveClass('text-pretty');
+
+    rerender(
+      <Text data-testid='text' lineClamp={2}>
+        Body
+      </Text>,
+    );
+    expect(screen.getByTestId('text')).toHaveClass('line-clamp-2');
+    expect(screen.getByTestId('text')).not.toHaveClass('text-pretty');
+
+    rerender(
+      <Text data-testid='text' lineClamp={0}>
+        Body
+      </Text>,
+    );
+    expect(screen.getByTestId('text')).toHaveClass('text-pretty');
+    expect(screen.getByTestId('text')).not.toHaveClass('line-clamp-2');
+  });
+
   it('renders a paragraph by default', () => {
     render(<Text data-testid='text'>Body</Text>);
 

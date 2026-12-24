@@ -37,7 +37,9 @@ export const UtilityPage: FC<UtilityPageProps> = ({
         </h1>
 
         <div className='flex flex-col items-start'>
-          <p className='text-lg leading-xl font-medium text-text-primary'>{subtitle}</p>
+          <p className='text-lg leading-xl font-medium text-balance text-text-primary'>
+            {subtitle}
+          </p>
           <p className='text-sm text-text-secondary'>{description}</p>
         </div>
       </div>
