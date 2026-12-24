@@ -7,6 +7,7 @@ import {
 } from '@ark-ui/react/select';
 
 import { Check } from '../../icons';
+import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { Checkmark } from '../Checkmark';
 
@@ -21,8 +22,12 @@ export const SelectOptionIndicator: FC<SelectOptionIndicatorProps> = props => {
     <div data-testid={testId} className='absolute top-6 right-8 flex h-20 items-center justify-end'>
       <ArkUiSelect.ItemIndicator
         {...props}
-        className='pointer-events-none flex items-center'
-        hidden={multiple ? false : undefined}
+        className={cn(
+          'pointer-events-none flex items-center',
+          !multiple &&
+            'transition-[opacity,scale] duration-indicator ease-panel data-[state=unchecked]:scale-75 data-[state=unchecked]:opacity-0 motion-reduce:data-[state=unchecked]:scale-100',
+        )}
+        hidden={false}
       >
         {multiple ? <Checkmark checkedState={selected} /> : <Check className='icon-md' />}
       </ArkUiSelect.ItemIndicator>

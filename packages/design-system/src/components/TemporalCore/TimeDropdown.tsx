@@ -197,7 +197,7 @@ export const TimeDropdown: FC<TimeDropdownProps> = ({
     <div
       className={cn(
         dropdownMenuClassNames,
-        'absolute top-full left-1/2 z-50 mt-4 -translate-x-1/2',
+        'absolute top-full left-1/2 z-50 mt-4 origin-top -translate-x-1/2',
         'h-240 min-w-full p-0',
       )}
       onMouseDown={e => e.preventDefault()}

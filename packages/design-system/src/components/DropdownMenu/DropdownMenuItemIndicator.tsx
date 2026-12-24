@@ -9,7 +9,12 @@ export const DropdownMenuItemIndicator: FC<PropsWithChildren> = ({ children }) =
   const testId = useTestId('item-indicator');
 
   return (
-    <Menu.ItemIndicator data-testid={testId} className={dropdownMenuItemIndicatorClassName}>
+    <Menu.ItemIndicator
+      data-testid={testId}
+      className={dropdownMenuItemIndicatorClassName}
+      hidden={false}
+      aria-hidden='true'
+    >
       {children}
     </Menu.ItemIndicator>
   );

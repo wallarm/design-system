@@ -14,6 +14,40 @@ import { DropdownMenuRadioItem } from './DropdownMenuRadioItem';
 import { DropdownMenuTrigger } from './DropdownMenuTrigger';
 import { DropdownMenuTriggerItem } from './DropdownMenuTriggerItem';
 
+describe('Selection indicators', () => {
+  it.each(['checkbox', 'radio'])(
+    'keeps the %s indicator mounted and decorative across changes',
+    async kind => {
+      const menu = (checked: boolean) => (
+        <DropdownMenu defaultOpen data-testid='menu'>
+          <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {kind === 'checkbox' ? (
+              <DropdownMenuCheckboxItem checked={checked}>Choice</DropdownMenuCheckboxItem>
+            ) : (
+              <DropdownMenuRadioGroup value={checked ? 'choice' : 'other'}>
+                <DropdownMenuRadioItem value='choice'>Choice</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+      const { rerender } = render(menu(false));
+      const indicator = await screen.findByTestId('menu--item-indicator');
+
+      for (const checked of [false, true, false]) {
+        rerender(menu(checked));
+        await waitFor(() =>
+          expect(indicator).toHaveAttribute('data-state', checked ? 'checked' : 'unchecked'),
+        );
+        expect(screen.getByTestId('menu--item-indicator')).toBe(indicator);
+        expect(indicator).not.toHaveAttribute('hidden');
+        expect(indicator).toHaveAttribute('aria-hidden', 'true');
+      }
+    },
+  );
+});
+
 describe('Attribute pass-through', () => {
   it('keeps the native button value on a context trigger', () => {
     render(

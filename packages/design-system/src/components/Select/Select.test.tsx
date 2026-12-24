@@ -17,6 +17,7 @@ import { SelectHeader } from './SelectHeader';
 import { SelectInput } from './SelectInput';
 import { SelectOption } from './SelectOption';
 import { SelectOptionHint } from './SelectOptionHint';
+import { SelectOptionIndicator } from './SelectOptionIndicator';
 import { SelectOptionText } from './SelectOptionText';
 import { SelectPositioner } from './SelectPositioner';
 import { SelectSearchInput } from './SelectSearchInput';
@@ -33,6 +34,46 @@ const items = [
   { value: 'vue', label: 'Vue' },
   { value: 'angular', label: 'Angular' },
 ];
+
+describe('Selection indicators', () => {
+  it.each([false, true])(
+    'keeps the indicator mounted and decorative when multiple is %s',
+    async multiple => {
+      const item = { value: 'choice', label: 'Choice' };
+      const collection = createListCollection({ items: [item] });
+      const select = (selected: boolean) => (
+        <Select
+          collection={collection}
+          multiple={multiple}
+          value={selected ? ['choice'] : []}
+          defaultOpen
+        >
+          <SelectButton />
+          <SelectPositioner>
+            <SelectContent>
+              <SelectOption item={item}>
+                <SelectOptionText>Choice</SelectOptionText>
+                <SelectOptionIndicator data-testid='indicator' />
+              </SelectOption>
+            </SelectContent>
+          </SelectPositioner>
+        </Select>
+      );
+      const { rerender } = render(select(false));
+      const indicator = await screen.findByTestId('indicator');
+
+      for (const selected of [false, true, false]) {
+        rerender(select(selected));
+        await waitFor(() =>
+          expect(indicator).toHaveAttribute('data-state', selected ? 'checked' : 'unchecked'),
+        );
+        expect(screen.getByTestId('indicator')).toBe(indicator);
+        expect(indicator).not.toHaveAttribute('hidden');
+        expect(indicator).toHaveAttribute('aria-hidden', 'true');
+      }
+    },
+  );
+});
 
 const renderSelect = (extra?: { multiple?: boolean }) => {
   const collection = createListCollection({ items });
