@@ -5,6 +5,7 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import { BrowserOnly } from '@rspress/core/runtime';
 import { AnimatedBackground } from '@wallarm-org/design-system/AnimatedBackground';
+import { cn } from '@wallarm-org/design-system/utils/cn';
 
 import { SiteHeader } from '../SiteHeader';
 import { play, whoosh } from '../sound';
@@ -91,7 +92,12 @@ const EDGE_LAYERS = Array.from({ length: THICKNESS - 1 }, (_, i) => {
   const zPx = i + 1 - THICKNESS / 2;
   return { zPx, color: edgeColor(zPx) };
 });
-const WALLS = ['left', 'right', 'top', 'bottom'] as const;
+const WALLS = [
+  'landing-wall-left',
+  'landing-wall-right',
+  'landing-wall-top',
+  'landing-wall-bottom',
+] as const;
 
 // Lighting after the reference scene: a key light from the upper left in front, a soft fill from
 // straight ahead, and ambient. Vectors are unit length, y up, z towards the viewer.
@@ -161,7 +167,6 @@ const LIGHT_SLOTS = ['shade', 'glow', 'band'] as const;
 
 function Stage() {
   const stageRef = useRef<HTMLDivElement>(null);
-  const sheetRefs = useRef<(HTMLDivElement | null)[]>([]);
   const ready = useRef(new Set<string>());
 
   useEffect(() => {
@@ -185,7 +190,7 @@ function Stage() {
     }));
     const n = sheets.length;
     const dom: (SheetDom | null)[] = sheets.map((_, i) => {
-      const el = sheetRefs.current[i];
+      const el = stage.querySelector<HTMLElement>(`[data-sheet='${i}']`);
       if (!el) return null;
       const pick = (side: string, slot: string) =>
         el.querySelector<HTMLElement>(`[data-light='${side}-${slot}']`);
@@ -592,12 +597,10 @@ function Stage() {
       className='absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing'
     >
       <div className='absolute top-1/2 left-1/2 size-0 [transform-style:preserve-3d]'>
+        {/* oxlint-disable-next-line react/refs -- `ready.current` is written only by the `face.render` callback, which faces call from their effects, never during render. */}
         {FACES.map((face, i) => (
           <div
             key={face.key}
-            ref={el => {
-              sheetRefs.current[i] = el;
-            }}
             data-sheet={i}
             className='absolute top-0 left-0 origin-top-left cursor-pointer will-change-transform [transform-style:preserve-3d]'
           >
@@ -608,12 +611,12 @@ function Stage() {
               {/* The slab, after frosted acrylic. Four walls close its straight sides: each is a
                   strip as wide as the slab is thick, turned on edge, with the milky gradient of
                   a cut acrylic edge (bright at both rims, translucent between). */}
-              {WALLS.map(side => (
+              {WALLS.map(wall => (
                 <div
-                  key={side}
+                  key={wall}
                   data-fade
                   aria-hidden='true'
-                  className={`landing-wall landing-wall-${side} absolute opacity-0`}
+                  className={cn('landing-wall absolute opacity-0', wall)}
                 />
               ))}
               <div

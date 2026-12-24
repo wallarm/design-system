@@ -520,6 +520,7 @@ export const Default: StoryFn = () => {
                       <ScrollAreaContent>
                         <VStack gap={2} className='p-8' data-testid='attack-request-list'>
                           {attack?.requests.map(item => (
+                            // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- labelled by its visible text, rendered through Text children the rule cannot see
                             <button
                               key={item.id}
                               type='button'
@@ -962,6 +963,7 @@ export const RequestsTab: StoryFn = () => {
                   <ScrollAreaContent>
                     <VStack gap={2} className='p-8' data-testid='attack-request-list'>
                       {REQUESTS.map(item => (
+                        // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- labelled by its visible text, rendered through Text children the rule cannot see
                         <button
                           key={item.id}
                           type='button'

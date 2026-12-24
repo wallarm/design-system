@@ -4,6 +4,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { lineClampClass } from '../../utils/lineClampClass';
 import type { TestableProps } from '../../utils/testId';
 
 const codeVariants = cva('font-mono', {
@@ -69,7 +70,7 @@ export const Code: FC<PropsWithChildren<CodeProps>> = ({
       {...props}
       className={cn(
         codeVariants({ size, weight, color, italic, truncate }),
-        lineClamp && `line-clamp-${lineClamp}`,
+        lineClampClass(lineClamp),
         className,
       )}
     />

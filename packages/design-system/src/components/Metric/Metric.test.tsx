@@ -288,7 +288,7 @@ describe('MetricSparkline', () => {
             [5, 5, 5].map((value, x) => ({ x, value })),
           ).line,
         ),
-      ).toEqual(new Array(7).fill(22));
+      ).toEqual(Array.from({ length: 7 }, () => 22));
       // The 2,2 plateau (x=3..4) gets zero tangents: both control points sit on it (y=38.2).
       const plateau = ysOf(pathOf('monotone').line.split(' C')[4]);
       expect(plateau).toHaveLength(3);

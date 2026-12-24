@@ -120,6 +120,7 @@ export const NavPanelResizeHandle: FC = () => {
     <div
       role='separator'
       aria-label='Resize navigation panel'
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a focusable separator with aria-valuenow is an interactive widget (WAI-ARIA window splitter), resized with the arrow keys
       tabIndex={0}
       aria-orientation='vertical'
       aria-valuenow={width}

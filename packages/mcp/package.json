@@ -23,7 +23,7 @@
   "scripts": {
     "build": "rslib build",
     "dev": "rslib build --watch",
-    "lint": "oxlint . && oxfmt --check .",
+    "lint": "oxlint --deny-warnings . && oxfmt --check .",
     "lint:fix": "oxlint --fix . && oxfmt --write .",
     "test": "rstest watch",
     "test:run": "rstest run",

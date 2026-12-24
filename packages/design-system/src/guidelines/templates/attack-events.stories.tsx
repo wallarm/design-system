@@ -1120,6 +1120,7 @@ export const Default: StoryFn<AttackEventsArgs> = ({
                       <ScrollAreaContent>
                         <VStack gap={2} className='p-8' data-testid='attack-request-list'>
                           {requests.map(item => (
+                            // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- labelled by its visible text, rendered through Text children the rule cannot see
                             <button
                               key={item.id}
                               type='button'

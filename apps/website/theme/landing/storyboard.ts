@@ -4,6 +4,8 @@
 // These hooks keep the time; the two classes are in styles/global.css.
 import { useEffect, useRef, useState } from 'react';
 
+import { useReducedMotion } from './useReducedMotion';
+
 /** One beat of a storyboard, and how long the last frame is held before the loop restarts. */
 export const BEAT_MS = 900;
 export const HOLD_MS = 2400;
@@ -17,22 +19,23 @@ export interface Storyboard {
   leaving: boolean;
 }
 
+const FIRST: Storyboard = { frame: 0, leaving: false };
+
 /**
  * While playing, the storyboard loops from frame 0. At rest (not playing, or reduced motion) it
  * is the last frame: the finished picture.
  */
 export function useStoryboard(frames: number, playing: boolean): Storyboard {
   const last = frames - 1;
-  const [state, setState] = useState<Storyboard>({ frame: last, leaving: false });
+  const reduced = useReducedMotion();
+  const animate = playing && !reduced;
+  // The timers' frame; read only while animating, and back at frame 0 whenever they stop.
+  const [state, setState] = useState<Storyboard>(FIRST);
   useEffect(() => {
-    if (!playing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setState({ frame: last, leaving: false });
-      return;
-    }
+    if (!animate) return;
     let current = 0;
     let timer = 0;
     let fade = 0;
-    setState({ frame: 0, leaving: false });
     const next = () => {
       if (current === last) {
         fade = window.setTimeout(
@@ -53,9 +56,10 @@ export function useStoryboard(frames: number, playing: boolean): Storyboard {
     return () => {
       window.clearTimeout(timer);
       window.clearTimeout(fade);
+      setState(FIRST);
     };
-  }, [playing, last]);
-  return state;
+  }, [animate, last]);
+  return animate ? state : { frame: last, leaving: false };
 }
 
 /** True while at least 40% of the element is on screen. */

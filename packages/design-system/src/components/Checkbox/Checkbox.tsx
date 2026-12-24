@@ -34,7 +34,7 @@ export const Checkbox: FC<CheckboxProps> = ({ children, ref, 'data-testid': test
           // Active
           '[&:not([data-disabled])]:cursor-pointer',
           // Disabled
-          'data-disabled:pointer-none data-disabled:cursor-not-allowed',
+          'data-disabled:cursor-not-allowed',
         )}
       >
         {children}

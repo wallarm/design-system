@@ -74,6 +74,7 @@ export const TableResizeHandler = <T extends RowData>({ header }: TableResizeHan
       data-slot='resize-handle'
       data-testid={testId}
       data-resizing={isResizing || undefined}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a focusable separator with aria-valuenow is an interactive widget (WAI-ARIA window splitter), resized with the arrow keys
       tabIndex={0}
     />
   );

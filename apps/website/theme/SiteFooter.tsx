@@ -46,6 +46,9 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
 
 const linkClass = 'text-sm text-text-secondary transition-colors hover:text-text-primary';
 
+// Read once when the module loads, not on every render: the copyright year needs no live clock.
+const YEAR = new Date().getFullYear();
+
 /**
  * The footer. On the landing page it is one black card that closes the page, the same in both
  * themes and as wide as the cards above it: the logo on the left, the site's sections as three
@@ -61,7 +64,7 @@ export function SiteFooter() {
         data-slot='site-footer'
         className='rp-not-doc flex flex-wrap items-center justify-between gap-8 border-t border-border-primary-light px-48 py-16 text-xs text-text-secondary max-lg:px-24 max-sm:px-16'
       >
-        <span>© {new Date().getFullYear()} Wallarm</span>
+        <span>© {YEAR} Wallarm</span>
         <span className='font-mono'>v{import.meta.env.DS_VERSION}</span>
       </footer>
     );
@@ -110,7 +113,7 @@ export function SiteFooter() {
           </nav>
         </div>
         <div className='flex flex-wrap items-center justify-between gap-8 border-t border-white/10 py-24 text-xs text-text-secondary'>
-          <span>© {new Date().getFullYear()} Wallarm. Released under the MIT license.</span>
+          <span>© {YEAR} Wallarm. Released under the MIT license.</span>
           <span className='font-mono'>v{import.meta.env.DS_VERSION}</span>
         </div>
       </div>

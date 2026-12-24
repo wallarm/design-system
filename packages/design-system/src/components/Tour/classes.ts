@@ -5,7 +5,7 @@ import { cn } from '../../utils/cn';
 export const tourSpotlightVariants = cva(
   cn([
     'border-2 border-border-strong-brand',
-    'outline outline-[5px] outline-offset-[3px] outline-states-brand-pressed',
+    'outline-[5px] outline-offset-[3px] outline-states-brand-pressed',
     'pointer-events-none z-50 animate-pulse',
   ]),
   {
@@ -82,7 +82,7 @@ export const tourFooterVariants = cva('flex items-center', {
   },
 });
 
-export const tourProgressVariants = cva('font-regular font-sans text-sm leading-sm', {
+export const tourProgressVariants = cva('font-sans text-sm leading-sm font-normal', {
   variants: {
     type: {
       dialog: 'text-text-secondary',

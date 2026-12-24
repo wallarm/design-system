@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 
 import { useIsKeyPressed } from '../../hooks/useIsKeyPressed';
 import { cn } from '../../utils/cn';
@@ -29,27 +29,19 @@ export const Selection = <T,>({
   children,
 }: SelectionProps<T>) => {
   // Disabled-id registry — populated by <SelectionItem> via context callback.
-  const disabledMapRef = useRef<Map<string, boolean>>(new Map());
-  const [disabledTick, setDisabledTick] = useState(0);
-
-  // oxlint-disable react-hooks/exhaustive-deps -- registry is ref-backed; tick is the re-evaluation trigger
-  const disabledIds = useMemo(() => {
-    const set = new Set<string>();
-    for (const [id, isDisabled] of disabledMapRef.current) {
-      if (isDisabled) set.add(id);
-    }
-    return set;
-  }, [disabledTick]);
-  // oxlint-enable react-hooks/exhaustive-deps
+  const [disabledIds, setDisabledIds] = useState<Set<string>>(() => new Set());
 
   const registerDisabled = useCallback<SelectionContextValue['registerDisabled']>(
     (id, disabled) => {
-      disabledMapRef.current.set(id, disabled);
-      setDisabledTick(t => t + 1);
-      return () => {
-        disabledMapRef.current.delete(id);
-        setDisabledTick(t => t + 1);
-      };
+      const remove = () =>
+        setDisabledIds(prev => {
+          if (!prev.has(id)) return prev;
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+      if (disabled) setDisabledIds(prev => (prev.has(id) ? prev : new Set(prev).add(id)));
+      return remove;
     },
     [],
   );

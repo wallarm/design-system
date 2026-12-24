@@ -62,7 +62,7 @@ export class Lru<V> {
     this.map.set(k, v);
     if (this.map.size <= this.cap) return;
     // oldest first, skipping pinned entries; past the cap only while everything left is pinned
-    for (const [key, value] of [...this.map]) {
+    for (const [key, value] of Array.from(this.map)) {
       if (this.map.size <= this.cap) break;
       if (key === k || this.isPinned(key)) continue; // never the entry just set
       this.map.delete(key);

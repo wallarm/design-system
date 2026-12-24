@@ -31,7 +31,7 @@
 
 ## Linting
 
-- Oxlint rules live in `oxlint.config.mts`; `pnpm lint` fails on errors and on stale suppressions
+- Oxlint rules live in `oxlint.config.mts`; `pnpm lint` fails on any error or warning (`--deny-warnings`) and on stale suppressions
 - When a diagnostic is wrong for a recurring pattern, tune or disable the rule there with a one-line reason
 - Use `// oxlint-disable-next-line <rule> -- <reason>` only for a one-off exception
 

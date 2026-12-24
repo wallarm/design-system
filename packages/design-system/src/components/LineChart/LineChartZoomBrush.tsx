@@ -1,4 +1,13 @@
-import { type FC, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type FC,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { createPortal } from 'react-dom';
 import { ReferenceArea, usePlotArea } from 'recharts';
@@ -76,67 +85,51 @@ export const LineChartZoomBrush: FC<LineChartZoomBrushProps> = ({
   const isPopoverOpen = drag !== null || pending !== null;
   const isPending = pending !== null;
 
-  // Re-render on scroll/resize while the popover is open, so the memoised
-  // viewport rect re-reads. Without this, the portal's `position: fixed`
-  // pins the popover to viewport while the chart slides away on page scroll.
-  // The handler short-circuits when the chart didn't actually move — scrolls
-  // on unrelated subtrees (sidebars, code panels) skip the React re-render.
-  const [scrollTick, setScrollTick] = useState(0);
-  useEffect(() => {
+  // Geometry of the plot in viewport coordinates, measured in a layout effect
+  // (never during render) so the portal's `position: fixed` popover follows
+  // the chart. It is re-measured on popover open, on `plotArea` changes and on
+  // scroll/resize while open — reading on every mousemove would thrash 60Hz
+  // layout. A measure that finds nothing keeps the last reading: recharts can
+  // momentarily return a null `plotArea` while re-measuring mid-drag, and
+  // without the latch the popover would drop to the cursor `clientY` for that
+  // one frame. An unchanged reading keeps the same object, so scrolls on
+  // unrelated subtrees (sidebars, code panels) skip the React re-render.
+  const [popoverGeometry, setPopoverGeometry] = useState<{
+    centerY: number;
+    left: number;
+  } | null>(null);
+  // Closing drops the latched reading (adjusting state during render), so the
+  // next open never starts from a stale position.
+  if (!isPopoverOpen && popoverGeometry !== null) setPopoverGeometry(null);
+  useLayoutEffect(() => {
     if (!isPopoverOpen) return;
-    let lastTop: number | null = null;
-    let lastLeft: number | null = null;
-    const onScroll = () => {
+    const measure = () => {
       const surface = rootRef?.current?.querySelector(RECHARTS_SURFACE);
-      if (!surface) return;
-      const { top, left } = surface.getBoundingClientRect();
-      if (top === lastTop && left === lastLeft) return;
-      lastTop = top;
-      lastLeft = left;
-      setScrollTick(n => n + 1);
+      if (!plotArea || !surface) return;
+      const rect = surface.getBoundingClientRect();
+      const centerY = rect.top + plotArea.y + plotArea.height / 2;
+      const left = rect.left;
+      setPopoverGeometry(prev =>
+        prev && prev.centerY === centerY && prev.left === left ? prev : { centerY, left },
+      );
     };
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
-    window.addEventListener('resize', onScroll);
+    measure();
+    window.addEventListener('scroll', measure, { passive: true, capture: true });
+    window.addEventListener('resize', measure);
     return () => {
-      window.removeEventListener('scroll', onScroll, { capture: true });
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', measure, { capture: true });
+      window.removeEventListener('resize', measure);
     };
-  }, [isPopoverOpen, rootRef]);
-
-  // Reading on every mousemove would thrash 60Hz layout, so re-reads are
-  // gated on `scrollTick` bumps and popover open/close. The cache latches the
-  // last truthy reading inside the memo: recharts can momentarily return a
-  // null `plotArea` while re-measuring mid-drag, and without the fallback
-  // the popover would drop to the cursor `clientY` for that one frame.
-  const cachedGeometryRef = useRef<{ centerY: number; left: number } | null>(null);
-  // oxlint-disable react-hooks/exhaustive-deps -- `scrollTick` invalidates the memo on scroll without being read directly
-  const popoverGeometry = useMemo(() => {
-    if (!isPopoverOpen) {
-      cachedGeometryRef.current = null;
-      return null;
-    }
-    if (!plotArea || !rootRef?.current) return cachedGeometryRef.current;
-    const surface = rootRef.current.querySelector(RECHARTS_SURFACE);
-    if (!surface) return cachedGeometryRef.current;
-    const rect = surface.getBoundingClientRect();
-    const next = {
-      centerY: rect.top + plotArea.y + plotArea.height / 2,
-      left: rect.left,
-    };
-    cachedGeometryRef.current = next;
-    return next;
-  }, [isPopoverOpen, plotArea, rootRef, scrollTick]);
-  // oxlint-enable react-hooks/exhaustive-deps
+  }, [isPopoverOpen, plotArea, rootRef]);
 
   // Captured once when pending begins, cleared when it ends. Combined with
-  // the live left below to shift the popover by the chart's horizontal scroll
+  // the live left above to shift the popover by the chart's horizontal scroll
   // delta — keeps it anchored to the plot column instead of the viewport.
   // Drag doesn't need this: mousemove keeps `clientX` fresh.
-  const pendingAnchorLeft = useMemo(() => {
-    if (!isPending || !rootRef?.current) return null;
-    const surface = rootRef.current.querySelector(RECHARTS_SURFACE);
-    if (!surface) return null;
-    return surface.getBoundingClientRect().left;
+  const [pendingAnchorLeft, setPendingAnchorLeft] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const surface = isPending ? rootRef?.current?.querySelector(RECHARTS_SURFACE) : null;
+    setPendingAnchorLeft(surface ? surface.getBoundingClientRect().left : null);
   }, [isPending, rootRef]);
 
   const centerY = popoverGeometry?.centerY ?? null;

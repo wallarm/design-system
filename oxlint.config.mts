@@ -3,7 +3,7 @@ import { defineConfig } from 'oxlint';
 
 export default defineConfig({
   plugins: ['typescript', 'unicorn', 'oxc', 'react', 'jsx-a11y', 'import'],
-  // Keep additional correctness checks as warnings; former Biome errors stay errors.
+  // Additional correctness checks are warnings; `pnpm lint` runs with --deny-warnings, so they fail CI too.
   categories: { correctness: 'warn' },
   env: { browser: true, node: true },
   // A suppression must keep earning its place; stale ones fail lint.
@@ -293,6 +293,11 @@ export default defineConfig({
       rules: { 'no-console': 'off' },
     },
     { files: ['**/*.d.ts'], rules: { 'no-unused-vars': 'off' } },
+    // HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard.
+    {
+      files: ['packages/design-system/src/components/HoverCard/HoverCard.stories.tsx'],
+      rules: { 'jsx-a11y/no-noninteractive-tabindex': 'off' },
+    },
     // Storybook render callbacks are component entry points.
     { files: ['**/*.stories.{ts,tsx,js,jsx,mjs,cjs}'], rules: { 'react/rules-of-hooks': 'off' } },
     {
@@ -323,7 +328,16 @@ export default defineConfig({
           {
             cwd: `${import.meta.dirname}/apps/website`,
             entryPoint: 'styles/global.css',
-            ignore: ['^rp-', '^sb-annotation(-alt)?$', '^lg-(frame|mesh|blob)$'],
+            // The site's own unlayered classes in styles/global.css.
+            ignore: [
+              '^rp-',
+              '^sb-annotation(-alt)?$',
+              '^lg-(frame|mesh|blob)$',
+              '^landing-',
+              '^sk-(anchor|dim|ext|fill|guide|hatch|line|solid)$',
+              '^doc-(canvas|story|subheading)$',
+              '^site-(tab-(word|label|fx)|footer-card)$',
+            ],
           },
         ],
       },
