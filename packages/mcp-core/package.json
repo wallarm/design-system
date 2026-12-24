@@ -36,6 +36,8 @@
   },
   "devDependencies": {
     "@rslib/core": "catalog:",
+    "@wallarm-org/oxfmt-config": "workspace:*",
+    "@wallarm-org/oxlint-config": "workspace:*",
     "@wallarm-org/typescript-config": "workspace:*",
     "typescript": "catalog:"
   }

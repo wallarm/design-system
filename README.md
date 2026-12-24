@@ -225,8 +225,16 @@ pnpm format:check     # Check formatting without writing
 pnpm typecheck        # TypeScript type checking
 ```
 
-Lint policy lives in `oxlint.config.mts`; there is no separate shared config package.
-It keeps every supported error-level Biome rule as an error, including the restricted
+Lint and format policy lives in two shared packages: `@wallarm-org/oxlint-config`
+(`packages/configs/oxlint-config`, exports `base` and `tailwind()`) and
+`@wallarm-org/oxfmt-config` (`packages/configs/oxfmt-config`, exports `base`). Every app and
+package has its own `oxlint.config.mts` (`extends: [base]`) and `oxfmt.config.mts`
+(`...base`) with only its own overrides; the root configs cover root files, `scripts/` and
+`packages/configs/*`. Oxlint and Oxfmt use the nearest config, so `pnpm lint` at the root
+and in a package check the same thing. Oxlint's `extends` does not carry `env`, `settings`
+or `ignorePatterns`, so each config lists `ignorePatterns: [...base.ignorePatterns, ...]`.
+
+The baseline keeps every supported error-level Biome rule as an error, including the restricted
 global denylist and JSX/ARIA correctness. Additional native correctness checks for
 TypeScript, React, jsx-a11y, imports, Unicorn and Oxc remain warnings, including
 experimental React Compiler diagnostics. Import cycles remain warnings. `pnpm lint`
@@ -235,15 +243,16 @@ runs `oxlint --deny-warnings`, so any warning fails CI: fix it, or suppress it w
 imports because Code Connect does not accept inline type specifiers.
 
 Tailwind uses [`eslint-plugin-better-tailwindcss`](https://github.com/schoero/eslint-plugin-better-tailwindcss)'s
-published **correctness-warn** preset, loaded directly by Oxlint. It checks
+published **correctness-warn** preset, loaded directly by Oxlint through `tailwind({ cwd,
+entryPoint, ignore })` in the design system, website and playground configs. It checks
 unknown, conflicting and dynamically concatenated classes against the real v4
-stylesheet and design tokens. Only known unlayered CSS classes (the website's `landing-`, `sk-`, `doc-` and `site-`
-classes from `styles/global.css`), Rspress's `rp-` namespace, and arbitrary class
+stylesheet and design tokens. Only known unlayered CSS classes (`designSystemClasses` of the design system's stylesheet,
+and the website's `landing-`, `sk-`, `doc-` and `site-` classes from `styles/global.css`), Rspress's `rp-` namespace, and arbitrary class
 names in forwarding tests are exempted from the unknown-class check.
 The plugin is pinned because Oxlint's JavaScript plugin API is still experimental;
 no ESLint runner is needed.
 
-`.oxfmtrc.json` keeps single quotes, semicolons, a 100-column width and 2-space
+The Oxfmt baseline keeps single quotes, semicolons, a 100-column width and 2-space
 indentation (4 for CSS). Oxfmt places `react` and its subpath imports first
 (including type imports), then uses standard import groups separated by blank
 lines. It also owns package.json field ordering and theme-aware Tailwind class

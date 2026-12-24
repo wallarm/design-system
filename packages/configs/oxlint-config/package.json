@@ -1,0 +1,16 @@
+{
+  "name": "@wallarm-org/oxlint-config",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./index.mts"
+  },
+  "dependencies": {
+    "eslint-plugin-better-tailwindcss": "catalog:"
+  },
+  "peerDependencies": {
+    "oxlint": "catalog:"
+  }
+}
