@@ -1,5 +1,6 @@
 import { type Ref, useImperativeHandle } from 'react';
 
+import { prefersReducedMotion } from '../../utils/prefersReducedMotion';
 import { useTableContext } from './TableContext';
 import type { TableHandle, TableScrollToRowOptions } from './types';
 
@@ -42,7 +43,7 @@ export const TableImperativeBridge = ({ handleRef }: TableImperativeBridgeProps)
         if (virtualizer) {
           virtualizer.scrollToIndex(index, {
             align: opts.align ?? 'auto',
-            behavior: opts.behavior,
+            behavior: prefersReducedMotion() ? 'auto' : opts.behavior,
           });
           return true;
         }
@@ -53,7 +54,7 @@ export const TableImperativeBridge = ({ handleRef }: TableImperativeBridgeProps)
         if (!(el instanceof HTMLElement)) return false;
         el.scrollIntoView({
           block: resolveScrollIntoViewBlock(opts.align),
-          behavior: opts.behavior,
+          behavior: prefersReducedMotion() ? 'auto' : opts.behavior,
         });
         return true;
       },

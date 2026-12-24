@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import type { ReactTable, RowData, SortingState } from '@tanstack/react-table';
 
+import { prefersReducedMotion } from '../../../utils/prefersReducedMotion';
 import type { DSTableFeatures } from '../lib';
 
 /**
@@ -24,6 +25,6 @@ export const useSmoothScrollOnSort = <T extends RowData>(
     const target = getScrollTarget();
     if (!target) return;
 
-    target.scrollTo({ top: 0, behavior: 'smooth' });
+    target.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [sorting, getScrollTarget]);
 };

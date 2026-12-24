@@ -28,3 +28,9 @@ Phase handlers ignore child animation events and unrelated transition properties
 
 Unit coverage includes both preferences, phase completion, event filtering,
 AppShell timeout cleanup, and the shared helper's SSR fallback.
+
+Table scroll controls set the body and mirrored header positions together. With
+reduced motion they jump directly to the clamped destination; otherwise a new
+click cancels the previous animation before starting another. Unmount cancels any
+queued frame. Sorting and `scrollToRow` use automatic scrolling under reduced
+motion, including virtualized rows, even if the caller requested smooth scrolling.

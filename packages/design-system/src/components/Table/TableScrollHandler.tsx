@@ -5,11 +5,14 @@ import {
   type MouseEvent,
   type ReactNode,
   useContext,
+  useEffect,
+  useRef,
 } from 'react';
 
 import { createPortal } from 'react-dom';
 
 import { ArrowLeft, ArrowRight } from '../../icons';
+import { prefersReducedMotion } from '../../utils/prefersReducedMotion';
 import { Button } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { useHorizontalScrollState } from './hooks';
@@ -149,6 +152,14 @@ export const TableScrollHandler: FC<TableScrollHandlerProps> = ({ children }) =>
   const { allLeafColumns, containerRef, headerScrollRef } = useTableContext();
   // Self-sufficient scroll state; works for both the default and consumer paths.
   const { atStart, atEnd } = useHorizontalScrollState(containerRef, true);
+  const frameRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    },
+    [],
+  );
 
   // Visible non-pinned area width — computed at click time for accuracy.
   const getScrollPageSize = () => {
@@ -163,19 +174,28 @@ export const TableScrollHandler: FC<TableScrollHandlerProps> = ({ children }) =>
   // by a frame (visibly, in window mode). Animating here and writing both
   // scrollers in the same frame keeps them locked together.
   const scrollBy = (delta: number) => {
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
     const el = containerRef.current;
     if (!el) return;
     const from = el.scrollLeft;
     const to = Math.max(0, Math.min(from + delta, el.scrollWidth - el.clientWidth));
+    if (prefersReducedMotion()) {
+      el.scrollLeft = to;
+      if (headerScrollRef.current) headerScrollRef.current.scrollLeft = to;
+      return;
+    }
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min((now - start) / SCROLL_ANIMATION_MS, 1);
       const x = from + (to - from) * (1 - (1 - t) ** 3);
       el.scrollLeft = x;
       if (headerScrollRef.current) headerScrollRef.current.scrollLeft = x;
-      if (t < 1) requestAnimationFrame(step);
+      frameRef.current = t < 1 ? requestAnimationFrame(step) : null;
     };
-    requestAnimationFrame(step);
+    frameRef.current = requestAnimationFrame(step);
   };
   const scrollLeft = () => scrollBy(-getScrollPageSize());
   const scrollRight = () => scrollBy(getScrollPageSize());
