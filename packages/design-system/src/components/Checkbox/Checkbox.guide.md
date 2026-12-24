@@ -54,6 +54,8 @@ dont: NegativeLabel | A ticked "Do not" is a double negative the user has to unt
 
 Checkbox is a native checkbox input under the drawn box, so the keyboard and screen readers get the standard behavior.
 
+The tick and dash fade and scale with the checked state. Reduced motion removes these transitions and the press scale; disabled and read-only boxes do not scale on press.
+
 ### Keyboard
 
 | Key | What it does |
