@@ -68,18 +68,21 @@ export const progressTrackVariants = cva('relative w-full overflow-hidden', {
   },
 });
 
-export const progressRangeVariants = cva('h-full transition-all duration-300 ease-out', {
-  variants: {
-    size: {
-      xs: 'rounded-full',
-      sm: 'rounded-2',
-      md: 'rounded-4',
-      lg: 'rounded-6',
+export const progressRangeVariants = cva(
+  'h-full transition-[width,background-color] duration-indicator ease-out motion-reduce:transition-none',
+  {
+    variants: {
+      size: {
+        xs: 'rounded-full',
+        sm: 'rounded-2',
+        md: 'rounded-4',
+        lg: 'rounded-6',
+      },
+      color: progressColorMap,
     },
-    color: progressColorMap,
+    defaultVariants: {
+      size: 'xs',
+      color: 'brand',
+    },
   },
-  defaultVariants: {
-    size: 'xs',
-    color: 'brand',
-  },
-});
+);

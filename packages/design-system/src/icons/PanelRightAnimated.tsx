@@ -34,7 +34,7 @@ export const PanelRightAnimated: FC<PanelRightAnimatedProps> = ({ active = false
       height='12'
       rx='1'
       fill='currentColor'
-      style={{ transition: 'x 150ms ease, width 150ms ease' }}
+      className='transition-[x,width] duration-hover ease-out motion-reduce:transition-none'
     />
   </SvgIcon>
 );

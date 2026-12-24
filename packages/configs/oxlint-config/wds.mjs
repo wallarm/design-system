@@ -16,6 +16,51 @@ const SELECTOR_CALLS = new Set([
   '$$',
 ]);
 
+/** Class restrictions cannot inspect inline CSS transition/animation declarations. */
+const noLiteralMotion = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Use motion tokens in transition and animation styles' },
+    messages: {
+      useTokens: 'Use theme/motion.css duration and easing tokens in transition/animation styles.',
+    },
+    schema: [],
+  },
+  create(context) {
+    function check(node) {
+      if (node.type === 'Literal' && typeof node.value === 'string') {
+        if (/(?:\d+(?:\.\d+)?ms|cubic-bezier\()/.test(node.value)) {
+          context.report({ node, messageId: 'useTokens' });
+        }
+      } else if (node.type === 'TemplateLiteral') {
+        for (const quasi of node.quasis) {
+          if (/(?:\d+(?:\.\d+)?ms|cubic-bezier\()/.test(quasi.value.raw)) {
+            context.report({ node: quasi, messageId: 'useTokens' });
+          }
+        }
+      } else if (node.type === 'ConditionalExpression') {
+        check(node.consequent);
+        check(node.alternate);
+      } else if (node.type === 'LogicalExpression') {
+        check(node.left);
+        check(node.right);
+      } else if (node.type === 'BinaryExpression' && node.operator === '+') {
+        check(node.left);
+        check(node.right);
+      }
+    }
+    return {
+      Property(node) {
+        const key =
+          node.key.type === 'Identifier' && !node.computed ? node.key.name : node.key.value;
+        if (/^(?:transition|animation)(?:Duration|Delay|TimingFunction)?$/.test(key)) {
+          check(node.value);
+        }
+      },
+    };
+  },
+};
+
 /** `className={`a ${b}`}`: classes are merged with cn(). */
 const noTemplateClassname = {
   meta: {
@@ -131,6 +176,7 @@ const disableNeedsReason = {
 export default {
   meta: { name: 'wds' },
   rules: {
+    'no-literal-motion': noLiteralMotion,
     'no-template-classname': noTemplateClassname,
     'no-data-slot-locator': noDataSlotLocator,
     'satisfies-meta': satisfiesMeta,
