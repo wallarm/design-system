@@ -29,6 +29,8 @@ const KeyboardShortcutHandler: FC<{
   api: UseDatePickerReturn;
 }> = ({ presets, api }) => {
   useEffect(() => {
+    if (!api.open) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
         return;

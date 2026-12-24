@@ -233,6 +233,8 @@ export const Calendar: FC<CalendarProps> = ({
 
   return (
     <DatePicker.Root
+      lazyMount
+      unmountOnExit
       selectionMode={isRange ? 'range' : 'single'}
       numOfMonths={numOfMonths}
       value={isControlled ? value : undefined}

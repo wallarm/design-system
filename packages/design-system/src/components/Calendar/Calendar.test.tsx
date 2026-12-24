@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { CalendarDate, CalendarDateTime } from '@internationalized/date';
 import { describe, expect, it, rs } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
@@ -81,6 +81,67 @@ const clickDay = async (label: string) => {
   expect(cell).toBeTruthy();
   await userEvent.click(cell as Element);
 };
+
+describe('Closed calendar lifecycle', () => {
+  it('unmounts content on close and preserves a committed value on reopen', async () => {
+    const onChange = rs.fn();
+    const renderState = (open: boolean) => (
+      <Calendar open={open} onChange={onChange} closeOnSelect={false}>
+        <CalendarTrigger>
+          <Button>Open</Button>
+        </CalendarTrigger>
+        <CalendarContent>
+          <CalendarPresets
+            presets={[
+              { label: 'Fixed date', value: [new CalendarDate(2026, 6, 10)], shortcut: 'T' },
+            ]}
+          />
+          <CalendarBody>
+            <CalendarGrids />
+          </CalendarBody>
+        </CalendarContent>
+      </Calendar>
+    );
+    const { rerender } = render(renderState(false));
+    expect(screen.queryByRole('button', { name: /Fixed date/ })).not.toBeInTheDocument();
+    await userEvent.keyboard('t');
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(renderState(true));
+    await userEvent.keyboard('t');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    rerender(renderState(false));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Fixed date/ })).not.toBeInTheDocument(),
+    );
+    await userEvent.keyboard('t');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    rerender(renderState(true));
+    expect(await screen.findByRole('gridcell', { selected: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('gates shortcuts on open even when presets bypass CalendarContent', async () => {
+    const onChange = rs.fn();
+    const renderState = (open: boolean) => (
+      <Calendar open={open} onChange={onChange}>
+        <CalendarPresets
+          presets={[{ label: 'Fixed date', value: [new CalendarDate(2026, 6, 10)], shortcut: 'T' }]}
+        />
+      </Calendar>
+    );
+    const { rerender } = render(renderState(false));
+    await userEvent.keyboard('t');
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(renderState(true));
+    await userEvent.keyboard('t');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    rerender(renderState(false));
+    await userEvent.keyboard('t');
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('Attribute pass-through (compound seams)', () => {
   it('forwards data-analytics-id to the CalendarTrigger via asChild slot merge', () => {
