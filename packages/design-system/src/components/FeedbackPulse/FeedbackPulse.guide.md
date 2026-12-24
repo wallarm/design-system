@@ -8,6 +8,8 @@ FeedbackPulse is a small card in the bottom right corner that asks one question 
 
 It runs in three steps: the question with the scale, then an optional comment with Send, then a short thank-you that closes on its own. You decide when it opens and receive the answer in `onSubmit`. The user can close it at any point.
 
+Hovering the thank-you pauses its progress bar and dismissal timer. With reduced motion the bar stays static while the timer still runs.
+
 | Option | What it gives |
 | --- | --- |
 | `question` | The one question. By default it asks how easy the feature was to use |

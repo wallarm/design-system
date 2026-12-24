@@ -1417,9 +1417,6 @@
   "packages/design-system/src/components/Toast/Toast.tsx": {
     "typescript(consistent-type-assertions)": 3
   },
-  "packages/design-system/src/components/Toast/ToastProgress.tsx": {
-    "eslint(no-restricted-imports)": 1
-  },
   "packages/design-system/src/components/Toast/Toaster.tsx": {
     "typescript(consistent-type-assertions)": 2
   },

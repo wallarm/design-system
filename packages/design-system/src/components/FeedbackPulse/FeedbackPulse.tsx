@@ -13,6 +13,7 @@ import { Presence as ArkUiPresence } from '@ark-ui/react/presence';
 
 import { Check, X } from '../../icons';
 import { Portal as ArkUiPortal } from '../../lib/portal/Portal';
+import { MOTION_DURATION_MS } from '../../theme/motion';
 import { cn } from '../../utils/cn';
 import { prefersReducedMotion } from '../../utils/prefersReducedMotion';
 import type { TestableProps } from '../../utils/testId';
@@ -99,10 +100,10 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
       setRevealDone(false);
       return;
     }
-    // Drop overflow clipping once the ~200ms reveal grow has settled, so the comment's focus
+    // Drop overflow clipping once the panel reveal has settled, so the comment's focus
     // ring paints in full instead of being clipped by the reveal container. Timer (not
     // transitionend) because grid-template-rows transitionend is unreliable across browsers.
-    const timer = setTimeout(() => setRevealDone(true), 250);
+    const timer = setTimeout(() => setRevealDone(true), MOTION_DURATION_MS.panel);
     return () => clearTimeout(timer);
   }, [phase]);
 
@@ -118,7 +119,7 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
     el.style.height = `${from}px`;
     const ac = new AbortController();
     const raf = requestAnimationFrame(() => {
-      el.style.transition = 'height 200ms ease-out';
+      el.style.transition = 'height var(--transition-duration-panel) var(--ease-panel)';
       el.style.height = `${to}px`;
     });
     let failsafe = 0;
@@ -131,7 +132,7 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
     };
     // Failsafe: if the frame/transition never runs (e.g. a backgrounded tab throttles rAF),
     // drop the inline height so the card can't get stuck at the pre-collapse height.
-    failsafe = window.setTimeout(reset, 400);
+    failsafe = window.setTimeout(reset, MOTION_DURATION_MS.panel * 2);
     el.addEventListener(
       'transitionend',
       e => {
@@ -296,7 +297,7 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
                 <div
                   inert={phase !== 'feedback'}
                   className={cn(
-                    'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+                    'grid transition-[grid-template-rows] duration-panel ease-panel motion-reduce:transition-none',
                     phase === 'feedback' ? 'mt-8 grid-rows-[1fr]' : 'grid-rows-[0fr]',
                   )}
                 >
