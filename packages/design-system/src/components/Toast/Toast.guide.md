@@ -54,6 +54,8 @@ Toasts are announced politely and can be reached and closed from the keyboard.
 - A toast never takes focus when it appears. The user stays where they were.
 - Hovering the stack pauses every timer and spreads the toasts out. Up to three are visible at once.
 - The timer also shows as a thin progress bar on the toast, except while loading.
+- The progress bar pauses with the timer on hover or focus. Changing the toast type or duration restarts both; updating only its text preserves elapsed time.
+- Reduced motion keeps opacity fades and shows a static progress bar. Auto-dismiss still follows the timer.
 
 ### Screen readers
 

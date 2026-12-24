@@ -1,53 +1,34 @@
-import { type FC, useCallback, useEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useTestId } from '../../utils/testId';
 
 interface ToastProgressProps {
   duration: number;
 }
 
 export const ToastProgress: FC<ToastProgressProps> = ({ duration }) => {
-  const [progress, setProgress] = useState(0);
-  const elapsedRef = useRef(0);
-  const lastTickRef = useRef(0);
-  const rafRef = useRef(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const isPaused = useCallback(() => {
-    const root = containerRef.current?.closest('[data-scope="toast"][data-part="root"]');
-    return root?.hasAttribute('data-paused') ?? false;
-  }, []);
-
-  useEffect(() => {
-    lastTickRef.current = performance.now();
-
-    const tick = (now: number) => {
-      if (!isPaused()) {
-        elapsedRef.current += now - lastTickRef.current;
-      }
-      lastTickRef.current = now;
-
-      const fraction = Math.min(elapsedRef.current / duration, 1);
-      setProgress(fraction);
-
-      if (fraction < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      }
-    };
-
-    rafRef.current = requestAnimationFrame(tick);
-
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [duration, isPaused]);
+  const testId = useTestId('progress');
+  // Freeze the full duration: Zag's inherited --duration becomes the remaining
+  // time on pause, which would otherwise rescale an already-running animation.
 
   return (
     <div
-      ref={containerRef}
-      className={cn('pointer-events-none absolute inset-0 overflow-hidden rounded-16')}
+      aria-hidden
+      data-slot='toast-progress'
+      data-testid={testId}
+      data-duration={duration}
+      className={cn(
+        'pointer-events-none absolute inset-0 overflow-hidden rounded-16 [--progress-duration:attr(data-duration_ms)]',
+      )}
     >
       <div
-        className='h-full bg-states-primary-alt-default-alt transition-none'
-        style={{ width: `${progress * 100}%` }}
+        key={duration}
+        className={cn(
+          'h-full origin-left bg-states-primary-alt-default-alt',
+          'animate-[ds-timed-progress_var(--progress-duration)_linear_forwards] group-data-[paused]:[animation-play-state:paused] motion-reduce:animate-none',
+          (duration <= 0 || !Number.isFinite(duration)) && 'animate-none',
+        )}
       />
     </div>
   );

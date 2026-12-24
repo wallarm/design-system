@@ -6,3 +6,14 @@
        from toast controls still render above the toast itself. */
     --toast-z-index: 900;
 }
+
+/* Shared by Toast and FeedbackPulse. The timeout remains independent of the
+   visual animation, so reduced motion can keep a static bar. */
+@keyframes ds-timed-progress {
+    from {
+        scale: 0 1;
+    }
+    to {
+        scale: 1 1;
+    }
+}
