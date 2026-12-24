@@ -20,7 +20,9 @@ export const SegmentedTabsContent: FC<SegmentedTabsContentProps> = ({
 
   return (
     <ArkUiTabs.Content
-      className={cn('outline-none')}
+      className={cn(
+        'transition-opacity duration-fade outline-none motion-reduce:transition-none starting:opacity-0',
+      )}
       data-testid={testId}
       value={value}
       asChild={asChild}

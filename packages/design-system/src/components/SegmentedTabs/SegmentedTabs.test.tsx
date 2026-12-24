@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
@@ -132,5 +132,40 @@ describe('fullWidth', () => {
     renderWithWidth(true);
 
     expect(screen.getByTestId('seg').className).toContain('[&_[data-part=list]]:w-full');
+  });
+});
+
+describe('Indicator', () => {
+  it('keeps the decorative dot mounted across indicator and selection changes', async () => {
+    const tabs = (indicator: boolean, value: string) => (
+      <SegmentedTabs value={value} data-testid='seg'>
+        <SegmentedTabsList>
+          <SegmentedTabsTrigger value='one' indicator={indicator} data-testid='one'>
+            One
+          </SegmentedTabsTrigger>
+          <SegmentedTabsTrigger value='two'>Two</SegmentedTabsTrigger>
+        </SegmentedTabsList>
+      </SegmentedTabs>
+    );
+    const { rerender } = render(tabs(false, 'one'));
+    const trigger = screen.getByTestId('one');
+    const dot = within(trigger).getByTestId('seg--trigger-indicator');
+
+    await act(async () => {
+      rerender(tabs(true, 'one'));
+    });
+    expect(within(trigger).getByTestId('seg--trigger-indicator')).toBe(dot);
+    expect(dot).toHaveAttribute('aria-hidden', 'true');
+    expect(trigger).toHaveAccessibleName('One');
+
+    await act(async () => {
+      rerender(tabs(true, 'two'));
+    });
+    expect(within(trigger).getByTestId('seg--trigger-indicator')).toBe(dot);
+
+    await act(async () => {
+      rerender(tabs(false, 'one'));
+    });
+    expect(within(trigger).getByTestId('seg--trigger-indicator')).toBe(dot);
   });
 });
