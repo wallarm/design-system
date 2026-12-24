@@ -17,7 +17,14 @@ export interface StepperIndicatorProps extends HTMLAttributes<HTMLSpanElement>, 
 }
 
 const renderDefault = (status: StepperVisualStatus, index: number) => {
-  if (status === 'completed') return <Check size='sm' />;
+  if (status === 'completed') {
+    return (
+      <Check
+        size='sm'
+        className='transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0'
+      />
+    );
+  }
   if (status === 'danger') return '!';
   return index + 1;
 };

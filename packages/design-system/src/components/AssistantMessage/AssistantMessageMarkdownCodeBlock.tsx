@@ -49,7 +49,7 @@ export const AssistantMessageMarkdownCodeBlock: FC<AssistantMessageMarkdownCodeB
       data-testid={useTestId('code-block', testIdProp)}
     >
       {complete && (
-        <CodeSnippetActions>
+        <CodeSnippetActions className='transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0'>
           <CodeSnippetCopyButton />
         </CodeSnippetActions>
       )}

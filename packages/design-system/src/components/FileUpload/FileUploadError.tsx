@@ -44,7 +44,11 @@ export const FileUploadError: FC<FileUploadErrorProps> = ({
       role='alert'
       data-slot='file-upload-error'
       data-testid={testId}
-      className={cn(fileUploadErrorClassNames, className)}
+      className={cn(
+        fileUploadErrorClassNames,
+        'transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0',
+        className,
+      )}
     >
       {ctx.rejections.flatMap((rejection, i) =>
         rejection.errors.map(code => (

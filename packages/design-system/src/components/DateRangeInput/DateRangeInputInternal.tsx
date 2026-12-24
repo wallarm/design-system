@@ -94,10 +94,14 @@ export const DateRangeInputInternal: FC = () => {
 
         {!readOnly && (
           <InputGroupAddon align='inline-end'>
-            <div className={cn(!hasAnyValue && 'invisible')}>
-              {/* When the button is invisible we also disable it — this removes it
-                  from tab order and from the accessibility tree so users don't
-                  Tab into a no-op control. */}
+            <div
+              inert={!hasAnyValue}
+              className={cn(
+                'transition-opacity duration-fade motion-reduce:transition-none',
+                !hasAnyValue && 'pointer-events-none opacity-0',
+              )}
+            >
+              {/* Keep the hidden clear control out of tab order and hit testing. */}
               <TemporalClear onClick={handleClear} disabled={disabled || !hasAnyValue} />
             </div>
           </InputGroupAddon>
