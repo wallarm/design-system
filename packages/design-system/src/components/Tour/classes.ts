@@ -7,6 +7,9 @@ export const tourSpotlightVariants = cva(
     'border-2 border-border-strong-brand',
     'outline-[5px] outline-offset-[3px] outline-states-brand-pressed',
     'pointer-events-none z-50 animate-pulse motion-reduce:animate-none',
+    // Zag suppresses same-target positioning updates, but clears its inline
+    // duration when changing targets so this transition can run.
+    'transition-[top,left,width,height] duration-indicator ease-panel motion-reduce:transition-none',
   ]),
   {
     variants: {
@@ -35,12 +38,14 @@ export const tourContentVariants = cva(
     variants: {
       type: {
         dialog: [
+          'origin-center motion-dialog',
           'w-[400px]',
           'items-center',
           'bg-bg-surface-2 text-text-primary',
           'rounded-12 border border-border-primary-light shadow-xl',
         ],
         tooltip: [
+          'origin-(--transform-origin) motion-popup',
           'max-w-[400px] min-w-[256px]',
           'items-start',
           'bg-component-tooltip-bg text-text-primary-alt',
@@ -82,7 +87,7 @@ export const tourFooterVariants = cva('flex items-center', {
   },
 });
 
-export const tourProgressVariants = cva('font-sans text-sm leading-sm font-normal', {
+export const tourProgressVariants = cva('font-sans text-sm leading-sm font-normal tabular-nums', {
   variants: {
     type: {
       dialog: 'text-text-secondary',

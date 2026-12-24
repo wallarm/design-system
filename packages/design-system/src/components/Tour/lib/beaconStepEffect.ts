@@ -12,9 +12,7 @@ const BEACON_CIRCLE_GAP = 4;
  */
 const createBeaconOverlay = (el: HTMLElement, shape: 'rect' | 'circle' = 'rect'): VoidFunction => {
   const beacon = document.createElement('div');
-  let rafId = 0;
-
-  // Continuously sync position with the target via rAF
+  // Read layout only when the target or its surroundings change.
   const syncPosition = () => {
     const rect = el.getBoundingClientRect();
 
@@ -33,17 +31,28 @@ const createBeaconOverlay = (el: HTMLElement, shape: 'rect' | 'circle' = 'rect')
       beacon.style.height = `${rect.height + offset * 2}px`;
       beacon.style.borderRadius = style.borderRadius;
     }
-
-    rafId = requestAnimationFrame(syncPosition);
   };
 
-  beacon.className = cn(tourSpotlightVariants({ shape }), 'absolute');
+  beacon.className = cn(tourSpotlightVariants({ shape }), 'absolute transition-none');
 
   document.body.appendChild(beacon);
   syncPosition();
 
+  const observer = new ResizeObserver(syncPosition);
+  // Ancestor resizing can move a target without changing its own dimensions.
+  let ancestor: HTMLElement | null = el;
+  while (ancestor) {
+    observer.observe(ancestor);
+    ancestor = ancestor.parentElement;
+  }
+  // Capture nested scrollers too; their scroll events do not bubble.
+  window.addEventListener('scroll', syncPosition, { capture: true, passive: true });
+  window.addEventListener('resize', syncPosition);
+
   return () => {
-    cancelAnimationFrame(rafId);
+    observer.disconnect();
+    window.removeEventListener('scroll', syncPosition, true);
+    window.removeEventListener('resize', syncPosition);
     beacon.remove();
   };
 };
