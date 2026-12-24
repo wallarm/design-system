@@ -26,8 +26,9 @@ describe('Toast progress motion', () => {
       </Profiler>,
     );
     const progress = screen.getByTestId('toast--progress');
-    expect(progress).toHaveAttribute('data-duration', '5000');
-    expect(progress).not.toHaveAttribute('style');
+    expect(progress.style.getPropertyValue('--progress-duration')).toBe('5000ms');
+    expect(Array.from(progress.style)).toEqual(['--progress-duration']);
+    expect(progress).not.toHaveAttribute('data-duration');
     expect(progress.firstElementChild).not.toHaveAttribute('style');
     expect(progress.firstElementChild).toHaveClass('motion-reduce:animate-none');
     const commits = onRender.mock.calls.length;
@@ -62,6 +63,8 @@ describe('Toast progress motion', () => {
     expect(next).not.toBe(progress);
     act(() => toaster.update('update', { duration: 10000 }));
     expect(screen.getByTestId('update--progress')).not.toBe(next);
-    expect(screen.getByTestId('update--progress')).toHaveAttribute('data-duration', '10000');
+    expect(
+      screen.getByTestId('update--progress').style.getPropertyValue('--progress-duration'),
+    ).toBe('10000ms');
   });
 });

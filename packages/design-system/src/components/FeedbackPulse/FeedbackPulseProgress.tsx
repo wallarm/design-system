@@ -1,5 +1,5 @@
 // FeedbackPulseProgress.tsx  — mirrors Toast/ToastProgress, decoupled from the toast DOM scope.
-import { type FC, useEffect, useRef } from 'react';
+import { type CSSProperties, type FC, useEffect, useRef } from 'react';
 
 import { useSyncRef } from '../../hooks/useSyncRef';
 import { cn } from '../../utils/cn';
@@ -42,16 +42,18 @@ export const FeedbackPulseProgress: FC<FeedbackPulseProgressProps> = ({
     };
   }, [duration, paused]);
 
+  const variables: CSSProperties & { '--progress-duration': string } = {
+    '--progress-duration': `${duration}ms`,
+  };
+
   return (
     <div
       aria-hidden
       data-slot='feedback-pulse-progress'
       data-testid={testId}
       data-paused={paused ? '' : undefined}
-      data-duration={duration}
-      className={cn(
-        'pointer-events-none absolute inset-0 overflow-hidden rounded-12 [--progress-duration:attr(data-duration_ms)]',
-      )}
+      style={variables}
+      className={cn('pointer-events-none absolute inset-0 overflow-hidden rounded-12')}
     >
       <div
         key={duration}

@@ -76,8 +76,9 @@ describe('FeedbackPulseProgress', () => {
       <FeedbackPulseProgress duration={2000} onComplete={onComplete} data-testid='progress' />,
     );
     expect(getByTestId('progress').firstElementChild).not.toBe(bar);
-    expect(getByTestId('progress')).toHaveAttribute('data-duration', '2000');
-    expect(getByTestId('progress')).not.toHaveAttribute('style');
+    expect(getByTestId('progress').style.getPropertyValue('--progress-duration')).toBe('2000ms');
+    expect(Array.from(getByTestId('progress').style)).toEqual(['--progress-duration']);
+    expect(getByTestId('progress')).not.toHaveAttribute('data-duration');
     act(() => rs.advanceTimersByTime(1999));
     expect(onComplete).not.toHaveBeenCalled();
     act(() => rs.advanceTimersByTime(1));

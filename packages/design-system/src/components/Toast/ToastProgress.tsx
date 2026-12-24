@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { CSSProperties, FC } from 'react';
 
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
@@ -11,16 +11,17 @@ export const ToastProgress: FC<ToastProgressProps> = ({ duration }) => {
   const testId = useTestId('progress');
   // Freeze the full duration: Zag's inherited --duration becomes the remaining
   // time on pause, which would otherwise rescale an already-running animation.
+  const variables: CSSProperties & { '--progress-duration': string } = {
+    '--progress-duration': `${duration}ms`,
+  };
 
   return (
     <div
       aria-hidden
       data-slot='toast-progress'
       data-testid={testId}
-      data-duration={duration}
-      className={cn(
-        'pointer-events-none absolute inset-0 overflow-hidden rounded-16 [--progress-duration:attr(data-duration_ms)]',
-      )}
+      style={variables}
+      className={cn('pointer-events-none absolute inset-0 overflow-hidden rounded-16')}
     >
       <div
         key={duration}
