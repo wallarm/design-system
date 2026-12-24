@@ -3,9 +3,10 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { describe, expect, it } from '@rstest/core';
-import { parse } from 'postcss';
+import { parse, type Rule } from 'postcss';
 import { compile } from 'tailwindcss';
 
+import { cn } from '../utils/cn';
 import { MOTION_DURATION_MS } from './motion';
 
 const motion = readFileSync(path.join(__dirname, 'motion.css'), 'utf8');
@@ -79,7 +80,12 @@ const buildTheme = async (candidates: string[]) => {
 
 describe('motion tokens', () => {
   it('pins every duration, easing and default value', () => {
-    expect(tokens(motion)).toEqual({ ...durationTokens, ...easingTokens, ...defaultTokens });
+    const theme = parse(motion).nodes.find(node => node.type === 'atrule' && node.name === 'theme');
+    expect(tokens(theme?.toString() ?? '')).toEqual({
+      ...durationTokens,
+      ...easingTokens,
+      ...defaultTokens,
+    });
   });
 
   it('keeps the JS timer durations equal to the CSS durations', () => {
@@ -146,5 +152,90 @@ describe('motion tokens', () => {
       });
     }
     expect(tokens(css)).toMatchObject(defaultTokens);
+  });
+});
+
+const ownDeclarations = (rule: Rule) =>
+  Object.fromEntries(
+    rule.nodes.flatMap(node => (node.type === 'decl' ? [[node.prop, node.value]] : [])),
+  );
+
+describe('presence motion recipes', () => {
+  it.each(['motion-popup', 'motion-dialog', 'motion-scrim'])(
+    '%s compiles a transition enter and an equally timed exit hold',
+    async recipe => {
+      const css = await buildTheme([recipe]);
+      const root = parse(css);
+      const rules: Rule[] = [];
+      root.walkRules(`.${recipe}`, rule => {
+        rules.push(rule);
+      });
+      expect(rules).toHaveLength(1);
+      const rule = rules[0];
+      if (!rule) throw new Error(`Missing ${recipe}`);
+      const scrim = recipe === 'motion-scrim';
+      const enter = scrim
+        ? 'var(--transition-duration-overlay)'
+        : 'var(--ds-motion-enter, var(--transition-duration-popup))';
+      const exit = scrim
+        ? 'var(--transition-duration-overlay-exit)'
+        : 'var(--ds-motion-exit, var(--transition-duration-popup-exit))';
+      expect(ownDeclarations(rule)).toMatchObject({
+        opacity: '1',
+        'transition-property': scrim ? 'opacity' : 'opacity, transform',
+        'transition-duration': enter,
+        'transition-timing-function': 'var(--ease-panel)',
+      });
+      expect(ownDeclarations(rule)).not.toHaveProperty('animation');
+      if (recipe === 'motion-dialog') {
+        expect(ownDeclarations(rule)).toMatchObject({
+          '--ds-motion-enter': 'var(--transition-duration-overlay)',
+          '--ds-motion-exit': 'var(--transition-duration-overlay-exit)',
+        });
+      }
+      const closed = rule.nodes.find(
+        node => node.type === 'rule' && node.selector.includes('closed'),
+      );
+      if (closed?.type !== 'rule') throw new Error('Missing closed state');
+      expect(ownDeclarations(closed)).toMatchObject({
+        opacity: '0',
+        'transition-duration': exit,
+        'transition-timing-function': 'var(--ease-out)',
+        animation: `ds-presence-hold ${exit} linear`,
+      });
+      const starting = rule.nodes.find(
+        node => node.type === 'atrule' && node.name === 'starting-style',
+      );
+      expect(starting?.toString()).toContain('opacity: 0');
+      if (scrim) {
+        expect(rule.toString()).not.toContain('transform');
+      } else {
+        expect(ownDeclarations(rule).transform).toBe('scale(1)');
+        expect(ownDeclarations(closed).transform).toBe('scale(var(--ds-motion-scale, .96))');
+        expect(starting?.toString()).toContain('scale(var(--ds-motion-scale, .96))');
+        const reduced = rule.nodes.find(node => node.type === 'atrule' && node.name === 'media');
+        expect(reduced?.toString()).toContain('(prefers-reduced-motion: reduce)');
+        expect(tokens(reduced?.toString() ?? '')).toEqual({ '--ds-motion-scale': '1' });
+        expect(reduced?.toString()).not.toMatch(/animation|opacity|transition/);
+      }
+      const holds: string[] = [];
+      root.walkAtRules('keyframes', keyframes => {
+        if (keyframes.params === 'ds-presence-hold') holds.push(keyframes.toString());
+      });
+      expect(holds).toHaveLength(1);
+      expect(tokens(holds[0] ?? '')).toEqual({ '--ds-presence-hold': '1' });
+      expect(holds[0]).not.toMatch(/opacity|transform|visibility/);
+    },
+  );
+
+  it('emits transition-none after every recipe so resizing can disable transitions', async () => {
+    const recipes = ['motion-popup', 'motion-dialog', 'motion-scrim'];
+    const css = await buildTheme([...recipes, 'transition-none']);
+    expect(declarations(css, '.transition-none')).toEqual({ 'transition-property': 'none' });
+    for (const recipe of recipes) {
+      expect(cn(recipe, 'transition-none')).toBe(`${recipe} transition-none`);
+      expect(css.indexOf(`.${recipe} {`)).toBeGreaterThan(-1);
+      expect(css.indexOf('.transition-none {')).toBeGreaterThan(css.indexOf(`.${recipe} {`));
+    }
   });
 });

@@ -35,3 +35,61 @@
     --default-transition-duration: 150ms;
     --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
 }
+
+/* Ark Presence waits for an animation before unmounting. The unused property
+   keeps it mounted while transitions retarget from their current visual value.
+   Keep the open state animation-free and the hold as long as the exit. */
+@keyframes ds-presence-hold {
+    to {
+        --ds-presence-hold: 1;
+    }
+}
+
+@utility motion-popup {
+    opacity: 1;
+    transform: scale(1);
+    transition-property: opacity, transform;
+    transition-duration: var(--ds-motion-enter, var(--transition-duration-popup));
+    transition-timing-function: var(--ease-panel);
+
+    @starting-style {
+        opacity: 0;
+        transform: scale(var(--ds-motion-scale, .96));
+    }
+
+    &[data-state='closed'] {
+        opacity: 0;
+        transform: scale(var(--ds-motion-scale, .96));
+        transition-duration: var(--ds-motion-exit, var(--transition-duration-popup-exit));
+        transition-timing-function: var(--ease-out);
+        animation: ds-presence-hold var(--ds-motion-exit, var(--transition-duration-popup-exit)) linear;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        --ds-motion-scale: 1;
+    }
+}
+
+@utility motion-dialog {
+    @apply motion-popup;
+    --ds-motion-enter: var(--transition-duration-overlay);
+    --ds-motion-exit: var(--transition-duration-overlay-exit);
+}
+
+@utility motion-scrim {
+    opacity: 1;
+    transition-property: opacity;
+    transition-duration: var(--transition-duration-overlay);
+    transition-timing-function: var(--ease-panel);
+
+    @starting-style {
+        opacity: 0;
+    }
+
+    &[data-state='closed'] {
+        opacity: 0;
+        transition-duration: var(--transition-duration-overlay-exit);
+        transition-timing-function: var(--ease-out);
+        animation: ds-presence-hold var(--transition-duration-overlay-exit) linear;
+    }
+}
