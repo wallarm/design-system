@@ -88,11 +88,12 @@ describe('FilterCascade with plain items', () => {
     const content = screen.getByTestId('region--content');
     expect(content).toHaveAttribute('hidden');
     await open('region');
-    expect(content).not.toHaveAttribute('hidden');
+    await waitFor(() => expect(content).not.toHaveAttribute('hidden'));
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(content).toHaveAttribute('hidden'));
     expect(content).toHaveAttribute('inert');
     await open('region');
+    await waitFor(() => expect(content).not.toHaveAttribute('hidden'));
     expect(screen.getByTestId('region--content')).toBe(content);
     expect(content).not.toHaveAttribute('inert');
   });

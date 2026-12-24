@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
 import { describe, expect, it, rs } from '@rstest/core';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
+import { MOTION_DURATION_MS } from '../../../theme/motion';
 import { FilterInput } from '../FilterInput';
 import type { Condition, ExprNode, FieldMetadata, Group } from '../types';
 
@@ -44,31 +45,60 @@ const sampleFields = [
 
 describe('FilterInput', () => {
   it('keeps the value menu payload through the final exit after discarding the builder', async () => {
-    const sheet = document.createElement('style');
-    sheet.textContent = `
-      .motion-popup { animation-name: none; }
-      .motion-popup[data-state='closed']:not([data-motion-handoff]) {
-        animation-name: ds-presence-hold;
+    // Zag caches getComputedStyle; jsdom's result is a snapshot, unlike the live
+    // browser object. Keep the exit name live or Presence unmounts on its next frame.
+    const getComputedStyle = window.getComputedStyle.bind(window);
+    const styleSpy = rs.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      const style = getComputedStyle(element, pseudo);
+      if (element.classList.contains('motion-popup')) {
+        Object.defineProperties(style, {
+          animationName: {
+            get: () =>
+              element.getAttribute('data-state') === 'closed' &&
+              !element.hasAttribute('data-motion-handoff')
+                ? 'ds-presence-hold'
+                : 'none',
+          },
+          animationDuration: { value: `${MOTION_DURATION_MS.popupExit}ms` },
+        });
       }
-    `;
-    document.head.append(sheet);
+      return style;
+    });
+    // Control frames from mount onward so the open animation-name snapshot also
+    // settles before closing, even when the host event loop is busy.
+    rs.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    const { unmount } = render(<FilterInput fields={sampleFields} data-testid='fi' />);
     try {
       const user = userEvent.setup();
-      render(<FilterInput fields={sampleFields} data-testid='fi' />);
-      await user.click(screen.getByRole('combobox'));
-      await user.click(await findMenuitem('Status'));
-      await user.click(await findMenuitem(/^is =$/));
-      await findMenuitem('Active');
-      const valueMenu = screen.getByRole('menu');
+      const click = async (element: HTMLElement) => {
+        await user.click(element);
+        await act(async () => {
+          rs.advanceTimersToNextFrame();
+        });
+      };
+      await click(screen.getByRole('combobox'));
+      await click(await findMenuitem('Status'));
+      await click(await findMenuitem(/^is =$/));
+      const valueMenu = (await findMenuitem('Active')).closest<HTMLElement>('[role="menu"]');
+      if (!valueMenu) throw new Error('Active must be inside the value menu');
+      // Presence decides whether to retain the exit on rAF and only then installs
+      // animationend. Control that frame instead of racing it with the assertions.
       await user.keyboard('{Escape}');
+      await act(async () => {
+        rs.advanceTimersToNextFrame();
+      });
       expect(valueMenu).toBeInTheDocument();
       expect(valueMenu).toHaveAttribute('data-state', 'closed');
       expect(valueMenu).not.toHaveAttribute('data-motion-handoff');
       expect(within(valueMenu).getByText('Active')).toBeInTheDocument();
-      fireEvent.animationEnd(valueMenu, { animationName: 'ds-presence-hold' });
-      await waitFor(() => expect(valueMenu).not.toBeInTheDocument());
+      await act(async () => {
+        fireEvent.animationEnd(valueMenu, { animationName: 'ds-presence-hold' });
+      });
+      expect(valueMenu).not.toBeInTheDocument();
     } finally {
-      sheet.remove();
+      unmount();
+      rs.useRealTimers();
+      styleSpy.mockRestore();
     }
   });
 
@@ -77,16 +107,20 @@ describe('FilterInput', () => {
     render(<FilterInput fields={sampleFields} data-testid='fi' />);
     await user.click(screen.getByRole('combobox'));
     const fieldMenu = await screen.findByTestId('fi--field-menu');
+    await waitFor(() => expect(fieldMenu).toHaveAttribute('data-state', 'open'));
     expect(fieldMenu).not.toHaveAttribute('data-motion-handoff');
     await user.click(await findMenuitem('Status'));
     const operatorMenu = await screen.findByTestId('fi--operator-menu');
+    await waitFor(() => expect(operatorMenu).toHaveAttribute('data-state', 'open'));
     expect(operatorMenu).toHaveAttribute('data-motion-handoff', 'true');
     await user.click(await findMenuitem(/^is =$/));
-    const valueMenu = await screen.findByRole('menu');
+    const valueMenu = (await findMenuitem('Active')).closest('[role="menu"]');
     expect(valueMenu).toHaveAttribute('data-motion-handoff', 'true');
     await user.click(await findMenuitem('Active'));
     // Commit returns focus to the input and opens the next field menu.
-    await screen.findByTestId('fi--field-menu');
+    await waitFor(() =>
+      expect(screen.getByTestId('fi--field-menu')).toHaveAttribute('data-state', 'open'),
+    );
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     await user.click(screen.getByRole('combobox'));
