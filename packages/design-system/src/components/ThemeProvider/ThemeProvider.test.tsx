@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
 import { ThemeProvider } from './ThemeProvider';
@@ -44,6 +44,102 @@ const FrameStyleProbe = () => {
     </button>
   );
 };
+
+const ThemeProbe = () => {
+  const { theme, setTheme } = useTheme();
+  return (
+    <button type='button' onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
+      {theme}
+    </button>
+  );
+};
+
+describe('ThemeProvider transition suppression', () => {
+  const frames = new Map<number, FrameRequestCallback>();
+  let frameId = 0;
+
+  beforeEach(() => {
+    rs.stubGlobal('localStorage', createMemoryStorage());
+    document.documentElement.setAttribute('data-theme', 'light');
+    frames.clear();
+    rs.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      frames.set(++frameId, callback);
+      return frameId;
+    });
+    rs.spyOn(window, 'cancelAnimationFrame').mockImplementation(id => {
+      frames.delete(id);
+    });
+  });
+
+  afterEach(() => {
+    rs.restoreAllMocks();
+    rs.unstubAllGlobals();
+    document.documentElement.removeAttribute('data-theme-changing');
+  });
+
+  it('suppresses transitions during the palette change and restores them next frame', () => {
+    const root = document.documentElement;
+    render(
+      <ThemeProvider>
+        <ThemeProbe />
+      </ThemeProvider>,
+    );
+    expect(root).not.toHaveAttribute('data-theme-changing');
+    expect(frames.size).toBe(0);
+
+    fireEvent.click(screen.getByRole('button'));
+    expect(root).toHaveAttribute('data-theme', 'dark');
+    expect(root).toHaveAttribute('data-theme-changing');
+    expect(localStorage.getItem('wasd-theme')).toBe('dark');
+    expect(frames.size).toBe(1);
+
+    act(() => frames.forEach(callback => callback(0)));
+    expect(root).not.toHaveAttribute('data-theme-changing');
+  });
+
+  it('cancels the previous cleanup when toggled again before the next frame', () => {
+    render(
+      <ThemeProvider>
+        <ThemeProbe />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(1);
+    expect(frames.size).toBe(1);
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(document.documentElement).toHaveAttribute('data-theme-changing');
+    act(() => frames.forEach(callback => callback(0)));
+    expect(document.documentElement).not.toHaveAttribute('data-theme-changing');
+  });
+
+  it('removes suppression and cancels the frame when unmounted during a switch', () => {
+    const { unmount } = render(
+      <ThemeProvider>
+        <ThemeProbe />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button'));
+    unmount();
+
+    expect(frames.size).toBe(0);
+    expect(document.documentElement).not.toHaveAttribute('data-theme-changing');
+  });
+
+  it('does not suppress entry transitions on the first theme assignment', () => {
+    document.documentElement.removeAttribute('data-theme');
+    render(
+      <ThemeProvider>
+        <ThemeProbe />
+      </ThemeProvider>,
+    );
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(document.documentElement).not.toHaveAttribute('data-theme-changing');
+    expect(frames.size).toBe(0);
+  });
+});
 
 describe('ThemeProvider frame style', () => {
   beforeEach(() => {
