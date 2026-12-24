@@ -55,15 +55,16 @@ export const ValueMenuItem: FC<ValueMenuItemProps> = ({
     )}
 
     {/* Checkbox for multi-select, checkmark for single-select */}
-    {multiSelect ? (
-      <div className='ml-auto flex shrink-0 items-start justify-end'>
-        <Checkmark checkedState={isChecked} />
-      </div>
-    ) : isChecked ? (
-      <div className='ml-auto flex shrink-0 items-start justify-end'>
-        <Checkmark checkedState />
-      </div>
-    ) : null}
+    <div className='ml-auto flex shrink-0 items-start justify-end'>
+      <Checkmark
+        checkedState={isChecked}
+        className={
+          !multiSelect
+            ? 'transition-opacity duration-fade ease-out data-[state=unchecked]:opacity-0 motion-reduce:transition-opacity'
+            : undefined
+        }
+      />
+    </div>
 
     {/* Submenu arrow */}
     {/* oxlint-disable-next-line typescript/no-deprecated -- back-compat: consumers still passing `hasSubmenu` keep their arrow */}

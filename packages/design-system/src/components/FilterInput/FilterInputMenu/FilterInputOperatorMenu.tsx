@@ -22,6 +22,7 @@ import {
 import type { FieldType, FilterInputDropdownItem, FilterOperator } from '../types';
 import { useKeyboardNav } from './hooks/useKeyboardNav';
 import { MenuEmptyState } from './MenuEmptyState';
+import { useFilterInputMenuMotion } from './menuMotion';
 
 /**
  * Build operator groups for a custom operators list. The list is authoritative
@@ -106,6 +107,7 @@ export const FilterInputOperatorMenu: FC<FilterInputOperatorMenuProps> = ({
   className,
   'data-testid': testIdProp,
 }) => {
+  const motion = useFilterInputMenuMotion('operator');
   const testId = useTestId('operator-menu', testIdProp);
   const query = filterText.toLowerCase();
 
@@ -165,7 +167,8 @@ export const FilterInputOperatorMenu: FC<FilterInputOperatorMenuProps> = ({
     >
       <DropdownMenuContent
         ref={menuRef}
-        className={cn('max-h-[430px] w-256', className)}
+        className={cn('max-h-[430px] w-256', motion.className, className)}
+        data-motion-handoff={motion['data-motion-handoff']}
         data-filter-input-menu='true'
         data-testid={testId}
       >

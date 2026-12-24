@@ -83,6 +83,20 @@ describe('FilterCascade with plain items', () => {
     expect(trigger).toHaveAccessibleName('Region');
   });
 
+  it('retains the same content node across close and reopen for positioning', async () => {
+    render(<Plain />);
+    const content = screen.getByTestId('region--content');
+    expect(content).toHaveAttribute('hidden');
+    await open('region');
+    expect(content).not.toHaveAttribute('hidden');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(content).toHaveAttribute('hidden'));
+    expect(content).toHaveAttribute('inert');
+    await open('region');
+    expect(screen.getByTestId('region--content')).toBe(content);
+    expect(content).not.toHaveAttribute('inert');
+  });
+
   it('opens a level on hover and picks a path', async () => {
     const onValueChange = rs.fn();
     render(<Plain onValueChange={onValueChange} />);

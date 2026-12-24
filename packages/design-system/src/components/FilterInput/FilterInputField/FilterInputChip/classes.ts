@@ -1,5 +1,7 @@
 import { cva } from 'class-variance-authority';
 
+import { cn } from '../../../../utils/cn';
+
 /** Selection highlight applied via Ctrl+A (parent data attr) and drag (wrapper data attr) */
 const selectionHighlight = [
   'group-data-[selected-all]/filter-input:bg-bg-light-info group-data-[selected-all]/filter-input:border-border-info',
@@ -14,7 +16,10 @@ const hiddenWhenSelected = [
 
 /** Base chip container styles shared by FilterInputChip and FilterInputConnectorChip */
 export const chipVariants = cva(
-  `group/chip relative flex h-22 items-center justify-center gap-4 rounded-8 border border-solid px-5 py-0 ${selectionHighlight}`,
+  cn(
+    'group/chip relative flex h-22 items-center justify-center gap-4 rounded-8 border border-solid px-5 py-0 transition-[background-color,border-color]',
+    selectionHighlight,
+  ),
   {
     variants: {
       error: {
@@ -84,7 +89,12 @@ export const segmentTextVariants = cva('truncate text-sm', {
  *  `pointer-events-none` while invisible stops it swallowing clicks meant for the
  *  chip/input and silently deleting the chip (AS-1179). */
 export const removeButtonVariants = cva(
-  `pointer-events-none absolute top-[-1px] -right-[13px] bottom-[-1px] flex w-[18px] cursor-pointer items-center justify-center rounded-r-8 border border-l-0 border-solid p-0 opacity-0 transition-opacity group-hover/chip:pointer-events-auto group-hover/chip:opacity-100 focus:pointer-events-auto focus:opacity-100 ${hiddenWhenSelected}`,
+  cn(
+    'pointer-events-none absolute top-[-1px] -right-[13px] bottom-[-1px] flex w-[18px] cursor-pointer items-center justify-center rounded-r-8 border border-l-0 border-solid p-0 opacity-0 transition-[opacity,background-color,color]',
+    'overlay hover:overlay-states-primary-hover active:overlay-states-primary-pressed',
+    'group-hover/chip:pointer-events-auto group-hover/chip:opacity-100 focus:pointer-events-auto focus:opacity-100',
+    hiddenWhenSelected,
+  ),
   {
     variants: {
       error: {

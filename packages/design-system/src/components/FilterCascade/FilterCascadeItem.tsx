@@ -84,8 +84,12 @@ export const FilterCascadeItem: FC<FilterCascadeItemProps> = ({
           {state.hasChildren ? (
             <ChevronRight />
           ) : (
-            <span {...api.getItemIndicatorProps(itemProps)} className='flex'>
-              {state.selected && <Check />}
+            <span
+              {...api.getItemIndicatorProps(itemProps)}
+              hidden={false}
+              className='flex transition-opacity duration-fade ease-out data-[state=unchecked]:opacity-0'
+            >
+              <Check />
             </span>
           )}
         </span>

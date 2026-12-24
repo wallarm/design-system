@@ -58,8 +58,15 @@ export const NestedValueMenuItem: FC<NestedValueMenuItemProps> = ({
 }) => {
   const isChecked = checkedState === true;
   const checkmark =
-    multiSelect || (!isGroup && checkedState) ? (
-      <Checkmark checkedState={multiSelect ? checkedState : true} />
+    multiSelect || !isGroup ? (
+      <Checkmark
+        checkedState={checkedState}
+        className={
+          !multiSelect
+            ? 'transition-opacity duration-fade ease-out data-[state=unchecked]:opacity-0 motion-reduce:transition-opacity'
+            : undefined
+        }
+      />
     ) : null;
 
   return (

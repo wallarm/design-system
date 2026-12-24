@@ -12,6 +12,7 @@ import { useFieldMenuNavItems } from '../hooks/useFieldMenuNavItems';
 import { useKeyboardNav } from '../hooks/useKeyboardNav';
 import { useMenuScrollHighlightSync } from '../hooks/useMenuScrollHighlightSync';
 import { MenuEmptyState } from '../MenuEmptyState';
+import { useFilterInputMenuMotion } from '../menuMotion';
 import { FieldMenuPopover } from './FieldMenuPopover';
 import {
   FieldSections,
@@ -60,6 +61,7 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
   className,
   'data-testid': testIdProp,
 }) => {
+  const motion = useFilterInputMenuMotion('field');
   const testId = useTestId('field-menu', testIdProp);
   const limitedRecentConditions = useMemo(() => recentConditions.slice(0, 3), [recentConditions]);
   const showRecent = limitedRecentConditions.length > 0;
@@ -157,9 +159,10 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
       >
         <DropdownMenuContent
           ref={menuRef}
-          className={cn('max-h-[430px] w-[300px]', className)}
+          className={cn('max-h-[430px] w-[300px]', motion.className, className)}
           data-slot='filter-input-field-menu'
           data-testid={testId}
+          data-motion-handoff={motion['data-motion-handoff']}
           data-filter-input-menu='true'
         >
           {!filterText && showRecent && (
