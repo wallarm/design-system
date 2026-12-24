@@ -16,7 +16,7 @@ test.describe('Pattern: Detail drawer', () => {
     test('Should render the open drawer correctly', async ({ page }) => {
       await detailDrawerStory.goto(page, 'Default');
       await page.getByTestId('providers-table').getByText('Okta', { exact: true }).click();
-      await expect(page.getByTestId('provider-rules-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('provider-rules-table--row')).toHaveCount(3);
       await expect(page).toHaveScreenshot();
     });
 
@@ -72,7 +72,7 @@ test.describe('Pattern: Detail drawer', () => {
         .getByTestId('provider-tabs')
         .getByRole('tab', { name: /Domains/ })
         .click();
-      await expect(page.getByTestId('provider-domains-table--container--row')).toHaveCount(2);
+      await expect(page.getByTestId('provider-domains-table--row')).toHaveCount(2);
     });
 
     test('Should show the empty nested collection', async ({ page }) => {

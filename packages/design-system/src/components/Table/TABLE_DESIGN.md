@@ -477,7 +477,11 @@ All interactive states work in two modes (via `useTableState`; pinning via `useC
   - `meta.cellClassName` — additional classes on `<td>`
   - `meta.align` — `'left' | 'center' | 'right'` (defaults to right for `number` / `score` / `size` sort types)
   - `meta.description` — text under the title or a tooltip (`{ type: 'text' | 'tooltip', content }`)
-- Container: DS `ScrollArea` with horizontal and vertical scrollbars, rounded border
+- Container: native horizontal and vertical scrolling inside a rounded border frame.
+  Both container and window modes ship without an edge-fade mask: the mask did not
+  establish the frame-performance gate on a loaded host. Sticky headers and pinned
+  column shadows remain. Children render outside the container viewport.
+  The viewport keeps `--container--viewport`; descendants inherit the Table root test ID.
 - Pinned columns: `position: sticky` + `z-index` + shadow at the boundary
 - **Sticky header**: `<thead>` sticks during vertical scroll (`position: sticky; top: 0`)
 - **Header height**: 32px, 48px when a column has a text description
@@ -494,7 +498,7 @@ All interactive states work in two modes (via `useTableState`; pinning via `useC
 | `@ark-ui/react/popover` | Action bar: positioning of the floating panel |
 | `@dnd-kit/core`, `@dnd-kit/sortable` | Drag & drop for columns, rows, and the settings menu list |
 | `class-variance-authority` | Component style variants |
-| Internal components | `ActionBar`, `Button`, `Checkbox`, `DropdownMenu`, `ScrollArea`, `Select`, `Separator`, `Skeleton`, `Stack`, `Switch`, `Text`, `ToggleButton`, `Tooltip`, icons |
+| Internal components | `ActionBar`, `Button`, `Checkbox`, `DropdownMenu`, `Select`, `Separator`, `Skeleton`, `Stack`, `Switch`, `Text`, `ToggleButton`, `Tooltip`, icons |
 
 ---
 

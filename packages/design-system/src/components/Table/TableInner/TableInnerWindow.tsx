@@ -1,7 +1,6 @@
 import { type FC, type ReactNode, useEffect, useRef } from 'react';
 
 import { useTestId } from '../../../utils/testId';
-import { ScrollArea, ScrollAreaScrollbar, ScrollAreaViewport } from '../../ScrollArea';
 import {
   useInfiniteScroll,
   useWheelHorizontalScroll,
@@ -125,7 +124,10 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
       aria-label={ariaLabel}
       className='group/scroll relative outline-none'
     >
-      <ScrollArea className='group/scroll rounded-12 border border-border-primary-light'>
+      <div
+        data-slot='table-window-frame'
+        className='group/scroll rounded-12 border border-border-primary-light'
+      >
         {/*
           Sticky header. It must sit outside the horizontal scroll viewport:
           any overflow other than `visible` makes that viewport the sticky
@@ -156,10 +158,13 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
             </div>
           )}
         </div>
-        <ScrollAreaViewport
+        <div
           ref={containerRef}
           data-table-scroll-container
-          style={{ overflowX: 'auto', overflowY: 'hidden' }}
+          data-slot='table-viewport'
+          data-testid={testId ? `${testId}--viewport` : undefined}
+          tabIndex={-1}
+          className='overflow-x-auto overflow-y-hidden overscroll-x-contain'
         >
           {/* Body */}
           <table className={tableStyles} style={{ width: tableWidth }} role='presentation'>
@@ -170,10 +175,9 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
               </WindowScrollRootContext.Provider>
             )}
           </table>
-          {children}
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar orientation='horizontal' />
-      </ScrollArea>
+        </div>
+        {children}
+      </div>
     </div>
   );
 };

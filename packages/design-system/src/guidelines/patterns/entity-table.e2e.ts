@@ -13,26 +13,26 @@ test.describe('Pattern: Entity table', () => {
   test.describe('Visual', () => {
     test('Should render the full table correctly', async ({ page }) => {
       await entityTableStory.goto(page, 'Default');
-      await expect(page.getByTestId('users-table--container--row')).toHaveCount(6);
+      await expect(page.getByTestId('users-table--row')).toHaveCount(6);
       await expect(page).toHaveScreenshot();
     });
 
     test('Should render the cells correctly', async ({ page }) => {
       await entityTableStory.goto(page, 'Cells');
-      await expect(page.getByTestId('users-table--container--row')).toHaveCount(6);
+      await expect(page.getByTestId('users-table--row')).toHaveCount(6);
       await expect(page).toHaveScreenshot();
     });
 
     test('Should render the row menu in the master cell correctly', async ({ page }) => {
       await entityTableStory.goto(page, 'Row Menu');
-      await expect(page.getByTestId('users-table--container--row')).toHaveCount(6);
-      await page.getByTestId('users-table--container--row').first().hover();
+      await expect(page.getByTestId('users-table--row')).toHaveCount(6);
+      await page.getByTestId('users-table--row').first().hover();
       await expect(page).toHaveScreenshot();
     });
 
     test('Should render the loading state correctly', async ({ page }) => {
       await entityTableStory.goto(page, 'Loading');
-      await expect(page.getByTestId('users-table--container--loading')).toBeVisible();
+      await expect(page.getByTestId('users-table--loading')).toBeVisible();
       await expect(page).toHaveScreenshot();
     });
 
@@ -49,7 +49,7 @@ test.describe('Pattern: Entity table', () => {
       await expect(page.getByTestId('users-bulk-delete')).toBeHidden();
       // Ark checkbox control: the native input is visually hidden.
       await page
-        .getByTestId('users-table--container--row')
+        .getByTestId('users-table--row')
         .first()
         .locator('[data-scope="checkbox"][data-part="control"]')
         .click();
@@ -58,7 +58,7 @@ test.describe('Pattern: Entity table', () => {
 
     test('Should open the row menu with the destructive action last', async ({ page }) => {
       await entityTableStory.goto(page, 'Default');
-      const row = page.getByTestId('users-table--container--row').first();
+      const row = page.getByTestId('users-table--row').first();
       await row.hover();
       await row.getByRole('button', { name: 'Actions for Maria Lopez' }).click();
       const menu = page.getByTestId('users-row-menu--content');

@@ -13,7 +13,7 @@ test.describe('Pattern: Resource list page', () => {
   test.describe('Visual', () => {
     test('Should render the full page correctly', async ({ page }) => {
       await resourceListStory.goto(page, 'Default');
-      await expect(page.getByTestId('users-table--container--row')).toHaveCount(6);
+      await expect(page.getByTestId('users-table--row')).toHaveCount(6);
       await expect(page).toHaveScreenshot();
     });
 
@@ -49,7 +49,7 @@ test.describe('Pattern: Resource list page', () => {
         .getByTestId('users-status-tabs')
         .getByRole('tab', { name: /Invited/ })
         .click();
-      await expect(page.getByTestId('users-table--container--row')).toHaveCount(2);
+      await expect(page.getByTestId('users-table--row')).toHaveCount(2);
     });
 
     test('Should show every row again when reset filters is clicked', async ({ page }) => {
@@ -58,7 +58,7 @@ test.describe('Pattern: Resource list page', () => {
         .getByTestId('users-no-results')
         .getByRole('button', { name: 'Reset filters' })
         .click();
-      await expect(page.getByTestId('users-table--container--row')).toHaveCount(6);
+      await expect(page.getByTestId('users-table--row')).toHaveCount(6);
       await expect(page.getByTestId('users-search').getByRole('textbox')).toHaveValue('');
     });
   });

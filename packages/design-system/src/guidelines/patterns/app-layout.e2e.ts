@@ -21,7 +21,7 @@ test.describe('Pattern: Application layout', () => {
   test.describe('Visual', () => {
     test('Should render a standalone product correctly', async ({ page }) => {
       await appLayoutStory.goto(page, 'Default');
-      await expect(page.getByTestId('sessions-table--container--row')).toHaveCount(4);
+      await expect(page.getByTestId('sessions-table--row')).toHaveCount(4);
       await expect(page).toHaveScreenshot({ animations: 'disabled' });
     });
 
@@ -46,19 +46,19 @@ test.describe('Pattern: Application layout', () => {
 
     test('Should render a grouped product correctly', async ({ page }) => {
       await appLayoutStory.goto(page, 'Grouped Product');
-      await expect(page.getByTestId('replay-table--container--row')).toHaveCount(2);
+      await expect(page.getByTestId('replay-table--row')).toHaveCount(2);
       await expect(page).toHaveScreenshot({ animations: 'disabled' });
     });
 
     test('Should render the settings section correctly', async ({ page }) => {
       await appLayoutStory.goto(page, 'Settings Section');
-      await expect(page.getByTestId('users-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('users-table--row')).toHaveCount(3);
       await expect(page).toHaveScreenshot({ animations: 'disabled' });
     });
 
     test('Should render the drill-down level correctly', async ({ page }) => {
       await appLayoutStory.goto(page, 'Drill Down');
-      await expect(page.getByTestId('services-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('services-table--row')).toHaveCount(3);
       await expect(page).toHaveScreenshot({ animations: 'disabled' });
     });
 

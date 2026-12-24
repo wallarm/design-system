@@ -13,7 +13,7 @@ test.describe('Pattern: Filtering', () => {
   test.describe('Visual', () => {
     test('Should render the filter bar over the table correctly', async ({ page }) => {
       await filteringStory.goto(page, 'Default');
-      await expect(page.getByTestId('attacks-table--container--row')).toHaveCount(8);
+      await expect(page.getByTestId('attacks-table--row')).toHaveCount(8);
       await expect(page).toHaveScreenshot();
     });
 
@@ -40,7 +40,7 @@ test.describe('Pattern: Filtering', () => {
     test('Should render the picker dialog correctly', async ({ page }) => {
       await filteringStory.goto(page, 'Picker Dialog');
       await page.getByTestId('members-add').click();
-      await expect(page.getByTestId('members-table--container--row')).toHaveCount(7);
+      await expect(page.getByTestId('members-table--row')).toHaveCount(7);
       await expect(page).toHaveScreenshot();
     });
   });
@@ -53,7 +53,7 @@ test.describe('Pattern: Filtering', () => {
         .getByTestId('attacks-type-filter--content')
         .getByRole('option', { name: /SQL injection/ })
         .click();
-      await expect(page.getByTestId('attacks-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('attacks-table--row')).toHaveCount(3);
       await page.keyboard.press('Escape');
 
       await page.getByTestId('attacks-status-filter--trigger').click();
@@ -61,7 +61,7 @@ test.describe('Pattern: Filtering', () => {
         .getByTestId('attacks-status-filter--content')
         .getByRole('option', { name: 'Monitored' })
         .click();
-      await expect(page.getByTestId('attacks-table--container--row')).toHaveCount(1);
+      await expect(page.getByTestId('attacks-table--row')).toHaveCount(1);
     });
 
     test('Should show every row again when reset filters is clicked', async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe('Pattern: Filtering', () => {
         .getByTestId('attacks-no-results')
         .getByRole('button', { name: 'Reset filters' })
         .click();
-      await expect(page.getByTestId('attacks-table--container--row')).toHaveCount(8);
+      await expect(page.getByTestId('attacks-table--row')).toHaveCount(8);
       await expect(page.getByTestId('attacks-search').getByRole('textbox')).toHaveValue('');
     });
 
@@ -86,10 +86,10 @@ test.describe('Pattern: Filtering', () => {
       await filteringStory.goto(page, 'Picker Dialog');
       await page.getByTestId('members-add').click();
       await expect(page.getByTestId('members-confirm')).toBeDisabled();
-      const rows = page.getByTestId('members-table--container--row');
+      const rows = page.getByTestId('members-table--row');
       // The checkbox's real <input> sits under its styled control, so pick a row by its select cell.
-      await rows.nth(0).getByTestId('members-table--container--body-cell').first().click();
-      await rows.nth(1).getByTestId('members-table--container--body-cell').first().click();
+      await rows.nth(0).getByTestId('members-table--body-cell').first().click();
+      await rows.nth(1).getByTestId('members-table--body-cell').first().click();
       await expect(page.getByTestId('members-confirm')).toHaveText('Add 2 users');
     });
   });

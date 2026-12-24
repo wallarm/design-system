@@ -53,7 +53,7 @@ describe('TableBodyRowDndContext: keyboard reordering', () => {
     );
 
     const firstRow = screen
-      .getAllByTestId('tbl--container--row')
+      .getAllByTestId('tbl--row')
       .find(row => row.getAttribute('data-row-id') === '1') as HTMLElement;
     const handle = firstRow.querySelector('[aria-roledescription="sortable"]') as HTMLElement;
 

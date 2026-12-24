@@ -2,12 +2,6 @@ import { type FC, type ReactNode, useEffect, useRef } from 'react';
 
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
-import {
-  ScrollArea,
-  ScrollAreaCorner,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../../ScrollArea';
 import { tableContainerVariants } from '../classes';
 import { useInfiniteScroll, useWheelHorizontalScroll } from '../hooks';
 import { useContainerWidth } from '../lib';
@@ -92,12 +86,21 @@ export const TableInnerContainer: FC<TableInnerContainerProps> = ({
 
   return (
     <>
-      <ScrollArea
+      <div
+        data-slot='table-container'
         ref={scrollRootRef}
         data-testid={testId}
-        className={cn('group/scroll', tableContainerVariants({ virtualized }))}
+        className={cn('group/scroll h-full', tableContainerVariants({ virtualized }))}
       >
-        <ScrollAreaViewport ref={containerRef} data-table-scroll-container tabIndex={-1}>
+        <div
+          ref={containerRef}
+          data-slot='table-viewport'
+          data-testid={testId ? `${testId}--viewport` : undefined}
+          data-table-scroll-container
+          tabIndex={-1}
+          // The virtualized scrolling performance gate keeps this viewport unmasked.
+          className={cn('w-full overflow-auto overscroll-x-contain', !isEmpty && 'h-full')}
+        >
           {hasSubRowGrouping && (
             <StickyGroupParent tableWidth={tableWidth} headerHeight={headerHeight} />
           )}
@@ -116,12 +119,9 @@ export const TableInnerContainer: FC<TableInnerContainerProps> = ({
             <TableHead />
             {!isEmpty && <TableBody />}
           </table>
-          {children}
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar orientation='horizontal' />
-        <ScrollAreaScrollbar orientation='vertical' />
-        <ScrollAreaCorner />
-      </ScrollArea>
+        </div>
+        {children}
+      </div>
       {showSettings && <TableSettingsMenuSlot hasConsumerMenu={hasConsumerSettingsMenu} />}
     </>
   );

@@ -64,7 +64,7 @@ test.describe('Pattern: Empty states', () => {
         .getByTestId('triggers-no-results')
         .getByRole('button', { name: 'Reset filters' })
         .click();
-      await expect(page.getByTestId('triggers-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('triggers-table--row')).toHaveCount(3);
       await expect(page.getByTestId('triggers-search').getByRole('textbox')).toHaveValue('');
     });
 

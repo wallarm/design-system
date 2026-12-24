@@ -9,7 +9,7 @@ const confirmationStory = createStoryHelper('patterns-confirmation-dialogs', [
 ] as const);
 
 const openUserActions = async (page: Page, name: string) => {
-  const row = page.getByTestId('users-table--container--row').filter({ hasText: name });
+  const row = page.getByTestId('users-table--row').filter({ hasText: name });
   await row.hover();
   await row.getByTestId('users-actions').click();
 };
@@ -59,7 +59,7 @@ test.describe('Pattern: Confirmation dialogs', () => {
       await page.getByTestId('users-delete').click();
       await page.getByTestId('delete-user-confirm').click();
       await expect(page.getByTestId('delete-user-dialog--content')).toBeHidden();
-      await expect(page.getByTestId('users-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('users-table--row')).toHaveCount(3);
     });
 
     test('Should keep every row when cancel is clicked', async ({ page }) => {
@@ -68,7 +68,7 @@ test.describe('Pattern: Confirmation dialogs', () => {
       await page.getByTestId('users-delete').click();
       await page.getByTestId('delete-user-cancel').click();
       await expect(page.getByTestId('delete-user-dialog--content')).toBeHidden();
-      await expect(page.getByTestId('users-table--container--row')).toHaveCount(4);
+      await expect(page.getByTestId('users-table--row')).toHaveCount(4);
     });
 
     test('Should enable confirm only when the name matches exactly', async ({ page }) => {
