@@ -60,6 +60,11 @@ AppShell is layout: it adds landmarks and nothing to operate. The keyboard belon
 
 ## Related
 
+The boot reveal uses the `reveal` motion role (400ms). The docked aside uses
+`sheet` (300ms), and NavRail width changes use `panel` (260ms). Rail labels stay
+mounted and fade across collapse and expansion. Reduced motion skips boot and
+layout movement while preserving the rail label fade.
+
 - `RemoteShell`: the frame of one product inside the content surface.
 - `Page`: the header and content of one page inside a product.
 - `SplashScreen`: the loading screen that hands off to the entrance animation.

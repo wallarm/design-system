@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 export const navRailVariants = cva(
-  'flex h-full shrink-0 flex-col overflow-hidden px-8 pt-6 pb-12 transition-[width] duration-200 ease-in-out',
+  'flex h-full shrink-0 flex-col overflow-hidden px-8 pt-6 pb-12 transition-[width] duration-panel ease-panel motion-reduce:transition-none',
   {
     variants: {
       mode: {
