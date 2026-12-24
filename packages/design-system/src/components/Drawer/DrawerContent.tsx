@@ -53,11 +53,11 @@ export const DrawerContent: FC<DrawerContentProps> = ({
           className={cn(
             drawerContentVariants({ isResizing }),
             'h-full',
-            'slide-in-from-right-[25%] slide-out-to-right-[25%]',
+            'motion-sheet [--motion-sheet-x:100%]',
             'origin-left',
 
-            'data-[has-nested-same]:scale-[calc(var(--drawer-pushed-back-scale)-(var(--nested-same-kind-count)*var(--drawer-pushed-back-ratio)))]',
-            'data-[has-nested-same]:-translate-x-[calc((var(--drawer-pushed-back-offset)/(var(--drawer-pushed-back-scale)-(var(--nested-same-kind-count)*var(--drawer-pushed-back-ratio))))*var(--nested-same-kind-count))]',
+            'motion-safe:data-[has-nested-same]:scale-[calc(var(--drawer-pushed-back-scale)-(var(--nested-same-kind-count)*var(--drawer-pushed-back-ratio)))]',
+            'motion-safe:data-[has-nested-same]:-translate-x-[calc((var(--drawer-pushed-back-offset)/(var(--drawer-pushed-back-scale)-(var(--nested-same-kind-count)*var(--drawer-pushed-back-ratio))))*var(--nested-same-kind-count))]',
             className,
           )}
           style={
