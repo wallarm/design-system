@@ -1,4 +1,11 @@
-import type { FC, HTMLAttributes, MouseEvent, PropsWithChildren, Ref } from 'react';
+import {
+  type FC,
+  type HTMLAttributes,
+  isValidElement,
+  type KeyboardEvent,
+  type PropsWithChildren,
+  type Ref,
+} from 'react';
 
 import { Slot } from '@radix-ui/react-slot';
 import type { VariantProps } from 'class-variance-authority';
@@ -35,6 +42,7 @@ export const Badge: FC<BadgeProps> = ({
   asChild = false,
   children,
   onClick,
+  onKeyDown,
   ...props
 }) => {
   const badgeClasses = cn(
@@ -48,27 +56,39 @@ export const Badge: FC<BadgeProps> = ({
       isIconOnly: isIconOnly(children),
       isClickable: !!onClick,
     }),
-    onClick ? 'cursor-pointer' : '',
     className,
   );
 
-  const handleClick = onClick
-    ? (event: MouseEvent<HTMLDivElement>) => {
-        event.stopPropagation();
-        onClick(event);
-      }
-    : undefined;
+  const nativeChild =
+    asChild &&
+    isValidElement<{ href?: string }>(children) &&
+    (children.type === 'button' ||
+      (children.type === 'a' && children.props.href !== undefined) ||
+      children.type === 'input');
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented || !onClick || event.target !== event.currentTarget) return;
+    // Slotted native controls supply their own keyboard click.
+    if (event.currentTarget.matches('button, a[href], input')) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) event.currentTarget.click();
+    }
+  };
 
   const Comp = asChild ? Slot : 'div';
 
   return (
     <Comp
+      role={onClick && !nativeChild ? 'button' : undefined}
+      tabIndex={onClick && !nativeChild ? 0 : undefined}
       {...props}
       ref={ref}
       className={badgeClasses}
       data-slot='badge'
       data-type={type}
-      onClick={handleClick}
+      onClick={onClick}
+      onKeyDown={handleKeyDown}
     >
       {children}
     </Comp>

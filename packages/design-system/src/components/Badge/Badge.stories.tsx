@@ -16,6 +16,7 @@ const capitalize = (value: string): string => value.charAt(0).toUpperCase() + va
 
 const DESCRIPTION = [
   'The status chip the rest of the family is built from — reach for the dedicated component when one exists (`HttpMethod`, `ResponseCode`, `Ip`, `Country`) rather than rebuilding it here, and for `Tag` when the chip is interactive.',
+  'Passing `onClick` makes a badge keyboard reachable with Enter/Space, a focus ring, and hover/pressed tints; `asChild` preserves native button and link activation. Click events bubble for delegated analytics.',
   'Colour carries the meaning, so choose it from what the value is rather than from what looks right on the page.',
 ].join(' ');
 
