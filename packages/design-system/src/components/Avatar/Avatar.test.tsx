@@ -432,7 +432,7 @@ describe('AvatarOverlay', () => {
       </Avatar>,
     );
     expect(screen.getByTestId('av--overlay')).toHaveClass(
-      'group-disabled/avatar:not-data-[visible]:hidden',
+      'group-disabled/avatar:not-data-[visible]:opacity-0',
     );
   });
 
@@ -445,7 +445,7 @@ describe('AvatarOverlay', () => {
     );
     expect(screen.getByTestId('av')).toHaveClass(
       'hover:not-disabled:[&:has(>[data-slot=avatar-overlay])>[data-slot=avatar-fallback]]:text-transparent',
-      'hover:not-disabled:[&:has(>[data-slot=avatar-overlay])>[data-slot=avatar-fallback]>*]:invisible',
+      'hover:not-disabled:[&:has(>[data-slot=avatar-overlay])>[data-slot=avatar-fallback]>*]:opacity-0',
     );
   });
 

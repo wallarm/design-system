@@ -120,6 +120,32 @@ const renderInbox = ({
   );
 
 describe('NotificationCenterTrigger', () => {
+  it('updates the accessible count immediately and removes the badge after it becomes read', async () => {
+    const { rerender } = render(
+      <NotificationCenter>
+        <NotificationCenterTrigger count={3} />
+      </NotificationCenter>,
+    );
+    expect(screen.getByRole('button', { name: 'Notifications, 3 unread' })).toBeInTheDocument();
+    rerender(
+      <NotificationCenter>
+        <NotificationCenterTrigger count={0} />
+      </NotificationCenter>,
+    );
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('3')).not.toBeInTheDocument());
+    rerender(
+      <NotificationCenter>
+        <NotificationCenterTrigger count={7} />
+      </NotificationCenter>,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Notifications, 7 unread' })).toHaveTextContent(
+        '7',
+      ),
+    );
+  });
+
   it('names the bell with the unread count and shows the badge', () => {
     renderInbox({ count: 9 });
     const trigger = screen.getByTestId('nc--trigger');

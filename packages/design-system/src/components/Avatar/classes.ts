@@ -13,15 +13,15 @@ export const avatarVariants = cva(
     'has-[>[data-slot=avatar-content]]:max-w-full',
     // With the edit overlay showing over the fallback, the icon swaps rather than stacking
     // (Figma 2159:1698): the fallback keeps its plate (tint + stroke) but its content steps aside —
-    // `text-transparent` for initials (a text node), `*:invisible` for an icon or custom children.
+    // `text-transparent` for initials (a text node), `*:opacity-0` for an icon or custom children.
     // Gated through `hover:` / `focus-visible:` so they sit in the same `@media (hover: hover)` as the
     // overlay's `group-hover` — a raw `:hover` would leave an empty plate after a tap on touch devices.
     'hover:not-disabled:[&:has(>[data-slot=avatar-overlay])>[data-slot=avatar-fallback]]:text-transparent',
-    'hover:not-disabled:[&:has(>[data-slot=avatar-overlay])>[data-slot=avatar-fallback]>*]:invisible',
+    'hover:not-disabled:[&:has(>[data-slot=avatar-overlay])>[data-slot=avatar-fallback]>*]:opacity-0',
     'focus-visible:[&:has(>[data-slot=avatar-overlay])>[data-slot=avatar-fallback]]:text-transparent',
-    'focus-visible:[&:has(>[data-slot=avatar-overlay])>[data-slot=avatar-fallback]>*]:invisible',
+    'focus-visible:[&:has(>[data-slot=avatar-overlay])>[data-slot=avatar-fallback]>*]:opacity-0',
     '[&:has(>[data-slot=avatar-overlay][data-visible])>[data-slot=avatar-fallback]]:text-transparent',
-    '[&:has(>[data-slot=avatar-overlay][data-visible])>[data-slot=avatar-fallback]>*]:invisible',
+    '[&:has(>[data-slot=avatar-overlay][data-visible])>[data-slot=avatar-fallback]>*]:opacity-0',
     // Interactive root (as='button' / asChild → <button>).
     'enabled:cursor-pointer disabled:cursor-not-allowed',
     'transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-press ease-out',
@@ -70,7 +70,7 @@ export const avatarImageClassNames = cn(
 export const avatarFallbackVariants = cva(
   cn(
     'inline-flex items-center justify-center select-none data-[state=hidden]:hidden',
-    'border border-border-primary bg-states-primary-hover font-medium',
+    'border border-border-primary bg-states-primary-hover font-medium transition-colors duration-hover ease-out [&>*]:transition-opacity [&>*]:duration-hover [&>*]:ease-out',
     'branded:border-border-brand branded:bg-states-brand-hover',
   ),
   {
@@ -88,11 +88,11 @@ export const avatarFallbackVariants = cva(
 );
 
 export const avatarOverlayClassNames = cn(
-  'hidden place-items-center text-icon-primary',
+  'pointer-events-none grid place-items-center text-icon-primary opacity-0 transition-opacity duration-hover ease-out',
   // `group-disabled` is emitted after `group-hover`, so a disabled root shows no hover overlay —
   // unless it is forced (`visible`, e.g. the upload loader on a disabled trigger).
-  'group-hover/avatar:grid group-focus-visible/avatar:grid group-disabled/avatar:not-data-[visible]:hidden',
-  'data-[visible]:grid',
+  'group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100 group-disabled/avatar:not-data-[visible]:opacity-0',
+  'data-[visible]:opacity-100',
   'group-has-[>img[data-state=visible]]/avatar:bg-component-avatar-overlay',
 );
 

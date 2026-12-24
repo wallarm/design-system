@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
 
+import { Presence } from '@ark-ui/react/presence';
 import { isValid } from 'date-fns';
 
 import { cn } from '../../utils/cn';
@@ -44,7 +45,14 @@ export const NotificationCenterItemTime: FC<NotificationCenterItemTimeProps> = (
             className,
           )}
         >
-          {unread && <Indicator aria-hidden size='sm' color='info' />}
+          <Presence present={unread} lazyMount unmountOnExit asChild>
+            <Indicator
+              aria-hidden
+              size='sm'
+              color='info'
+              className='motion-popup ease-out [--ds-motion-enter:var(--transition-duration-fade)] [--ds-motion-exit:var(--transition-duration-fade-exit)] [--ds-motion-scale:1]'
+            />
+          </Presence>
           {formatCompactRelativeTime(date, undefined, dateFormat)}
         </time>
       </TooltipTrigger>

@@ -112,7 +112,8 @@ export const ParameterPath: FC<ParameterPathProps> = ({
             // the row's own content width back into the truncation decision and
             // oscillate — the "shaking" path (AS-1205).
             'relative flex w-full min-w-0 items-center',
-            interactive && 'cursor-pointer',
+            interactive &&
+              'cursor-pointer rounded-4 transition-[color,background-color,box-shadow] hover:bg-states-primary-hover focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none active:bg-states-primary-pressed',
             className,
           )}
         >
