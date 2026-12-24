@@ -1,10 +1,29 @@
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { useSyncRef } from '../../hooks/useSyncRef';
+import { prefersReducedMotion } from '../../utils/prefersReducedMotion';
 import type { AppShellExpandFrom } from './AppShell';
-import { EXPAND_BORDER_MS, EXPAND_MS, HERO_EASE, SKELETON_DELAY } from './constants';
+import { EXPAND_BORDER_MS, EXPAND_MS, HERO_EASE, MORPH_MS, SKELETON_DELAY } from './constants';
 
 export type RevealPhase = 'initial' | 'expanding' | 'revealing' | 'done';
+
+function completeReveal(
+  completed: RefObject<boolean>,
+  onRevealed: RefObject<(() => void) | undefined>,
+  setPhase: Dispatch<SetStateAction<RevealPhase>>,
+) {
+  if (completed.current) return;
+  completed.current = true;
+  setPhase('done');
+  onRevealed.current?.();
+}
 
 interface UseShellAnimationOptions {
   reveal?: boolean;
@@ -64,9 +83,14 @@ export function useShellAnimation(
   const hasAnimation = Boolean(expandFrom || reveal);
   const [phase, setPhase] = useState<RevealPhase>(hasAnimation ? 'initial' : 'done');
   const [targetRect, setTargetRect] = useState<{ top: number; left: number } | null>(null);
+  const completedRef = useRef(!hasAnimation);
 
   useEffect(() => {
     if (phase !== 'initial') return;
+    if (prefersReducedMotion()) {
+      completeReveal(completedRef, onRevealedRef, setPhase);
+      return;
+    }
 
     let cancelled = false;
 
@@ -90,12 +114,9 @@ export function useShellAnimation(
     } else {
       scheduleDoubleRaf(() => {
         const shell = shellRef.current;
-        if (!shell) return;
-
-        const rect = queryRemoteRect(shell);
+        const rect = shell ? queryRemoteRect(shell) : null;
         if (!rect) {
-          setPhase('done');
-          onRevealedRef.current?.();
+          completeReveal(completedRef, onRevealedRef, setPhase);
           return;
         }
 
@@ -109,30 +130,41 @@ export function useShellAnimation(
     };
   }, [phase, expandFrom, shellRef]);
 
-  const handleRevealOverlayTransitionEnd = useCallback((e: React.TransitionEvent) => {
-    if (e.propertyName === 'top') {
-      setPhase('done');
-      onRevealedRef.current?.();
-    }
-  }, []);
+  useEffect(() => {
+    if (phase !== 'expanding' && phase !== 'revealing') return;
+    // A detached element or an unchanged geometry may never emit transitionend.
+    const duration = phase === 'expanding' ? EXPAND_BORDER_MS : MORPH_MS;
+    const timer = setTimeout(
+      () => completeReveal(completedRef, onRevealedRef, setPhase),
+      duration + 100,
+    );
+    return () => clearTimeout(timer);
+  }, [phase]);
 
-  const handleExpandTransitionEnd = useCallback((e: React.TransitionEvent) => {
-    if (e.propertyName === 'clip-path') {
-      setPhase('done');
-      onRevealedRef.current?.();
+  const handleRevealOverlayTransitionEnd = (e: React.TransitionEvent) => {
+    if (e.target === e.currentTarget && e.propertyName === 'top' && phase === 'revealing') {
+      completeReveal(completedRef, onRevealedRef, setPhase);
     }
-  }, []);
+  };
 
-  const expandStyle = useMemo(
-    () => (expandFrom ? computeExpandStyle(expandFrom, phase, targetRect) : undefined),
-    [expandFrom, phase, targetRect],
-  );
+  const handleExpandTransitionEnd = (e: React.TransitionEvent) => {
+    if (e.target === e.currentTarget && e.propertyName === 'clip-path' && phase === 'expanding') {
+      completeReveal(completedRef, onRevealedRef, setPhase);
+    }
+  };
+
+  const expandStyle = expandFrom ? computeExpandStyle(expandFrom, phase, targetRect) : undefined;
 
   const isDone = phase === 'done';
   const [appearedDelayed, setAppearedDelayed] = useState(!hasAnimation);
 
   useEffect(() => {
     if (!isDone || !hasAnimation) return;
+    if (prefersReducedMotion()) {
+      // oxlint-disable-next-line react/set-state-in-effect -- Reduced motion skips the post-animation skeleton delay as well as boot motion.
+      setAppearedDelayed(true);
+      return;
+    }
     const delay = expandFrom ? EXPAND_MS - EXPAND_BORDER_MS : SKELETON_DELAY;
     const id = setTimeout(() => setAppearedDelayed(true), delay);
     return () => clearTimeout(id);

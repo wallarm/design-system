@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
+import { prefersReducedMotion } from '../../../utils/prefersReducedMotion';
 import type { NavStackEntry } from './types';
 
 export const DRILL_ANIMATION_DURATION = '220ms';
@@ -34,7 +35,7 @@ export const useDrillTransition = (
 
   useLayoutEffect(() => {
     const previous = previousRef.current;
-    if (previous.scope !== scope) {
+    if (prefersReducedMotion() || previous.scope !== scope) {
       setTransition(null);
     } else if (previous.drillLevel !== drillLevel) {
       setTransition({

@@ -14,7 +14,7 @@ export const splashContainerVariants = cva('flex items-center justify-center', {
 });
 
 export const splashContentVariants = cva(
-  'flex h-max w-max flex-col items-center justify-center gap-12',
+  'flex h-max w-max flex-col items-center justify-center gap-12 motion-reduce:transition-none',
   {
     variants: {
       phase: {
@@ -27,7 +27,7 @@ export const splashContentVariants = cva(
   },
 );
 
-export const splashLogoVariants = cva('', {
+export const splashLogoVariants = cva('motion-reduce:transition-none', {
   variants: {
     phase: {
       'enter-start': 'translate-y-8',
@@ -38,7 +38,7 @@ export const splashLogoVariants = cva('', {
   },
 });
 
-export const splashProgressVariants = cva('', {
+export const splashProgressVariants = cva('motion-reduce:transition-none', {
   variants: {
     phase: {
       'enter-start': 'translate-y-16',

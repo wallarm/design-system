@@ -96,7 +96,12 @@ export const AppShell: FC<AppShellProps> = ({
           // The slide's timing variables (see ASIDE_MOTION), the consumer's style, then the boot
           // animation's own style.
           style={{ ...ASIDE_MOTION, ...style, ...expandStyle }}
-          onTransitionEnd={expandFrom ? handleExpandTransitionEnd : undefined}
+          onTransitionEnd={event => {
+            props.onTransitionEnd?.(event);
+            if (expandFrom && event.target === event.currentTarget) {
+              handleExpandTransitionEnd(event);
+            }
+          }}
         >
           {ambient && <AppShellAmbient />}
           {children}

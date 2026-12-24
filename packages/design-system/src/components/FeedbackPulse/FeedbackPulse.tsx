@@ -14,6 +14,7 @@ import { Presence as ArkUiPresence } from '@ark-ui/react/presence';
 import { Check, X } from '../../icons';
 import { Portal as ArkUiPortal } from '../../lib/portal/Portal';
 import { cn } from '../../utils/cn';
+import { prefersReducedMotion } from '../../utils/prefersReducedMotion';
 import type { TestableProps } from '../../utils/testId';
 import { Button } from '../Button';
 import { Textarea } from '../Textarea';
@@ -112,12 +113,8 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
     const from = morphFromRef.current;
     morphFromRef.current = null;
     if (!el || phase !== 'submitted' || from == null) return;
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const to = el.getBoundingClientRect().height;
-    if (prefersReduced || Math.abs(from - to) < 1) return;
+    if (prefersReducedMotion() || Math.abs(from - to) < 1) return;
     el.style.height = `${from}px`;
     const ac = new AbortController();
     const raf = requestAnimationFrame(() => {
