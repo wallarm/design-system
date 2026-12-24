@@ -12,3 +12,9 @@
     transition: none;
     animation: progress-indeterminate 1s ease-in-out infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+    [data-scope='progress'][data-part='range'][data-state='indeterminate'] {
+        animation: none;
+    }
+}

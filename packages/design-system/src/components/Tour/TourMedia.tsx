@@ -1,4 +1,4 @@
-import type { FC, ReactNode } from 'react';
+import { type FC, type ReactNode, useEffect, useState } from 'react';
 
 import { useTourContext } from '@ark-ui/react';
 
@@ -16,6 +16,12 @@ const VIDEO_RE = /\.(mp4|webm|ogg)$/i;
 export const TourMedia: FC<TourMediaProps> = ({ children, className }) => {
   const { step } = useTourContext();
   const testId = useTestId('media');
+  const [autoPlay, setAutoPlay] = useState(false);
+  useEffect(() => {
+    // Read the browser preference after hydration before enabling media playback.
+    // oxlint-disable-next-line react/set-state-in-effect -- Autoplay is gated by the browser motion preference after hydration.
+    setAutoPlay(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  }, []);
   const type = step?.type === 'dialog' ? 'dialog' : 'tooltip';
   const src = step?.meta?.mediaSrc as string | undefined;
   const alt = (step?.meta?.mediaAlt as string) ?? '';
@@ -30,7 +36,7 @@ export const TourMedia: FC<TourMediaProps> = ({ children, className }) => {
         isVideo ? (
           <video
             src={src}
-            autoPlay
+            autoPlay={autoPlay}
             loop
             muted
             playsInline

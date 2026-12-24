@@ -67,7 +67,7 @@ describe('Tabs list recipes', () => {
   it('the scroll area hides its scrollbar as before', () => {
     expectClassNames(
       tabsListScrollAreaClassNames,
-      'overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]',
+      'overflow-x-auto scroll-smooth motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]',
     );
   });
 });

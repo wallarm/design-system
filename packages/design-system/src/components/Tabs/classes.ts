@@ -85,7 +85,7 @@ export const tabsListVariants = cva(
 
 export const tabsListScrollAreaClassNames = cn(
   // Overflow & scrolling
-  'overflow-x-auto',
+  'overflow-x-auto scroll-smooth motion-reduce:scroll-auto',
   // Hide scrollbar
   '[&::-webkit-scrollbar]:hidden',
   '[-ms-overflow-style:none]',

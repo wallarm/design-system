@@ -7,7 +7,7 @@ import type { TestableProps } from '../../utils/testId';
 import { LoaderCircle } from './LoaderCircle';
 import { LoaderSonner } from './LoaderSonner';
 
-const loaderVariants = cva('animate-spin', {
+const loaderVariants = cva('animate-spin motion-reduce:[animation-duration:3s]', {
   variants: {
     size: {
       sm: 'size-12',
