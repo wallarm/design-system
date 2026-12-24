@@ -119,7 +119,6 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
     el.style.height = `${from}px`;
     const ac = new AbortController();
     const raf = requestAnimationFrame(() => {
-      el.style.transition = 'height var(--transition-duration-panel) var(--ease-panel)';
       el.style.height = `${to}px`;
     });
     let failsafe = 0;
@@ -128,7 +127,6 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
       clearTimeout(failsafe);
       ac.abort();
       el.style.height = '';
-      el.style.transition = '';
     };
     // Failsafe: if the frame/transition never runs (e.g. a backgrounded tab throttles rAF),
     // drop the inline height so the card can't get stuck at the pre-collapse height.
@@ -298,33 +296,30 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
                   inert={phase !== 'feedback'}
                   className={cn(
                     'grid transition-[grid-template-rows] duration-panel ease-panel motion-reduce:transition-none',
-                    phase === 'feedback' ? 'mt-8 grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                    phase === 'feedback' ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
                   )}
                 >
-                  <div
-                    className={cn(
-                      'flex flex-col gap-8',
-                      revealDone ? 'overflow-visible' : 'overflow-hidden',
-                    )}
-                  >
-                    {showComment && (
-                      <Textarea
-                        placeholder='Tell us why? (optional)'
-                        value={comment}
-                        onChange={e => setComment(e.target.value)}
-                        data-testid={tid('comment')}
-                      />
-                    )}
-                    <div className='flex justify-end'>
-                      <Button
-                        variant='primary'
-                        color='brand'
-                        size='medium'
-                        data-testid={tid('send')}
-                        onClick={handleSend}
-                      >
-                        Send
-                      </Button>
+                  <div className={cn(revealDone ? 'overflow-visible' : 'overflow-hidden')}>
+                    <div className='flex flex-col gap-8 pt-8'>
+                      {showComment && (
+                        <Textarea
+                          placeholder='Tell us why? (optional)'
+                          value={comment}
+                          onChange={e => setComment(e.target.value)}
+                          data-testid={tid('comment')}
+                        />
+                      )}
+                      <div className='flex justify-end'>
+                        <Button
+                          variant='primary'
+                          color='brand'
+                          size='medium'
+                          data-testid={tid('send')}
+                          onClick={handleSend}
+                        >
+                          Send
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>

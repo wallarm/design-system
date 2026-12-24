@@ -26,6 +26,26 @@ Dialog, Drawer and their backdrops use the overlay recipes:
 | `motion-scrim` | `overlay` / `overlay-exit` | Opacity only |
 | `motion-sheet` | `sheet` / `sheet-exit` | Transform translate from the configured edge, no fade |
 
+Table action bars, Selection bulk bars and FeedbackPulse share the sheet recipe
+with `--motion-sheet-y: 8px`, `--motion-sheet-opacity: 0`, and
+`--motion-sheet-enter` / `--motion-sheet-exit` set to `overlay` / `popup-exit`
+(200ms / 120ms). The opacity override enables a fade; sheets default to opacity 1.
+The duration overrides also apply to the exit hold and reduced-motion fade.
+Selection keeps its individual `translate: -50%` for horizontal centering while
+the bar transitions only opacity and `transform`; individual translate/scale are
+excluded from the bar transition list, including under reduced motion.
+FeedbackPulse's comment reveal keeps its 8px
+spacing inside the clipped grid child, so opening the form does not jump its height.
+Its height-morph timing stays in CSS alongside the sheet transitions, so closing
+during submission preserves the fade.
+
+All three bars retain their existing Ark Presence policy: Table uses
+`Popover.Content`; Selection and FeedbackPulse use `Presence asChild`. All three
+hide the mounted node after exit (none opts into `unmountOnExit`). The shared
+BulkBar classes do not themselves own presence. Closing during entry reverses
+from the current opacity and position; reopening during exit cancels the hold
+without replacing the node.
+
 Command uses the centered `motion-dialog` shape with `popup` / `popup-exit`
 duration overrides and scale .97. Its scale override applies only with motion
 enabled, so reduced motion retains the fade without scaling.
