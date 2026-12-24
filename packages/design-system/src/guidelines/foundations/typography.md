@@ -38,6 +38,7 @@ There are no `heading-*` or `body-*` classes, no `font-regular`, and no `semibol
 - **Never** use `font-pixel` yourself (decorative: `EmptyState` titles and `HoverCardTitle variant='agent'` only) or `font-serif` (points at Inter, not bundled) in app screens.
 - If you need weight 800, write `font-extrabold`. The misspelled `font-extrablod` remains a compatibility alias.
 - `font-medium` is 450, not 500. You load no font: the theme ships Geist and Geist Mono.
+- Use `tabular-nums` for numeric values, dates, counters and table cells to keep digits equally wide.
 
 ## Examples
 
