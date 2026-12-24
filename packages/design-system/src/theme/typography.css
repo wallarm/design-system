@@ -45,24 +45,31 @@
 
     --text-xl: 20px;
     --text-xl--line-height: 28px;
+    --text-xl--letter-spacing: var(--tracking-xl);
 
     --text-2xl: 24px;
     --text-2xl--line-height: 32px;
+    --text-2xl--letter-spacing: var(--tracking-2xl);
 
     --text-3xl: 30px;
     --text-3xl--line-height: 36px;
+    --text-3xl--letter-spacing: var(--tracking-3xl);
 
     --text-4xl: 36px;
     --text-4xl--line-height: 40px;
+    --text-4xl--letter-spacing: var(--tracking-4xl);
 
     --text-5xl: 48px;
     --text-5xl--line-height: 48px;
+    --text-5xl--letter-spacing: var(--tracking-5xl);
 
     --text-6xl: 60px;
     --text-6xl--line-height: 60px;
+    --text-6xl--letter-spacing: var(--tracking-6xl);
 
     --text-7xl: 72px;
     --text-7xl--line-height: 72px;
+    --text-7xl--letter-spacing: var(--tracking-7xl);
 
     --text-8xl: 96px;
     --text-8xl--line-height: 96px;
