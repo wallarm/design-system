@@ -167,7 +167,7 @@ describe('State persistence', () => {
 
 describe('Transitions', () => {
   it.each([false, true])(
-    'transitions the input text, border color and shadow when multiple is %s',
+    'transitions the input colors, shadow and disabled opacity when multiple is %s',
     multiple => {
       const collection = createListCollection({ items });
       render(
@@ -177,7 +177,7 @@ describe('Transitions', () => {
       );
 
       expect(screen.getByTestId('trigger')).toHaveClass(
-        'transition-[color,border-color,box-shadow]',
+        'transition-[color,background-color,border-color,box-shadow,opacity]',
       );
     },
   );

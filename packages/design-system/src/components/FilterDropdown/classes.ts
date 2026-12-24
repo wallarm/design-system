@@ -1,6 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
 
 /**
  * The pill that holds the trigger and, when a multi filter is set, the ✕. It owns the border,
@@ -13,7 +14,7 @@ export const filterDropdownControlVariants = cva(
     'font-sans text-sm text-text-primary',
     'overlay hover:not-data-disabled:overlay-states-primary-hover',
     'active:not-data-disabled:overlay-states-primary-pressed data-[state=open]:overlay-states-primary-pressed',
-    'transition-[border,box-shadow,opacity]',
+    FIELD_TRANSITION,
     // Focus ring belongs to the pill but follows the trigger's keyboard focus.
     'has-[[data-slot=filter-dropdown-trigger]:focus-visible]:ring-3 has-[[data-slot=filter-dropdown-trigger]:focus-visible]:ring-focus-primary',
     'data-disabled:cursor-not-allowed data-disabled:opacity-50',

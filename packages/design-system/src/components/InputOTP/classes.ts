@@ -1,6 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
 
 // `display` is the large size for a code step that is the whole screen (sign-up verification).
 // Below `sm` it steps down a notch so six cells in pairs still fit a 375px phone.
@@ -24,7 +25,7 @@ const otpInputCellBaseClassName = cn(
   // Collapse borders between adjacent cells
   '[&:not(:first-child)]:-ml-px',
   // Transition
-  'transition-[color,border,box-shadow]',
+  FIELD_TRANSITION,
   // Hover (non-disabled, non-focused, non-invalid)
   '[&:not([data-disabled]):not(:focus):not([data-invalid])]:hover:relative',
   '[&:not([data-disabled]):not(:focus):not([data-invalid])]:hover:z-10',

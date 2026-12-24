@@ -8,7 +8,7 @@ import { useDateRangeContext } from './DateRangeContext';
 const dateRangeGroupVariants = cva(
   cn(
     'group/temporal relative flex h-full flex-1 items-center gap-4',
-    'focus-within:outline-none',
+    'transition-opacity focus-within:outline-none',
     'data-disabled:cursor-not-allowed data-disabled:opacity-50',
   ),
 );

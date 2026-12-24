@@ -31,6 +31,7 @@ import {
   hasExplicitShowMoreButton,
   isClamped,
 } from '../CodeSnippet/lib/showMore';
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
 import { CodeEditorContext, type CodeEditorContextValue } from './CodeEditorContext';
 import type { EditorHandle } from './engine/types';
 import type {
@@ -345,6 +346,7 @@ export const CodeEditorRoot = ({
             data-testid={testId}
             className={cn(
               codeSnippetRootVariants({ size }),
+              FIELD_TRANSITION,
               'focus-within:ring-2 focus-within:ring-focus-primary',
               className,
             )}

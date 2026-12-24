@@ -1,6 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
 
 // Disclaimer sits 4px under the box (Figma 90 → 94).
 export const chatInputVariants = cva('flex flex-col gap-4');
@@ -19,8 +20,9 @@ export const chatInputContextChipsVariants = cva(
 // textarea is focused, so tabbing to a button inside doesn't double the ring (as in InputGroup).
 export const chatInputBoxVariants = cva(
   cn(
+    FIELD_TRANSITION,
     'flex flex-wrap items-center gap-x-6 gap-y-24 rounded-16 border border-border-primary px-11 pt-9 pb-11',
-    'transition-[border-color,box-shadow] motion-reduce:transition-none',
+    'motion-reduce:transition-none',
     'hover:border-component-border-input-hover',
     'has-[textarea:focus]:border-component-border-input-hover has-[textarea:focus]:shadow-none has-[textarea:focus]:ring-3 has-[textarea:focus]:ring-focus-primary',
   ),
