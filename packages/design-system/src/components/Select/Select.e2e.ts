@@ -21,6 +21,22 @@ const selectStory = createStoryHelper('inputs-select', [
 ] as const);
 
 test.describe('Component: Select', () => {
+  test.describe('Accessibility', () => {
+    test('Should be fully visible via keyboard navigation to the last option', async ({ page }) => {
+      await selectStory.goto(page, 'Menu Width');
+      await page.getByTestId('wide-select--button').click();
+      await page.keyboard.press('End');
+      const item = page.getByTestId('wide-select--option').last();
+      await expect(item).toHaveAttribute('data-highlighted');
+      await expect
+        .poll(async () => {
+          const row = await item.boundingBox();
+          const list = await page.getByTestId('wide-select--content').boundingBox();
+          return row && list ? list.y + list.height - row.y - row.height : -Infinity;
+        })
+        .toBeGreaterThanOrEqual(0);
+    });
+  });
   test.describe('Visual', () => {
     test('Should render the menu at trigger width correctly', async ({ page }) => {
       await selectStory.goto(page, 'Menu Width');

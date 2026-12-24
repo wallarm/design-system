@@ -64,6 +64,22 @@ const meta = {
 
 export default meta;
 
+/** A bounded list keeps keyboard-highlighted commands clear of the edge fade. */
+export const Scrollable: StoryFn<typeof meta> = () => (
+  <DropdownMenu data-testid='scrollable-menu'>
+    <DropdownMenuTrigger asChild>
+      <Button>Open long menu</Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent className='max-h-240'>
+      {Array.from({ length: 30 }, (_, index) => (
+        <DropdownMenuItem key={index} value={`command-${index}`} data-testid={`command-${index}`}>
+          Command {index + 1}
+        </DropdownMenuItem>
+      ))}
+    </DropdownMenuContent>
+  </DropdownMenu>
+);
+
 /**
  * The smallest composition — `DropdownMenuTrigger` with `asChild`, so your own `Button`
  * becomes the trigger rather than being wrapped in one.

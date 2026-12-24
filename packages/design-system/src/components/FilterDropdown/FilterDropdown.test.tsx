@@ -1042,14 +1042,11 @@ describe('Initial focus candidates', () => {
     await waitFor(() => expect(screen.getByTestId('type-filter--content')).toHaveFocus());
   });
 
-  // In a browser the ScrollArea viewport is tabbable until it measures no overflow and drops its
-  // tabindex; if Zag picks it as the initial focus, focus falls to <body> and the keyboard dies.
-  it('keeps the scroll viewport out of the initial focus', async () => {
+  it('keeps the native list out of the initial focus', async () => {
     render(<Harness />);
     await userEvent.click(trigger());
-    expect(await screen.findByTestId('type-filter--list--viewport')).toHaveAttribute(
-      'data-no-autofocus',
-    );
+    expect(await screen.findByTestId('type-filter--list')).toHaveAttribute('tabindex', '-1');
+    expect(screen.queryByTestId('type-filter--list--viewport')).not.toBeInTheDocument();
   });
 });
 

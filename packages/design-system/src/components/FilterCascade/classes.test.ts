@@ -15,7 +15,7 @@ import {
 describe('FilterCascade recipes', () => {
   it('filterCascadePanelClassNames is the 320px level panel', () => {
     expect(filterCascadePanelClassNames).toBe(
-      'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto overscroll-none max-h-[min(400px,var(--available-height))] rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md not-first:-ml-4',
+      'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto overscroll-contain max-h-[min(400px,var(--available-height))] rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md not-first:-ml-4',
     );
   });
 

@@ -118,6 +118,30 @@ test.describe('Component: Drawer', () => {
   });
 
   test.describe('Interactions', () => {
+    test('Should move the edge fade when the body scrolls to the end', async ({ page }) => {
+      await drawerStory.goto(page, 'Scrollable');
+      await page.getByTestId('scrollable-drawer--trigger').click();
+      const body = page.getByTestId('scrollable-drawer--body');
+      await expect(body).toHaveAttribute('data-overflow');
+      await expect
+        .poll(() =>
+          body.evaluate(element =>
+            getComputedStyle(element).getPropertyValue('--ds-scroll-fade-b'),
+          ),
+        )
+        .toBe('24px');
+      await body.evaluate(element => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await expect(body).toHaveAttribute('data-at-end');
+      await expect
+        .poll(() =>
+          body.evaluate(element =>
+            getComputedStyle(element).getPropertyValue('--ds-scroll-fade-b'),
+          ),
+        )
+        .toBe('0px');
+    });
     test('Should not push the drawer back when a dialog opens inside it', async ({ page }) => {
       // Regression: Drawer and Dialog share one Ark dialog machine, so zag's
       // data-has-nested cannot tell them apart — a Dialog opened from a
@@ -361,6 +385,13 @@ test.describe('Component: Drawer', () => {
       await getDrawerTrigger(page).focus();
       await page.keyboard.press('Enter');
       await expect(getDrawerContent(page)).toBeVisible();
+
+      // Visibility precedes Ark's opening focus handoff; wait for keyboard readiness.
+      await expect
+        .poll(() =>
+          getDrawerContent(page).evaluate(content => content.contains(document.activeElement)),
+        )
+        .toBe(true);
 
       await page.keyboard.press('Escape');
 

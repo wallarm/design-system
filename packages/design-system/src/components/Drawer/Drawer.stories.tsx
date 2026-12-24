@@ -588,7 +588,7 @@ export const LongValues: StoryFn<DrawerProps> = () => (
  * work.
  */
 export const Scrollable: StoryFn<DrawerProps> = () => (
-  <Drawer>
+  <Drawer data-testid='scrollable-drawer'>
     <DrawerTrigger asChild>
       <Button variant='outline' color='neutral'>
         Open Drawer with Scroll

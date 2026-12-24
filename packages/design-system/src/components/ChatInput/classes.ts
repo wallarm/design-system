@@ -45,7 +45,7 @@ export const chatInputBoxVariants = cva(
 export const chatInputTextareaVariants = cva(
   cn(
     'w-full basis-full resize-none bg-transparent text-sm text-text-primary outline-none',
-    '[scrollbar-width:thin] placeholder:text-text-secondary disabled:cursor-not-allowed',
+    'placeholder:text-text-secondary disabled:cursor-not-allowed',
   ),
 );
 

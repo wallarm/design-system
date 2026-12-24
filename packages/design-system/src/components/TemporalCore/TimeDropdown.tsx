@@ -17,13 +17,6 @@ import type { TimeValue } from '@react-aria/datepicker';
 import { Check } from '../../icons';
 import { cn } from '../../utils/cn';
 import { dropdownMenuClassNames, dropdownMenuItemVariants } from '../DropdownMenu';
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaCorner,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../ScrollArea';
 
 export interface TimeDropdownProps {
   /** Whether dropdown is visible */
@@ -210,47 +203,45 @@ export const TimeDropdown: FC<TimeDropdownProps> = ({
       aria-label='Time selection'
       ref={listRef}
     >
-      <ScrollArea>
-        <ScrollAreaViewport>
-          <ScrollAreaContent className='flex flex-col gap-1 p-8'>
-            {allOptions.map((option, index) => {
-              const isKeyboardSelected = index === selectedIndex;
-              const isCurrentValue = value
-                ? option.hour === value.hour && option.minute === value.minute
-                : false;
-              return (
-                <button
-                  key={`${option.hour}:${option.minute}`}
-                  ref={isKeyboardSelected ? selectedItemRef : undefined}
-                  type='button'
-                  className={cn(
-                    dropdownMenuItemVariants({ variant: 'default' }),
-                    'gap-4',
-                    isCurrentValue && !isKeyboardSelected && 'bg-states-primary-active',
-                    isKeyboardSelected && 'bg-states-primary-hover',
-                    isKeyboardNavigating &&
-                      !isKeyboardSelected &&
-                      'hover:!bg-transparent focus:!bg-transparent',
-                  )}
-                  onClick={() => handleSelect(option)}
-                  onMouseDown={e => e.preventDefault()} // Prevent blur
-                  role='option'
-                  aria-selected={isCurrentValue}
-                >
-                  <span className='flex-1 text-left whitespace-nowrap tabular-nums'>
-                    {formatTime(option, hourCycle)}
-                  </span>
-                  <div className='flex size-20 shrink-0 items-center justify-center text-icon-primary'>
-                    {isCurrentValue && <Check className='size-16' />}
-                  </div>
-                </button>
-              );
-            })}
-          </ScrollAreaContent>
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar />
-        <ScrollAreaCorner />
-      </ScrollArea>
+      <div
+        tabIndex={-1}
+        data-slot='time-dropdown-list'
+        className='flex min-h-0 flex-1 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain p-8 scroll-fade-8 *:shrink-0'
+      >
+        {allOptions.map((option, index) => {
+          const isKeyboardSelected = index === selectedIndex;
+          const isCurrentValue = value
+            ? option.hour === value.hour && option.minute === value.minute
+            : false;
+          return (
+            <button
+              key={`${option.hour}:${option.minute}`}
+              ref={isKeyboardSelected ? selectedItemRef : undefined}
+              type='button'
+              className={cn(
+                dropdownMenuItemVariants({ variant: 'default' }),
+                'gap-4',
+                isCurrentValue && !isKeyboardSelected && 'bg-states-primary-active',
+                isKeyboardSelected && 'bg-states-primary-hover',
+                isKeyboardNavigating &&
+                  !isKeyboardSelected &&
+                  'hover:!bg-transparent focus:!bg-transparent',
+              )}
+              onClick={() => handleSelect(option)}
+              onMouseDown={e => e.preventDefault()} // Prevent blur
+              role='option'
+              aria-selected={isCurrentValue}
+            >
+              <span className='flex-1 text-left whitespace-nowrap tabular-nums'>
+                {formatTime(option, hourCycle)}
+              </span>
+              <div className='flex size-20 shrink-0 items-center justify-center text-icon-primary'>
+                {isCurrentValue && <Check className='size-16' />}
+              </div>
+            </button>
+          );
+        })}
+      </div>
     </Presence>
   );
 };

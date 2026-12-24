@@ -22,3 +22,8 @@ class NoopIntersectionObserver extends NoopResizeObserver {
   }
 }
 globalThis.IntersectionObserver ??= NoopIntersectionObserver;
+
+// Native Select and DropdownMenu reveal keyboard highlights; jsdom has no layout or scrolling.
+Element.prototype.scrollIntoView = () => {
+  // Geometry and keyboard reveal are checked in the browser.
+};

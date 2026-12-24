@@ -534,6 +534,9 @@ describe('SelectPositioner contentProps and size override', () => {
     const panel = await screen.findByTestId('panel');
     expect(panel.className).toContain('min-w-[max(240px,var(--reference-width,0px))]');
     expect(panel.className).toContain('max-w-320');
+    expect(panel.querySelector('[data-scope=scroll-area]')).toBeNull();
+    expect(screen.getByTestId('select--content')).toHaveClass('overflow-y-auto', 'scroll-fade');
+    expect(screen.getByTestId('select--content')).toHaveAttribute('tabindex', '-1');
   });
 
   it('restores the fixed minimum through className', async () => {

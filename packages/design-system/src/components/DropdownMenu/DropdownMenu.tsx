@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useMemo } from 'react';
+import { type FC, type ReactNode, useId } from 'react';
 
 import { Menu } from '@ark-ui/react/menu';
 
@@ -76,17 +76,29 @@ export const DropdownMenu: FC<DropdownMenuProps> = ({
     onOpenChange?.(details.open);
   };
 
-  const ctx = useMemo(() => ({ isNested: true }), []);
+  const id = useId();
+  const contentId = ids?.content ?? `menu:${id}:content`;
+  const ctx = { isNested: true };
+  const handleHighlightChange = (details: Menu.HighlightChangeDetails) => {
+    // Zag scrolls the outer content; the inner list owns overflow in this composition.
+    const items = document.getElementById(contentId)?.querySelectorAll<HTMLElement>('[data-value]');
+    const item =
+      items &&
+      Array.from(items).find(element => element.dataset.value === details.highlightedValue);
+    item?.scrollIntoView({ block: 'nearest' });
+    onHighlightChange?.(details);
+  };
 
   const root = (
     <Menu.Root
       {...props}
+      id={id}
       positioning={positioning ?? defaultPositioning}
       {...(anchorPoint != null && { anchorPoint })}
       {...(highlightedValue != null && { highlightedValue })}
       {...(closeOnSelect != null && { closeOnSelect })}
       {...(closeOnInteractOutside != null && { closeOnInteractOutside })}
-      {...(onHighlightChange != null && { onHighlightChange })}
+      onHighlightChange={handleHighlightChange}
       open={open}
       defaultOpen={defaultOpen}
       onOpenChange={handleOpenChange}

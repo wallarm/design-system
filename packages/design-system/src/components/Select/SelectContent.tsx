@@ -4,13 +4,6 @@ import { Select as ArkUiSelect } from '@ark-ui/react/select';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaCorner,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../ScrollArea';
 import { SelectEmptyState } from './SelectEmptyState';
 
 type SelectContentProps = Omit<ArkUiSelect.ContentProps, 'className'> & TestableProps;
@@ -26,21 +19,14 @@ export const SelectContent: FC<SelectContentProps> = ({
   return (
     <ArkUiSelect.List
       {...props}
+      data-slot='select-content'
       data-testid={testId}
-      className={cn('flex flex-col overflow-hidden p-8 outline-none')}
-      asChild
+      className={cn(
+        'flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain p-8 outline-none scroll-fade-8 *:shrink-0',
+      )}
+      tabIndex={-1}
     >
-      <ScrollArea>
-        {/* The viewport is tabbable only until it measures no overflow; as the initial focus it
-            would drop focus to <body> once its tabindex goes away. */}
-        <ScrollAreaViewport data-no-autofocus=''>
-          <ScrollAreaContent className='flex flex-col gap-1'>
-            {isEmpty ? <SelectEmptyState /> : children}
-          </ScrollAreaContent>
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar />
-        <ScrollAreaCorner />
-      </ScrollArea>
+      {isEmpty ? <SelectEmptyState /> : children}
     </ArkUiSelect.List>
   );
 };

@@ -23,6 +23,8 @@ export const DropdownMenuLabel: FC<DropdownMenuLabelProps> = ({
 
   return (
     <div
+      data-slot='dropdown-menu-label'
+      data-sticky={sticky ? '' : undefined}
       data-testid={testId}
       className={cn(dropdownMenuLabelVariants({ inset, sticky }), className)}
       {...props}

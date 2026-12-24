@@ -1,6 +1,6 @@
 // Figma `select-menu`: the `DropdownMenu` panel, 320px wide.
 export const filterCascadePanelClassNames = [
-  'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto overscroll-none',
+  'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto overscroll-contain',
   'max-h-[min(400px,var(--available-height))]',
   'rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md',
   // Each next level overlaps the previous panel's edge, as nested menus do.

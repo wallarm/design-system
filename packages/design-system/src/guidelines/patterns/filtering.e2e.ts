@@ -79,7 +79,7 @@ test.describe('Pattern: Filtering', () => {
       await filteringStory.goto(page, 'Searchable Select');
       await page.getByTestId('timezone-input').click();
       await page.getByTestId('timezone-select--search-input').getByRole('textbox').fill('tok');
-      await expect(page.getByTestId('timezone-select--content--option')).toHaveCount(1);
+      await expect(page.getByTestId('timezone-select--option')).toHaveCount(1);
     });
 
     test('Should count the picked users on the primary button', async ({ page }) => {
