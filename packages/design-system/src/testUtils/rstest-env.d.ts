@@ -5,6 +5,7 @@ import type { TestingLibraryMatchers } from '@testing-library/jest-dom/matchers'
 declare module '@rstest/core' {
   // Interface merging requires the type parameter (and its default) to match
   // @rstest/core's own `Matchers<T = any>` declaration exactly.
+  // oxlint-disable-next-line typescript/no-explicit-any -- must match @rstest/core's declaration
   interface Matchers<T = any> extends TestingLibraryMatchers<unknown, T> {}
   interface AsymmetricMatchersContaining extends TestingLibraryMatchers<unknown, unknown> {}
 }

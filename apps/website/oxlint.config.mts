@@ -18,6 +18,26 @@ export default defineConfig({
         '^doc-(canvas|story|subheading)$',
         '^site-(tab-(word|label|fx)|footer-card)$',
       ],
+      restrict: [
+        // House style (.claude/rules/website-pages.md): never bold, emphasis is Medium.
+        {
+          pattern: '^((?:[^:]+:)*)font-(semibold|bold|extrabold|black)$',
+          message: 'Never bold on the site: use font-medium.',
+          fix: '$1font-medium',
+        },
+        // Spacing comes from the scale, not an ad-hoc margin for one block.
+        {
+          pattern: '^(?:[^:]+:)*-?m[trblxyse]?-\\[.+\\]$',
+          message: 'No ad-hoc margins: fix the spacing scale in styles/global.css.',
+        },
+      ],
     }),
+  ],
+  overrides: [
+    // Known exceptions to the class restrictions, kept as they are: font-semibold.
+    {
+      files: ['theme/HomeHero.tsx', 'theme/NavBrand.tsx'],
+      rules: { 'better-tailwindcss/no-restricted-classes': 'off' },
+    },
   ],
 });

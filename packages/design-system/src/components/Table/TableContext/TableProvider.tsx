@@ -51,6 +51,11 @@ import type { TableColumnPinningState } from '../types';
 import { TableContext } from './TableContext';
 import type { TableContextValue, TableProviderProps, TableVirtualizerInstance } from './types';
 
+// Column value types differ per column and V is invariant (callback params), so a
+// mixed column list needs `any` — the same erasure as TanStack's `ColumnDef<T, any>`.
+// oxlint-disable-next-line typescript/no-explicit-any -- heterogeneous column value types
+type AnyValueColumnDef<T extends RowData> = ColumnDef<DSTableFeatures, T, any>;
+
 /**
  * Snapshots the DS's public {left, right} pinning state into TanStack's real
  * {start, end} shape, enforcing always-pinned columns at the front of `start`.
@@ -142,9 +147,9 @@ export const TableProvider = <T extends RowData>(props: TableProviderProps<T>) =
   // Auto-inject selection / expand columns based on enabled features
   // Also mark first user column as master column: non-pinnable, non-hideable
   // Auto-detect sortType from data when not explicitly set
-  const mergedColumns = useMemo<ColumnDef<DSTableFeatures, T, any>[]>(() => {
-    const cols = columns as ColumnDef<DSTableFeatures, T, any>[];
-    const prefix: ColumnDef<DSTableFeatures, T, any>[] = [];
+  const mergedColumns = useMemo<AnyValueColumnDef<T>[]>(() => {
+    const cols = columns as AnyValueColumnDef<T>[];
+    const prefix: AnyValueColumnDef<T>[] = [];
 
     if (expandColumnEnabled) {
       prefix.push(createExpandColumn<T>({ groupsOnly: subRowGroupingEnabled }));
@@ -174,11 +179,10 @@ export const TableProvider = <T extends RowData>(props: TableProviderProps<T>) =
     if (prefix.length === 0) {
       // Mark only the first user column as master
       if (withAutoMeta.length > 0) {
-        return [{ ...withAutoMeta[0], ...masterOverrides }, ...withAutoMeta.slice(1)] as ColumnDef<
-          DSTableFeatures,
-          T,
-          any
-        >[];
+        return [
+          { ...withAutoMeta[0], ...masterOverrides },
+          ...withAutoMeta.slice(1),
+        ] as AnyValueColumnDef<T>[];
       }
       return withAutoMeta;
     }
@@ -189,7 +193,7 @@ export const TableProvider = <T extends RowData>(props: TableProviderProps<T>) =
         ? withAutoMeta.map((col, index) => (index === 0 ? { ...col, ...masterOverrides } : col))
         : withAutoMeta;
 
-    return [...prefix, ...userCols] as ColumnDef<DSTableFeatures, T, any>[];
+    return [...prefix, ...userCols] as AnyValueColumnDef<T>[];
   }, [columns, data, selectionEnabled, expandColumnEnabled, subRowGroupingEnabled, rowDndEnabled]);
 
   // Master column ID — first data column (not _selection or _expand)

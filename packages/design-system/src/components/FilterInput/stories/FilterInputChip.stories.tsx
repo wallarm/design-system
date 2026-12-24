@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { Fragment, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
@@ -163,7 +163,7 @@ ErrorWithDelete.args = {
 
 /** Removing chips one at a time, with the connectors closing up behind them. */
 export const InteractiveDeleteExample: StoryFn = () => {
-  const [chips, setChips] = React.useState([
+  const [chips, setChips] = useState([
     { id: 1, attribute: 'IP Address', operator: 'is', value: '192.168.1.1' },
     { id: 2, attribute: 'Country', operator: 'is', value: 'US' },
     { id: 3, attribute: 'Status', operator: 'is', value: 'Active' },
@@ -173,7 +173,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
     <MockFilterInputProvider>
       <div className='flex flex-wrap items-center gap-4'>
         {chips.map((chip, index) => (
-          <React.Fragment key={chip.id}>
+          <Fragment key={chip.id}>
             {index > 0 && (
               <FilterInputConnectorChip
                 variant='and'
@@ -188,7 +188,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
               value={chip.value}
               onRemove={() => setChips(chips.filter(c => c.id !== chip.id))}
             />
-          </React.Fragment>
+          </Fragment>
         ))}
         {chips.length === 0 && <p className='text-sm text-text-secondary'>All filters removed</p>}
       </div>

@@ -75,6 +75,24 @@ export const base = defineConfig({
     'default-param-last': 'error',
     eqeqeq: ['error', 'always', { null: 'ignore' }],
     'no-console': ['error', { allow: ['warn', 'error'] }],
+    'typescript/no-explicit-any': 'error',
+    // React 19 and React Compiler: `ref` is a prop and memoization is the compiler's job.
+    'no-restricted-imports': [
+      'error',
+      {
+        paths: [
+          {
+            name: 'react',
+            importNames: ['memo', 'forwardRef'],
+            message: 'React Compiler memoizes and React 19 passes `ref` as a prop.',
+          },
+          {
+            name: 'lucide-react',
+            message: 'Use the design-system icons; a missing one is added to Figma first.',
+          },
+        ],
+      },
+    ],
     'no-else-return': 'error',
     'no-lone-blocks': 'error',
     'no-lonely-if': 'error',
@@ -286,6 +304,17 @@ export const designSystemClasses = [
   '^animate-skeleton$',
 ];
 
+/**
+ * Raw palette colors (`bg-slate-100`, `hover:text-red-500/50`): components and pages use
+ * semantic tokens (`bg-bg-*`, `text-text-*`, `border-border-*`) so themes follow.
+ */
+export const paletteColors = {
+  pattern:
+    '^(?:[^:]+:)*!?-?(?:bg|text|border(?:-[xytrbls])?|ring|ring-offset|outline|fill|stroke|from|via|to|divide|placeholder|caret|accent|decoration|shadow|inset-shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}(?:/\\d+)?!?$',
+  message:
+    'Raw palette color "$0": use a semantic token class (bg-bg-*, text-text-*, border-border-*).',
+};
+
 interface TailwindOptions {
   /** Directory of the package whose Tailwind setup the classes are checked against. */
   cwd: string;
@@ -293,13 +322,20 @@ interface TailwindOptions {
   entryPoint: string;
   /** Classes defined outside `@layer components` (unlayered CSS), as anchored regexes. */
   ignore?: string[];
+  /** Classes this package forbids (`better-tailwindcss/no-restricted-classes`). */
+  restrict?: { pattern: string; message?: string; fix?: string }[];
 }
 
 /**
  * Tailwind class checks against the real v4 stylesheet: unknown, conflicting and dynamically
  * concatenated classes. Extend it after `base` in a package that renders Tailwind classes.
  */
-export const tailwind = ({ cwd, entryPoint, ignore = [] }: TailwindOptions): OxlintConfig => {
+export const tailwind = ({
+  cwd,
+  entryPoint,
+  ignore = [],
+  restrict = [],
+}: TailwindOptions): OxlintConfig => {
   // Settings are not carried by `extends`, so every rule gets the stylesheet in its options.
   const stylesheet = { cwd, entryPoint, detectComponentClasses: true };
   return defineConfig({
@@ -320,6 +356,9 @@ export const tailwind = ({ cwd, entryPoint, ignore = [] }: TailwindOptions): Oxl
             ),
           ),
           'better-tailwindcss/no-unknown-classes': ['warn', { ...stylesheet, ignore }],
+          'better-tailwindcss/no-restricted-classes': restrict.length
+            ? ['error', { ...stylesheet, restrict }]
+            : 'off',
         },
       },
       // Tests deliberately pass arbitrary class names to verify forwarding and merging.
