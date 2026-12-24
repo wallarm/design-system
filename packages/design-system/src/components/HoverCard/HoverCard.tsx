@@ -1,10 +1,10 @@
-import { type FC, type ReactNode, useId, useLayoutEffect, useState } from 'react';
+import { type FC, type ReactNode, useId, useState } from 'react';
 
 import { HoverCard as ArkUiHoverCard } from '@ark-ui/react/hover-card';
 
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { SuppressTooltipsContext } from '../Tooltip/Tooltip';
-import { HoverCardReopenContext, HoverCardTriggerSideContext } from './HoverCardContext';
+import { HoverCardTriggerSideContext } from './HoverCardContext';
 
 /**
  * Root. Renders no DOM. Pinned: openDelay 600 (0 while the exit animation still plays, so coming
@@ -48,17 +48,9 @@ export const HoverCard: FC<HoverCardProps> = ({
   const contentId = ids?.content ?? fallbackContentId;
   // From close until the exit animation ends (the content is still on screen, fading).
   const [exiting, setExiting] = useState(false);
-  const [reopenFrom, setReopenFrom] = useState<Keyframe | null>(null);
 
   const handleOpenChange = ({ open }: ArkUiHoverCard.OpenChangeDetails) => {
     const content = document.getElementById(contentId);
-    if (open && exiting && content) {
-      // Still the exit's frame: zag calls this before React renders data-state=open.
-      const { opacity, transform } = getComputedStyle(content);
-      setReopenFrom({ opacity, transform });
-    } else {
-      setReopenFrom(null);
-    }
     // A close from the open delay (never shown) has no content and no exit to wait for.
     setExiting(!open && content !== null);
     onOpenChange?.(open);
@@ -66,18 +58,7 @@ export const HoverCard: FC<HoverCardProps> = ({
 
   const handleExitComplete = () => {
     setExiting(false);
-    setReopenFrom(null);
   };
-
-  // Reopened mid-exit: go up from the exit's frame before the first paint, so the fading card
-  // turns back instead of blinking to 0. HoverCardContent has its CSS enter off meanwhile.
-  useLayoutEffect(() => {
-    if (!reopenFrom) return;
-    document.getElementById(contentId)?.animate?.([reopenFrom, { opacity: 1, transform: 'none' }], {
-      duration: 150,
-      easing: 'ease',
-    });
-  }, [reopenFrom, contentId]);
 
   return (
     <TestIdProvider value={testId}>
@@ -95,11 +76,9 @@ export const HoverCard: FC<HoverCardProps> = ({
         <ArkUiHoverCard.Context>
           {api => (
             <SuppressTooltipsContext.Provider value={api.open || exiting}>
-              <HoverCardReopenContext.Provider value={reopenFrom}>
-                <HoverCardTriggerSideContext.Provider value>
-                  {children}
-                </HoverCardTriggerSideContext.Provider>
-              </HoverCardReopenContext.Provider>
+              <HoverCardTriggerSideContext.Provider value>
+                {children}
+              </HoverCardTriggerSideContext.Provider>
             </SuppressTooltipsContext.Provider>
           )}
         </ArkUiHoverCard.Context>
