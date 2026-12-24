@@ -74,7 +74,7 @@ export const filterDropdownLabelVariants = cva('min-w-0 truncate', {
 
 export const filterDropdownClearClassName = cn(
   'inline-flex size-24 shrink-0 items-center justify-center self-center rounded-6',
-  'cursor-pointer text-icon-secondary transition-colors hover:not-disabled:text-icon-primary',
+  'cursor-pointer text-icon-secondary transition-colors hover:not-disabled:text-icon-primary active:not-disabled:bg-states-primary-pressed',
   'outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
   'disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:icon-md',
 );

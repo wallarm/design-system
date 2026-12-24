@@ -10,6 +10,7 @@ import {
 import { Loader } from '../../../Loader';
 import { filterAndSort, keepOpenOnMenuHandoff } from '../../lib';
 import { MenuEmptyState } from '../MenuEmptyState';
+import { useFilterInputMenuMotion } from '../menuMotion';
 import type { FilterInputValueMenuProps } from './FilterInputValueMenu';
 import { useValueMenuDisplayValues } from './useValueMenuDisplayValues';
 import { useValueMenuState } from './useValueMenuState';
@@ -44,6 +45,7 @@ export const FlatValueMenu: FC<FilterInputValueMenuProps> = ({
   loading = false,
   emptyLabel,
 }) => {
+  const motion = useFilterInputMenuMotion('value');
   const filteredValues = useMemo(
     () => filterAndSort(values, filterText, valueOptionSearchText),
     [values, filterText],
@@ -97,8 +99,9 @@ export const FlatValueMenu: FC<FilterInputValueMenuProps> = ({
     >
       <DropdownMenuContent
         ref={menuRef}
-        className={cn(widthClass, 'max-h-[430px]', className)}
+        className={cn(widthClass, 'max-h-[430px]', motion.className, className)}
         style={widthStyle}
+        data-motion-handoff={motion['data-motion-handoff']}
         data-filter-input-menu='true'
       >
         {loading ? (

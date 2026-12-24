@@ -91,7 +91,11 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
         data-slot='filter-cascade-level'
         data-level={level.depth}
         data-testid={testId}
-        className={cn(filterCascadePanelClassNames, className)}
+        className={cn(
+          filterCascadePanelClassNames,
+          'transition-opacity duration-fade ease-out starting:opacity-0',
+          className,
+        )}
       >
         {top && header}
         {body}

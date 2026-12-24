@@ -165,17 +165,16 @@ export const DateInputInternal: FC<DateInputInternalProps> = ({
           onBlur={handleBlur}
         />
 
-        {showTimeDropdown && hasTimeSegments && (
-          <TimeDropdown
-            ref={dropdownRef}
-            isOpen={isDropdownOpen}
-            timeStep={timeStep}
-            hourCycle={hourCycle}
-            value={currentTimeValue}
-            onSelect={handleTimeSelect}
-            onClose={() => setIsDropdownOpen(false)}
-          />
-        )}
+        {/* Keep the Presence owner mounted so closing can finish its exit. */}
+        <TimeDropdown
+          ref={dropdownRef}
+          isOpen={Boolean(showTimeDropdown && hasTimeSegments && isDropdownOpen)}
+          timeStep={timeStep}
+          hourCycle={hourCycle}
+          value={currentTimeValue}
+          onSelect={handleTimeSelect}
+          onClose={() => setIsDropdownOpen(false)}
+        />
       </div>
 
       {hasValue && !readOnly && (
