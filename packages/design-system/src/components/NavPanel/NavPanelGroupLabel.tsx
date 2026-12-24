@@ -52,7 +52,10 @@ export const NavPanelGroupLabel: FC<NavPanelGroupLabelProps> = ({
       </Text>
       <ChevronRight
         size='md'
-        className={cn('shrink-0 transition-transform duration-150', expanded && 'rotate-90')}
+        className={cn(
+          'shrink-0 transition-[rotate] duration-panel ease-panel motion-reduce:transition-none',
+          expanded && 'rotate-90',
+        )}
       />
     </button>
   );

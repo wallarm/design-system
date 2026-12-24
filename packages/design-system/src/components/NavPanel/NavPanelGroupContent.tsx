@@ -1,6 +1,6 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
 
-import { cn } from '../../utils/cn';
+import { Collapse } from '../../utils/Collapse';
 import {
   NAV_PANEL_BASE_PADDING,
   NavPanelDepthProvider,
@@ -26,26 +26,24 @@ export const NavPanelGroupContent: FC<NavPanelGroupContentProps> = ({
   const depth = parentDepth + 1;
 
   return (
-    <div
+    <Collapse
       {...props}
       ref={ref}
+      open={expanded}
+      inertWhenClosed
       id={contentId}
       role='group'
       data-slot='nav-panel-group-content'
-      className={cn(
-        'grid transition-[grid-template-rows] duration-150 ease-out',
-        expanded ? 'mt-2 grid-rows-[1fr]' : 'grid-rows-[0fr]',
-        className,
-      )}
+      className={className}
     >
-      <div className='relative flex flex-col gap-2 overflow-hidden'>
+      <div className='relative mt-2 flex flex-col gap-2 overflow-hidden'>
         <div
           className='absolute top-0 bottom-0 w-px bg-border-primary-light'
           style={{ left: indent * parentDepth + (indent - NAV_PANEL_BASE_PADDING) }}
         />
         <NavPanelDepthProvider value={{ depth, indent }}>{children}</NavPanelDepthProvider>
       </div>
-    </div>
+    </Collapse>
   );
 };
 

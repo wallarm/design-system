@@ -29,7 +29,9 @@ export const AccordionContent: FC<AccordionContentProps> = ({
       className={cn(accordionContentVariants({ variant }), className)}
       {...rest}
     >
-      <div className={cn(accordionContentInnerVariants())}>{children}</div>
+      <div className='overflow-hidden'>
+        <div className={cn(accordionContentInnerVariants())}>{children}</div>
+      </div>
     </ArkUiAccordion.ItemContent>
   );
 };
