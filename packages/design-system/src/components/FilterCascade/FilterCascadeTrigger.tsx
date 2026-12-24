@@ -121,7 +121,7 @@ export const FilterCascadeTrigger: FC<FilterCascadeTriggerProps> = ({
         {!isSet && (
           <ChevronDown
             size='md'
-            className='ml-auto text-icon-primary transition-transform data-[state=open]:rotate-180'
+            className='ml-auto text-icon-primary transition-[rotate] duration-fast ease-out-strong in-data-[state=open]:rotate-180 motion-reduce:rotate-0 motion-reduce:transition-none'
           />
         )}
       </button>

@@ -9,8 +9,11 @@ import {
   useRef,
 } from 'react';
 
+import { usePresence } from '@ark-ui/react/presence';
+
 import { Portal } from '../../lib/portal/Portal';
 import { cn } from '../../utils/cn';
+import { mergeRefs } from '../../utils/mergeRefs';
 import { useLayerZIndexRef } from '../../utils/syncLayerZIndex';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { dropdownMenuClassNames } from '../DropdownMenu';
@@ -46,6 +49,7 @@ export const FilterCascadeContent: FC<FilterCascadeContentProps> = ({
   ...props
 }) => {
   const { api } = useFilterCascadeContext();
+  const presence = usePresence({ present: api.open });
   const testId = useTestId('content', testIdProp);
   const layerRef = useLayerZIndexRef(ref);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -85,14 +89,16 @@ export const FilterCascadeContent: FC<FilterCascadeContentProps> = ({
   });
 
   // Always mounted: Zag positions the menu against a node that exists before it opens, and hides
-  // the content itself while closed.
+  // Presence hides the content only after its exit finishes.
   return (
     <Portal>
       <div {...api.getPositionerProps()} className='outline-none'>
         <div
           {...props}
           {...api.getContentProps()}
-          ref={layerRef}
+          {...presence.getPresenceProps()}
+          inert={!api.open}
+          ref={mergeRefs(layerRef, presence.ref)}
           data-slot='filter-cascade-content'
           data-testid={testId}
           // The `DropdownMenu` layer and motion; the panels carry the surface themselves.
