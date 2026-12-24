@@ -1,8 +1,9 @@
-import { type CSSProperties, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { useTableContext } from '../TableContext/useTableContext';
+import type { TableDndStyles } from './getDndStyles';
 
-const NONE: CSSProperties = {};
+const NONE: TableDndStyles = { style: {}, className: '' };
 
 /**
  * A column's drag style, written by its header cell and read by its body
@@ -11,11 +12,11 @@ const NONE: CSSProperties = {};
  * virtualized row, a refetched page) dropped the column, and it no longer moved.
  */
 export const createColumnDndStyles = () => {
-  const styles = new Map<string, CSSProperties>();
+  const styles = new Map<string, TableDndStyles>();
   const listeners = new Set<() => void>();
   return {
     get: (id: string) => styles.get(id) ?? NONE,
-    set: (id: string, style: CSSProperties) => {
+    set: (id: string, style: TableDndStyles) => {
       if (JSON.stringify(styles.get(id) ?? NONE) === JSON.stringify(style)) return;
       styles.set(id, style);
       for (const listener of listeners) listener();
@@ -32,7 +33,7 @@ export const createColumnDndStyles = () => {
 export type ColumnDndStyles = ReturnType<typeof createColumnDndStyles>;
 
 /** The drag style of the column, as its header cell has it. */
-export const useColumnDndStyle = (columnId: string): CSSProperties => {
+export const useColumnDndStyle = (columnId: string): TableDndStyles => {
   const { columnDndStyles } = useTableContext();
   return useSyncExternalStore(
     columnDndStyles.subscribe,

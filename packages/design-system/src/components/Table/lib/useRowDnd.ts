@@ -1,8 +1,8 @@
-import type { CSSProperties } from 'react';
-
 import { useSortable } from '@dnd-kit/sortable';
 import type { Row, RowData } from '@tanstack/react-table';
 
+import { cn } from '../../../utils/cn';
+import { TABLE_DRAGGED_CLASS } from '../classes';
 import { useTableContext } from '../TableContext/useTableContext';
 import type { DSTableFeatures } from './dsTableFeatures';
 import { isGroupRow } from './isGroupRow';
@@ -14,7 +14,7 @@ export interface UseRowDndResult {
   canDnd: boolean;
   isDragging: boolean;
   setNodeRef: UseSortableReturn['setNodeRef'];
-  style: CSSProperties;
+  className: string;
   attributes: UseSortableReturn['attributes'];
   listeners: UseSortableReturn['listeners'];
 }
@@ -37,10 +37,13 @@ export const useRowDnd = <T extends RowData>(row: Row<DSTableFeatures, T>): UseR
     disabled: !canDnd,
   });
 
-  // Rows stay in place during drag — no transforms or transitions.
+  // Rows stay in place during drag; only source opacity transitions.
   // The DragOverlay provides the floating ghost, and an orange drop indicator
   // line shows the target position.
-  const style: CSSProperties = canDnd && isDragging ? { opacity: 0.4 } : {};
+  const className = cn(
+    canDnd && 'transition-opacity duration-fade',
+    canDnd && isDragging && TABLE_DRAGGED_CLASS,
+  );
 
-  return { canDnd, isDragging, setNodeRef, style, attributes, listeners };
+  return { canDnd, isDragging, setNodeRef, className, attributes, listeners };
 };

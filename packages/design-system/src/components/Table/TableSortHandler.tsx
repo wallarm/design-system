@@ -2,12 +2,12 @@ import { type MouseEvent, useCallback } from 'react';
 
 import type { Header, RowData } from '@tanstack/react-table';
 
-import { MoveDown, MoveUp, MoveVertical } from '../../icons';
 import { useTestId } from '../../utils/testId';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { tableHeaderButtonClass } from './classes';
 import { type DSTableFeatures, SORT_LABELS, useTableValue } from './lib';
 import { useTableContext } from './TableContext';
+import { TableSortIcon } from './TableSortIcon';
 
 interface TableSortHandlerProps<T extends RowData> {
   header: Header<DSTableFeatures, T, unknown>;
@@ -62,13 +62,7 @@ export const TableSortHandler = <T extends RowData>({ header }: TableSortHandler
                 : 'Sort column'
           }
         >
-          {sortDirection === 'asc' ? (
-            <MoveUp size='sm' />
-          ) : sortDirection === 'desc' ? (
-            <MoveDown size='sm' />
-          ) : (
-            <MoveVertical size='sm' />
-          )}
+          <TableSortIcon direction={sortDirection} />
         </button>
       </TooltipTrigger>
       <TooltipContent>{tooltipText}</TooltipContent>

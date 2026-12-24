@@ -1,11 +1,11 @@
 import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 
 import { GripVertical } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 import { Switch, SwitchControl, SwitchLabel, type SwitchProps } from '../../Switch';
 import { useTableValue } from '../lib';
+import { getDndStyles, TABLE_DND_TRANSITION } from '../lib/getDndStyles';
 import { useTableContext } from '../TableContext';
 import { useTableSettingsMenuContentContext } from './TableSettingsMenuContentContext';
 
@@ -49,6 +49,7 @@ export const TableSettingsMenuItem = ({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: columnId,
     disabled: isMasterColumn || !columnDndEnabled,
+    transition: TABLE_DND_TRANSITION,
   });
 
   // Guard against a consumer-supplied override that targets a non-existent column.
@@ -56,21 +57,23 @@ export const TableSettingsMenuItem = ({
 
   const header = typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id;
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
+  const dnd = getDndStyles({
+    canDnd: !isMasterColumn && columnDndEnabled,
+    isDragging,
+    transform,
     transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
+  });
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
+      style={dnd.style}
       data-testid={slotTestId}
       className={cn(
         'relative flex w-full items-center rounded-6 py-6 pr-8',
         grouped ? 'pl-8' : 'pl-20',
         'transition-colors hover:bg-states-primary-hover',
+        dnd.className,
         'data-disabled:pointer-events-none data-disabled:opacity-50',
       )}
       data-disabled={isMasterColumn || undefined}

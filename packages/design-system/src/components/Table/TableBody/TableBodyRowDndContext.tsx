@@ -16,6 +16,7 @@ import {
   type DragOverEvent,
   DragOverlay,
   type DragStartEvent,
+  type DropAnimation,
   KeyboardSensor,
   PointerSensor,
   useSensor,
@@ -26,9 +27,12 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+import { isKeyboardEvent } from '@dnd-kit/utilities';
 import type { Row, RowData } from '@tanstack/react-table';
 import { createPortal } from 'react-dom';
 
+import { MOTION_DURATION_MS } from '../../../theme/motion';
+import { prefersReducedMotion } from '../../../utils/prefersReducedMotion';
 import type { DSTableFeatures } from '../lib';
 import { useTableContext } from '../TableContext';
 import type { TableRowReorderEvent } from '../types';
@@ -105,6 +109,7 @@ const TableBodyRowDndContextInner: FC<TableBodyRowDndContextInnerProps> = ({
   const [activeRow, setActiveRow] = useState<Row<DSTableFeatures, RowData> | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  const [dropAnimation, setDropAnimation] = useState<DropAnimation | null>(null);
 
   const indicatorState = useMemo<RowDndIndicatorState>(
     () => ({ activeId, overId }),
@@ -136,6 +141,16 @@ const TableBodyRowDndContextInner: FC<TableBodyRowDndContextInnerProps> = ({
       const row = rows.find(r => r.id === id);
       setActiveRow(row ?? null);
       setActiveId(id);
+      setDropAnimation(
+        prefersReducedMotion()
+          ? null
+          : {
+              duration: MOTION_DURATION_MS.indicator,
+              easing: getComputedStyle(document.documentElement)
+                .getPropertyValue('--ease-out')
+                .trim(),
+            },
+      );
       setCursorGrabbing();
     },
     [rows],
@@ -184,7 +199,15 @@ const TableBodyRowDndContextInner: FC<TableBodyRowDndContextInnerProps> = ({
         </SortableContext>
         {/* Same reason: the overlay is a <div>, portalled out of the table. */}
         {createPortal(
-          <DragOverlay style={{ cursor: 'grabbing' }}>
+          <DragOverlay
+            className='cursor-grabbing'
+            dropAnimation={dropAnimation}
+            transition={event =>
+              event && isKeyboardEvent(event) && !prefersReducedMotion()
+                ? 'transform var(--transition-duration-indicator) var(--ease-out)'
+                : undefined
+            }
+          >
             {activeRow ? <TableRowOverlay row={activeRow} /> : null}
           </DragOverlay>,
           document.body,
