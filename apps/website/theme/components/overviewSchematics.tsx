@@ -18,6 +18,7 @@ import { Info } from '@wallarm-org/design-system/icons/Info';
 import { Lock } from '@wallarm-org/design-system/icons/Lock';
 import { Minus } from '@wallarm-org/design-system/icons/Minus';
 import { Pencil } from '@wallarm-org/design-system/icons/Pencil';
+import { Play } from '@wallarm-org/design-system/icons/Play';
 import { Plus } from '@wallarm-org/design-system/icons/Plus';
 import { Search } from '@wallarm-org/design-system/icons/Search';
 import { ThumbsDown } from '@wallarm-org/design-system/icons/ThumbsDown';
@@ -401,6 +402,30 @@ const INPUTS: Record<string, ReactNode> = {
 };
 
 const DATA_DISPLAY: Record<string, ReactNode> = {
+  '/components/marquee': (
+    <span className={cn(FRAME, 'flex items-center')}>
+      <span className='flex w-max -translate-x-20 items-center gap-8'>
+        <span className={cn(DASHED, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' tone='faint' />
+        </span>
+        <span className={cn(INK, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' />
+        </span>
+        <span className={cn(PRIMARY, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' tone='primary' />
+        </span>
+        <span className={cn(INK, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' />
+        </span>
+        <span className={cn(DASHED, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' tone='faint' />
+        </span>
+      </span>
+      <span className={cn(ICON_BTN, 'absolute right-8 bottom-8')}>
+        <Play size='xs' />
+      </span>
+    </span>
+  ),
   '/components/spoiler': (
     <span className='flex w-[176px] flex-col gap-8'>
       <span className={cn('flex flex-col gap-8 rounded-8 p-12', INK)}>

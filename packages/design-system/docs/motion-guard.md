@@ -50,6 +50,7 @@ parameters, library animation props or CSS loop definitions.
 
 | File | Reason |
 | --- | --- |
+| `components/Marquee/useMarqueeLoop.ts` | Speed-scaled decorative loop |
 | `components/Conversation/useStickToBottom.ts` | JS spring integration, not a CSS transition |
 | `theme/utilities/shimmer.css` | Repeating two-second loading shimmer |
 | `components/AnimatedBackground/blur/BlurBackground.tsx` | Speed-scaled decorative blob loop |
