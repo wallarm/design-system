@@ -176,6 +176,7 @@ const DECISIONS: Record<string, Decision> = {
   Timeline: { entries: ['Timeline'] },
   Toast: { excluded: 'overlay: the agent fires an app action and the app toasts' },
   ToggleButton: { entries: ['ToggleButton'] },
+  ToggleGroup: { excluded: 'Application-owned multi-selection controls.' },
   Tooltip: { excluded: 'hover-only: hides data from touch and keyboard users' },
   TopHeader: { excluded: CHROME },
   Tour: { excluded: 'overlay: the app runs it over its own page' },

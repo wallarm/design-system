@@ -64,6 +64,7 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ✅ | Actions/DropdownMenu | 9 | 9 | `components/DropdownMenu/DropdownMenu.stories.tsx` |
 | ✅ | Actions/SplitButton | 5 | 5 | `components/SplitButton/SplitButton.stories.tsx` |
 | ✅ | Actions/ToggleButton | 8 | 8 | `components/ToggleButton/ToggleButton.stories.tsx` |
+| ✅ | Actions/ToggleGroup | 10 | 10 | `components/ToggleGroup/ToggleGroup.stories.tsx` |
 | ✅ | Primitives/Logo | 4 | 4 | `components/Logo/Logo.stories.tsx` |
 | ✅ | Primitives/WallyIcon | 3 | 3 | `components/WallyIcon/WallyIcon.stories.tsx` |
 | ✅ | Data Display/Accordion | 8 | 8 | `components/Accordion/Accordion.stories.tsx` |

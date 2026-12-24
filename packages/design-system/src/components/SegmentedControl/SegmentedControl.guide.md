@@ -32,7 +32,7 @@ The root holds the value and draws the sliding highlight. Each `SegmentedControl
 - Don't: Use for a question in a form with long answers or descriptions. Use `Radio` instead.
 - Don't: Use to move between sections of a page. Use `Tabs` instead, or `SegmentedTabs` for the same look with panels.
 - Don't: Use for on and off. Use `Switch` instead.
-- Don't: Use for options that can be on together. Use `ToggleButton` instead.
+- Don't: Use for options that can be on together. Use `ToggleGroup` instead.
 
 ### Few segments, short labels
 

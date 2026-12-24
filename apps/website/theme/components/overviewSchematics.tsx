@@ -322,6 +322,19 @@ const INPUTS: Record<string, ReactNode> = {
       <Ln w='w-64' tone='faint' />
     </span>
   ),
+  '/components/toggle-group': (
+    <span className={cn(ROW, 'gap-0')}>
+      <span className={cn(BTN, 'w-48 rounded-e-none')}>
+        <Ln w='w-24' />
+      </span>
+      <span className={cn(BTN, PRIMARY, 'relative -ms-px w-48 rounded-none')}>
+        <Ln w='w-24' tone='primary' />
+      </span>
+      <span className={cn(BTN, '-ms-px w-48 rounded-s-none')}>
+        <Ln w='w-24' />
+      </span>
+    </span>
+  ),
   '/components/segmented-control': (
     <span className={cn('flex items-center gap-2 rounded-8 p-2', INK)}>
       <span className='flex h-28 w-48 items-center justify-center'>
