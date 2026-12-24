@@ -45,6 +45,8 @@ Compound component:
 
 ## Interactions
 
+Interactive rows show the pressed colour while held. Bar width uses `duration-reveal` (400ms) and `ease-out`; reduced motion disables width transitions. Colour transitions remain enabled.
+
 - **Clickable row** — attaching `onClick` to `BarListItem` turns the row into a button: `role="button"`, `tabIndex=0`, Enter/Space dispatch a click. Without `onClick`, the row is a plain `div` with no keyboard affordance.
 - **Filter pattern** — the caller owns the filter state. Typical flow: `onClick` on each row toggles external state; the caller re-renders `BarList` with a single child and sets `selected` on it. `BarListPercent` still reads the real underlying ratio.
 - **Tooltip** — not baked in. Wrap `BarListItem` with the design system's `Tooltip` when a row needs a hint ("Click to filter", full endpoint path, …).
@@ -56,7 +58,7 @@ Compound component:
 - **Invalid `max`** — `NaN`, `Infinity`, `-Infinity`, `0`, negative, or non-number: every row renders empty with a `0%` label, and a single `console.warn` fires in development. Production stays silent.
 - **Label overlap** — the bar is absolutely positioned; the label sits in the row's flex flow on top of it (`flex-1 min-w-0`) and truncates with an ellipsis before the value.
 - **Zero values** — `value = 0` renders an empty bar and `0%`. No special "no data" treatment.
-- **Mount animation** — bars transition their width (`duration-300 ease-out`). On mount they grow from zero via `starting:w-0` (`@starting-style`); the same transition runs for subsequent width changes (e.g. filtering).
+- **Mount animation** — bars transition their width (`duration-reveal ease-out`, disabled under reduced motion). On mount they grow from zero via `starting:w-0` (`@starting-style`); the same transition runs for subsequent width changes (e.g. filtering).
 - **`BarListPercent` without a parent `BarListItem`** — renders `0%`. There is no runtime error.
 - **`BarListPercent` color variants** — `split` (default, matches Figma) colors the numeric value with `text-text-primary` and the `%` symbol with `text-text-secondary`, giving the row a "value > unit" hierarchy. `muted` pulls both tokens down to `text-text-secondary` when the percent should read as a single de-emphasized label. `inherit` drops both colors so the percent follows whatever color `BarListValue` (or any ancestor) sets — useful when a row needs to read as a single colored token.
 

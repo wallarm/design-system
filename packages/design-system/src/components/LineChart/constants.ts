@@ -9,9 +9,6 @@ export const LINE_DASH_DASHARRAY = '6 4';
 export const LINE_GRID_DASHARRAY = '4 4';
 export const LINE_CURSOR_DASHARRAY = '4 2';
 
-export const LINE_ANIMATION_DURATION = 400;
-export const LINE_ANIMATION_BEGIN = 0;
-
 export const LINE_INACTIVE_OPACITY = 0.3;
 
 // `LineChartLine shadow` and `MetricSparkline`'s area: the series colour fades from 20% under the

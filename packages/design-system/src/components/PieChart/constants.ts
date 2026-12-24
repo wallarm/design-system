@@ -1,3 +1,5 @@
+import { MOTION_DURATION_MS } from '../../theme/motion';
+
 export { CHART_PALETTE_FILL as PIE_SLICE_FILL } from '../Chart/lib/chartPalette';
 
 // Donut geometry — Figma 7490-122167. The SVG is `PIE_DONUT_SIZE` square; the
@@ -15,5 +17,5 @@ export const PIE_DONUT_PADDING_ANGLE = 2;
 // snappy in a dashboard that re-renders on every tick, slow enough that the
 // sweep reads as a deliberate reveal. Begin offset is 0 so the user sees motion
 // the instant the chart mounts (recharts' default 400 ms delay just looks like lag).
-export const PIE_DONUT_ANIMATION_DURATION = 400;
+export const PIE_DONUT_ANIMATION_DURATION = MOTION_DURATION_MS.reveal;
 export const PIE_DONUT_ANIMATION_BEGIN = 0;

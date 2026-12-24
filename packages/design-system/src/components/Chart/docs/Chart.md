@@ -65,6 +65,8 @@ None — `Chart` is a presentational container. Chart content lives in its child
 
 ## Interactions
 
+Hover/focus actions fade opacity over the default hover timing (150ms). Their existing collapsed-width behavior remains: leaving the card collapses their layout immediately, so the visible fade primarily applies on reveal.
+
 No intrinsic interactions. The container only coordinates hover-reveal of `ChartActions` via CSS group selectors (`group/chart`) on the root.
 
 Children (buttons, tooltips, dropdowns) own their own interactions and can use the `ChartActions` slot as a neutral layout parent.

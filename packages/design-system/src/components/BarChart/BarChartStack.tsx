@@ -34,6 +34,7 @@ const BarChartPart: FC<BarChartPartProps> = ({
   if (!(height > 0) || !(partWidth > 0)) return null;
   return (
     <rect
+      className='transition-opacity'
       x={x + gap}
       y={y}
       width={partWidth}

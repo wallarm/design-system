@@ -3,6 +3,7 @@ import { type FC, type MouseEvent, useContext, useEffect, useId } from 'react';
 import { Curve, Line, LineDrawShape, type LineDrawShapeProps } from 'recharts';
 import type { CurveMouseEventHandler } from 'recharts/types/shape/Curve';
 
+import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import {
   LINE_DASH_DASHARRAY,
@@ -185,10 +186,17 @@ export const LineChartLine: FC<LineChartLineProps> = ({
                 })}
               </clipPath>
             </defs>
-            <LineDrawShape {...shapeProps} clipPath={`url(#${clip.id})`} />
+            <LineDrawShape
+              {...shapeProps}
+              className={cn(shapeProps.className, 'transition-opacity')}
+              clipPath={`url(#${clip.id})`}
+            />
           </>
         ) : (
-          <LineDrawShape {...shapeProps} />
+          <LineDrawShape
+            {...shapeProps}
+            className={cn(shapeProps.className, 'transition-opacity')}
+          />
         )}
       </>
     );

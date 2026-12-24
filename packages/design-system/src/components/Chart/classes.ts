@@ -28,7 +28,7 @@ export const chartActionsVariants = cva('ml-auto flex items-center gap-4', {
     alwaysVisible: {
       true: '',
       false: [
-        'w-0 overflow-hidden opacity-0 pointer-events-none',
+        'w-0 overflow-hidden opacity-0 pointer-events-none transition-opacity',
         'group-hover/chart:w-auto group-hover/chart:overflow-visible group-hover/chart:opacity-100 group-hover/chart:pointer-events-auto',
         'group-focus-within/chart:w-auto group-focus-within/chart:overflow-visible group-focus-within/chart:opacity-100 group-focus-within/chart:pointer-events-auto',
       ].join(' '),

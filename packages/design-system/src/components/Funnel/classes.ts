@@ -13,19 +13,19 @@ export const funnelColumnClasses = 'flex-1 min-w-120';
 /** A ribbon segment `<g>`: grows from its start edge, vertically centred; fades when another step is active. */
 export const funnelBandClasses = [
   'origin-left [transform-box:fill-box]',
-  'animate-[ds-funnel-band-in_600ms_cubic-bezier(0.85,0,0.15,1)_backwards]',
-  '[animation-delay:calc(var(--funnel-i,0)*120ms)]',
-  'transition-opacity duration-150 ease-out data-dimmed:opacity-30',
+  'animate-[ds-funnel-band-in_var(--transition-duration-reveal)_var(--ease-in-out-strong)_backwards]',
+  '[animation-delay:calc(var(--funnel-i,0)*var(--transition-duration-fast))]',
+  'transition-opacity duration-hover ease-out data-dimmed:opacity-30',
   // Set on the ribbon once the last band is in: resizes remount the shapes, the entrance must not replay.
   'in-data-entered:animate-none',
   'motion-reduce:animate-none motion-reduce:transition-none',
 ].join(' ');
 
-/** On a step cell: its labels fade in 250ms after their band starts and fade when another step is active. */
+/** On a step cell: its labels fade in after the reveal-exit delay from their band start and fade when another step is active. */
 export const funnelCellContentClasses = [
-  '*:animate-[ds-chart-fade-in_350ms_ease-out_backwards]',
-  '*:[animation-delay:calc(var(--funnel-i,0)*120ms_+_250ms)]',
-  '*:transition-opacity *:duration-150 *:ease-out data-dimmed:*:opacity-30',
+  '*:motion-chart-enter',
+  '*:[animation-delay:calc(var(--funnel-i,0)*var(--transition-duration-fast)_+_var(--transition-duration-reveal-exit))]',
+  '*:transition-opacity *:duration-hover *:ease-out data-dimmed:*:opacity-30',
   'motion-reduce:*:animate-none motion-reduce:*:transition-none',
 ].join(' ');
 

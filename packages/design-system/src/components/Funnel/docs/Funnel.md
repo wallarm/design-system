@@ -39,7 +39,7 @@ Fills are palette primitives — no new tokens. They are written out as literal 
 | State | Trigger | Behaviour |
 | --- | --- | --- |
 | Default | ≥ 1 `FunnelStep` | Title cells over the ribbon; steps without `onClick` have no affordance. |
-| Entrance | the funnel mounts (first render, or `FunnelSkeleton` swapped for `Funnel` when data arrives) | Each band scales 0 → 1 from its left edge, vertically centred, over 600ms `cubic-bezier(0.85, 0, 0.15, 1)`, 120ms after the previous step. Each step's labels fade in over 350ms ease-out, 250ms after their band starts. Off under `prefers-reduced-motion`. |
+| Entrance | the funnel mounts (first render, or `FunnelSkeleton` swapped for `Funnel` when data arrives) | Each band scales 0 → 1 from its left edge, vertically centred, over 400ms `ease-in-out-strong`, 120ms after the previous step. Each step's labels fade in over 400ms ease-out, 250ms after their band starts. Off under `prefers-reduced-motion`. |
 | Hover | pointer anywhere in a step column — title, band or the empty space between the dividers — with or without `onClick` | The step keeps full colour and gets the tint behind its title (`bg-states-primary-hover`, radius 10, inset 6px sides / 2px top and bottom). Every other step — labels and band — fades to 30% (`LINE_INACTIVE_OPACITY`), opacity 150ms ease-out. Leaving the list restores all steps. Pointer cursor only on a step with `onClick`. |
 | Focus | keyboard focus on a step button | Same tint and dimming as hover, plus an inset `ring-focus-primary` ring. In forced-colors mode (Windows High Contrast) the ring is not painted, so `focus-visible:outline-hidden` shows a system outline instead. |
 | Dark | a `[data-theme='dark']` ancestor | Every step flips to `1000 − step` (600 → 400, 700 → 300, 200 → 800, `slate-300` → `slate-700`). |
@@ -50,6 +50,8 @@ Fills are palette primitives — no new tokens. They are written out as literal 
 There is no selected / filtered state: the funnel has no selection model.
 
 ## Interactions
+
+Labels use the shared `motion-chart-enter` fade (`reveal`, 400ms, `ease-out`). Bands retain their scale-from-start shape and stagger: `reveal` duration, `ease-in-out-strong`, `fast` (120ms) between steps, and `reveal-exit` (250ms) before labels. Reduced motion disables entrance and dimming motion. Step backgrounds transition on hover and show the pressed colour while an enabled button is held.
 
 - **Click** — only on steps with `onClick`. The step is a native button: Enter and Space run `onClick`, it sits in tab order. The ribbon, halos and non-interactive steps are not clickable. A step with `disabled` stays a button but shows no tint or pointer cursor and does not fire `onClick`; it still dims the others on hover.
 - **Hover / focus highlight** — every step, with or without an action. Hover wins over focus: while the pointer is on one step and keyboard focus on another, the hovered one is highlighted; leaving the list falls back to the focused step, and blurring it clears the highlight. Only keyboard focus counts (`:focus-visible`): a mouse click also focuses the button in Chromium, and that focus would keep the other steps dimmed after the pointer leaves with no ring to explain it. The index is dropped when it no longer names a step (steps shrank under a resting pointer, or a focused button was removed — Firefox / Safari fire no blur). State lives in `Funnel` (`hoverIndex ?? focusIndex`), shared with the steps through `FunnelStepContext` and with the ribbon through `FunnelRibbonContext`.
@@ -97,5 +99,5 @@ There is no selected / filtered state: the funnel has no selection model.
   - `FunnelStep`'s `ref` is typed `Ref<HTMLElement>` (spec: `Ref<HTMLButtonElement | HTMLDivElement>`), cast per node.
   - `FunnelSkeleton` takes `data-testid` and root HTML props.
 - **No automated axe check** — the repo's e2e has no axe tooling; a11y is covered by role/keyboard assertions.
-- **Entrance duration.** 600ms (the reference measured 1100ms, too long for a dashboard card); to be tuned in Storybook with design (`Entrance` story).
+- **Entrance duration.** `reveal` (400ms) with `ease-in-out-strong`; the growth shape and final timing still need design review in the `Entrance` story.
 - No conversion / drop-off % between steps (a caption can carry it); no vertical layout; no `packages/gen-ui` catalog entry yet.
