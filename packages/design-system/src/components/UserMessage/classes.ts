@@ -21,11 +21,12 @@ export const userMessageTextVariants = cva('break-words whitespace-pre-wrap outl
 });
 
 export const userMessageFadeVariants = cva(
-  'pointer-events-none absolute inset-x-0 bottom-0 h-36 rounded-b-16',
+  'pointer-events-none absolute inset-x-0 bottom-0 h-36 rounded-b-16 before:absolute before:inset-0 before:rounded-[inherit] before:bg-linear-to-t before:from-bg-light-brand before:from-60% before:to-transparent before:transition-opacity before:duration-fade before:ease-out',
   {
     variants: {
       expanded: {
-        false: 'bg-linear-to-t from-bg-light-brand from-60% to-transparent',
+        false: 'before:opacity-100',
+        true: 'before:opacity-0',
       },
     },
     defaultVariants: { expanded: false },
@@ -33,5 +34,5 @@ export const userMessageFadeVariants = cva(
 );
 
 export const userMessageShowMoreVariants = cva(
-  'pointer-events-auto absolute top-8 left-16 cursor-pointer rounded-4 text-xs text-text-secondary transition-colors outline-none hover:text-text-primary focus-visible:ring-3 focus-visible:ring-focus-primary',
+  'pointer-events-auto absolute top-8 left-16 cursor-pointer rounded-4 text-xs text-text-secondary transition-colors outline-none hover:text-text-primary focus-visible:ring-3 focus-visible:ring-focus-primary active:text-text-brand',
 );

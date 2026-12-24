@@ -158,7 +158,7 @@ export const WallyAssistant: FC<WallyAssistantProps> = ({
     onSuggestionSelect,
   });
   const { state } = composer;
-  const [startedEmpty] = useState(state.empty);
+  const [initialMessageIds] = useState(() => new Set(state.rows.map(row => row.id)));
   const lastRow = state.rows[state.rows.length - 1];
   const { ref: footerRef, onFocus: onFooterFocus, onBlur: onFooterBlur } = useApprovalDockFocus();
 
@@ -209,8 +209,7 @@ export const WallyAssistant: FC<WallyAssistantProps> = ({
                   key={state.empty ? 'empty' : 'rows'}
                   className={cn(
                     'flex flex-col',
-                    (state.empty || startedEmpty) &&
-                      'transition-opacity duration-fade ease-out starting:opacity-0',
+                    state.empty && 'transition-opacity duration-fade ease-out starting:opacity-0',
                   )}
                 >
                   {state.empty ? (
@@ -226,6 +225,7 @@ export const WallyAssistant: FC<WallyAssistantProps> = ({
                       <ChatMessageView
                         key={m.id}
                         message={m}
+                        live={!initialMessageIds.has(m.id)}
                         index={i}
                         isLast={i === state.rows.length - 1}
                       />

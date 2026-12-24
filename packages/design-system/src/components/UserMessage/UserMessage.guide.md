@@ -76,3 +76,5 @@ UserMessage is an article named "You", so a screen reader user can tell who wrot
 - `MessageActions`: the row with the time and Copy.
 - `Conversation`: the scrolling list the messages sit in.
 - `WallyAssistant`: the whole chat panel, which renders user messages for you.
+
+Set `live` only for a newly arriving message. It is frozen at mount: later text updates do not restart the entrance, and restored messages should leave it false. Reduced motion retains the fade without the small translation.

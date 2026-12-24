@@ -74,3 +74,5 @@ AssistantMessage is an article named "Wally", so a screen reader user can jump f
 - `ChainOfThought`: the steps shown above the answer.
 - `MessageActions`: the row of actions under the answer.
 - `WallyAssistant`: the whole chat, already wired.
+
+Set `live` only for a newly arriving message. It is frozen at mount: later text updates do not restart the entrance, and restored messages should leave it false. Reduced motion retains the fade without the small translation.

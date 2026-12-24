@@ -1,11 +1,14 @@
-import type { FC, HTMLAttributes, Ref } from 'react';
+import { type FC, type HTMLAttributes, type Ref, useState } from 'react';
 
 import { cn } from '../../utils/cn';
+import { ENTER_MOTION } from '../../utils/enterMotion';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { userMessageVariants } from './classes';
 
 export interface UserMessageProps extends HTMLAttributes<HTMLElement>, TestableProps {
   ref?: Ref<HTMLElement>;
+  /** Animate only a newly arriving message. Frozen at mount; leave false for restored history. */
+  live?: boolean;
 }
 
 /**
@@ -14,6 +17,7 @@ export interface UserMessageProps extends HTMLAttributes<HTMLElement>, TestableP
  */
 export const UserMessage: FC<UserMessageProps> = ({
   ref,
+  live = false,
   className,
   children,
   'data-testid': testIdProp,
@@ -21,14 +25,22 @@ export const UserMessage: FC<UserMessageProps> = ({
 }) => {
   const testId = useTestId('user-message', testIdProp);
 
+  const [entered] = useState(live);
+
   return (
     <article
       aria-label='You'
       {...props}
       ref={ref}
+      data-entered={entered || undefined}
       data-slot='user-message'
       data-testid={testId}
-      className={cn(userMessageVariants(), className)}
+      className={cn(
+        userMessageVariants(),
+        entered && ENTER_MOTION,
+        entered && 'motion-safe:starting:translate-y-4',
+        className,
+      )}
     >
       <TestIdProvider value={testId}>{children}</TestIdProvider>
     </article>
