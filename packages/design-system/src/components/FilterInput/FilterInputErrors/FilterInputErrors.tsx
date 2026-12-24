@@ -16,7 +16,10 @@ export const FilterInputErrors: FC<FilterInputErrorsProps> = ({ errors }) => {
     errors.length === 1 ? 'Filter contains 1 issue:' : `Filter contains ${errors.length} issues:`;
 
   return (
-    <Alert color='destructive'>
+    <Alert
+      color='destructive'
+      className='transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0'
+    >
       <AlertIcon />
       <AlertContent>
         <AlertTitle>{title}</AlertTitle>

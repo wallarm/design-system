@@ -47,6 +47,7 @@ const KIND_TO_TYPE: Record<NonNullable<CodeEditorCompletion['kind']>, string> = 
 const COMPLETION_TOOLTIP_CLASS = cn(
   'overflow-hidden rounded-12 border border-border-primary-light! bg-bg-surface-2! p-4',
   'font-sans text-text-primary shadow-md',
+  'transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0',
 );
 
 /** DropdownMenu item look; `aria-selected` is how CodeMirror marks the active option. */
