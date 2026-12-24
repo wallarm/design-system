@@ -1138,10 +1138,10 @@ jobs:
           fi
           echo "should_release=$SHOULD_RELEASE" >> "$GITHUB_OUTPUT"
 
-      # Experimental package: a failed publish must not fail the run or the releases above
+      # Not continue-on-error: gen-ui and the API toolchain pin this package, so a failed publish
+      # must be seen
       - name: Release ui-contract
         if: steps.check-ui-contract.outputs.should_release == 'true'
-        continue-on-error: true
         working-directory: packages/ui-contract
         run: pnpm semantic-release
         env:
