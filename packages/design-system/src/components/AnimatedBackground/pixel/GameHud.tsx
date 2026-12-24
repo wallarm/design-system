@@ -33,10 +33,7 @@ export const GameHud: FC<GameHudProps> = ({
   return (
     <>
       {showCounter && (
-        <div
-          className='pointer-events-none fixed top-24 right-24 flex flex-col items-end gap-6 font-mono'
-          style={{ animation: 'hud-in 0.3s ease-out' }}
-        >
+        <div className='pointer-events-none fixed top-24 right-24 flex animate-hud-in flex-col items-end gap-6 font-mono'>
           <div
             className={cn(
               'flex w-120 flex-col border border-text-hint bg-states-primary-hover',
@@ -76,8 +73,7 @@ export const GameHud: FC<GameHudProps> = ({
               <div className='flex flex-col items-center gap-4 px-16 py-8'>
                 <span
                   key={catchKey}
-                  className='text-base leading-xl font-bold text-text-success tabular-nums'
-                  style={{ animation: 'catch-pop 0.25s ease-out' }}
+                  className='animate-catch-pop text-base leading-xl font-bold text-text-success tabular-nums'
                 >
                   {caught}
                   <span className='opacity-45'> / {gateTarget}</span>
@@ -111,10 +107,7 @@ export const GameHud: FC<GameHudProps> = ({
       )}
 
       {caught > 0 && !armed && (
-        <div
-          className='pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 text-xs text-text-secondary'
-          style={{ animation: 'hud-in 0.3s ease-out' }}
-        >
+        <div className='pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 animate-hud-in text-xs text-text-secondary'>
           {`Click the red anomalies \u2014 catch 5 to arm the cannon \u00B7 m sound ${soundOn ? 'off' : 'on'}`}
         </div>
       )}

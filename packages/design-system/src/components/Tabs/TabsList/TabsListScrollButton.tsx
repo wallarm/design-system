@@ -20,7 +20,6 @@ export const TabsListScrollButton: FC<TabsListScrollButtonProps> = ({ direction,
     const step = el.clientWidth ?? 200;
     el.scrollBy({
       left: direction === 'left' ? -step : step,
-      behavior: 'smooth',
     });
   };
 

@@ -70,13 +70,13 @@ describe('Tour recipes', () => {
   it('tourSpotlightVariants({ shape: rect })', () => {
     expectClassNames(
       tourSpotlightVariants({ shape: 'rect' }),
-      'border-2 border-border-strong-brand outline-[5px] outline-states-brand-pressed outline-offset-[3px] z-50 animate-pulse pointer-events-none rounded-md',
+      'border-2 border-border-strong-brand outline-[5px] outline-states-brand-pressed outline-offset-[3px] z-50 animate-pulse motion-reduce:animate-none pointer-events-none rounded-md',
     );
   });
   it('tourSpotlightVariants({ shape: circle })', () => {
     expectClassNames(
       tourSpotlightVariants({ shape: 'circle' }),
-      'border-2 border-border-strong-brand outline-[5px] outline-states-brand-pressed outline-offset-[3px] z-50 animate-pulse pointer-events-none rounded-full!',
+      'border-2 border-border-strong-brand outline-[5px] outline-states-brand-pressed outline-offset-[3px] z-50 animate-pulse motion-reduce:animate-none pointer-events-none rounded-full!',
     );
   });
   it('tourPositionerVariants({ type: dialog })', () => {

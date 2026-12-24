@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { describe, expect, it, rs } from '@rstest/core';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
@@ -65,7 +65,11 @@ const renderTour = ({
 } = {}) => {
   const Harness = () => {
     const tour = useTour({ steps, autoStart: true });
-    return <Tour tour={tour}>{closeChild}</Tour>;
+    return (
+      <Tour tour={tour} data-testid='tour'>
+        {closeChild}
+      </Tour>
+    );
   };
   return render(<Harness />);
 };
@@ -101,6 +105,28 @@ describe('Attribute pass-through', () => {
     const close = await screen.findByTestId('tour-close');
     expect(close.tagName).toBe('BUTTON');
     expect(close).toHaveAttribute('data-analytics-id', 'TOUR_CLOSE');
+  });
+});
+
+describe('Media motion preference', () => {
+  afterEach(() => rs.restoreAllMocks());
+
+  it.each([true, false])('gates autoplay when reduced motion is %s', async reduced => {
+    const matchMedia = window.matchMedia;
+    rs.spyOn(window, 'matchMedia').mockImplementation(query => {
+      const media = matchMedia(query);
+      Object.defineProperty(media, 'matches', {
+        value: query === '(prefers-reduced-motion: reduce)' && reduced,
+      });
+      return media;
+    });
+    renderTour({
+      steps: [{ id: 'video', type: 'dialog', title: 'Video', meta: { mediaSrc: 'demo.mp4' } }],
+    });
+    const media = await screen.findByTestId('tour--media');
+    const video = media.querySelector('video');
+    expect(video).not.toBeNull();
+    expect(video?.autoplay).toBe(!reduced);
   });
 });
 
