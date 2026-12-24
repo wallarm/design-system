@@ -32,7 +32,9 @@ export const UtilityPage: FC<UtilityPageProps> = ({
       <Logo type='full' size='md' className='mb-32 self-start' />
 
       <div className='flex w-full flex-col items-start'>
-        <h1 className='font-mono text-6xl leading-7xl font-medium text-text-primary'>{title}</h1>
+        <h1 className='font-mono text-6xl leading-7xl font-medium tracking-normal text-text-primary'>
+          {title}
+        </h1>
 
         <div className='flex flex-col items-start'>
           <p className='text-lg leading-xl font-medium text-text-primary'>{subtitle}</p>

@@ -52,7 +52,7 @@ export const otpInputCellVariants = cva(otpInputCellBaseClassName, {
     size: {
       default: 'h-36 w-32 font-mono text-sm first:rounded-l-8 last:rounded-r-8',
       display:
-        'h-48 w-40 font-mono text-xl first:rounded-l-10 last:rounded-r-10 sm:h-56 sm:w-48 sm:text-2xl sm:first:rounded-l-12 sm:last:rounded-r-12',
+        'h-48 w-40 font-mono text-xl tracking-normal first:rounded-l-10 last:rounded-r-10 sm:h-56 sm:w-48 sm:text-2xl sm:first:rounded-l-12 sm:last:rounded-r-12',
     },
   },
   defaultVariants: { size: 'default' },
@@ -72,7 +72,7 @@ export const otpInputSeparatorVariants = cva('shrink-0 text-text-secondary selec
   variants: {
     size: {
       default: 'text-sm',
-      display: 'text-base sm:text-xl',
+      display: 'text-base tracking-normal sm:text-xl',
     },
   },
   defaultVariants: { size: 'default' },

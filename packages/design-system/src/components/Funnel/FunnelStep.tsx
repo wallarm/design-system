@@ -105,7 +105,7 @@ export const FunnelStep: FC<FunnelStepProps> = ({
       <span className='relative flex min-w-0 items-center gap-4'>
         <span
           data-testid={testId ? `${testId}--value` : undefined}
-          className='truncate font-sans-display text-xl leading-xl font-medium tracking-[-0.1px] text-text-primary'
+          className='truncate font-sans-display text-xl leading-xl font-medium text-text-primary'
         >
           {/* No hint on abbreviated values (1.2K): the full number stays in aria-label only. */}
           <FormatNumber value={shown} typography='inherit' tooltip={false} />
