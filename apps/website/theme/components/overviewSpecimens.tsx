@@ -176,6 +176,14 @@ export const SPECIMENS: Record<string, ReactNode> = {
       </span>
     </span>
   ),
+  // Successive positions of a moving surface, ending on the emphasized outline.
+  '/foundations/motion': (
+    <span className='flex items-center gap-12'>
+      <span className={cn('size-24 rounded-6 border-dashed', INK)} />
+      <span className={cn('size-28 rounded-6', INK)} />
+      <span className={cn('size-32 rounded-8', PRIMARY)} />
+    </span>
+  ),
   // A block of code: a column of line numbers, indented lines, one line marked.
   '/foundations/code': (
     <span className={cn('flex w-[168px] flex-col gap-8 rounded-8 px-12 py-12', INK)}>

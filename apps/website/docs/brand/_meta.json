@@ -126,6 +126,11 @@
       },
       {
         "type": "custom-link",
+        "label": "Motion",
+        "link": "/foundations/motion"
+      },
+      {
+        "type": "custom-link",
         "label": "Code",
         "link": "/foundations/code"
       },
