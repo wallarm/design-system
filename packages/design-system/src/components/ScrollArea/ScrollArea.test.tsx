@@ -3,6 +3,7 @@ import { createRef } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 
+import { TestIdProvider } from '../../utils/testId';
 import { ScrollArea } from './ScrollArea';
 import { ScrollAreaContent } from './ScrollAreaContent';
 import { ScrollAreaCorner } from './ScrollAreaCorner';
@@ -76,6 +77,30 @@ describe('Ref forwarding', () => {
 });
 
 describe('Test id cascading', () => {
+  it('preserves an outer cascade when ScrollArea has no test id', () => {
+    render(
+      <TestIdProvider value='outer'>
+        <ScrollArea>
+          <ScrollAreaViewport>
+            <ScrollAreaContent>content</ScrollAreaContent>
+          </ScrollAreaViewport>
+        </ScrollArea>
+      </TestIdProvider>,
+    );
+    expect(screen.getByTestId('outer--viewport')).toBeInTheDocument();
+    expect(screen.getByTestId('outer--content')).toBeInTheDocument();
+  });
+
+  it('renders no derived ids without any provider', () => {
+    const { container } = render(
+      <ScrollArea>
+        <ScrollAreaViewport>
+          <ScrollAreaContent>content</ScrollAreaContent>
+        </ScrollAreaViewport>
+      </ScrollArea>,
+    );
+    expect(container.querySelector('[data-testid]')).toBeNull();
+  });
   it('derives a slot test id for every sub-component from the root', () => {
     render(
       <ScrollArea data-testid='scroll-area'>
@@ -158,6 +183,18 @@ describe('Test id cascading', () => {
 });
 
 describe('Attribute pass-through', () => {
+  it('merges viewport classes with the defaults', () => {
+    render(
+      <ScrollArea data-testid='scroll-area'>
+        <ScrollAreaViewport className='scroll-fade'>content</ScrollAreaViewport>
+      </ScrollArea>,
+    );
+    expect(screen.getByTestId('scroll-area--viewport')).toHaveClass(
+      'h-full',
+      'outline-none',
+      'scroll-fade',
+    );
+  });
   it('forwards arbitrary data-* to the viewport element', () => {
     render(
       <ScrollArea data-testid='scroll-area'>

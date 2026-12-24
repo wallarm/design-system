@@ -36,6 +36,7 @@ Use `duration-<role>` for timing. Paired roles have a shorter `duration-<role>-e
 
 ## Rules
 
+- Use `scroll-fade` for scroll-linked edge fading; it may remain under reduced motion. Never replace it with a gradient overlay.
 - Make exits shorter than enters and use `ease-out`: removing a surface should not delay the next action. Inline disclosures are the exception: both directions use `duration-panel ease-panel`.
 - Popups fade and scale from .96 to 1 around their anchor. They never slide. Dialogs grow from their center; drawers move from their attached edge. Use `Popover`, `Dialog` and `Drawer` without adding motion classes.
 - Prefer `transform` and `opacity`. Avoid animating width, height, padding, margins or position offsets. For an expanding inline region, use a disclosure component; it owns the necessary layout change.

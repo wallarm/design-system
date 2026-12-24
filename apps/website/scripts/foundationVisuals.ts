@@ -446,6 +446,9 @@ const focus = (tokens: TokenCategory[]): FoundationVisual[] => {
 
 /** The site's blocks for a foundation page, by the page's slug. */
 export const foundationVisuals = (slug: string, tokens: TokenCategory[]): FoundationVisual[] => {
+  if (slug === 'foundations/scrolling') {
+    return [{ before: '## What you use', mdx: '<ScrollFadeDemo />' }];
+  }
   if (slug === 'foundations/color') return color(tokens);
   if (slug === 'foundations/typography') return typography();
   if (slug === 'foundations/spacing') return spacing(tokens);

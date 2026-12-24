@@ -131,6 +131,11 @@
       },
       {
         "type": "custom-link",
+        "label": "Scrolling",
+        "link": "/foundations/scrolling"
+      },
+      {
+        "type": "custom-link",
         "label": "Code",
         "link": "/foundations/code"
       },

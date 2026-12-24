@@ -103,6 +103,7 @@ export default defineConfig({
       path.join(dir, 'theme/components/FocusPairs.tsx'),
       path.join(dir, 'theme/components/MotionScale.tsx'),
       path.join(dir, 'theme/components/MotionCurves.tsx'),
+      path.join(dir, 'theme/components/ScrollFadeDemo.tsx'),
       path.join(dir, 'theme/components/IconSizes.tsx'),
       path.join(dir, 'theme/components/Practice.tsx'),
       path.join(dir, 'theme/components/PageTabs.tsx'),

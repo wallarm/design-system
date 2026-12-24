@@ -87,6 +87,17 @@ export function Glyphs({
 }
 
 export const SPECIMENS: Record<string, ReactNode> = {
+  '/foundations/scrolling': (
+    <span className={cn('flex h-96 w-176 flex-col justify-center gap-8 rounded-8 px-16', INK)}>
+      <span className={cn('w-96 opacity-30', LINE)} />
+      <span className={cn('w-120 opacity-60', LINE)} />
+      <span className={cn('flex h-20 items-center rounded-4 px-8', PRIMARY)}>
+        <span className={cn('w-80', LINE_PRIMARY)} />
+      </span>
+      <span className={cn('w-120 opacity-60', LINE)} />
+      <span className={cn('w-96 opacity-30', LINE)} />
+    </span>
+  ),
   // Color is the subject, so each swatch keeps one small dot of it; the swatch itself is an outline.
   '/foundations/color': (
     <span className='flex items-center gap-8'>
