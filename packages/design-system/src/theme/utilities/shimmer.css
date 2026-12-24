@@ -1,0 +1,70 @@
+/* A loading loop, not a transition role or per-instance timing control. */
+:root, :host {
+    --shimmer-duration: 2000ms;
+}
+
+/* Paints per frame. Consider a translated band only if profiling a screen of
+   100+ placeholders shows a bottleneck; keep animate-none working on the host. */
+@utility shimmer-text {
+    @supports (color: color-mix(in srgb, red, blue)) {
+        background-image: linear-gradient(
+            90deg,
+            currentColor 0%,
+            color-mix(in srgb, currentColor 20%, transparent) 50%,
+            currentColor 100%
+        );
+        background-size: 200% 100%;
+        background-clip: text;
+        -webkit-text-fill-color: var(--shimmer-fill, transparent);
+        animation: ds-shimmer var(--shimmer-duration) linear infinite;
+
+        &:dir(rtl) { animation-direction: reverse; }
+        &::selection, & ::selection { -webkit-text-fill-color: currentColor; }
+
+        @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+            animation: none;
+            background-image: none;
+            -webkit-text-fill-color: currentColor;
+        }
+    }
+}
+
+@utility shimmer-block {
+    /* Preserve the existing Skeleton palette exactly in both themes. */
+    --ds-shimmer-palette: var(--color-slate-600);
+    background-image: linear-gradient(
+        90deg,
+        var(--shimmer-base, --alpha(var(--ds-shimmer-palette) / 6%)) 0%,
+        var(--shimmer-color, --alpha(var(--ds-shimmer-palette) / 16%)) 50%,
+        var(--shimmer-base, --alpha(var(--ds-shimmer-palette) / 6%)) 100%
+    );
+    background-size: 200% 100%;
+    animation: ds-shimmer var(--shimmer-duration) linear infinite;
+
+    &:where([data-theme='dark'], [data-theme='dark'] *) {
+        --ds-shimmer-palette: var(--color-neutral-600);
+    }
+
+    &:dir(rtl) { animation-direction: reverse; }
+
+    @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+        animation: none;
+        background-image: linear-gradient(
+            var(--shimmer-base, --alpha(var(--ds-shimmer-palette) / 6%)),
+            var(--shimmer-base, --alpha(var(--ds-shimmer-palette) / 6%))
+        );
+    }
+}
+
+@utility shimmer-paused {
+    animation-play-state: paused;
+}
+
+@keyframes ds-shimmer {
+    from {
+        background-position: 200% 0;
+    }
+    to {
+        background-position: -200% 0;
+    }
+}

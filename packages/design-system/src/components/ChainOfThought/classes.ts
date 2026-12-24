@@ -52,7 +52,7 @@ export const chainOfThoughtIconVariants = cva(
 // motion / forced colors: `shimmer-text` already falls back to a plain color, so the fill is unset.
 export const chainOfThoughtLabelVariants = cva('min-w-0 flex-1', {
   variants: {
-    status: { running: 'shimmer-text', done: '', error: 'text-text-danger' },
+    status: { running: 'shimmer-text text-text-secondary', done: '', error: 'text-text-danger' },
     entered: {
       true: 'motion-safe:transition-[-webkit-text-fill-color,color] motion-safe:duration-fade motion-safe:ease-out',
       false: '',
@@ -61,14 +61,9 @@ export const chainOfThoughtLabelVariants = cva('min-w-0 flex-1', {
   compoundVariants: [
     {
       entered: true,
-      status: 'running',
-      class: 'motion-safe:not-forced-colors:[-webkit-text-fill-color:transparent]',
-    },
-    {
-      entered: true,
       status: 'done',
       class:
-        'shimmer-text [animation-play-state:paused] motion-safe:not-forced-colors:[-webkit-text-fill-color:var(--color-text-secondary)]',
+        'shimmer-text text-text-secondary shimmer-paused motion-safe:not-forced-colors:[--shimmer-fill:currentColor]',
     },
   ],
   defaultVariants: { status: 'done', entered: false },

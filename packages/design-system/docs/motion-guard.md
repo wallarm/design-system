@@ -51,8 +51,7 @@ parameters, library animation props or CSS loop definitions.
 | File | Reason |
 | --- | --- |
 | `components/Conversation/useStickToBottom.ts` | JS spring integration, not a CSS transition |
-| `theme/utilities/shimmer-text.css` | Repeating two-second loading shimmer |
-| `theme/components/skeleton.css` | Repeating 1.5-second loading pulse |
+| `theme/utilities/shimmer.css` | Repeating two-second loading shimmer |
 | `components/AnimatedBackground/blur/BlurBackground.tsx` | Speed-scaled decorative blob loop |
 | `components/AnimatedBackground/pixel/PixelBackground.tsx` | Canvas runtime lifecycle and resize scheduling |
 | `components/AnimatedBackground/pixel/module/engine.ts` | Frame-based game/background simulation |

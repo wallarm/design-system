@@ -18,7 +18,7 @@
 @import './icon.css';
 @import './utilities/hover-overlay.css';
 @import './utilities/code-snippet-bg.css';
-@import './utilities/shimmer-text.css';
+@import './utilities/shimmer.css';
 @import './utilities/typeset.css';
 @import './utilities/empty-state-medallion.css';
 @import './utilities/theme-switch.css';
@@ -28,7 +28,6 @@
 @import './components/tooltip.css';
 @import './components/toast.css';
 @import './components/tour.css';
-@import './components/skeleton.css';
 @import './components/accordion.css';
 @import './components/progress.css';
 @import './components/product-nav.css';

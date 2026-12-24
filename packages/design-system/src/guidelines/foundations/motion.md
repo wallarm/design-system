@@ -1,7 +1,7 @@
 ---
 title: Motion
 description: Use when choosing transition durations and easing, adding feedback, or adapting movement for reduced motion.
-components: [Button, Popover, Dialog, Drawer, Tabs, Checkbox, Switch, Accordion, Tooltip, Toaster]
+components: [Button, Popover, Dialog, Drawer, Tabs, Checkbox, Switch, Accordion, Skeleton, Tooltip, Toaster]
 keywords: [motion, animation, transition, duration, easing, enter, exit, popup, press, reduced motion, prefers-reduced-motion]
 order: 70
 ---
@@ -35,6 +35,8 @@ Use `duration-<role>` for timing. Paired roles have a shorter `duration-<role>-e
 | `ease-in-out-strong` | Specialized symmetric motion; not a default for UI feedback |
 
 ## Rules
+
+- Loading may loop: use `Skeleton`, `Loader` or `shimmer-text`, never shimmer on overlay roots. Keep it static under reduced motion.
 
 - Use `scroll-fade` for scroll-linked edge fading; it may remain under reduced motion. Never replace it with a gradient overlay.
 - Make exits shorter than enters and use `ease-out`: removing a surface should not delay the next action. Inline disclosures are the exception: both directions use `duration-panel ease-panel`.
