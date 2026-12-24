@@ -1,0 +1,22 @@
+/** Milliseconds for JS timers. Keep in sync with the role tokens in motion.css. */
+export const MOTION_DURATION_MS = Object.freeze({
+  press: 100,
+  hover: 150,
+  fade: 150,
+  fadeExit: 90,
+  popup: 150,
+  popupExit: 120,
+  overlay: 200,
+  overlayExit: 150,
+  panel: 260,
+  indicator: 200,
+  sheet: 300,
+  sheetExit: 150,
+  toast: 300,
+  toastExit: 150,
+  reveal: 400,
+  revealExit: 250,
+  fast: 120,
+  base: 180,
+  slow: 280,
+});
