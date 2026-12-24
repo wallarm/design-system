@@ -6,7 +6,7 @@ export const buttonBaseVariants = cva(
   cn(
     'min-w-0 shrink-0 items-center justify-center rounded-8',
     'font-sans text-sm font-medium whitespace-nowrap',
-    'cursor-pointer overflow-hidden transition-[color,background-color,border-color,box-shadow,opacity]',
+    'cursor-pointer overflow-hidden transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-press ease-out [&::before]:duration-press',
     'focus-visible:ring-3 focus-visible:outline-none',
     'data-[focus=true]:ring-3 data-[focus=true]:outline-none',
     '[&_svg]:pointer-events-none [&_svg]:icon-md [&_svg]:shrink-0',
@@ -27,6 +27,10 @@ export const buttonBaseVariants = cva(
       loading: {
         true: 'relative',
       },
+      pressable: {
+        true: '',
+        false: '',
+      },
       hasNonTextEnd: {
         true: '',
         false: '',
@@ -39,6 +43,15 @@ export const buttonBaseVariants = cva(
       },
     },
     compoundVariants: [
+      {
+        fullWidth: false,
+        pressable: true,
+        className: cn(
+          'active:not-disabled:scale-[.97] motion-reduce:active:not-disabled:scale-none',
+          // Keep joined halves together, including polymorphic menu triggers.
+          '[[data-slot=split-button]_&]:active:not-disabled:scale-none',
+        ),
+      },
       // region --- Icon only
       { iconOnly: true, size: 'small', className: 'h-24 w-24 p-2' },
       { iconOnly: true, size: 'medium', className: 'h-32 w-32 p-6' },

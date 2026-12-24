@@ -13,7 +13,9 @@ export const tabsTriggerVariants = cva(
     'border-b-1 border-transparent',
 
     // Behavior
-    'cursor-pointer transition-[color,background-color,box-shadow,opacity]',
+    'cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-hover',
+    // Also wins when a ButtonBase target is composed through asChild.
+    'active:not-disabled:scale-none [&::before]:duration-hover',
     // Typography
     'font-sans font-medium whitespace-nowrap text-text-secondary',
 

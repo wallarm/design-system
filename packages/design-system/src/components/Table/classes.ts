@@ -134,6 +134,7 @@ export const DROP_INDICATOR_BASE =
 export const tableHeaderButtonClass = cn(
   'h-16 w-16 shrink-0 hover:text-text-primary',
   'rounded-2 focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none',
-  'cursor-pointer transition-colors',
+  'cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-press ease-out',
+  'active:not-disabled:scale-90 motion-reduce:active:not-disabled:scale-none',
   'inline-flex items-center justify-center border-0 bg-transparent p-0',
 );
