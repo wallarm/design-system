@@ -673,7 +673,7 @@ export const SearchableSelect: StoryFn = () => {
           data-testid='timezone-select'
         >
           <SelectInput placeholder='Choose a time zone' data-testid='timezone-input' />
-          <SelectPositioner className='max-w-full min-w-full'>
+          <SelectPositioner className='max-w-full'>
             <SelectHeader>
               <SelectSearchInput value={searchValue} onChange={onSearchChange} />
             </SelectHeader>

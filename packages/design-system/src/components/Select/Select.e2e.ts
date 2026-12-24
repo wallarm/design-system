@@ -3,6 +3,7 @@ import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
 const selectStory = createStoryHelper('inputs-select', [
   'Basic',
+  'Menu Width',
   'Different Buttons',
   'Multiple',
   'Multiple With Icons',
@@ -21,6 +22,12 @@ const selectStory = createStoryHelper('inputs-select', [
 
 test.describe('Component: Select', () => {
   test.describe('Visual', () => {
+    test('Should render the menu at trigger width correctly', async ({ page }) => {
+      await selectStory.goto(page, 'Menu Width');
+      await page.getByTestId('wide-select--button').click();
+      await expect(page.getByTestId('wide-panel')).toBeVisible();
+      await expect(page).toHaveScreenshot();
+    });
     test('Should render basic select correctly', async ({ page }) => {
       await selectStory.goto(page, 'Basic');
       await expect(page).toHaveScreenshot();
@@ -98,6 +105,28 @@ test.describe('Component: Select', () => {
   });
 
   test.describe('Interactions', () => {
+    test('Should size the menu to at least the trigger width when the trigger is wide', async ({
+      page,
+    }) => {
+      await selectStory.goto(page, 'Menu Width');
+      const trigger = page.getByTestId('wide-select--button');
+      await trigger.click();
+      await expect
+        .poll(async () => {
+          const panel = await page.getByTestId('wide-panel').boundingBox();
+          const button = await trigger.boundingBox();
+          return panel && button ? panel.width - button.width : -Infinity;
+        })
+        .toBeGreaterThanOrEqual(-1);
+    });
+
+    test('Should keep the 240px floor when className restores it', async ({ page }) => {
+      await selectStory.goto(page, 'Menu Width');
+      await page.getByTestId('fixed-select--button').click();
+      await expect
+        .poll(async () => (await page.getByTestId('fixed-panel').boundingBox())?.width)
+        .toBe(240);
+    });
     test('Should open dropdown when trigger is clicked', async ({ page }) => {
       await selectStory.goto(page, 'Basic');
       const select = page.getByTestId('select');

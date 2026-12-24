@@ -524,7 +524,7 @@ describe('SelectPositioner contentProps and size override', () => {
     const panel = await screen.findByTestId('panel');
     expect(panel.className).toContain('min-w-128');
     expect(panel.className).toContain('max-w-360');
-    expect(panel.className).not.toContain('min-w-240');
+    expect(panel.className).not.toContain('min-w-[max(240px,var(--reference-width,0px))]');
     expect(panel.className).not.toContain('max-w-320');
   });
 
@@ -532,8 +532,16 @@ describe('SelectPositioner contentProps and size override', () => {
     renderPositioner({ contentProps: { 'data-testid': 'panel' } });
     await userEvent.click(screen.getByTestId('trigger'));
     const panel = await screen.findByTestId('panel');
-    expect(panel.className).toContain('min-w-240');
+    expect(panel.className).toContain('min-w-[max(240px,var(--reference-width,0px))]');
     expect(panel.className).toContain('max-w-320');
+  });
+
+  it('restores the fixed minimum through className', async () => {
+    renderPositioner({ className: 'min-w-240', contentProps: { 'data-testid': 'panel' } });
+    await userEvent.click(screen.getByTestId('trigger'));
+    const panel = await screen.findByTestId('panel');
+    expect(panel).toHaveClass('min-w-240');
+    expect(panel.className).not.toContain('--reference-width');
   });
 });
 
