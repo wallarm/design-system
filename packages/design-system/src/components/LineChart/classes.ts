@@ -18,8 +18,10 @@ export const lineChartRootClasses = ['relative w-full flex flex-col min-h-0'].jo
 export const lineChartBodyClasses = [
   'relative flex-1 min-h-0 min-w-0 overflow-x-clip',
   '[&_*]:outline-none',
-  '[&_.recharts-line]:animate-[ds-chart-fade-in_400ms_ease-out]',
-  '[&_.recharts-area]:animate-[ds-chart-fade-in_400ms_ease-out]',
+  '[&_.recharts-line-curve]:transition-opacity',
+  '[&_.recharts-area_path]:transition-opacity',
+  '[&_.recharts-line]:motion-chart-enter',
+  '[&_.recharts-area]:motion-chart-enter',
   'motion-reduce:[&_.recharts-line]:animate-none',
   'motion-reduce:[&_.recharts-area]:animate-none',
 ].join(' ');
@@ -69,14 +71,14 @@ export const lineChartLegendItemVariants = cva(
     'group/line-chart-legend-item',
     'relative flex items-center gap-4 px-4 py-2',
     'rounded-4',
-    'transition-colors',
+    'transition-[background-color,opacity]',
     'outline-none',
   ].join(' '),
   {
     variants: {
       interactive: {
         true: [
-          'cursor-pointer',
+          'cursor-pointer active:bg-states-primary-pressed',
           'focus-visible:bg-states-primary-hover',
           'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-primary',
         ].join(' '),

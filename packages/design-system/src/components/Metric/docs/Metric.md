@@ -75,6 +75,8 @@ nothing drawn, so the card doesn't jump while data loads.
 
 ## Interactions
 
+The sparkline shares the chart opacity entrance (`motion-chart-enter`, `reveal` / 400ms, `ease-out`), disabled under reduced motion.
+
 `Metric` has none. `MetricSparkline` on pointer move snaps to the **nearest point by index** and
 shows a dashed ruler (the LineChart cursor: `border/strong/primary`, `4 2`) plus the LineChart hover
 popover — date and the value row. Pointer leave hides both. No click, no selection, no keyboard.

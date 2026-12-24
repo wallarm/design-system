@@ -1,3 +1,13 @@
+/* Shared plot/label entrance. Backwards fill respects stagger delays without
+   pinning opacity after entry, so hover dimming can take over. */
+@utility motion-chart-enter {
+  animation: ds-chart-fade-in var(--transition-duration-reveal) var(--ease-out) backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @keyframes ds-chart-fade-in {
   from {
     opacity: 0;

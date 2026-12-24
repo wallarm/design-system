@@ -14,7 +14,7 @@ export const barListItemVariants = cva(
     variants: {
       interactive: {
         true: [
-          'cursor-pointer',
+          'cursor-pointer active:bg-states-primary-pressed',
           'focus-visible:bg-states-primary-hover',
           'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-primary',
         ].join(' '),
@@ -49,8 +49,7 @@ export const barListBarVariants = cva(
   [
     'absolute left-8 top-1/2 -translate-y-1/2',
     'h-24 rounded-6',
-    'origin-left',
-    'transition-[width] duration-300 ease-out',
+    'transition-[width] duration-reveal ease-out motion-reduce:transition-none',
     'starting:w-0',
   ].join(' '),
   {

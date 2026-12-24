@@ -10,6 +10,7 @@ import type {
 import { useCallback, useEffect, useMemo } from 'react';
 
 import { useControlled } from '../../hooks';
+import { MOTION_DURATION_MS } from '../../theme/motion';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { ChartHoverCard, ChartHoverCardRow } from '../Chart/internal/ChartHoverCard';
@@ -39,6 +40,11 @@ const isHoverSyncTarget = makeIsHoverSyncTarget([
   'horizontal-bar-stack-segment',
   'horizontal-bar-stack-legend-item',
 ]);
+
+const TOOLTIP_DELAYS = {
+  openDelay: MOTION_DURATION_MS.hover,
+  closeDelay: MOTION_DURATION_MS.press,
+};
 
 const EMPTY_SELECTION: Set<string> = new Set();
 
@@ -277,7 +283,7 @@ export const HorizontalBarStack: FC<HorizontalBarStackProps> = ({
               // `name · value` popover on hover (the value isn't shown elsewhere on the bar).
               if (!seriesSegment) return segment;
               return (
-                <Tooltip key={seg.key} openDelay={150} closeDelay={100}>
+                <Tooltip key={seg.key} {...TOOLTIP_DELAYS}>
                   <TooltipTrigger asChild>{segment}</TooltipTrigger>
                   <TooltipContent className={horizontalBarStackTooltipClasses}>
                     <ChartHoverCard>
@@ -345,7 +351,7 @@ export const HorizontalBarStack: FC<HorizontalBarStackProps> = ({
             // the Figma "Click to filter" / "Remove filter" states. Non-interactive → no tooltip.
             if (!interactive) return item;
             return (
-              <Tooltip key={seg.key} openDelay={150} closeDelay={100}>
+              <Tooltip key={seg.key} {...TOOLTIP_DELAYS}>
                 <TooltipTrigger asChild>{item}</TooltipTrigger>
                 <TooltipContent>{selected ? 'Remove filter' : 'Click to filter'}</TooltipContent>
               </Tooltip>

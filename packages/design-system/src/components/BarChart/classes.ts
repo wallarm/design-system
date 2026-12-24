@@ -7,7 +7,7 @@ export const barChartRootClasses = lineChartRootClasses;
 export const barChartBodyClasses = [
   lineChartBodyClasses,
   'flex-none pb-8',
-  '[&_.recharts-bar]:animate-[ds-chart-fade-in_400ms_ease-out]',
+  '[&_.recharts-bar]:motion-chart-enter',
   'motion-reduce:[&_.recharts-bar]:animate-none',
 ].join(' ');
 

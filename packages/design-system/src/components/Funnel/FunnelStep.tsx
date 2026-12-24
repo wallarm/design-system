@@ -22,9 +22,9 @@ import { sanitizeFunnelValue } from './lib/funnelGeometry';
 const funnelStepCellVariants = cva(
   [
     'relative flex flex-col gap-2 w-full h-100 pt-8 px-12 pb-12 text-left',
-    'before:absolute before:inset-x-6 before:inset-y-2 before:rounded-10',
+    'before:absolute before:inset-x-6 before:inset-y-2 before:rounded-10 before:transition-colors',
     // The whole column is the hover zone (`data-active`, set from the <li>); a disabled step shows no tint.
-    'data-active:not-disabled:before:bg-states-primary-hover',
+    'data-active:not-disabled:not-active:before:bg-states-primary-hover',
     funnelCellContentClasses,
   ].join(' '),
   {
@@ -33,7 +33,7 @@ const funnelStepCellVariants = cva(
         true: [
           // outline-hidden (not outline-none): forced-colors mode turns it into a visible focus outline.
           'enabled:cursor-pointer focus-visible:outline-hidden focus-visible:-outline-offset-4',
-          'focus-visible:before:bg-states-primary-hover',
+          'focus-visible:before:bg-states-primary-hover enabled:active:before:bg-states-primary-pressed',
           'focus-visible:before:ring-2 focus-visible:before:ring-inset focus-visible:before:ring-focus-primary',
         ].join(' '),
         false: '',
