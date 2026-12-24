@@ -6,6 +6,7 @@ import { userEvent } from '@testing-library/user-event';
 
 import { Button } from '../Button';
 import { DrawerAncestorIdsContext } from '../Drawer/DrawerRoot';
+import { DrawerTitle } from '../Drawer/DrawerTitle';
 import { Dialog } from './Dialog';
 import { DialogBody } from './DialogBody';
 import { DialogClose } from './DialogClose';
@@ -297,6 +298,11 @@ describe('Attribute pass-through', () => {
 });
 
 describe('DialogHeader grouping of DialogTitle / DialogDescription', () => {
+  it('preserves the shared title identity without changing DrawerTitle displayName', () => {
+    expect(DialogTitle).toBe(DrawerTitle);
+    expect(DrawerTitle.displayName).toBe('DrawerTitle');
+  });
+
   it('stacks DialogTitle and DialogDescription in a column, with DialogDescription cascading data-testid', () => {
     render(
       <Dialog data-testid='dialog' open>

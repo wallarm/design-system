@@ -72,8 +72,47 @@
 
 @utility motion-dialog {
     @apply motion-popup;
+    transition-property: opacity, transform, scale, translate;
     --ds-motion-enter: var(--transition-duration-overlay);
     --ds-motion-exit: var(--transition-duration-overlay-exit);
+}
+
+/* Individual translate/scale stay available for centering and nested push-back.
+   Set either axis on the host; an unset axis stays at zero. */
+@utility motion-sheet {
+    transform: translate(0, 0);
+    transition-property: opacity, transform, scale, translate;
+    transition-duration: var(--transition-duration-sheet);
+    transition-timing-function: var(--ease-panel);
+
+    @starting-style {
+        transform: translate(var(--motion-sheet-x, 0), var(--motion-sheet-y, 0));
+    }
+
+    &[data-state='closed'] {
+        transform: translate(var(--motion-sheet-x, 0), var(--motion-sheet-y, 0));
+        transition-duration: var(--transition-duration-sheet-exit);
+        transition-timing-function: var(--ease-out);
+        animation: ds-presence-hold var(--transition-duration-sheet-exit) linear;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        opacity: 1;
+        transform: none;
+        transition-duration: var(--transition-duration-fade);
+
+        @starting-style {
+            opacity: 0;
+            transform: none;
+        }
+
+        &[data-state='closed'] {
+            opacity: 0;
+            transform: none;
+            transition-duration: var(--transition-duration-fade-exit);
+            animation-duration: var(--transition-duration-fade-exit);
+        }
+    }
 }
 
 @utility motion-scrim {

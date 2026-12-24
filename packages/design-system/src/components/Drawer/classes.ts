@@ -23,7 +23,7 @@ export const drawerContentVariants = cva(
     // Border shows when content is hidden in that direction
     '[&_[data-slot=drawer-body]:has([data-part=viewport][data-overflow-y])]:border-y',
     '[&_[data-slot=drawer-body]:has([data-part=viewport][data-overflow-y])]:border-transparent',
-    '[&_[data-slot=drawer-body]:has([data-part=viewport][data-overflow-y])]:transition-colors',
+    '[&_[data-slot=drawer-body]:has([data-part=viewport][data-overflow-y])]:transition-colors [&_[data-slot=drawer-body]:has([data-part=viewport][data-overflow-y])]:duration-hover',
 
     // Top border: show when has overflow AND NOT at top (content hidden above)
     '[&_[data-slot=drawer-body]:has([data-part=viewport][data-overflow-y]:not([data-at-top]))]:border-t-border-primary-light',
@@ -38,11 +38,6 @@ export const drawerContentVariants = cva(
     // Remove top border when Tabs follow header
     '[&:has([data-slot=drawer-header]+[data-scope=tabs])_[data-slot=drawer-body]]:border-t-0',
     '[&:has([data-slot=drawer-header]+[data-slot=tabs-list])_[data-slot=drawer-body]]:border-t-0',
-
-    // Animations
-    'data-[state=closed]:animate-out data-[state=open]:animate-in',
-    'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-    'data-[state=closed]:duration-150 data-[state=open]:duration-300',
   ),
   {
     variants: {
@@ -56,13 +51,12 @@ export const drawerContentVariants = cva(
 export const drawerPositionerVariants = cva(
   cn(
     'flex w-full',
-    'origin-right',
     'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]',
   ),
   {
     variants: {
       isResizing: {
-        true: 'transition-transform',
+        true: '',
       },
     },
   },
