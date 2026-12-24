@@ -56,6 +56,8 @@ dont: LoneRadio | A single radio cannot be unpicked once it is on. A yes or no i
 
 Radio is a group of native radio inputs, so the keyboard and screen readers get the standard behavior.
 
+The dot fades and scales when the selection changes. Reduced motion removes this transition and the press scale; disabled and read-only options do not scale on press.
+
 ### Keyboard
 
 | Key | What it does |
