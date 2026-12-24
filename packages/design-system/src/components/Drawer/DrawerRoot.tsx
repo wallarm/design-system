@@ -81,9 +81,11 @@ export const DrawerRoot: FC<DrawerRootProps> = ({
   useNonModalFocusReturn(isOpen, modal, contentId);
   const backdropId = useId();
 
-  // The backdrop (200ms) has its own presence and outlives the content (150ms); Ark's Root
-  // onExitComplete covers only the content. Report once, from whichever finishes last: the first
-  // to finish still finds the other's node. zag dispatches a non-bubbling `exitcomplete` on each
+  // The backdrop has its own presence; Ark's Root onExitComplete covers only the content.
+  // Report once, from whichever finishes last: the first still finds the other's node.
+  // Equal exit durations work with zag 1.49.2's synchronous React adapter commits: the first
+  // removal commits before the second completion. Recheck this contract when upgrading zag.
+  // zag dispatches a non-bubbling `exitcomplete` on each
   // presence node, so listen in the capture phase. A layout effect: zag can finish the backdrop in
   // the microtask right after a commit, before React runs that commit's passive effects, and the
   // listener must already call the latest onExitComplete.
