@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef, FC, ReactNode, Ref } from 'react';
 
+import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { Text, type TextProps } from '../Text';
 
@@ -20,6 +21,7 @@ export const BulkBarSummaryCount: FC<BulkBarSummaryCountProps> = ({
   size = 'sm',
   color = 'primary-alt',
   weight = 'medium',
+  className,
   'data-testid': testIdProp,
   ...rest
 }) => {
@@ -34,8 +36,9 @@ export const BulkBarSummaryCount: FC<BulkBarSummaryCountProps> = ({
       color={color}
       weight={weight}
       truncate
+      asChild
     >
-      {children ?? `${count ?? 0} selected`}
+      <p className={cn('tabular-nums', className)}>{children ?? `${count ?? 0} selected`}</p>
     </Text>
   );
 };

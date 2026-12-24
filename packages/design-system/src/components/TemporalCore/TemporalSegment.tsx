@@ -18,7 +18,7 @@ function resolveSegmentText(segment: DateSegment): string {
 }
 
 const segmentVariants = cva(
-  cn('relative text-left outline-none', 'font-sans text-sm', 'focus:outline-none'),
+  cn('relative text-left outline-none', 'font-sans text-sm tabular-nums', 'focus:outline-none'),
   {
     variants: {
       isPlaceholder: {

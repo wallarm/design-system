@@ -63,7 +63,7 @@ export const FormatDateTime: FC<FormatDateTimeProps> = ({
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <time ref={ref} data-slot='format-date-time' {...props}>
+          <time className='tabular-nums' ref={ref} data-slot='format-date-time' {...props}>
             <Text size='sm' color='secondary'>
               —
             </Text>
@@ -78,7 +78,7 @@ export const FormatDateTime: FC<FormatDateTimeProps> = ({
 
   if (!isValid(date)) {
     return (
-      <time ref={ref} data-slot='format-date-time' {...props}>
+      <time className='tabular-nums' ref={ref} data-slot='format-date-time' {...props}>
         <Text size='sm' color='secondary'>
           —
         </Text>
@@ -94,7 +94,13 @@ export const FormatDateTime: FC<FormatDateTimeProps> = ({
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <time ref={ref} dateTime={isoString} data-slot='format-date-time' {...props}>
+          <time
+            className='tabular-nums'
+            ref={ref}
+            dateTime={isoString}
+            data-slot='format-date-time'
+            {...props}
+          >
             <Text size='sm'>
               <span
                 className={cn(
@@ -119,7 +125,7 @@ export const FormatDateTime: FC<FormatDateTimeProps> = ({
         ref={ref}
         dateTime={isoString}
         className={cn(
-          'inline-flex whitespace-nowrap',
+          'inline-flex whitespace-nowrap tabular-nums',
           layout === 'inline' ? 'items-baseline gap-4' : 'flex-col',
         )}
         data-slot='format-date-time'
@@ -138,7 +144,7 @@ export const FormatDateTime: FC<FormatDateTimeProps> = ({
     <time
       ref={ref}
       dateTime={isoString}
-      className='inline-flex flex-col whitespace-nowrap'
+      className='inline-flex flex-col whitespace-nowrap tabular-nums'
       data-slot='format-date-time'
       {...props}
     >
