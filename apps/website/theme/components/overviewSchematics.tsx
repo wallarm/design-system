@@ -401,6 +401,20 @@ const INPUTS: Record<string, ReactNode> = {
 };
 
 const DATA_DISPLAY: Record<string, ReactNode> = {
+  '/components/spoiler': (
+    <span className='flex w-[176px] flex-col gap-8'>
+      <span className={cn('flex flex-col gap-8 rounded-8 p-12', INK)}>
+        <Ln w='w-full' />
+        <Ln w='w-full' />
+        <Ln w='w-full' tone='faint' />
+        <Ln w='w-64' tone='faint' />
+      </span>
+      <span className={cn(BTN_PRIMARY, 'gap-8 self-start')}>
+        <Ln w='w-40' tone='primary' />
+        <ChevronDown size='xs' className='text-text-secondary' />
+      </span>
+    </span>
+  ),
   '/components/accordion': (
     <span className={cn('flex w-[176px] flex-col rounded-8', INK)}>
       <span className='flex flex-col gap-8 border-b border-border-primary p-8 text-text-secondary'>

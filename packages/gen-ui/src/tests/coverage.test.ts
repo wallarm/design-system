@@ -22,6 +22,7 @@ const PROVIDER = 'provider: the host app mounts it, with nothing to render';
 const VALUE = { entries: ['Table', 'KeyValueList'] };
 
 const DECISIONS: Record<string, Decision> = {
+  Spoiler: { excluded: 'long inline disclosure; generated content stays expanded' },
   Accordion: { entries: ['Accordion'] },
   AgentAvatar: { excluded: CHAT },
   AgentGlyph: { excluded: CHAT },

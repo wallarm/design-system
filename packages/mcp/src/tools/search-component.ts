@@ -28,6 +28,10 @@ const CHARTS = [
  * phrases (see `words`); every target must be a real component (checked by tests).
  */
 export const ALIASES: Record<string, string[]> = {
+  'show more': ['Spoiler'],
+  'read more': ['Spoiler'],
+  truncate: ['Spoiler'],
+  expand: ['Spoiler'],
   modal: ['Dialog'],
   popup: ['Dialog', 'Popover'],
   confirm: ['Dialog'],
