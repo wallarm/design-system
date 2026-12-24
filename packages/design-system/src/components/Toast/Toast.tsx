@@ -1,9 +1,10 @@
 import type { ReactElement, ReactNode } from 'react';
-import { cloneElement, isValidElement } from 'react';
+import { cloneElement, isValidElement, useEffect, useState } from 'react';
 
 import { Toast as ArkToast } from '@ark-ui/react/toast';
 
 import { CircleCheck, Info, OctagonAlert, type SvgIconProps, TriangleAlert } from '../../icons';
+import { MOTION_DURATION_MS } from '../../theme/motion';
 import { cn } from '../../utils/cn';
 import { TestIdProvider } from '../../utils/testId';
 import { Loader } from '../Loader';
@@ -133,6 +134,33 @@ export const Toast = ({ toast }: ToastProps) => {
   };
 
   const toastIcon = getToastIcon();
+  const iconKey = toast.icon
+    ? 'custom'
+    : toast.type && toast.type !== 'default'
+      ? toast.type
+      : null;
+  const [iconState, setIconState] = useState<{
+    key: string | null;
+    node: ReactNode;
+    previous: ReactNode;
+  }>({ key: iconKey, node: toastIcon, previous: null });
+
+  if (iconState.key !== iconKey) {
+    setIconState({
+      key: iconKey,
+      node: toastIcon,
+      previous: iconKey && iconState.key ? iconState.node : null,
+    });
+  }
+
+  useEffect(() => {
+    if (!iconState.previous) return;
+    // Transition events are not guaranteed when a transition is cancelled.
+    const timer = setTimeout(() => {
+      setIconState(current => ({ ...current, previous: null }));
+    }, MOTION_DURATION_MS.fadeExit);
+    return () => clearTimeout(timer);
+  }, [iconState]);
 
   return (
     <ArkToast.Root
@@ -147,7 +175,11 @@ export const Toast = ({ toast }: ToastProps) => {
             isSimple ? 'items-center' : 'items-start',
           )}
         >
-          {toastIcon && <ToastIcon>{toastIcon}</ToastIcon>}
+          {toastIcon && (
+            <ToastIcon iconKey={iconKey} previous={iconState.previous}>
+              {toastIcon}
+            </ToastIcon>
+          )}
 
           <div
             className={cn(
