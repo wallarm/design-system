@@ -33,6 +33,7 @@ export const SegmentedControlButton: FC<SegmentedControlButtonProps> = ({
         'h-auto min-h-28 min-w-28 px-12 py-4',
         'bg-transparent text-text-secondary',
         'hover:text-text-primary',
+        'transition-[color,background-color,border-color,box-shadow,opacity] duration-hover active:not-disabled:scale-none [&::before]:duration-hover',
         'focus-visible:ring-3 focus-visible:ring-focus-primary',
         className,
       )}

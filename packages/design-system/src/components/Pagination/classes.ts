@@ -15,7 +15,8 @@ export const paginationItemVariants = cva(
   [
     'inline-flex shrink-0 items-center justify-center rounded-8',
     'font-sans text-sm font-medium text-text-primary',
-    'cursor-pointer transition-colors',
+    'cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-press ease-out',
+    'active:not-disabled:scale-[.97] motion-reduce:active:not-disabled:scale-none',
     'border-1 border-transparent bg-transparent',
     'hover:bg-states-primary-hover active:bg-states-primary-pressed',
     'focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none',

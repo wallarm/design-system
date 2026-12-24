@@ -24,6 +24,9 @@ export const avatarVariants = cva(
     '[&:has(>[data-slot=avatar-overlay][data-visible])>[data-slot=avatar-fallback]>*]:invisible',
     // Interactive root (as='button' / asChild → <button>).
     'enabled:cursor-pointer disabled:cursor-not-allowed',
+    'transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-press ease-out',
+    '[&:is(button,a[href],[role=button])]:active:not-disabled:not-aria-disabled:scale-[.97]',
+    'motion-reduce:[&:is(button,a[href],[role=button])]:active:not-disabled:not-aria-disabled:scale-none',
     'focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none',
   ),
   {

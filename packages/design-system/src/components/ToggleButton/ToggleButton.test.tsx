@@ -13,7 +13,7 @@ describe('Transitions', () => {
     );
 
     expect(screen.getByTestId('toggle')).toHaveClass(
-      'transition-[color,background-color,border-color,box-shadow,opacity]',
+      'transition-[color,background-color,border-color,box-shadow,opacity,scale]',
     );
   });
 });

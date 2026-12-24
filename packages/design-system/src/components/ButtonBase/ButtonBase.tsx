@@ -13,7 +13,7 @@ import { buttonBaseVariants } from './classes';
 
 type ButtonBaseVariantProps = Omit<
   VariantProps<typeof buttonBaseVariants>,
-  'iconOnly' | 'hasNonTextEnd'
+  'iconOnly' | 'hasNonTextEnd' | 'pressable'
 >;
 
 type ButtonBaseBaseProps = {
@@ -57,6 +57,7 @@ export const ButtonBase: FC<
           hasNonTextEnd: hasNonTextEnd(children),
           fullWidth,
           loading,
+          pressable: !isDisabled,
         }),
         className,
       )}

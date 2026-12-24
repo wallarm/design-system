@@ -58,7 +58,9 @@ export const chatSuggestionsLabelVariants = cva(
 export const chatSuggestionVariants = cva(
   cn(
     'inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap',
-    "border border-border-primary bg-transparent font-mono [font-feature-settings:'liga'_0] font-normal text-text-primary transition-colors outline-none",
+    "border border-border-primary bg-transparent font-mono [font-feature-settings:'liga'_0] font-normal text-text-primary outline-none",
+    'transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-press ease-out',
+    'active:not-disabled:scale-[.97] motion-reduce:active:not-disabled:scale-none',
     'not-disabled:hover:border-border-brand not-disabled:hover:bg-bg-light-brand not-disabled:hover:text-text-brand',
     'focus-visible:ring-3 focus-visible:ring-focus-brand',
     'disabled:cursor-not-allowed disabled:opacity-50',
