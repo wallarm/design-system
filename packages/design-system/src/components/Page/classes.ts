@@ -7,7 +7,7 @@ export const pageTabVariants = cva(
     'relative inline-flex items-center justify-center',
     'rounded-lg bg-transparent',
     'border-b-2 border-transparent',
-    'cursor-pointer transition-all',
+    'cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity] duration-hover ease-out',
     'font-sans font-medium whitespace-nowrap text-text-secondary',
     'h-32 gap-6 px-8 py-6',
     'text-sm',

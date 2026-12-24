@@ -123,7 +123,10 @@ export const PieChartDonut: FC<PieChartDonutProps> = ({
           fill={fill}
           opacity={opacity}
           stroke='none'
-          className={cn('transition-opacity duration-150 ease-out outline-none', datum?.className)}
+          className={cn(
+            'transition-opacity duration-hover ease-out outline-none',
+            datum?.className,
+          )}
           data-slot='pie-chart-slice'
           data-testid={sliceTestId}
           data-name={name}

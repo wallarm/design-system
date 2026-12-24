@@ -340,6 +340,24 @@ export const paletteColors = {
     'Raw palette color "$0": use a semantic token class (bg-bg-*, text-text-*, border-border-*).',
 };
 
+/** Motion recipes own timing; deliberately no autofix because properties and roles differ. */
+export const motionClasses = [
+  {
+    pattern:
+      '^(?:.*:)?!?(?:transition-all|animate-(?:in|out)|(?:fade|zoom)-(?:in|out)(?:-.+)?|slide-(?:in-from|out-to)-.+)!?$',
+    message: 'Motion class "$0": use explicit transition properties and a theme/motion.css recipe.',
+  },
+  {
+    pattern:
+      '^(?:.*:)?!?(?:duration-(?:[0-9]+(?:\\.[0-9]+)?|\\[.+\\])|ease-\\[.+\\]|delay-[0-9]+(?:\\.[0-9]+)?)!?$',
+    message: 'Motion timing "$0": use role-based duration and easing tokens from theme/motion.css.',
+  },
+  {
+    pattern: '^.*(?:[0-9]+(?:\\.[0-9]+)?ms|cubic-bezier\\().*$',
+    message: 'Literal motion timing in "$0": use theme/motion.css tokens.',
+  },
+];
+
 interface TailwindOptions {
   /** Directory of the package whose Tailwind setup the classes are checked against. */
   cwd: string;
