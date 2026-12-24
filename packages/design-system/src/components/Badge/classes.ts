@@ -43,7 +43,7 @@ export const badgeVariants = cva(
         false: '',
       },
       textVariant: {
-        default: 'font-sans-display text-xs font-medium',
+        default: 'font-sans-display text-xs font-medium tabular-nums',
         code: 'font-mono text-xs leading-sm font-medium',
       },
       isClickable: {
