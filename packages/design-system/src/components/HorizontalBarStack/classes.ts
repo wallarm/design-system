@@ -39,14 +39,15 @@ export const horizontalBarStackSegmentVariants = cva('h-full min-w-px transition
 // states-primary-hover, selected → states-primary-active, dimmed → opacity-60, plus the
 // focus-visible ring when interactive.
 export const horizontalBarStackLegendItemVariants = cva(
-  ['inline-flex items-center gap-4 px-4 py-2 rounded-4', 'transition-colors outline-none'].join(
-    ' ',
-  ),
+  [
+    'inline-flex items-center gap-4 px-4 py-2 rounded-4',
+    'transition-[background-color,opacity] outline-none',
+  ].join(' '),
   {
     variants: {
       interactive: {
         true: [
-          'cursor-pointer',
+          'cursor-pointer active:bg-states-primary-pressed',
           'focus-visible:bg-states-primary-hover',
           'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-primary',
         ].join(' '),

@@ -66,6 +66,8 @@ No sorting, aggregation or bucketing happens inside — one datum is one column.
 
 ## Interactions
 
+Columns share the `motion-chart-enter` opacity entrance (`reveal`, 400ms, `ease-out`), disabled under reduced motion. Hover dimming transitions on each segment rectangle over 150ms; the shared legend fades its background and opacity and shows a pressed colour when interactive.
+
 - Column hover comes from recharts' tooltip, driven by the pointer anywhere over the step's band — not only over the drawn parts.
 - Legend hover and focus both set the active series; leaving clears it. Moving between legend items does not flicker (`isHoverSyncTarget`).
 

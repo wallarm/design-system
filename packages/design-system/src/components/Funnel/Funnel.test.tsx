@@ -153,7 +153,7 @@ describe('Funnel — disabled step', () => {
     expect(onClick).not.toHaveBeenCalled();
     const classes = cell.className.split(/\s+/);
     expect(classes).toContain('enabled:cursor-pointer');
-    expect(classes).toContain('data-active:not-disabled:before:bg-states-primary-hover');
+    expect(classes).toContain('data-active:not-disabled:not-active:before:bg-states-primary-hover');
     expect(classes).not.toContain('cursor-pointer');
   });
 });

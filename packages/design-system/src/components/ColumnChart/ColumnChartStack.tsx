@@ -34,6 +34,7 @@ const ColumnChartPart: FC<ColumnChartPartProps> = ({
   if (!(width > 0) || !(partHeight > 0)) return null;
   return (
     <rect
+      className='transition-opacity'
       x={x}
       y={y}
       width={width}

@@ -13,6 +13,6 @@ export const columnChartContainerFillClasses = 'absolute inset-0';
 // applied to the bar layer instead of recharts' grow-from-the-axis animation.
 export const columnChartBodyClasses = [
   lineChartBodyClasses,
-  '[&_.recharts-bar]:animate-[ds-chart-fade-in_400ms_ease-out]',
+  '[&_.recharts-bar]:motion-chart-enter',
   'motion-reduce:[&_.recharts-bar]:animate-none',
 ].join(' ');

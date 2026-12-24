@@ -65,6 +65,8 @@ None — there is no Figma component yet (see *Open questions*).
 
 ## Interactions
 
+Bars share the `motion-chart-enter` opacity entrance (`reveal`, 400ms, `ease-out`), disabled under reduced motion. Hover dimming transitions on each segment rectangle over 150ms; the shared legend fades its background and opacity and shows a pressed colour when interactive.
+
 - Row hover is driven by the pointer anywhere over the row; the popover only by the drawn parts of the bar.
 - Legend hover and focus both set the active series; leaving clears it.
 

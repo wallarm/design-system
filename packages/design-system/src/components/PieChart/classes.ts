@@ -38,7 +38,7 @@ export const pieChartLegendItemVariants = cva(
     'group/pie-chart-legend-item',
     'relative isolate flex items-center w-full h-32 px-8 gap-8',
     'rounded-8',
-    'outline-none',
+    'outline-none transition-[background-color,opacity]',
     "before:content-[''] before:absolute before:-z-1 before:inset-y-4 before:left-0 before:right-3",
     'before:rounded-6 before:transition-colors',
   ].join(' '),
@@ -46,7 +46,7 @@ export const pieChartLegendItemVariants = cva(
     variants: {
       interactive: {
         true: [
-          'cursor-pointer',
+          'cursor-pointer active:before:bg-states-primary-pressed',
           'focus-visible:before:bg-states-primary-hover',
           'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-primary',
         ].join(' '),

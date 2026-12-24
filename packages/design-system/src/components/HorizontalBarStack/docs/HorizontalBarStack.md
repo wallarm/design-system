@@ -32,6 +32,8 @@
 
 ## Interactions
 
+Segments fade opacity and legends fade background and opacity over the default hover timing (150ms). Interactive legends show the pressed colour while held. Segment and legend tooltips share the same delays (`hover` to open, `press` to close).
+
 Same contract as `PieChart`, reused verbatim (the shared `makeIsHoverSyncTarget` guard + `activeName` / `selectedNames` semantics), but driven by root props rather than composed children because the legend is derived from `data`.
 
 - **Hover-sync** — hovering (or focusing) a legend item or a segment sets `activeName`; the matching series stays bright and the rest fade. Both `mouseleave`/`blur` handlers inspect `relatedTarget` and skip the null-clear when moving to another hover-syncing sibling (segment or legend item), so there is no intermediate `activeName = null` flicker.
