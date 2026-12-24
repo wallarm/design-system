@@ -1,6 +1,7 @@
 import type { ColumnDef, RowData } from '@tanstack/react-table';
 
-import { ChevronDown, ChevronRight } from '../../../icons';
+import { ChevronRight } from '../../../icons';
+import { cn } from '../../../utils/cn';
 import { ToggleButton } from '../../ToggleButton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../Tooltip';
 import { TABLE_EXPAND_COLUMN_ID, TABLE_EXPAND_COLUMN_WIDTH } from './constants';
@@ -47,7 +48,12 @@ export const createExpandColumn = <T extends RowData>({
             aria-expanded={expanded}
             aria-label={expanded ? 'Collapse row' : 'Expand row'}
           >
-            {expanded ? <ChevronDown /> : <ChevronRight />}
+            <ChevronRight
+              className={cn(
+                'transition-[rotate] duration-panel ease-panel motion-reduce:transition-none',
+                expanded && 'rotate-90',
+              )}
+            />
           </ToggleButton>
         </TooltipTrigger>
         <TooltipContent>{expanded ? 'Collapse' : 'Expand'}</TooltipContent>

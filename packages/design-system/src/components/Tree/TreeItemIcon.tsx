@@ -34,17 +34,23 @@ export const TreeItemIcon: FC<TreeItemIconProps> = ({ icon }) => {
       data-slot='tree-item-icon'
     >
       {icon && (
-        <span className='inline-flex text-text-secondary group-hover/trigger:hidden'>{icon}</span>
+        <span className='inline-flex text-text-secondary transition-opacity duration-hover ease-out group-focus-within/trigger:opacity-0 group-hover/trigger:opacity-0'>
+          {icon}
+        </span>
       )}
 
       <span
         className={cn(
-          'inline-flex transition-transform duration-200 group-data-[state=closed]/trigger:-rotate-90 motion-reduce:transition-none',
-          icon && 'hidden group-hover/trigger:inline-flex',
+          'inline-flex transition-opacity duration-hover ease-out',
+          icon &&
+            'absolute inset-0 items-center justify-center opacity-0 group-focus-within/trigger:opacity-100 group-hover/trigger:opacity-100',
         )}
         data-slot='tree-item-chevron'
       >
-        <ChevronDown size='md' className='text-text-secondary' />
+        <ChevronDown
+          size='md'
+          className='text-text-secondary transition-[rotate] duration-panel ease-panel group-data-[state=closed]/trigger:-rotate-90 motion-reduce:transition-none'
+        />
       </span>
     </div>
   );

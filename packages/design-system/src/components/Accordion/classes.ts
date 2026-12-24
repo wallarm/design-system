@@ -22,7 +22,7 @@ export const accordionItemVariants = cva('w-full', {
 export const accordionTriggerVariants = cva(
   cn(
     'group/accordion-trigger flex w-full min-w-0 cursor-pointer items-center',
-    'transition-[background-color,opacity] duration-150 ease-out motion-reduce:transition-none',
+    'transition-[background-color,opacity] duration-hover ease-out motion-reduce:transition-none',
     'rounded-12 bg-transparent',
     'hover:bg-states-primary-hover',
     'active:bg-states-primary-pressed',
@@ -67,7 +67,7 @@ export const accordionIndicatorVariants = cva(
   cn(
     'inline-flex shrink-0 items-center justify-center',
     'size-24 rounded-8',
-    'transition-transform duration-[220ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none',
+    'transition-[rotate] duration-panel ease-panel motion-reduce:transition-none',
   ),
   {
     variants: {
@@ -83,9 +83,10 @@ export const accordionIndicatorVariants = cva(
 
 export const accordionContentVariants = cva(
   cn(
-    'overflow-hidden',
-    'data-[state=open]:animate-[ds-accordion-down_220ms_cubic-bezier(0.4,0,0.2,1)]',
-    'data-[state=closed]:animate-[ds-accordion-up_220ms_cubic-bezier(0.4,0,0.2,1)]',
+    'grid grid-rows-[1fr] overflow-hidden data-[state=closed]:grid-rows-[0fr] data-[state=open]:starting:grid-rows-[0fr]',
+    'transition-[grid-template-rows] duration-panel ease-panel motion-reduce:transition-none',
+    'data-[state=open]:animate-[ds-accordion-down_var(--transition-duration-panel)_var(--ease-panel)]',
+    'data-[state=closed]:animate-[ds-accordion-up_var(--transition-duration-panel)_var(--ease-panel)]',
     'motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none',
   ),
   {

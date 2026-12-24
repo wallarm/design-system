@@ -1,24 +1,19 @@
 /**
- * Expand/collapse keyframes for the Accordion content.
+ * Completion keyframes for the Accordion content.
  *
- * Zag/Ark UI exposes the measured content size on the content element as the
- * `--height` CSS variable while `data-state` toggles between `open` and
- * `closed`. The keyframes animate height between `0` and that measured value.
+ * Zag's collapsible waits for animationend before hiding closed content.
+ * Keep both names so reopening cancels the exit, but let the grid transition
+ * draw the height: fixed height keyframes jump on interrupted toggles.
+ * The classes share duration-panel and ease-panel with the transition.
  */
 @keyframes ds-accordion-down {
-    from {
-        height: 0;
-    }
     to {
-        height: var(--height);
+        --ds-accordion-hold: 1;
     }
 }
 
 @keyframes ds-accordion-up {
-    from {
-        height: var(--height);
-    }
     to {
-        height: 0;
+        --ds-accordion-hold: 1;
     }
 }
