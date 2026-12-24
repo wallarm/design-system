@@ -2,7 +2,6 @@ import { type ButtonHTMLAttributes, type MouseEvent, type ReactNode, useCallback
 
 import type { Column, RowData } from '@tanstack/react-table';
 
-import { MoveDown, MoveUp, MoveVertical } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { HStack } from '../Stack';
@@ -17,6 +16,7 @@ import {
   useTableValue,
 } from './lib';
 import { useTableContext } from './TableContext';
+import { TableSortIcon } from './TableSortIcon';
 
 export interface TableSortTriggerProps<T extends RowData = Record<string, unknown>>
   extends
@@ -52,12 +52,6 @@ const getAriaLabel = (sortDirection: false | 'asc' | 'desc'): string => {
   if (sortDirection === 'asc') return 'Sorted ascending';
   if (sortDirection === 'desc') return 'Sorted descending';
   return 'Sort column';
-};
-
-const renderSortIcon = (sortDirection: false | 'asc' | 'desc') => {
-  if (sortDirection === 'asc') return <MoveUp size='sm' />;
-  if (sortDirection === 'desc') return <MoveDown size='sm' />;
-  return <MoveVertical size='sm' />;
 };
 
 /**
@@ -113,7 +107,7 @@ export const TableSortTrigger = <T extends RowData = Record<string, unknown>>({
           onClick={handleClick}
           aria-label={getAriaLabel(sortDirection)}
         >
-          {renderSortIcon(sortDirection)}
+          <TableSortIcon direction={sortDirection} />
         </button>
       </TooltipTrigger>
       <TooltipContent>{tooltipText}</TooltipContent>
