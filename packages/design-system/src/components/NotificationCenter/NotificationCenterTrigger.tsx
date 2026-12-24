@@ -1,4 +1,6 @@
-import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
+import { type ButtonHTMLAttributes, type FC, type ReactNode, type Ref, useState } from 'react';
+
+import { Presence } from '@ark-ui/react/presence';
 
 import { Bell } from '../../icons';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -32,6 +34,9 @@ export const NotificationCenterTrigger: FC<NotificationCenterTriggerProps> = ({
 }) => {
   const { triggerId } = useNotificationCenterContext();
   const testId = useTestId('trigger', testIdProp);
+  // Preserve the last visible value until Presence finishes the exit fade.
+  const [lastCount, setLastCount] = useState(count);
+  if (count > 0 && count !== lastCount) setLastCount(count);
 
   return (
     // Scope the tooltip to the bell, or its content would inherit the root id and clash with `--content`.
@@ -48,11 +53,17 @@ export const NotificationCenterTrigger: FC<NotificationCenterTriggerProps> = ({
             size='small'
           >
             {children ?? <Bell />}
-            {count > 0 && (
-              <NumericBadge type='solid' color='brand' size='small' aria-hidden>
-                {count > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : count}
+            <Presence present={count > 0} lazyMount unmountOnExit asChild>
+              <NumericBadge
+                type='solid'
+                color='brand'
+                size='small'
+                aria-hidden
+                className='motion-popup ease-out [--ds-motion-enter:var(--transition-duration-fade)] [--ds-motion-exit:var(--transition-duration-fade-exit)] [--ds-motion-scale:1]'
+              >
+                {lastCount > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : lastCount}
               </NumericBadge>
-            )}
+            </Presence>
           </Button>
         </TooltipTrigger>
       </PopoverTrigger>

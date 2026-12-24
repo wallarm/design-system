@@ -101,7 +101,7 @@ export const AttributeActionsTarget: FC<AttributeActionsTargetProps> = ({
           // so width-aware descendants (e.g. `IpList type="horizontal"`,
           // `OverflowList`) read a content-derived width and never re-measure
           // when the surrounding column shrinks.
-          '-my-4 flex w-full min-w-0 cursor-pointer items-center rounded-8 px-6 py-4 transition-colors',
+          '-my-4 flex w-full min-w-0 cursor-pointer items-center rounded-8 px-6 py-4 transition-[color,background-color,border-color,box-shadow,opacity]',
           'hover:bg-states-primary-hover active:bg-states-primary-pressed',
           'focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none',
           className,

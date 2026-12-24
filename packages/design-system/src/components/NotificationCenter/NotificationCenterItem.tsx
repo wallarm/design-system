@@ -60,7 +60,7 @@ export const NotificationCenterItem: FC<NotificationCenterItemProps> = ({
           data-unread={unread || undefined}
           className={cn(
             'relative grid grid-cols-[1fr_auto] items-start gap-x-8 gap-y-4 rounded-8 p-8',
-            'overlay hover:overlay-states-primary-hover',
+            'overlay hover:overlay-states-primary-hover active:overlay-states-primary-pressed',
             className,
           )}
         />

@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 export const cardVariants = cva(
-  'flex h-full min-w-[240px] flex-col gap-8 overflow-hidden rounded-8 border-1 py-16 text-sm shadow-sm transition-colors duration-200',
+  'flex h-full min-w-[240px] flex-col gap-8 overflow-hidden rounded-8 border-1 py-16 text-sm shadow-sm transition-[color,background-color,border-color,box-shadow,opacity]',
   {
     variants: {
       color: {
