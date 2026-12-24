@@ -30,7 +30,11 @@ test.describe('Component: WallySkeleton', () => {
 
       await page.getByTestId('next-stage').click();
 
-      expect(await loading.screenshot({ animations: 'allow' })).toEqual(before);
+      expect(
+        await loading.evaluate(element => element.getAnimations({ subtree: true }).length),
+      ).toBe(0);
+      // Compare the bytes without printing a multi-megabyte buffer diff on failure.
+      expect((await loading.screenshot({ animations: 'allow' })).equals(before)).toBe(true);
     });
   });
 
