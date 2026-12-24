@@ -10,19 +10,18 @@ import type { PolymorphicComponentProps } from '../Polymorphic';
 
 const headingVariants = cva('font-sans-display text-text-primary', {
   variants: {
-    // Tracking is per-size, not a constant: it tightens as the size grows and is
-    // normal below 20px. See --tracking-* in theme/typography.css.
+    // Large sizes get optical tracking from the theme; small sizes reset inherited tracking.
     size: {
       sm: 'text-sm tracking-normal',
       md: 'text-base tracking-normal',
       lg: 'text-lg tracking-normal',
-      xl: 'text-xl tracking-xl',
-      '2xl': 'text-2xl tracking-2xl',
-      '3xl': 'text-3xl tracking-3xl',
-      '4xl': 'text-4xl tracking-4xl',
-      '5xl': 'text-5xl tracking-5xl',
-      '6xl': 'text-6xl tracking-6xl',
-      '7xl': 'text-7xl tracking-7xl',
+      xl: 'text-xl',
+      '2xl': 'text-2xl',
+      '3xl': 'text-3xl',
+      '4xl': 'text-4xl',
+      '5xl': 'text-5xl',
+      '6xl': 'text-6xl',
+      '7xl': 'text-7xl',
     },
     weight: {
       light: 'font-light',
