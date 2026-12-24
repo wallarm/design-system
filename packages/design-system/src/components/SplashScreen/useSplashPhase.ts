@@ -1,6 +1,7 @@
 import { type TransitionEvent, useEffect, useRef, useState } from 'react';
 
 import { useSyncRef } from '../../hooks/useSyncRef';
+import { prefersReducedMotion } from '../../utils/prefersReducedMotion';
 import type { PhaseType, SplashScreenShrinkTarget } from './types';
 
 const doubleRaf = (callback: () => void): (() => void) => {
@@ -23,16 +24,27 @@ export const useSplashPhase = (
   useSyncRef(shrinkTargetRef, shrinkTarget);
 
   const [phase, setPhase] = useState<PhaseType>(() =>
-    visible ? 'enter-start' : shrinkTarget ? 'settled' : 'exited',
+    visible
+      ? prefersReducedMotion()
+        ? 'entered'
+        : 'enter-start'
+      : shrinkTarget
+        ? 'settled'
+        : 'exited',
   );
 
   const [childrenRevealed, setChildrenRevealed] = useState(!visible && !!shrinkTarget);
   const contentShownRef = useRef(false);
 
   useEffect(() => {
+    if (prefersReducedMotion()) {
+      contentShownRef.current = visible;
+      setPhase(visible ? 'entered' : shrinkTargetRef.current ? 'settled' : 'exited');
+      setChildrenRevealed(!visible && !!shrinkTargetRef.current);
+      return;
+    }
     if (visible) {
       contentShownRef.current = false;
-      // oxlint-disable-next-line react/set-state-in-effect -- Enter/exit phases are coordinated with committed DOM and double-rAF animation frames, not derived visibility.
       setPhase('enter-start');
       setChildrenRevealed(false);
       return doubleRaf(() => {
@@ -74,6 +86,7 @@ export const useSplashPhase = (
   };
 
   const handleContentTransitionEnd = (e: TransitionEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || e.propertyName !== 'opacity') return;
     e.stopPropagation();
     if (phase === 'exiting') {
       setPhase('exited');

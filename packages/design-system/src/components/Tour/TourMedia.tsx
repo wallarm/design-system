@@ -3,6 +3,7 @@ import { type FC, type ReactNode, useEffect, useState } from 'react';
 import { useTourContext } from '@ark-ui/react';
 
 import { cn } from '../../utils/cn';
+import { prefersReducedMotion } from '../../utils/prefersReducedMotion';
 import { useTestId } from '../../utils/testId';
 import { tourMediaVariants } from './classes';
 
@@ -20,7 +21,7 @@ export const TourMedia: FC<TourMediaProps> = ({ children, className }) => {
   useEffect(() => {
     // Read the browser preference after hydration before enabling media playback.
     // oxlint-disable-next-line react/set-state-in-effect -- Autoplay is gated by the browser motion preference after hydration.
-    setAutoPlay(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    setAutoPlay(!prefersReducedMotion());
   }, []);
   const type = step?.type === 'dialog' ? 'dialog' : 'tooltip';
   const src = step?.meta?.mediaSrc as string | undefined;

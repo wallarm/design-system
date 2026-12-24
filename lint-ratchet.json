@@ -309,9 +309,6 @@
   "packages/design-system/src/components/AppShell/story-content/_storyLib.ts": {
     "typescript(consistent-type-assertions)": 2
   },
-  "packages/design-system/src/components/AppShell/useShellAnimation.ts": {
-    "eslint(no-restricted-imports)": 2
-  },
   "packages/design-system/src/components/AreaChart/AreaChart.stories.tsx": {
     "eslint(no-restricted-imports)": 2
   },

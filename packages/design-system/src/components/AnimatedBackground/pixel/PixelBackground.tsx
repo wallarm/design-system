@@ -1,6 +1,7 @@
 import { type FC, type HTMLAttributes, type ReactNode, type Ref, useEffect, useRef } from 'react';
 
 import { cn } from '../../../utils/cn';
+import { getReducedMotionMediaQuery } from '../../../utils/prefersReducedMotion';
 import { createSweepEngine, resolveOptions, useGame } from './module';
 
 export interface PixelBackgroundProps extends HTMLAttributes<HTMLDivElement> {
@@ -35,10 +36,10 @@ export const PixelBackground: FC<PixelBackgroundProps> = (props: PixelBackground
 
     onEngineCreated(engine);
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = getReducedMotionMediaQuery();
     reducedMotionRef.current = reduced;
     const apply = () => {
-      if (reduced.matches) {
+      if (reduced?.matches) {
         engine.stop();
         engine.renderStatic();
       } else {
@@ -46,7 +47,7 @@ export const PixelBackground: FC<PixelBackgroundProps> = (props: PixelBackground
       }
     };
     apply();
-    reduced.addEventListener('change', apply);
+    reduced?.addEventListener('change', apply);
 
     let frame = 0;
     const ro = new ResizeObserver(() => {
@@ -62,7 +63,7 @@ export const PixelBackground: FC<PixelBackgroundProps> = (props: PixelBackground
     });
 
     return () => {
-      reduced.removeEventListener('change', apply);
+      reduced?.removeEventListener('change', apply);
       reducedMotionRef.current = null;
       ro.disconnect();
       themeObserver.disconnect();

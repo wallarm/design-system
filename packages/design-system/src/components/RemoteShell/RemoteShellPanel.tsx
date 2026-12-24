@@ -67,12 +67,14 @@ export const RemoteShellPanel: FC<RemoteShellPanelProps> = ({
         <NavPanel resizable={resizable}>
           <div className='min-h-0 flex-1 overflow-hidden'>
             <div
-              className='flex motion-reduce:animate-none'
+              className='flex'
               style={{ animation: `${slideAnim} ${timing}` }}
-              onAnimationEnd={clearTransition}
+              onAnimationEnd={event => {
+                if (event.target === event.currentTarget) clearTransition();
+              }}
             >
               <div
-                className='flex w-full shrink-0 flex-col gap-2 motion-reduce:animate-none'
+                className='flex w-full shrink-0 flex-col gap-2'
                 style={{
                   animation: `${isForward ? 'ds-nav-blur-out' : 'ds-nav-blur-in'} ${timing}`,
                 }}
@@ -89,7 +91,7 @@ export const RemoteShellPanel: FC<RemoteShellPanelProps> = ({
                 />
               </div>
               <div
-                className='flex w-full shrink-0 flex-col gap-2 motion-reduce:animate-none'
+                className='flex w-full shrink-0 flex-col gap-2'
                 style={{
                   animation: `${isForward ? 'ds-nav-blur-in' : 'ds-nav-blur-out'} ${timing}`,
                 }}
