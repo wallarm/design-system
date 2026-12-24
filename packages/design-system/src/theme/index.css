@@ -77,6 +77,9 @@
 :where(:root) {
     cursor: default;
     overflow-wrap: break-word;
+    /* Inherited by all theme consumers; zero specificity keeps overrides easy. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 :where(svg:not([fill])) {
