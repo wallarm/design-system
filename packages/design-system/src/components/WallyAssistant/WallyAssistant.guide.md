@@ -75,3 +75,5 @@ WallyAssistant is built from the chat components, so the regions, the message na
 - `AssistantMessage`: the answer, with its text and actions.
 
 Footer suggestions and docked approvals use the shared Collapse panel timing, with their spacing inside the clipped area. Items fade and remain inert during exit, then unmount. An approval keeps its measured pending height after resolving, until the dock closes; this prevents the composer from jumping during the decision. Reduced motion keeps the fade and removes the height transition. The empty state and the first conversation fade in. The existing stick-to-bottom observer and spring remain responsible for scroll position.
+
+Message entrances share an opacity transition with optional small translation. WallyAssistant treats its initial rows as history and only animates subsequently mounted rows; remount with `key={threadId}` when switching threads. Streaming updates keep their existing DOM nodes and do not animate text. Resolved approvals and completed actions fade in, and the scroll-to-latest anchor fades and scales in. Reduced motion keeps opacity changes and drops translation and scale.

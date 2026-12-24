@@ -1,5 +1,8 @@
 import { cva } from 'class-variance-authority';
 
+import { cn } from '../../utils/cn';
+import { ENTER_MOTION } from '../../utils/enterMotion';
+
 export const conversationVariants = cva('relative flex min-h-0 flex-1 flex-col');
 
 /**
@@ -25,5 +28,8 @@ export const conversationEmptyStateVariants = cva('flex flex-col');
 // (`overlay-*`) sets `position: relative`, which would pull it into the flex flow on hover and
 // shrink the log by 24px.
 export const conversationScrollButtonVariants = cva(
-  'absolute bottom-12 left-1/2 flex -translate-x-1/2',
+  cn(
+    'absolute bottom-12 left-1/2 flex -translate-x-1/2 motion-safe:starting:scale-95',
+    ENTER_MOTION,
+  ),
 );

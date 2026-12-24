@@ -1,22 +1,26 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { ENTER_MOTION } from '../../utils/enterMotion';
 
 export const chatVariants = cva(
-  'relative isolate flex h-full min-h-0 flex-col overflow-hidden bg-bg-page-bg',
+  cn('relative isolate flex h-full min-h-0 flex-col overflow-hidden bg-bg-page-bg', ENTER_MOTION),
 );
 
-export const chatBackgroundVariants = cva('pointer-events-none absolute inset-0 -z-1', {
-  variants: {
-    background: {
-      strong: 'opacity-12',
-      subtle: 'opacity-5',
+export const chatBackgroundVariants = cva(
+  'pointer-events-none absolute inset-0 -z-1 transition-opacity duration-fade ease-out',
+  {
+    variants: {
+      background: {
+        strong: 'opacity-12',
+        subtle: 'opacity-5',
+      },
+    },
+    defaultVariants: {
+      background: 'subtle',
     },
   },
-  defaultVariants: {
-    background: 'subtle',
-  },
-});
+);
 
 export const chatHeaderVariants = cva(
   'flex h-48 shrink-0 items-center justify-between gap-8 border-b border-border-primary-light bg-bg-page-bg pr-12 pl-16',
