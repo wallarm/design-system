@@ -9,6 +9,7 @@ import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { Button } from '../Button';
 import { tableOfContentsListVariants, tableOfContentsViewVariants } from './classes';
 import { TableOfContentsContext } from './TableOfContentsContext';
+import { TableOfContentsList } from './TableOfContentsList';
 import { TableOfContentsMinimized } from './TableOfContentsMinimized';
 
 export type TableOfContentsView = 'full' | 'minimized';
@@ -112,7 +113,8 @@ export const TableOfContents: FC<TableOfContentsProps> = ({
         <div className='relative min-h-0'>
           <TableOfContentsContext value={{ value, onValueChange, mode: 'row' }}>
             <Presence present={full} lazyMount unmountOnExit asChild>
-              <ul
+              <TableOfContentsList
+                present={full}
                 id={listId}
                 data-slot='table-of-contents-list'
                 data-testid={slotTestId('list')}
@@ -124,7 +126,7 @@ export const TableOfContents: FC<TableOfContentsProps> = ({
                 )}
               >
                 {children}
-              </ul>
+              </TableOfContentsList>
             </Presence>
           </TableOfContentsContext>
           <TableOfContentsMinimized

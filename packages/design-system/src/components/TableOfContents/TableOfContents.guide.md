@@ -38,6 +38,11 @@ It does not watch scrolling itself. The page tells it which section is active, u
 
 The rail is a "you are here" sign as much as a list of links.
 
+One indicator travels along the rail to the active row, resizing to fit one- or
+two-line labels. Changes take 200ms and can reverse while moving. Opening the
+list places the indicator directly at the active row; reduced motion makes it
+jump between rows. Without an active `value`, the indicator is hidden.
+
 ```dodont
 do: ActiveSection | The active row is dark with a mark on the rail, so the user knows their place.
 dont: NoActiveSection | With no `value` every row looks the same, and the list is only links.
