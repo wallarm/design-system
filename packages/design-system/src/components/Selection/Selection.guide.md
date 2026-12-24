@@ -48,7 +48,8 @@ Selection is built from standard checkboxes and a toolbar, so it works from the 
 
 | Key | What it does |
 | --- | --- |
-| [[Tab]] | Moves between the checkboxes, then to the bar |
+| [[Tab]] | Moves between the checkboxes, then enters the bar once |
+| [[←]] / [[→]], [[Home]] / [[End]] | Moves between actions in the bar |
 | [[Space]] | Selects or clears the item in focus |
 | [[Shift]] [[Space]] | Selects or clears the range from the last toggled item |
 

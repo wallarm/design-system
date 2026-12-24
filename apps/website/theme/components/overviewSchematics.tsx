@@ -700,6 +700,31 @@ const DATA_DISPLAY: Record<string, ReactNode> = {
       ))}
     </span>
   ),
+  '/components/toolbar': (
+    <span className='relative pt-32'>
+      <span className={cn(INK, 'absolute top-0 left-32 flex h-20 items-center rounded-4 px-8')}>
+        <Ln w='w-24' />
+      </span>
+      <span className={cn(INK, 'flex items-center gap-4 rounded-8 p-4')}>
+        <span className={ICON_BTN}>
+          <Pencil size='sm' />
+        </span>
+        <span className={cn(ICON_BTN, PRIMARY)}>
+          <Copy size='sm' />
+        </span>
+        <span className='h-20 w-1 bg-border-primary' />
+        <span className={ICON_BTN}>
+          <Plus size='sm' />
+        </span>
+        <span className={ICON_BTN}>
+          <Trash2 size='sm' />
+        </span>
+        <span className={ICON_BTN}>
+          <ChevronDown size='sm' />
+        </span>
+      </span>
+    </span>
+  ),
   '/components/action-bar': (
     <span className={cn(FRAME, 'flex flex-col gap-12 p-12')}>
       <span className={ROW}>

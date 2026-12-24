@@ -85,6 +85,7 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ✅ | Data Display/ParameterPath | 11 | 11 | `components/ParameterPath/ParameterPath.stories.tsx` |
 | ✅ | Inputs/PasswordComplexity | 4 | 4 | `components/PasswordComplexity/PasswordComplexity.stories.tsx` |
 | ✅ | Data Display/ResponseCode | 6 | 6 | `components/ResponseCode/ResponseCode.stories.tsx` |
+| ☐ | Actions/Toolbar | 9 | 9 | `components/Toolbar/Toolbar.stories.tsx` |
 | ✅ | Actions/Selection | 10 | 10 | `components/Selection/Selection.stories.tsx` |
 | ✅ | Data Display/Table | 52 | 51 | `components/Table/Table.stories.tsx` |
 | ✅ | Data Display/Timeline | 3 | 3 | `components/Timeline/Timeline.stories.tsx` |

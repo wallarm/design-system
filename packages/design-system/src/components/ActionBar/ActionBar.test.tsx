@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 
-import { describe, expect, it, rs } from '@rstest/core';
+import { onTestFinished, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
@@ -14,6 +14,22 @@ import {
 } from './index';
 
 describe('ActionBar', () => {
+  it('gives the action row one tab stop', async () => {
+    const width = rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    const height = rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+    onTestFinished(() => {
+      width.mockRestore();
+      height.mockRestore();
+    });
+    render(
+      <ActionBar count={1} data-testid='bar' onSelectAll={rs.fn()}>
+        <ActionBarSelection />
+      </ActionBar>,
+    );
+    const bar = await screen.findByTestId('bar');
+    expect(bar.querySelectorAll('button[tabindex="0"]')).toHaveLength(1);
+  });
+
   it('derives presence from count and supports an explicit override', async () => {
     const { rerender } = render(
       <ActionBar count={0}>

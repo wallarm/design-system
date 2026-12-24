@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
-const bulkBarStory = createStoryHelper('actions-selection', [
+const actionBarStory = createStoryHelper('actions-selection', [
   'Default',
   'Bulk Actions',
   'Compound Action Bar',
@@ -32,7 +32,7 @@ test.describe('Component: SelectionActionBar', () => {
   // and `--update`.
   test.describe('Visual', () => {
     test('Should render Default correctly', async ({ page }) => {
-      await bulkBarStory.goto(page, 'Default');
+      await actionBarStory.goto(page, 'Default');
       await getCheckboxes(page).first().click();
       const bar = getDerivedActionBar(page);
       await waitForBarStable(bar);
@@ -40,7 +40,7 @@ test.describe('Component: SelectionActionBar', () => {
     });
 
     test('Should render Bulk Actions correctly', async ({ page }) => {
-      await bulkBarStory.goto(page, 'Bulk Actions');
+      await actionBarStory.goto(page, 'Bulk Actions');
       await getCheckboxes(page).first().click();
       const bar = getDerivedActionBar(page);
       await waitForBarStable(bar);
@@ -53,7 +53,7 @@ test.describe('Component: SelectionActionBar', () => {
         baseURL?.includes('design.wallarm.com') ?? false,
         'CompoundActionBar story not yet deployed to production Storybook',
       );
-      await bulkBarStory.goto(page, 'Compound Action Bar');
+      await actionBarStory.goto(page, 'Compound Action Bar');
       await getCheckboxes(page).first().click();
       const bar = getActionBar(page);
       await waitForBarStable(bar);
@@ -63,7 +63,7 @@ test.describe('Component: SelectionActionBar', () => {
 
   test.describe('Interactions', () => {
     test.beforeEach(async ({ page }) => {
-      await bulkBarStory.goto(page, 'Compound Action Bar');
+      await actionBarStory.goto(page, 'Compound Action Bar');
     });
 
     test('Should remain hidden until at least one item is selected', async ({ page }) => {
@@ -147,7 +147,7 @@ test.describe('Component: SelectionActionBar', () => {
 
   test.describe('Accessibility', () => {
     test.beforeEach(async ({ page }) => {
-      await bulkBarStory.goto(page, 'Compound Action Bar');
+      await actionBarStory.goto(page, 'Compound Action Bar');
       await getCheckboxes(page).first().click();
     });
 

@@ -14,10 +14,11 @@ export interface ActionBarProps extends Omit<ActionBarSurfaceProps, 'open'> {
 /** Floating actions for a selectable collection. Selection state stays with the consumer. */
 export const ActionBar: FC<ActionBarProps> = ({
   count,
-  open = count > 0,
+  open: openProp,
   placement = 'floating',
   ...rest
 }) => {
+  const open = openProp ?? count > 0;
   const content = (
     <>
       <ActionBarAnnouncer count={count} open={open} />

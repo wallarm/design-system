@@ -46,8 +46,8 @@ consumer renders `<TableScrollHandler>` as a `Table` child with `TableScrollHand
 
 Closed via a block-level composition seam (mirrors `TableScrollHandler`): the consumer renders
 `<TableActionBarSelection>` as a `TableActionBar` child and composes the summary from the exported
-`ActionBar*` primitives. `TableActionBar` provides table state/actions through context to nested parts;
-(`toggleAllRowsSelected`, `disabled`) into `ActionBarSelectAll` while forwarding the consumer's
+`ActionBar*` primitives. `TableActionBar` provides table state/actions through context to nested parts, wiring
+`toggleAllRowsSelected` and `disabled` to `ActionBarSelectAll` while forwarding the consumer's
 attributes verbatim to the real `<button>`; the consumer `onClick` runs first and may
 `preventDefault()` to opt out of the DS action. See the "Already covered" table above.
 

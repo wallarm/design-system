@@ -9,6 +9,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '../DropdownMenu';
+import { ToolbarButton } from '../Toolbar';
 import {
   ActionBar,
   ActionBarActions,
@@ -145,9 +146,9 @@ export const WithMoreMenu: StoryFn<typeof ActionBar> = () => {
         <ActionBarActions>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size='small' data-testid='more'>
+              <ToolbarButton tooltip='More actions' data-testid='more'>
                 More
-              </Button>
+              </ToolbarButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem value='export'>Export</DropdownMenuItem>

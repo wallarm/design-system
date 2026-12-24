@@ -3,6 +3,7 @@ import { type ComponentPropsWithoutRef, type FC, type Ref, useEffect, useRef } f
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { Toolbar } from '../Toolbar';
 import { ActionBarContext, type ActionBarContextValue } from './ActionBarContext';
 import { actionBarSurfaceVariants } from './classes';
 
@@ -43,7 +44,7 @@ export const ActionBarSurface: FC<ActionBarSurfaceProps> = ({
   return (
     <ActionBarContext.Provider value={{ count, onClear, onSelectAll, allSelected }}>
       <TestIdProvider value={testId}>
-        <div
+        <Toolbar
           data-slot='action-bar'
           {...rest}
           ref={mergeRefs(localRef, ref)}
@@ -63,7 +64,7 @@ export const ActionBarSurface: FC<ActionBarSurfaceProps> = ({
           }}
         >
           {children}
-        </div>
+        </Toolbar>
       </TestIdProvider>
     </ActionBarContext.Provider>
   );

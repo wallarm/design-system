@@ -1,6 +1,6 @@
 import { type FC, type ReactNode, createRef, useState } from 'react';
 
-import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { afterEach, onTestFinished, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
@@ -1151,6 +1151,18 @@ describe('TableActionBarSelection: bulk action-bar composition analytics', () =>
       </Table>
     );
   };
+
+  it('gives the action row one tab stop', async () => {
+    const width = rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    const height = rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+    onTestFinished(() => {
+      width.mockRestore();
+      height.mockRestore();
+    });
+    render(<SelectionHarness />);
+    const bar = await screen.findByRole('toolbar', { name: 'Bulk actions' });
+    expect(bar.querySelectorAll('button[tabindex="0"]')).toHaveLength(1);
+  });
 
   it('lands data-analytics-id and verbatim data-analytics-props on the real <button>s', async () => {
     render(

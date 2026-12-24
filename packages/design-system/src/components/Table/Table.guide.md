@@ -46,7 +46,7 @@ You pass `data` and `columns`. Every feature is opt-in: a state prop and a handl
 
 ## Accessibility
 
-Table renders real table markup, and its controls are buttons and checkboxes. There is no arrow-key movement between cells.
+Table renders real table markup, and its controls are buttons and checkboxes. There is no arrow-key movement between cells. The action bar has one Tab stop; use Left and Right arrows, Home and End to move between its actions.
 
 ### Keyboard
 

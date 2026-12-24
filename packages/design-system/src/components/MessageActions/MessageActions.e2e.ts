@@ -88,7 +88,7 @@ test.describe('Component: MessageActions', () => {
 
     test('Should be exposed as a named group via role', async ({ page }) => {
       await messageActionsStory.goto(page, 'Wally');
-      await expect(page.getByRole('group', { name: 'Message actions' })).toBeVisible();
+      await expect(page.getByRole('toolbar', { name: 'Message actions' })).toBeVisible();
     });
   });
 });

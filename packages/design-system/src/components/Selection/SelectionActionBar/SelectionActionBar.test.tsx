@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { describe, expect, it } from '@rstest/core';
+import { describe, expect, it, rs, onTestFinished } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
@@ -71,6 +71,24 @@ const AnalyticsToolbar = () => {
 };
 
 describe('Backward compatibility', () => {
+  it('gives the action row one tab stop', async () => {
+    const width = rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    const height = rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+    onTestFinished(() => {
+      width.mockRestore();
+      height.mockRestore();
+    });
+    render(
+      <Harness>
+        <SelectionActionBar data-testid='bar' placement='absolute'>
+          <Button>Delete</Button>
+        </SelectionActionBar>
+      </Harness>,
+    );
+    const bar = await screen.findByTestId('bar');
+    expect(bar.querySelectorAll('button[tabindex="0"]')).toHaveLength(1);
+  });
+
   it('renders the default Selection-wired summary when no <ActionBarSelection> is passed', () => {
     render(
       <Harness>
@@ -111,7 +129,7 @@ describe('Backward compatibility', () => {
 
     expect(within(screen.getByRole('toolbar')).getByText('2 selected')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Clear'));
-    expect(within(screen.getByRole('toolbar')).getByText('0 selected')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Selection cleared');
   });
 });
 
@@ -175,6 +193,6 @@ describe('Analytics composition', () => {
 
     expect(within(screen.getByRole('toolbar')).getByText('2 selected')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('bulk-clear'));
-    expect(within(screen.getByRole('toolbar')).getByText('0 selected')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Selection cleared');
   });
 });

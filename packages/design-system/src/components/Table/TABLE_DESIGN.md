@@ -368,7 +368,7 @@ All interactive states work in two modes (via `useTableState`; pinning via `useC
 ### 3. Action Bar (Batch Actions)
 - Floating panel based on Ark UI Popover, pinned to the bottom of the viewport within the table's horizontal bounds
 - Open while at least one row is selected
-- Contains the selection summary (`TableActionBarSelection`: count, Select all, Clear — composed from `ActionBarSelection*`) and consumer action controls (any children, e.g. `<Button>`)
+- Contains the selection summary (`TableActionBarSelection`: count, Select all, Clear — composed from `ActionBar*`) and consumer action controls (any children, e.g. `<Button>`)
 - Escape deselects all and hides the panel
 
 ### 4. Loading / Empty State

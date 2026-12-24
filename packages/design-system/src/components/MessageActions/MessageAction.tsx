@@ -1,9 +1,8 @@
-import { type ButtonHTMLAttributes, type FC, type ReactNode, type Ref, useId } from 'react';
+import { type ButtonHTMLAttributes, type FC, type ReactNode, type Ref } from 'react';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
-import { Button } from '../Button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
+import { ToolbarButton } from '../Toolbar';
 import { messageActionVariants } from './classes';
 
 export interface MessageActionProps
@@ -33,30 +32,19 @@ export const MessageAction: FC<MessageActionProps> = ({
   ...props
 }) => {
   const testId = useTestId('action', testIdProp);
-  const autoId = useId();
-  const triggerId = id ?? autoId;
-
   return (
-    <Tooltip ids={{ trigger: triggerId }} data-testid={testId}>
-      <TooltipTrigger asChild>
-        <Button
-          type='button'
-          {...props}
-          ref={ref}
-          id={triggerId}
-          variant='ghost'
-          color='neutral'
-          size='small'
-          aria-label={ariaLabel}
-          data-slot='message-action'
-          data-testid={testId}
-          className={cn(messageActionVariants(), className)}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{ariaLabel}</TooltipContent>
-    </Tooltip>
+    <ToolbarButton
+      {...props}
+      ref={ref}
+      id={id}
+      tooltip={ariaLabel}
+      aria-label={ariaLabel}
+      data-slot='message-action'
+      data-testid={testId}
+      className={cn(messageActionVariants(), 'data-[state=open]:bg-transparent', className)}
+    >
+      {children}
+    </ToolbarButton>
   );
 };
 
