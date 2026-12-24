@@ -1,5 +1,8 @@
 import { cva } from 'class-variance-authority';
 
+import { cn } from '../../utils/cn';
+import { ENTER_MOTION } from '../../utils/enterMotion';
+
 export const chainOfThoughtVariants = cva(
   'flex w-full list-none flex-col self-stretch text-xs leading-xs text-text-secondary',
 );
@@ -14,7 +17,7 @@ export const chainOfThoughtStepVariants = cva(
       // Mounted as `running` (live, not history): fade in and settle 4px down → 0. Only
       // opacity/translate, so the list's layout height lands in one frame (smooth-scroll safe).
       entered: {
-        true: 'motion-safe:transition-[opacity,translate] motion-safe:duration-200 motion-safe:ease-out motion-safe:starting:translate-y-4 motion-safe:starting:opacity-0',
+        true: cn(ENTER_MOTION, 'motion-safe:starting:translate-y-4'),
         false: '',
       },
     },
@@ -25,7 +28,7 @@ export const chainOfThoughtStepVariants = cva(
 export const chainOfThoughtRowVariants = cva('group/row flex w-full items-start gap-6 text-left', {
   variants: {
     interactive: {
-      true: 'cursor-pointer rounded-4 outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
+      true: 'cursor-pointer rounded-4 transition-colors duration-hover ease-out outline-none hover:bg-states-primary-hover focus-visible:ring-3 focus-visible:ring-focus-primary',
       false: '',
     },
   },
@@ -51,7 +54,7 @@ export const chainOfThoughtLabelVariants = cva('min-w-0 flex-1', {
   variants: {
     status: { running: 'shimmer-text', done: '', error: 'text-text-danger' },
     entered: {
-      true: 'motion-safe:transition-[-webkit-text-fill-color,color] motion-safe:duration-200 motion-safe:ease-out',
+      true: 'motion-safe:transition-[-webkit-text-fill-color,color] motion-safe:duration-fade motion-safe:ease-out',
       false: '',
     },
   },
@@ -83,7 +86,7 @@ export const chainOfThoughtLineVariants = cva(
       // re-applies `@starting-style`: the line grows down from the row. `scale`, not `height`,
       // so layout does not move.
       entered: {
-        true: 'motion-safe:origin-top motion-safe:transition-[scale] motion-safe:duration-200 motion-safe:ease-out motion-safe:starting:scale-y-0',
+        true: 'motion-safe:origin-top motion-safe:transition-[scale] motion-safe:duration-fade motion-safe:ease-out motion-safe:starting:scale-y-0',
         false: '',
       },
     },

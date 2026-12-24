@@ -6,10 +6,12 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
 } from 'react';
 
 import { Check, X } from '../../icons';
 import { cn } from '../../utils/cn';
+import { ENTER_MOTION } from '../../utils/enterMotion';
 import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import {
@@ -54,6 +56,7 @@ export const ApprovalCard: FC<ApprovalCardProps> = ({
   onBlur,
   ...props
 }) => {
+  const [wasPending] = useState(status === 'pending');
   const testId = useTestId('approval-card', testIdProp);
   const captionId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -127,7 +130,11 @@ export const ApprovalCard: FC<ApprovalCardProps> = ({
               ref={statusRef}
               tabIndex={-1}
               data-slot='approval-card-status'
-              className={cn(approvalCardSurfaceVariants({ status }), 'outline-none')}
+              className={cn(
+                approvalCardSurfaceVariants({ status }),
+                wasPending && ENTER_MOTION,
+                'outline-none',
+              )}
             >
               <StatusIcon size='md' className={approvalCardStatusIconVariants({ status })} />
               {status === 'approved' ? approvedLabel : rejectedLabel}

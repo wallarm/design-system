@@ -338,7 +338,7 @@ describe('ChainOfThought', () => {
     it('marks a step that mounts as running and keeps the mark after it finishes', () => {
       const { rerender } = render(steps('running'));
       expect(li()).toHaveAttribute('data-entered', 'true');
-      expect(li().className).toContain('motion-safe:starting:opacity-0');
+      expect(li().className).toContain('starting:opacity-0');
       expect(connector()?.className).toContain('motion-safe:starting:scale-y-0');
       expect(label().className).toContain('[-webkit-text-fill-color:transparent]');
 

@@ -1,6 +1,8 @@
-import type { FC } from 'react';
+import { type FC, useState } from 'react';
 
 import { ThumbsDown, ThumbsUp } from '../../../icons';
+import { cn } from '../../../utils/cn';
+import { ENTER_MOTION } from '../../../utils/enterMotion';
 import { formatRelativeTime } from '../../../utils/formatDateTime';
 import { useTestId } from '../../../utils/testId';
 import { AssistantMessage, AssistantMessageLoader } from '../../AssistantMessage';
@@ -20,6 +22,8 @@ import { useChatView } from './ChatViewContext';
 
 export interface ChatMessageViewProps {
   message: ChatMessage;
+  /** New arrival; false when restoring history. Defaults to the last row while running. */
+  live?: boolean;
   /** Position in the rendered rows: drives the test id (`user-message-{index}` / `assistant-message-{index}`). */
   index: number;
   /** The last row: loader, streaming, docked approvals, always-visible actions. */
@@ -76,7 +80,11 @@ const TimestampAction: FC<{ createdAt: string }> = ({ createdAt }) => {
   );
 };
 
-const ActionsRow: FC<{ message: ChatMessage; visible: boolean }> = ({ message, visible }) => {
+const ActionsRow: FC<{ message: ChatMessage; visible: boolean; live: boolean }> = ({
+  message,
+  visible,
+  live,
+}) => {
   const { labels, renderMessageActions, hasFeedback } = useChatView();
   const text = copyTextOf(message);
   const assistant = message.role === 'assistant' ? message : null;
@@ -91,7 +99,11 @@ const ActionsRow: FC<{ message: ChatMessage; visible: boolean }> = ({ message, v
   if (custom === null) return null;
 
   return (
-    <MessageActions aria-label={labels.messageActions} visible={visible}>
+    <MessageActions
+      aria-label={labels.messageActions}
+      visible={visible}
+      className={cn(live && ENTER_MOTION, 'motion-reduce:transition-opacity')}
+    >
       {custom !== undefined ? (
         custom
       ) : assistant ? (
@@ -116,9 +128,10 @@ const ActionsRow: FC<{ message: ChatMessage; visible: boolean }> = ({ message, v
  * direct child (so the built part spacing applies), the loader while the reply has nothing to
  * show yet, and the actions row once the turn is over.
  */
-export const ChatMessageView: FC<ChatMessageViewProps> = ({ message, index, isLast }) => {
+export const ChatMessageView: FC<ChatMessageViewProps> = ({ message, index, isLast, live }) => {
   const { status, labels, approvalPlacement, renderPart } = useChatView();
   const testId = useTestId(`${message.role}-message-${index}`);
+  const [entered] = useState(live ?? (isLast && isRunningStatus(status)));
 
   const docked: readonly ChatPart[] =
     isLast && approvalPlacement === 'docked' ? getDockedApprovals(message) : [];
@@ -136,9 +149,9 @@ export const ChatMessageView: FC<ChatMessageViewProps> = ({ message, index, isLa
   if (message.role === 'user') {
     if (!rendersAny) return null;
     return (
-      <UserMessage aria-label={labels.you} data-testid={testId}>
+      <UserMessage live={entered} aria-label={labels.you} data-testid={testId}>
         {items}
-        {showActions && <ActionsRow message={message} visible={false} />}
+        {showActions && <ActionsRow live={entered} message={message} visible={false} />}
       </UserMessage>
     );
   }
@@ -150,13 +163,14 @@ export const ChatMessageView: FC<ChatMessageViewProps> = ({ message, index, isLa
 
   return (
     <AssistantMessage
+      live={entered}
       aria-label={labels.assistant}
       aria-busy={busy || undefined}
       data-testid={testId}
     >
       {loading && <AssistantMessageLoader>{labels.working}</AssistantMessageLoader>}
       {items}
-      {showActions && <ActionsRow message={message} visible={isLast} />}
+      {showActions && <ActionsRow live={entered} message={message} visible={isLast} />}
     </AssistantMessage>
   );
 };
