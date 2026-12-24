@@ -79,7 +79,11 @@ export const base = defineConfig({
     // Type-aware (lint scripts pass --type-aware; needs oxlint-tsgolint).
     'typescript/no-floating-promises': 'error',
     'typescript/no-deprecated': 'error',
-    'typescript/switch-exhaustiveness-check': 'error',
+    // A `default` counts as handling the rest; only a switch without one must list every member.
+    'typescript/switch-exhaustiveness-check': [
+      'error',
+      { considerDefaultExhaustiveForUnions: true },
+    ],
     // Type-aware correctness rules that --type-aware turns on, deferred: existing hits are not
     // triaged yet (unbound-method 32, no-redundant-type-constituents 23, no-base-to-string 7,
     // no-misused-spread 4, restrict-template-expressions 3, require-array-sort-compare 3,

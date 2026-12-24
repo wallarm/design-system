@@ -42,8 +42,6 @@ export const isValueOfType = (value: string | number | boolean, type: FieldType)
       // value (e.g. a host string) carried into a date field.
       return isDatePreset(s) || !Number.isNaN(new Date(s).getTime());
     }
-    case 'enum':
-    case 'string':
     default:
       return true;
   }

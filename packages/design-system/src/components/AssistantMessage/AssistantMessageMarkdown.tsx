@@ -186,16 +186,6 @@ const renderInline = (tokens: Token[] | undefined, w: Walk): ReactNode[] =>
         return /^<br\s*\/?>$/i.test(t.raw) ? <br key={i} /> : t.raw;
       case 'checkbox':
         return null;
-      case 'blockquote':
-      case 'code':
-      case 'def':
-      case 'heading':
-      case 'hr':
-      case 'list':
-      case 'list_item':
-      case 'paragraph':
-      case 'space':
-      case 'table':
       default:
         return t.raw;
     }
@@ -277,15 +267,6 @@ const renderBlock = (t: MarkedToken, key: number, w: Walk): ReactNode => {
     case 'def':
     case 'checkbox':
       return null;
-    case 'br':
-    case 'codespan':
-    case 'del':
-    case 'em':
-    case 'escape':
-    case 'image':
-    case 'link':
-    case 'list_item':
-    case 'strong':
     default:
       return <c.p key={key}>{t.raw}</c.p>;
   }

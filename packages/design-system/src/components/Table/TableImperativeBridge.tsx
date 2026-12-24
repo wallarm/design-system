@@ -17,8 +17,6 @@ const resolveScrollIntoViewBlock = (
       return 'center';
     case 'end':
       return 'end';
-    case undefined:
-    case 'auto':
     default:
       return 'nearest';
   }

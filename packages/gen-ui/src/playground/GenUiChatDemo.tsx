@@ -75,7 +75,6 @@ const GenUiSurface: FC<{ part: GenUiPart; streaming: boolean; onAction: GenUiAct
           onAction={onAction}
         />
       );
-    case 'openui':
     default:
       return (
         <OpenUiSurface

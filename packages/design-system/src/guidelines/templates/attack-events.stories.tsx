@@ -473,13 +473,6 @@ const matchesFilter = (event: AttackEvent, node: ExprNode | null): boolean => {
       return contains;
     case 'not_like':
       return !contains;
-    case '<':
-    case '<=':
-    case '>':
-    case '>=':
-    case 'between':
-    case 'is_not_null':
-    case 'is_null':
     default:
       return true;
   }

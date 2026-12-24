@@ -45,8 +45,6 @@ export function getContainerStyle(
       };
     case 'settled':
       return { width, height, borderRadius };
-    case 'exited':
-    case 'exiting':
     default:
       return undefined;
   }

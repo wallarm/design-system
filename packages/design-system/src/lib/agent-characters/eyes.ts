@@ -68,8 +68,6 @@ export function eyeTargets(style: string, st: StateId): EyePose {
       return { ...b, lid: 0.5, ht: 1.15, hb: 1.15, kt: 0.55, kb: 0.55, bright: 0.35 };
     case 'invite': // awake and lit in its own tint, never widened
       return { ...b, lid: Math.min(b.lid, 0.3), bright: 0.8 };
-    case 'idle':
-    case 'partly':
     default:
       return b;
   }
