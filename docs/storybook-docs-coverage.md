@@ -133,6 +133,7 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ✅ | Layout/Flex | 5 | 5 | `components/Flex/Flex.stories.tsx` |
 | ✅ | Layout/Page | 3 | 3 | `components/Page/Page.stories.tsx` |
 | ☐ | Layout/Resizable | 8 | 8 | `components/Resizable/Resizable.stories.tsx` |
+| ☐ | Layout/Scroller | 7 | 7 | `components/Scroller/Scroller.stories.tsx` |
 | ✅ | Layout/ScrollArea | 3 | 3 | `components/ScrollArea/ScrollArea.stories.tsx` |
 | ✅ | Layout/Stack | 6 | 6 | `components/Stack/Stack.stories.tsx` |
 | ✅ | Loading/Loader | 5 | 5 | `components/Loader/Loader.stories.tsx` |

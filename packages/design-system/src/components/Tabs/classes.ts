@@ -69,8 +69,6 @@ export const tabsListVariants = cva(
     'relative flex items-center',
     // Spacing
     'px-24 gap-4',
-    // Shadows & borders
-    'border-b-1 border-border-primary-light',
   ].join(' '),
   {
     variants: {
@@ -83,15 +81,6 @@ export const tabsListVariants = cva(
       size: 'medium',
     },
   },
-);
-
-export const tabsListScrollAreaClassNames = cn(
-  // Overflow & scrolling
-  'overflow-x-auto scroll-smooth motion-reduce:scroll-auto',
-  // Hide scrollbar
-  '[&::-webkit-scrollbar]:hidden',
-  '[-ms-overflow-style:none]',
-  '[scrollbar-width:none]',
 );
 
 export const tabsListIndicatorVariants = cva(
@@ -111,78 +100,6 @@ export const tabsListIndicatorVariants = cva(
       variant: {
         default: 'bg-border-strong-brand',
         grayscale: 'bg-border-strong-primary',
-      },
-    },
-  },
-);
-
-export const tabsScrollButtonVariants = cva(
-  [
-    // Layout & positioning
-    'absolute top-0 bottom-0',
-    // Flexbox
-    'flex items-center justify-center',
-    // Sizing: TABS_SCROLL_BUTTON_WIDTH (constants.ts), literal so Tailwind sees it
-    'w-32',
-    // Colors & backgrounds
-    'bg-white',
-    // Shadows & borders
-    'shadow-[0_-1px_0_0_inset_var(--color-slate-200)]',
-    // Transitions & animations
-    'transition-opacity duration-fade motion-reduce:transition-none',
-    // Interactions
-    'cursor-pointer',
-    // Z-index
-    'z-11',
-  ].join(' '),
-  {
-    variants: {
-      side: {
-        left: [
-          // Layout & positioning
-          'left-0',
-        ].join(' '),
-        right: [
-          // Layout & positioning
-          'right-0',
-        ].join(' '),
-      },
-      visible: {
-        true: [
-          // Visibility
-          'opacity-100',
-          // Interactions
-          'pointer-events-auto',
-        ].join(' '),
-        false: [
-          // Visibility
-          'opacity-0',
-          // Interactions
-          'pointer-events-none',
-        ].join(' '),
-      },
-    },
-  },
-);
-
-export const tabsScrollGradientVariants = cva(
-  cn(
-    // Layout & positioning
-    'absolute top-0 bottom-2',
-    // Sizing
-    'w-8',
-    // Colors & backgrounds
-    'bg-gradient-to-r from-white to-transparent',
-    // Interactions
-    'pointer-events-none',
-    // Z-index
-    'z-10',
-  ),
-  {
-    variants: {
-      side: {
-        left: 'right-[-8px] bg-gradient-to-r',
-        right: 'left-[-8px] bg-gradient-to-l',
       },
     },
   },

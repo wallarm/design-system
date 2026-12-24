@@ -1549,6 +1549,27 @@ const LAYOUT_AND_PAGES: Record<string, ReactNode> = {
       </span>
     </span>
   ),
+  '/components/scroller': (
+    <span className={cn(FRAME, 'h-48 w-[176px]')}>
+      <span className='flex w-max items-center gap-8 p-12'>
+        <span className={BTN}>
+          <Ln w='w-24' />
+        </span>
+        <span className={BTN}>
+          <Ln w='w-24' />
+        </span>
+        <span className={BTN}>
+          <Ln w='w-24' />
+        </span>
+        <span className={BTN}>
+          <Ln w='w-24' tone='faint' />
+        </span>
+      </span>
+      <span className={cn(ICON_BTN, PRIMARY, 'absolute inset-y-0 end-0 my-auto')}>
+        <ChevronRight size='xs' />
+      </span>
+    </span>
+  ),
   '/components/scroll-area': (
     <span className={cn(FRAME, 'h-[96px] w-[176px]')}>
       <span className='flex flex-col gap-12 p-12 pr-24'>

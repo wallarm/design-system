@@ -1,93 +1,41 @@
-import { type FC, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { Tabs as ArkUiTabs } from '@ark-ui/react/tabs';
 
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
+import { Scroller, ScrollerPrevious, ScrollerViewport, ScrollerNext } from '../../Scroller';
 import { tabsListVariants } from '../classes';
 import { useTabsSharedContext } from '../TabsSharedContext';
 import { TabsListIndicator } from './TabsListIndicator';
-import { TabsListScrollArea } from './TabsListScrollArea';
-import { TabsListScrollButton } from './TabsListScrollButton';
-
 export interface TabsListProps {
   className?: string;
   children: ReactNode;
 }
-
 export const TabsList: FC<TabsListProps> = ({ className, children }) => {
   const testId = useTestId('list');
-  const { scrollRef, size } = useTabsSharedContext();
-  const listRef = useRef<HTMLDivElement>(null);
-
-  const [hasOverflow, setHasOverflow] = useState<boolean>(false);
-  const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
-  const [canScrollRight, setCanScrollRight] = useState<boolean>(false);
-
-  useLayoutEffect(() => {
-    // Check for overflow on the list element first
-    const list = listRef.current;
-
-    if (!list) return;
-
-    const checkOverflow = () => {
-      const overflow = list.scrollWidth > list.clientWidth;
-
-      setHasOverflow(overflow);
-
-      if (!overflow) {
-        setCanScrollLeft(false);
-        setCanScrollRight(false);
-      }
-    };
-
-    checkOverflow();
-
-    const ro = new ResizeObserver(checkOverflow);
-    ro.observe(list);
-
-    return () => {
-      ro.disconnect();
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    // Handle scroll buttons visibility when there's overflow
-    if (!hasOverflow) return;
-
-    const el = scrollRef.current;
-    if (!el) return;
-
-    const updateScrollButtons = () => {
-      setCanScrollLeft(el.scrollLeft > 0);
-      setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-    };
-
-    updateScrollButtons();
-
-    const ro = new ResizeObserver(updateScrollButtons);
-    ro.observe(el);
-
-    el.addEventListener('scroll', updateScrollButtons);
-
-    return () => {
-      ro.disconnect();
-      el.removeEventListener('scroll', updateScrollButtons);
-    };
-  }, [scrollRef, hasOverflow]);
-
+  const viewportId = useTestId('list-viewport');
+  const previousId = useTestId('list-previous');
+  const nextId = useTestId('list-next');
+  const { size } = useTabsSharedContext();
   return (
-    <div className={cn('relative')} data-slot='tabs-list' data-testid={testId}>
-      {hasOverflow && <TabsListScrollButton direction='left' visible={canScrollLeft} />}
-      <TabsListScrollArea>
-        <ArkUiTabs.List ref={listRef} className={cn(tabsListVariants({ size }), className)}>
-          {children}
-          <TabsListIndicator />
-        </ArkUiTabs.List>
-      </TabsListScrollArea>
-      {hasOverflow && <TabsListScrollButton direction='right' visible={canScrollRight} />}
+    <div
+      className='relative border-b-1 border-border-primary-light'
+      data-slot='tabs-list'
+      data-testid={testId}
+    >
+      <Scroller>
+        <ScrollerPrevious data-testid={previousId} />
+        {/* ScrollerViewport's -m-4 p-4 keeps the bottom-[-1px] indicator and focus rings unclipped. */}
+        <ScrollerViewport tabIndex={-1} data-testid={viewportId}>
+          <ArkUiTabs.List className={cn(tabsListVariants({ size }), className)}>
+            {children}
+            <TabsListIndicator />
+          </ArkUiTabs.List>
+        </ScrollerViewport>
+        <ScrollerNext data-testid={nextId} />
+      </Scroller>
     </div>
   );
 };
-
 TabsList.displayName = 'TabsList';

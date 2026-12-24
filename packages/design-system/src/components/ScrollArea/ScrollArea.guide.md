@@ -55,3 +55,5 @@ ScrollArea scrolls natively, so the wheel, touch and the keyboard behave as in a
 - `Resizable`: panes that each scroll on their own.
 - `Page`: scrolling of the page content.
 - `OverflowList`: a row that folds its extra items instead of scrolling.
+
+For a horizontal row with paging buttons, use `Scroller`. `TabsList` already uses it.

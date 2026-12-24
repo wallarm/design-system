@@ -143,6 +143,7 @@ const DECISIONS: Record<string, Decision> = {
   Resizable: { excluded: `${PRIMITIVE}; an answer's layout is Grid and Stack` },
   ResponseCode: VALUE,
   ScrollArea: { excluded: PRIMITIVE },
+  Scroller: { excluded: PRIMITIVE },
   SearchInput: { entries: ['SearchInput'] },
   SegmentedControl: { entries: ['SegmentedControl'] },
   SegmentedTabs: {

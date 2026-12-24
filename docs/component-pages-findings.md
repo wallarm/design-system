@@ -80,7 +80,7 @@ here was fixed: the pass only wrote guides. Sort into tickets in a batch.
 ## Look and tokens
 
 - `Link`: `active:text-link-default` points at a missing utility (probably `text-text-link-default`).
-- `TabsListScrollButton`: literal `bg-white`, `from-white`, `var(--color-slate-200)`; wrong in dark and branded themes.
+- Resolved: Tabs now uses Scroller with transparent paging buttons and a shared edge fade in both themes.
 - `Field`: `group-data-[disabled=true]` and `data-[invalid=true]` selectors look dead (Ark sets the attribute empty), so a disabled field's label is probably not dimmed.
 - `AssistantMessageMarkdown`: `strong` is `font-semibold`, against the no-bold rule.
 - `BannerTitle`, `Text`: `line-clamp-${n}` built at runtime; check the class is generated.

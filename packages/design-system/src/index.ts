@@ -1275,3 +1275,14 @@ export {
 } from './hooks';
 export { cn } from './utils/cn';
 export { type TestableProps, TestIdProvider, useTestId } from './utils/testId';
+
+export {
+  Scroller,
+  ScrollerViewport,
+  ScrollerPrevious,
+  ScrollerNext,
+  type ScrollerProps,
+  type ScrollerViewportProps,
+  type ScrollerPreviousProps,
+  type ScrollerNextProps,
+} from './components/Scroller';
