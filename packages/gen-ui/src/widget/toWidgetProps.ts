@@ -1,7 +1,7 @@
 import { toWidgetType, type WidgetDataPoint, type WidgetInput } from '@wallarm-org/ui-contract';
 import type * as z from 'zod';
 
-import type { BarListComponent } from '../components/BarList';
+import { type BarListComponent, type CHART_COLORS } from '../components/BarList';
 import { LineChartComponent } from '../components/LineChart';
 import type { MetricComponent } from '../components/Metric';
 import type { PieChartComponent } from '../components/PieChart';
@@ -14,6 +14,20 @@ export type WidgetProps =
   | { component: 'LineChart'; props: PropsOf<typeof LineChartComponent> }
   | { component: 'PieChart'; props: PropsOf<typeof PieChartComponent> }
   | { component: 'BarList'; props: PropsOf<typeof BarListComponent> };
+
+/**
+ * The contract carries no colour, so a slice takes one by its position, and the cycle repeats past
+ * the last. Ordered so that the first six are easy to tell apart; slate, the default, comes late.
+ */
+const PIE_COLORS = [
+  'blue',
+  'green',
+  'amber',
+  'purple',
+  'red',
+  'slate',
+  'brand',
+] as const satisfies readonly (typeof CHART_COLORS)[number][];
 
 /**
  * A label per point, unique as PieChart and BarList require: `displayName`, or `key` when it is
@@ -65,7 +79,11 @@ export const toWidgetProps = (input: WidgetInput): WidgetProps | undefined => {
       };
     case 'pie-chart': {
       const labels = toLabels(data);
-      const items = data.map((point, i) => ({ label: labels[i] ?? '', value: point.value }));
+      const items = data.map((point, i) => ({
+        label: labels[i] ?? '',
+        value: point.value,
+        color: PIE_COLORS[i % PIE_COLORS.length],
+      }));
       return { component: 'PieChart', props: { title, format, items } };
     }
     case 'bar-list': {

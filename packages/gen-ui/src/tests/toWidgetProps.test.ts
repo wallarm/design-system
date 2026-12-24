@@ -37,9 +37,9 @@ const EXPECTED = {
       title: 'Response statuses',
       format: 'number',
       items: [
-        { label: '2xx', value: 900 },
-        { label: '4xx', value: 240 },
-        { label: '5xx', value: 60 },
+        { label: '2xx', value: 900, color: 'blue' },
+        { label: '4xx', value: 240, color: 'green' },
+        { label: '5xx', value: 60, color: 'amber' },
       ],
     },
   },
@@ -119,6 +119,25 @@ describe('toWidgetProps', () => {
       component: 'Metric',
       props: { title: '', format: 'number', value: Number.NaN },
     });
+  });
+
+  it('gives every slice of a pie chart a colour, and starts over past the last', () => {
+    const data = Array.from({ length: 9 }, (_, i) => ({ key: `k${i}`, value: i + 1 }));
+    const mapped = toWidgetProps({ result: { type: 'pie-chart', data } });
+    const colors = mapped?.component === 'PieChart' ? mapped.props.items.map(i => i.color) : [];
+    expect(colors).toEqual([
+      'blue',
+      'green',
+      'amber',
+      'purple',
+      'red',
+      'slate',
+      'brand',
+      'blue',
+      'green',
+    ]);
+    const bars = toWidgetProps({ result: { type: 'bar-list', data } });
+    expect(bars?.component === 'BarList' && bars.props.items.some(i => i.color)).toBe(false);
   });
 
   it('keeps labels unique when points share a label and a key, or have neither', () => {

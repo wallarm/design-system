@@ -415,13 +415,14 @@ items.map(item => <Widget key={item.displayName} result={item} format='compact' 
 
 - `title` overrides `result.displayName`. `format` (default `number`) is how values print;
   `timeFormat` (default `datetime`) is the time axis of a line chart.
+- The slices of a `pie-chart` take a colour each by their position; the rows of a `bar-list` share one.
 - A label is `displayName`, or `key` when it is empty. Points that share a label get their key
   appended, since the charts need unique labels.
 - A `bar-list` shows the server's percent, which also counts the rows a `limit` cut. The bars
   still compare the rows shown. For your own data, a `BarList` item takes the same value as
   `percent`.
 - A former spelling draws like its kind. A kind this version doesn't know, or a body that isn't a
-  `WidgetResult`, shows "Unsupported widget" and logs a warning; it never throws. Inside a format,
+  `WidgetResult`, shows a chart card saying "Unsupported widget" and logs a warning; it never throws. Inside a format,
   a `result` that doesn't match the schema yet holds a skeleton, like any other entry.
 - Empty `data` shows the chart's "No data".
 

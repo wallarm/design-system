@@ -79,7 +79,7 @@ const DECISIONS: Record<string, Decision> = {
   Dialog: { entries: ['Dialog'] },
   Drawer: { entries: ['Drawer', 'Table'] },
   DropdownMenu: { entries: ['Table'] },
-  EmptyState: { entries: ['EmptyState', 'Widget'] },
+  EmptyState: { entries: ['EmptyState'] },
   FeedbackPulse: { excluded: 'overlay: the app opens its survey, with its own logic' },
   Field: {
     entries: [
