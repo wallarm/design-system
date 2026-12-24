@@ -13,7 +13,7 @@ export const tabsTriggerVariants = cva(
     'border-b-1 border-transparent',
 
     // Behavior
-    'cursor-pointer transition-all',
+    'cursor-pointer transition-[color,background-color,box-shadow,opacity]',
     // Typography
     'font-sans font-medium whitespace-nowrap text-text-secondary',
 
@@ -100,6 +100,9 @@ export const tabsListIndicatorVariants = cva(
     'h-2',
     'left-(--left)',
     'w-(--width)',
+    // Zag owns the inline transition; customize its timing through these variables.
+    '[--transition-duration:var(--transition-duration-panel)] [--transition-timing-function:var(--ease-panel)]',
+    'motion-reduce:[--transition-duration:0ms]',
   ),
   {
     variants: {
@@ -124,7 +127,7 @@ export const tabsScrollButtonVariants = cva(
     // Shadows & borders
     'shadow-[0_-1px_0_0_inset_var(--color-slate-200)]',
     // Transitions & animations
-    'transition-opacity duration-200',
+    'transition-opacity duration-fade motion-reduce:transition-none',
     // Interactions
     'cursor-pointer',
     // Z-index
