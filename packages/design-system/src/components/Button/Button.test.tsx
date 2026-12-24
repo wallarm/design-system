@@ -14,7 +14,7 @@ describe('Transitions', () => {
       );
 
       expect(screen.getByTestId('button')).toHaveClass(
-        'transition-[color,background-color,border-color,box-shadow,opacity]',
+        'transition-[color,background-color,border-color,box-shadow,opacity,scale]',
       );
     },
   );
