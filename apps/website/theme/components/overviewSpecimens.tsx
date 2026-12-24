@@ -115,6 +115,21 @@ export const SPECIMENS: Record<string, ReactNode> = {
     </span>
   ),
   // One large glyph: the letter is the subject.
+  '/foundations/running-text': (
+    <span className='flex w-176 flex-col gap-8'>
+      <span className={cn('w-112 rounded-4 p-4', PRIMARY)}>
+        <span className={cn('block w-full', LINE_PRIMARY)} />
+      </span>
+      <span className={cn('w-full', LINE)} />
+      <span className={cn('w-144', LINE)} />
+      {[96, 112, 80].map(width => (
+        <span key={width} className='flex items-center gap-8'>
+          <span className='size-2 rounded-full bg-border-strong-primary' />
+          <span className={cn(LINE, width === 96 ? 'w-96' : width === 112 ? 'w-112' : 'w-80')} />
+        </span>
+      ))}
+    </span>
+  ),
   '/foundations/typography': (
     <Glyphs width={124} samples={[{ x: 0, size: 96, face: 'font-sans-display font-medium' }]} />
   ),

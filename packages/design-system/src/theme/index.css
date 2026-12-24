@@ -19,6 +19,7 @@
 @import './utilities/hover-overlay.css';
 @import './utilities/code-snippet-bg.css';
 @import './utilities/shimmer-text.css';
+@import './utilities/typeset.css';
 @import './utilities/empty-state-medallion.css';
 @import './utilities/theme-switch.css';
 @import './utilities/scroll-fade.css';

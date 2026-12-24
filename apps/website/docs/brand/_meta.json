@@ -111,6 +111,11 @@
       },
       {
         "type": "custom-link",
+        "label": "Running text",
+        "link": "/foundations/running-text"
+      },
+      {
+        "type": "custom-link",
         "label": "Radius and elevation",
         "link": "/foundations/radius-elevation"
       },
