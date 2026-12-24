@@ -8,13 +8,13 @@ describe('Tag recipes', () => {
   it('tagVariants({ disabled: false })', () => {
     expectClassNames(
       tagVariants({ disabled: false }),
-      'inline-flex items-center rounded-8 border border-border-primary overlay has-[[data-slot=agent-glyph]]:overflow-visible focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary transition-colors cursor-pointer [&_[data-slot=tag-close]]:cursor-pointer hover:overlay-states-primary-hover active:overlay-states-primary-pressed focus-visible:overlay-states-primary-hover',
+      'inline-flex items-center rounded-8 border border-border-primary overlay has-[[data-slot=agent-glyph]]:overflow-visible focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary transition-[color,background-color,border-color,box-shadow,opacity] cursor-pointer [&_[data-slot=tag-close]]:cursor-pointer hover:overlay-states-primary-hover active:overlay-states-primary-pressed focus-visible:overlay-states-primary-hover',
     );
   });
   it('tagVariants({ disabled: true })', () => {
     expectClassNames(
       tagVariants({ disabled: true }),
-      'inline-flex items-center rounded-8 border border-border-primary overlay has-[[data-slot=agent-glyph]]:overflow-visible focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary transition-colors cursor-pointer [&_[data-slot=tag-close]]:cursor-pointer opacity-50 cursor-not-allowed pointer-events-none',
+      'inline-flex items-center rounded-8 border border-border-primary overlay has-[[data-slot=agent-glyph]]:overflow-visible focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary transition-[color,background-color,border-color,box-shadow,opacity] cursor-pointer [&_[data-slot=tag-close]]:cursor-pointer opacity-50 cursor-not-allowed pointer-events-none',
     );
   });
 });

@@ -27,7 +27,12 @@ export const TagClose: FC<TagCloseProps> = ({
       ref={ref}
       data-slot='tag-close'
       data-testid={testId}
-      className={cn('inline-flex cursor-pointer items-center focus:outline-none', className)}
+      className={cn(
+        'inline-flex cursor-pointer items-center rounded-4 transition-[color,background-color,box-shadow] focus:outline-none',
+        'hover:bg-states-primary-hover active:bg-states-primary-pressed',
+        'focus-visible:ring-3 focus-visible:ring-focus-primary',
+        className,
+      )}
     >
       {children ?? <X size='sm' />}
     </button>

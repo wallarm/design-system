@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 export const numericBadgeVariants = cva(
-  'inline-flex w-max shrink-0 items-center justify-center rounded-full font-mono font-medium whitespace-nowrap transition-colors',
+  'inline-flex w-max shrink-0 items-center justify-center rounded-full font-mono font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity]',
   {
     variants: {
       type: {
@@ -113,51 +113,52 @@ export const numericBadgeVariants = cva(
         clickable: true,
         type: ['secondary', 'outline'],
         color: 'neutral',
-        className: 'hover:overlay-states-primary-hover active:overlay-states-primary-hover',
+        className: 'hover:overlay-states-primary-hover active:overlay-states-primary-pressed',
       },
       {
         clickable: true,
         type: 'secondary',
         color: 'neutral-alt',
-        className: 'hover:overlay-states-primary-alt-hover active:overlay-states-primary-alt-hover',
+        className:
+          'hover:overlay-states-primary-alt-hover active:overlay-states-primary-alt-pressed',
       },
       {
         clickable: true,
         type: 'solid',
         color: 'brand',
         className:
-          'hover:overlay-states-on-fill-hover focus-visible:ring-focus-brand active:overlay-states-on-fill-hover active:ring-focus-brand',
+          'hover:overlay-states-on-fill-hover focus-visible:ring-focus-brand active:overlay-states-on-fill-pressed active:ring-focus-brand',
       },
       {
         clickable: true,
         type: 'solid',
         color: 'danger',
         className:
-          'hover:overlay-states-on-fill-hover focus-visible:ring-focus-destructive active:overlay-states-on-fill-hover active:ring-focus-destructive',
+          'hover:overlay-states-on-fill-hover focus-visible:ring-focus-destructive active:overlay-states-on-fill-pressed active:ring-focus-destructive',
       },
       {
         clickable: true,
         type: ['secondary', 'outline'],
         color: 'brand',
-        className: 'hover:overlay-states-brand-hover active:overlay-states-brand-hover',
+        className: 'hover:overlay-states-brand-hover active:overlay-states-brand-pressed',
       },
       {
         clickable: true,
         type: ['secondary', 'outline'],
         color: 'danger',
-        className: 'hover:overlay-states-danger-hover active:overlay-states-danger-hover',
+        className: 'hover:overlay-states-danger-hover active:overlay-states-danger-pressed',
       },
       {
         clickable: true,
         type: ['secondary', 'outline'],
         color: 'success',
-        className: 'hover:overlay-states-success-hover active:overlay-states-success-hover',
+        className: 'hover:overlay-states-success-hover active:overlay-states-success-pressed',
       },
       {
         clickable: true,
         type: 'secondary',
         color: 'info',
-        className: 'hover:overlay-states-info-hover active:overlay-states-info-hover',
+        className: 'hover:overlay-states-info-hover active:overlay-states-info-pressed',
       },
       {
         clickable: true,
