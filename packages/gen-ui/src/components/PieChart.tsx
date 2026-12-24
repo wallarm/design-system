@@ -1,4 +1,4 @@
-import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
+import { Chart, ChartEmpty, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   LegendDot,
   PieChart,
@@ -57,34 +57,38 @@ export const PieChartComponent = defineComponent({
         <ChartHeader>
           <ChartTitle>{props.title}</ChartTitle>
         </ChartHeader>
-        <PieChart data={data}>
-          <PieChartDonut>
-            <PieChartCenter>
-              <PieChartCenterValue formatHoveredValue={formatHovered}>
-                {formatNumber(total, props.format)}
-              </PieChartCenterValue>
-              {props.centerLabel && (
-                <PieChartCenterLabel className='whitespace-nowrap'>
-                  {props.centerLabel}
-                </PieChartCenterLabel>
-              )}
-            </PieChartCenter>
-          </PieChartDonut>
-          <PieChartLegend>
-            {items.map(item => (
-              <PieChartLegendItem key={item.label} name={item.label}>
-                <span className='min-w-0 flex-1 truncate text-xs text-text-primary'>
-                  {item.label}
-                </span>
-                <PieChartLegendValue>
-                  {formatNumber(item.value, props.format)}
-                  <LegendDot />
-                  <PieChartLegendPercent />
-                </PieChartLegendValue>
-              </PieChartLegendItem>
-            ))}
-          </PieChartLegend>
-        </PieChart>
+        {items.length === 0 ? (
+          <ChartEmpty>No data</ChartEmpty>
+        ) : (
+          <PieChart data={data}>
+            <PieChartDonut>
+              <PieChartCenter>
+                <PieChartCenterValue formatHoveredValue={formatHovered}>
+                  {formatNumber(total, props.format)}
+                </PieChartCenterValue>
+                {props.centerLabel && (
+                  <PieChartCenterLabel className='whitespace-nowrap'>
+                    {props.centerLabel}
+                  </PieChartCenterLabel>
+                )}
+              </PieChartCenter>
+            </PieChartDonut>
+            <PieChartLegend>
+              {items.map(item => (
+                <PieChartLegendItem key={item.label} name={item.label}>
+                  <span className='min-w-0 flex-1 truncate text-xs text-text-primary'>
+                    {item.label}
+                  </span>
+                  <PieChartLegendValue>
+                    {formatNumber(item.value, props.format)}
+                    <LegendDot />
+                    <PieChartLegendPercent />
+                  </PieChartLegendValue>
+                </PieChartLegendItem>
+              ))}
+            </PieChartLegend>
+          </PieChart>
+        )}
       </Chart>
     );
   },

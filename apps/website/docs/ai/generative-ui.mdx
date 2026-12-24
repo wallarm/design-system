@@ -41,7 +41,7 @@ pnpm add @wallarm-org/gen-ui
 ```
 
 It renders with the design system you already have: `@wallarm-org/design-system` (4.14 or later),
-React 19 and Zod 4 are peer dependencies. Import only the format you use, such as `@wallarm-org/gen-ui/a2ui`,
+React 19 and Zod 4 are peer dependencies; `@wallarm-org/ui-contract` comes with it. Import only the format you use, such as `@wallarm-org/gen-ui/a2ui`,
 `/a2ui/express`, `/json-render` or `/openui`, plus `/a2ui/prompt` on the server.
 
 ## How it works
@@ -385,6 +385,48 @@ value sits at the bottom edge, as the design system lays it out.
 
 Use `Section` for each topic, `Grid` with 4 columns for KPI tiles and 2 or 3 for charts, and
 `GridItem` for a cell that spans columns.
+
+## Widget
+
+A stats API of the platform answers with widgets: a `WidgetResult` is `{ type, displayName?,
+data: { displayName?, key?, value, percentage? }[] }`, and its `type` is the design-system
+component that draws it, in kebab-case. The kinds, the data rules and the format names are in
+`@wallarm-org/ui-contract`, which gen-ui implements. `Widget` draws one result as it arrived, so
+neither a page nor an agent maps the data:
+
+```tsx
+import { Widget } from '@wallarm-org/gen-ui';
+
+// A console page: the items of a stats response, as is.
+items.map(item => <Widget key={item.displayName} result={item} format='compact' />);
+```
+
+```json
+// An agent: the item its tool returned, here as a json-render element.
+{ "type": "Widget", "props": { "result": { "$state": "/stats/0" }, "format": "compact" } }
+```
+
+| `type` | Former spelling | Drawn with | Data |
+| --- | --- | --- | --- |
+| `metric` | `single-value` | `Metric` | One point. No point prints an em dash. |
+| `line-chart` | `timeseries` | `LineChart`, one line | `key` is an RFC 3339 time, oldest first. |
+| `pie-chart` | `pie-chart` | `PieChart` | A slice per point. |
+| `bar-list` | `top-list` | `BarList` | A row per point, in the server's order, with the server's `percentage`. |
+
+- `title` overrides `result.displayName`. `format` (default `number`) is how values print;
+  `timeFormat` (default `datetime`) is the time axis of a line chart.
+- A label is `displayName`, or `key` when it is empty. Points that share a label get their key
+  appended, since the charts need unique labels.
+- A `bar-list` shows the server's percent, which also counts the rows a `limit` cut. The bars
+  still compare the rows shown. For your own data, a `BarList` item takes the same value as
+  `percent`.
+- A former spelling draws like its kind. A kind this version doesn't know, or a body that isn't a
+  `WidgetResult`, shows "Unsupported widget" and logs a warning; it never throws. Inside a format,
+  a `result` that doesn't match the schema yet holds a skeleton, like any other entry.
+- Empty `data` shows the chart's "No data".
+
+`toWidgetProps(input)` is the mapping on its own: the name of the catalog entry and its props, or
+`undefined` for an unknown kind.
 
 ## Actions and safety
 

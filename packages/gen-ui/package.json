@@ -76,7 +76,8 @@
     "@a2ui/web_core": "0.18.0",
     "@json-render/core": "0.24.0",
     "@json-render/react": "0.24.0",
-    "@openuidev/react-lang": "1.3.0"
+    "@openuidev/react-lang": "1.3.0",
+    "@wallarm-org/ui-contract": "workspace:*"
   },
   "devDependencies": {
     "@internationalized/date": "catalog:",

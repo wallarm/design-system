@@ -26,3 +26,6 @@ export {
   type TimeFormat,
   timeFormat,
 } from './core/format';
+export { toWidgetProps, type WidgetProps } from './widget/toWidgetProps';
+export { Widget } from './widget/Widget';
+export { WidgetComponent } from './widget/WidgetComponent';
