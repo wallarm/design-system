@@ -39,8 +39,7 @@
     "@wallarm-org/gen-ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "tailwindcss": "catalog:",
-    "tw-animate-css": "catalog:"
+    "tailwindcss": "catalog:"
   },
   "devDependencies": {
     "@rsbuild/core": "catalog:",

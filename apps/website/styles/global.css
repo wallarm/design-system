@@ -1,6 +1,5 @@
 @import '../../../packages/design-system/.storybook/fonts/kalam.css';
 @import 'tailwindcss';
-@import 'tw-animate-css';
 @import '../../../packages/design-system/src/theme/index.css';
 /* Pattern guideline stories render on the patterns pages; theme/index.css only scans components. */
 @source '../../../packages/design-system/src/guidelines';

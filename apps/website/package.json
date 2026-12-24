@@ -36,8 +36,7 @@
     "react-dom": "catalog:",
     "storybook": "catalog:",
     "storybook-react-rsbuild": "catalog:",
-    "tailwindcss": "catalog:",
-    "tw-animate-css": "catalog:"
+    "tailwindcss": "catalog:"
   },
   "devDependencies": {
     "@rsbuild/core": "catalog:",
