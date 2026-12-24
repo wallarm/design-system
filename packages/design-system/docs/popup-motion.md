@@ -17,17 +17,33 @@ Menu row highlights are immediate. Menu and single-select check indicators stay
 mounted and transition opacity and scale from their checked state; reduced motion
 retains only the fade. Multi-select checkbox outlines remain visible when unchecked.
 
-The theme also provides two recipes for later overlay migrations:
+Dialog, Drawer and their backdrops use the overlay recipes:
 
 | Utility | Enter / exit duration tokens | Visual properties |
 | --- | --- | --- |
 | `motion-popup` | `popup` / `popup-exit` | Opacity, transform scale .96 → 1 |
 | `motion-dialog` | `overlay` / `overlay-exit` | Opacity, transform scale .96 → 1 |
 | `motion-scrim` | `overlay` / `overlay-exit` | Opacity only |
+| `motion-sheet` | `sheet` / `sheet-exit` | Transform translate from the configured edge, no fade |
 
 All enter transitions use `--ease-panel`; exits use `--ease-out`.
 `@starting-style` supplies the first mounted frame. Reduced motion removes the
 scale change while retaining the opacity fade and exit retention.
+
+Drawer sets `--motion-sheet-x: 100%` for a full-width slide from the right.
+The sheet recipe defaults both axes to zero; a bottom sheet can set
+`--motion-sheet-y: 100%`. It uses `transform`, leaving individual `translate`
+available for centering. Under reduced motion it uses `fade` / `fade-exit`
+opacity timings and no slide. Nested Dialog/Drawer push-back is also disabled.
+
+Dialog grows from its centre. Its nested translation compensates for the change
+from a top origin, preserving the settled pushed-back position. Both recipes
+explicitly transition opacity, transform, scale and translate; width is never
+animated. Drawer resizing additionally applies `transition-none`.
+
+`onExitComplete` still fires once after both content and backdrop finish, including
+equal exit durations. This depends on Zag's synchronous React adapter commits;
+the DrawerRoot regression tests exercise both completion orders and nested panels.
 
 ## Presence contract
 

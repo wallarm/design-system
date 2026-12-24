@@ -10,9 +10,12 @@ describe('Dialog recipes', () => {
     );
   });
 
-  it('dialogContentClassNames slides the panel up and pushes it back under a nested dialog', () => {
-    expect(dialogContentClassNames).toBe(
-      'flex flex-col min-h-0 slide-in-from-bottom-[25%] slide-out-to-bottom-[25%] origin-top data-[has-nested-same]:scale-[calc(var(--dialog-pushed-back-scale)-(var(--nested-same-kind-count)*var(--dialog-pushed-back-ratio)))] data-[has-nested-same]:-translate-y-[calc((var(--dialog-pushed-back-offset)/(var(--dialog-pushed-back-scale)-(var(--nested-same-kind-count)*var(--dialog-pushed-back-ratio))))*var(--nested-same-kind-count))] **:data-[slot=drawer-header]:pt-20 **:data-[slot=drawer-header]:pb-16 **:data-[slot=drawer-header]:px-24',
+  it('enters from the centre and compensates the nested push-back origin', () => {
+    expect(dialogContentClassNames).toContain('motion-dialog origin-center');
+    expect(dialogContentClassNames).toContain('-(1-var(--ds-push-scale))*50%');
+    expect(dialogContentClassNames).toContain(
+      'motion-safe:data-[has-nested-same]:scale-(--ds-push-scale)',
     );
+    expect(dialogContentClassNames).not.toMatch(/animate-|slide-|origin-top/);
   });
 });
