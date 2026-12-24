@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type FC, type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
 import { ThemeProviderContext } from './ThemeProviderContext';
 import type { FrameStyle, Theme } from './types';
@@ -30,10 +30,30 @@ export const ThemeProvider: FC<ThemeProviderProps> = ({
     return stored === 'neutral' || stored === 'branded' ? stored : defaultFrameStyle;
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = window.document.documentElement;
+    const previousTheme = root.getAttribute('data-theme');
+    if (previousTheme === theme) return;
 
+    // Initial setup has no previous palette to transition from.
+    if (previousTheme === null) {
+      root.setAttribute('data-theme', theme);
+      return;
+    }
+
+    root.setAttribute('data-theme-changing', '');
     root.setAttribute('data-theme', theme);
+    // Commit the new palette with transitions disabled before the next frame
+    // restores them; otherwise the browser can coalesce both attribute changes.
+    window.getComputedStyle(root).getPropertyValue('transition-property');
+    const frame = window.requestAnimationFrame(() => {
+      root.removeAttribute('data-theme-changing');
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      root.removeAttribute('data-theme-changing');
+    };
   }, [theme]);
 
   // On <html> like the theme, so every micro-frontend in the document picks the style up.
