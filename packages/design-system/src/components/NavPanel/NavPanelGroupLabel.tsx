@@ -5,6 +5,7 @@ import type { SvgIconProps } from '../../icons/SvgIcon';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { Text } from '../Text';
+import { navPanelGroupItemVariants } from './classes';
 import { useNavPanelDepth, useNavPanelIndent } from './NavPanelContext';
 import { useNavPanelGroupContext } from './NavPanelGroup';
 
@@ -37,10 +38,7 @@ export const NavPanelGroupLabel: FC<NavPanelGroupLabelProps> = ({
       data-testid={testId}
       onClick={toggle}
       style={{ paddingLeft: 8 + depth * indent }}
-      className={cn(
-        'overlay flex h-32 w-full shrink-0 cursor-pointer items-center gap-8 rounded-10 py-8 pr-8 text-sm text-text-primary transition-colors outline-none hover:overlay-states-primary-hover focus-visible:overlay-states-primary-hover active:overlay-states-primary-pressed',
-        className,
-      )}
+      className={cn(navPanelGroupItemVariants(), className)}
     >
       {Icon && (
         <span className='flex shrink-0 items-center justify-center'>

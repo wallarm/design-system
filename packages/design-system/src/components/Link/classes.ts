@@ -5,10 +5,10 @@ export const linkVariants = cva(
   {
     variants: {
       type: {
-        default: 'text-text-link-default hover:text-text-link-hover active:text-text-link-default',
-        alt: 'text-text-link-default-alt hover:text-text-link-hover-alt active:text-text-link-default-alt',
-        muted: 'text-text-secondary hover:text-slate-700 active:text-slate-700',
-        table: 'text-text-primary hover:text-text-link-hover active:text-text-link-default',
+        default: 'text-text-link-default hover:text-text-link-hover active:text-text-primary',
+        alt: 'text-text-link-default-alt hover:text-text-link-hover-alt active:text-text-primary-alt',
+        muted: 'text-text-secondary hover:text-text-primary active:text-text-secondary',
+        table: 'text-text-primary hover:text-text-link-hover active:text-text-primary',
       },
       size: {
         xs: 'text-2xs',

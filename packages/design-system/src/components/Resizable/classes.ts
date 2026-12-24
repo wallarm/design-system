@@ -2,8 +2,14 @@ import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
 
+/** Brand bar shared by split panels and navigation resizing. Geometry belongs to the host. */
+export const resizeHandleBarVariants = cva(
+  'before:rounded-full before:bg-bg-fill-brand before:opacity-0 before:transition-opacity before:duration-hover before:ease-out before:content-[""] hover:before:opacity-100 focus-visible:before:opacity-100',
+);
+
 export const resizableHandleVariants = cva(
   cn(
+    resizeHandleBarVariants(),
     'relative',
     'flex items-center justify-center',
     'outline-none',
@@ -12,20 +18,14 @@ export const resizableHandleVariants = cva(
     'bg-border-primary',
 
     // Thicker brand bar via before: pseudo (shown on hover/active)
-    'before:absolute before:content-[""]',
-    'before:rounded-full',
-    'before:bg-bg-fill-brand',
-    'before:opacity-0',
-    'before:transition-opacity before:duration-150',
+    'before:absolute',
 
     // Invisible hit area via after: pseudo
     'after:absolute after:content-[""]',
     'after:z-10',
 
     // Show brand bar on hover / active / focus
-    'hover:before:opacity-100',
     'data-[separator=active]:before:opacity-100',
-    'focus-visible:before:opacity-100',
 
     // Focus ring
     'focus-visible:ring-2 focus-visible:ring-focus-primary focus-visible:ring-offset-0',
