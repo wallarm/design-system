@@ -151,6 +151,13 @@ New compound component workflow: `component-architect` → `design-system` → `
 4. Implement CSP headers
 5. Regular dependency updates
 
+### Shared content and scrolling
+
+Use the shared `typeset`, shimmer and `scroll-fade` utilities. Scroller owns horizontal
+paging, Toolbar owns action-group keyboard navigation, and ToggleGroup owns multiple
+pressed options. ActionBar, Spoiler and Marquee supply their own presence and motion.
+See the running-text, scrolling and motion foundations before adding local recipes.
+
 ### Accessibility
 
 1. Semantic HTML elements
