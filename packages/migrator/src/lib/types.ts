@@ -14,6 +14,10 @@ export interface MigrationContext {
 export interface Migration {
   id: string;
   title: string;
+  /** Also scan JS/TS files that import a removed peer without importing the design system. */
+  additionalPackages?: string[];
+  /** Report CSS imports without rewriting stylesheets. */
+  stylesheetImports?: { sources: string[]; message: string };
   transform(file: SourceFile, ctx: MigrationContext): void;
 }
 

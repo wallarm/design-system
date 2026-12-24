@@ -33,6 +33,7 @@
     "lint:fix": "oxlint --type-aware --fix . && oxfmt --write ."
   },
   "dependencies": {
+    "postcss": "catalog:",
     "semver": "7.8.6",
     "ts-morph": "28.0.0"
   },

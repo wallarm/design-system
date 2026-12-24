@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { parse } from 'postcss';
 import { Node, type Project, type SourceFile } from 'ts-morph';
 
 import { createProject, DS_PACKAGE, type JsxElementLike } from './jsx';
@@ -104,7 +105,31 @@ export function runMigrations(args: {
     const file = path.relative(args.cwd, abs).split(path.sep).join('/');
     try {
       const before = fs.readFileSync(abs, 'utf8');
-      if (!before.includes(DS_PACKAGE)) continue;
+      if (abs.endsWith('.css')) {
+        const stylesheetMigrations = args.migrations.filter(m => m.stylesheetImports);
+        if (stylesheetMigrations.length === 0) continue;
+        parse(before, { from: abs }).walkAtRules(/^import$/i, rule => {
+          const source = rule.params.match(/^(?:url\(\s*)?(?:'([^']+)'|"([^"]+)"|([^\s)]+))/i);
+          const specifier = source?.[1] ?? source?.[2] ?? source?.[3];
+          for (const migration of stylesheetMigrations) {
+            if (specifier && migration.stylesheetImports?.sources.includes(specifier)) {
+              result.manual.push({
+                file,
+                line: rule.source?.start?.line ?? 1,
+                migrationId: migration.id,
+                message: migration.stylesheetImports.message,
+              });
+            }
+          }
+        });
+        continue;
+      }
+      if (
+        !before.includes(DS_PACKAGE) &&
+        !args.migrations.some(m => m.additionalPackages?.some(p => before.includes(p)))
+      ) {
+        continue;
+      }
       const { code: after, manual } = migrateSource({
         text: before,
         fileName: file,

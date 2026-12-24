@@ -74,6 +74,20 @@ Renovate repository config (or a shared preset in the GitLab Renovate runner rep
 
 ## Adding a migration
 
+The pending `motion-tw-animate-removed` audit reports JS/TS imports and CSS
+`@import` declarations for `tw-animate-css`, plus legacy enter/exit classes passed
+to design-system overlays. Dynamic class names and spreads on those overlays are
+reported for manual inspection. It leaves source files byte-for-byte unchanged,
+including JSX: overlay reports attach to their import and name the usage line.
+Apps that still need these utilities must explicitly install and import the
+package; they no longer customize design-system popup recipes.
+
+Stylesheet import audits opt in through `Migration.stylesheetImports`; CSS files
+are parsed with PostCSS only when a selected migration declares such an audit.
+Other migrations continue to transform only JS/TS. The motion migration remains
+pending until the release stamps it. The release owner decides whether the peer
+removal and changed overlay overrides require a breaking release.
+
 In Claude Code, run `/new-migration`: it walks through finding the breaking changes, deriving the mapping and writing the tests.
 
 Every breaking-change PR to the design-system must add a migration (enforced by `require-migration` in `.github/workflows/pr-title.yml`). A breaking change that needs nothing from consumers ships a report-only migration.

@@ -84,9 +84,6 @@ catalogs:
     tsx:
       specifier: 4.23.16
       version: 4.23.16
-    tw-animate-css:
-      specifier: 1.5.0
-      version: 1.5.0
     typescript:
       specifier: 7.0.2
       version: 7.0.2
@@ -232,9 +229,6 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
-      tw-animate-css:
-        specifier: 'catalog:'
-        version: 1.5.0
     devDependencies:
       '@rsbuild/core':
         specifier: 'catalog:'
@@ -317,9 +311,6 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
-      tw-animate-css:
-        specifier: 'catalog:'
-        version: 1.5.0
     devDependencies:
       '@rsbuild/core':
         specifier: 'catalog:'
@@ -447,9 +438,6 @@ importers:
       tsx:
         specifier: 'catalog:'
         version: 4.23.16
-      tw-animate-css:
-        specifier: 'catalog:'
-        version: 1.5.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -815,9 +803,6 @@ importers:
       tsx:
         specifier: 'catalog:'
         version: 4.23.16
-      tw-animate-css:
-        specifier: 'catalog:'
-        version: 1.5.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -974,6 +959,9 @@ importers:
 
   packages/migrator:
     dependencies:
+      postcss:
+        specifier: 8.5.35
+        version: 8.5.35
       semver:
         specifier: 7.8.6
         version: 7.8.6
@@ -7842,9 +7830,6 @@ packages:
   turbo@2.11.16:
     resolution: {integrity: sha512-Ut0tuEUux6VniivDtLdxKN/qWNZGck/kVId1niAco5XXt4xJjeUMJ1OubOEf5ueBOGenTy4l/yBB1QBvZZpBsQ==}
     hasBin: true
-
-  tw-animate-css@1.5.0:
-    resolution: {integrity: sha512-t3zACF31P7/cJrlEHJH+aDuUQi36PoSWOlzZ4Purw+omgPcLBFOxa50ZCnflMVvcHPNajI7C/UGE1u6e/cRzWA==}
 
   type-detect@4.1.0:
     resolution: {integrity: sha512-Acylog8/luQ8L7il+geoSxhEkazvkslg7PSNKOX59mbB9cOveP5aq9h74Y7YU8yDpJwetzQQrfIwtf4Wp4LKcw==}
@@ -15901,8 +15886,6 @@ snapshots:
       '@turbo/linux-arm64': 2.11.16
       '@turbo/windows-64': 2.11.16
       '@turbo/windows-arm64': 2.11.16
-
-  tw-animate-css@1.5.0: {}
 
   type-detect@4.1.0: {}
 

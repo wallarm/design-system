@@ -43,7 +43,6 @@ export const App = () => {
 ```css
 /* App.css */
 @import 'tailwindcss';
-@import 'tw-animate-css';
 @import '@wallarm-org/design-system/theme';
 
 body {
@@ -58,7 +57,7 @@ body {
 - **TypeScript** - Full type safety
 - **Tailwind CSS v4** - Modern styling system
 - **Geist font** - Modern typography (bundled, self-hosted)
-- **Animations** - Built-in animations (tw-animate-css)
+- **Animations** - Role-based motion tokens and interruptible recipes
 - **Theming** - Light and dark themes
 - **Accessibility** - ARIA compliance
 - **Tree-shaking** - Optimal bundle size

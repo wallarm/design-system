@@ -1,5 +1,4 @@
 @import 'tailwindcss' source(none);
-@import 'tw-animate-css';
 @import '../../../design-system/src/theme/index.css';
 
 @source '../../../design-system/src/**/*.{ts,tsx}';
