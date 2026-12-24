@@ -41,7 +41,17 @@ export const PasswordComplexity: FC<PasswordComplexityProps> = ({
     {items.map(item => (
       <ListItem key={item.id}>
         <ListIcon className={passwordComplexityIconVariants({ met: item.met })}>
-          {item.met ? <Check size='md' /> : <Dot size='md' />}
+          {item.met ? (
+            <Check
+              size='md'
+              className='transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0'
+            />
+          ) : (
+            <Dot
+              size='md'
+              className='transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0'
+            />
+          )}
         </ListIcon>
         <span className={passwordComplexityLabelVariants({ met: item.met })}>{item.label}</span>
       </ListItem>

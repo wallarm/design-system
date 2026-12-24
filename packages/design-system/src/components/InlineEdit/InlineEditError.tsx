@@ -29,7 +29,10 @@ export const InlineEditError: FC<InlineEditErrorProps> = ({
       ref={ref}
       data-testid={testId}
       data-slot='inline-edit-error'
-      className={cn('flex items-center gap-4 pt-4', className)}
+      className={cn(
+        'flex items-center gap-4 pt-4 transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0',
+        className,
+      )}
     >
       <OctagonAlert size='md' className='shrink-0 text-icon-danger' />
       <Text size='sm' color='danger'>

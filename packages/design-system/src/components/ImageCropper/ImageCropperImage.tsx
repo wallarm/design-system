@@ -56,8 +56,9 @@ export const ImageCropperImage: FC<ImageCropperImageProps> = ({
       data-slot='image-cropper-image'
       data-testid={testId}
       data-state={state}
+      inert={state !== 'loaded'}
       className={cn(
-        'block size-full select-none data-[state=error]:invisible data-[state=loading]:invisible',
+        'block size-full transition-opacity duration-fade select-none data-[state=error]:pointer-events-none data-[state=error]:opacity-0 data-[state=loading]:pointer-events-none data-[state=loading]:opacity-0 motion-reduce:transition-none',
         className,
       )}
       onLoad={event => {

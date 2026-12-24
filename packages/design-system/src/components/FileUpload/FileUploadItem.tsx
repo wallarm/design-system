@@ -85,7 +85,11 @@ export const FileUploadItem: FC<FileUploadItemProps> = ({
       data-loading={loading ? '' : undefined}
       data-slot='file-upload-item'
       data-testid={testId}
-      className={cn(fileUploadItemVariants(), className)}
+      className={cn(
+        fileUploadItemVariants(),
+        'transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0',
+        className,
+      )}
     >
       <span className={fileUploadItemIconClassNames}>{icon ?? <FileIcon size='md' />}</span>
       <div className='flex min-w-0 flex-1 flex-col'>
