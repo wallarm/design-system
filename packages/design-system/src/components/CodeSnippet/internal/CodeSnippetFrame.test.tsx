@@ -1,10 +1,16 @@
 import { createRef, type FC, type Ref, StrictMode, useState } from 'react';
 
-import { describe, expect, it } from '@rstest/core';
+import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { TestIdProvider } from '../../../utils/testId';
+import {
+  CodeSnippetRoot,
+  CodeSnippetContent,
+  CodeSnippetLineNumbers,
+  CodeSnippetCode,
+} from '../index';
 import { CodeSnippetFrame } from './CodeSnippetFrame';
 
 const Counter: FC = () => {
@@ -47,6 +53,34 @@ const Harness: FC<HarnessProps> = ({ initialFullscreen = false, frameRef }) => {
 };
 
 describe('CodeSnippetFrame', () => {
+  it('keeps the fold button mounted and focused through clicks and repeated Enter', async () => {
+    const user = userEvent.setup();
+    const errors = rs.spyOn(console, 'error');
+    render(
+      <CodeSnippetRoot
+        code={'function test() {\n  return true;\n}'}
+        folds={[{ id: 'body', startLine: 1, endLine: 3 }]}
+      >
+        <CodeSnippetContent>
+          <CodeSnippetLineNumbers />
+          <CodeSnippetCode />
+        </CodeSnippetContent>
+      </CodeSnippetRoot>,
+    );
+    const button = await screen.findByRole('button', { name: /Collapse/ });
+    await user.click(button);
+    expect(screen.getByRole('button', { name: /Expand/ })).toBe(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+    await user.click(button);
+    await user.keyboard('{Enter}{Enter}');
+    expect(screen.getByRole('button', { name: /Collapse/ })).toBe(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveFocus();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it('renders the root inline inside the parent when not fullscreen', () => {
     render(<Harness />);
 
