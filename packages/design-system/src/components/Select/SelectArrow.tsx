@@ -11,7 +11,10 @@ interface SelectArrowProps {
 
 export const SelectArrow: FC<SelectArrowProps> = ({ className }) => (
   <ArkUiSelect.Indicator
-    className={cn('ml-auto icon-md transition-transform data-[state=open]:rotate-180', className)}
+    className={cn(
+      'ml-auto icon-md transition-transform duration-fast ease-out-strong data-[state=open]:rotate-180 motion-reduce:transition-none',
+      className,
+    )}
     asChild
   >
     <ChevronDown />

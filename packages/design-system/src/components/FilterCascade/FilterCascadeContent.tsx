@@ -96,7 +96,12 @@ export const FilterCascadeContent: FC<FilterCascadeContentProps> = ({
           data-slot='filter-cascade-content'
           data-testid={testId}
           // The `DropdownMenu` layer and motion; the panels carry the surface themselves.
-          className={cn(dropdownMenuClassNames, filterCascadePositionerClassNames, className)}
+          className={cn(
+            dropdownMenuClassNames,
+            filterCascadePositionerClassNames,
+            'origin-(--transform-origin)',
+            className,
+          )}
         >
           <PanelSlotsContext.Provider value={{ header, footer }}>
             <div ref={rowRef} className='flex items-start'>
