@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // UI SDK's packages/core/test/viewport.test.ts: the visual viewport and the on-screen keyboard.
-import { afterEach, describe, expect, rs, test } from '@rstest/core';
+import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
 
 import { bindAvoidKeyboard, bindViewport } from './visualViewport';
 
@@ -85,13 +85,27 @@ function countHeightReads(visual: FakeViewport) {
   return reads;
 }
 
+// The pointers a test's window has, answered as media queries. jsdom's own window is a desktop's,
+// with a fine pointer and no touch screen, which opens no keyboard.
+function pointers(matches: (query: string) => boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    value: (query: string) => ({ media: query, matches: matches(query) }),
+    configurable: true,
+  });
+}
+
 // What a test started and didn't stop, so nothing listens into the next one.
 const cleanups: (() => void)[] = [];
+const desktop = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+
+// Every test runs on a phone, with a touch screen and no fine pointer, unless it says otherwise.
+beforeEach(() => pointers(query => query.includes('coarse')));
 
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) {
     cleanup();
   }
+  if (desktop) Object.defineProperty(window, 'matchMedia', desktop);
   rs.restoreAllMocks();
   document.body.replaceChildren();
 });
@@ -291,34 +305,35 @@ describe('bindAvoidKeyboard', () => {
     box(bar, 740, 800);
     box(composer, 540, 600);
     box(below, 900, 960);
+    // Written as `0 2px`, read back as a browser serializes it: `0px 2px`.
     bar.style.translate = '0 2px';
     const stops = [bar, composer, below].map(el => bindAvoidKeyboard(el));
-    expect(bar.style.translate).toBe('0 2px');
+    expect(bar.style.translate).toBe('0px 2px');
     // A smaller visual viewport without a focused field is zoom, and nothing moves.
     move({ height: 500 });
-    expect(bar.style.translate).toBe('0 2px');
+    expect(bar.style.translate).toBe('0px 2px');
     move({ height: 800 });
     const field = type();
     // The bar keeps its own 2 pixels while lifted.
     move({ height: 500 });
-    expect(bar.style.translate).toBe('0 -298px');
+    expect(bar.style.translate).toBe('0px -298px');
     expect(composer.style.translate).toBe('0px -100px');
     expect(below.style.translate).toBe('');
     expect(bar.hasAttribute('data-keyboard')).toBe(true);
     // A lifted element measures where it's shown, and the lift holds.
     box(bar, 440, 500);
     move({ height: 500 });
-    expect(bar.style.translate).toBe('0 -298px');
+    expect(bar.style.translate).toBe('0px -298px');
     field.blur();
     move({ height: 800 });
-    expect(bar.style.translate).toBe('0 2px');
+    expect(bar.style.translate).toBe('0px 2px');
     expect(bar.hasAttribute('data-keyboard')).toBe(false);
     type();
     move({ height: 500 });
     for (const stop of stops) {
       stop();
     }
-    expect(bar.style.translate).toBe('0 2px');
+    expect(bar.style.translate).toBe('0px 2px');
     expect(composer.style.translate).toBe('');
   });
 
@@ -473,14 +488,8 @@ describe('the shared viewport', () => {
 function fakeOuterHeight(value: number, matches?: (query: string) => boolean) {
   const outer = Object.getOwnPropertyDescriptor(window, 'outerHeight');
   Object.defineProperty(window, 'outerHeight', { value, configurable: true });
-  if (matches) {
-    Object.defineProperty(window, 'matchMedia', {
-      value: (query: string) => ({ media: query, matches: matches(query) }),
-      configurable: true,
-    });
-  }
+  if (matches) pointers(matches);
   cleanups.push(() => {
-    Reflect.deleteProperty(window, 'matchMedia');
     Reflect.deleteProperty(window, 'outerHeight');
     if (outer) Object.defineProperty(window, 'outerHeight', outer);
   });

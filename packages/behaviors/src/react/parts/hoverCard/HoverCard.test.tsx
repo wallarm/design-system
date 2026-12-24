@@ -7,6 +7,7 @@ import { pushLayer } from '../../../behaviors/popups-and-layers/layers';
 import { createController } from '../../../kernel/controller';
 import type { HoverCardApi } from '../../../primitives/hoverCard/hoverCardPrimitive';
 import { settle } from '../../../testing/input';
+import { fakeTimers, frame, realTimers } from '../../../tests/frames';
 import { LayerParentContext } from '../../LayerParentContext';
 import { Portal } from '../../Portal';
 import { Content, Positioner, Root, Trigger } from './HoverCard';
@@ -42,7 +43,6 @@ const touch = { pointerType: 'touch' };
 const enter = (el: Element, init = mouse) => fireEvent.pointerEnter(el, init);
 const leave = (el: Element, init = mouse) => fireEvent.pointerLeave(el, init);
 const wait = (ms: number) => act(() => rs.advanceTimersByTime(ms));
-const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 const fadeOut = () => {
   const sheet = document.head.appendChild(document.createElement('style'));
   sheet.dataset.test = '';
@@ -51,11 +51,11 @@ const fadeOut = () => {
 };
 
 describe('hoverCard primitive', () => {
-  beforeEach(() => {
-    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  beforeEach(async () => {
+    await fakeTimers();
   });
-  afterEach(() => {
-    rs.useRealTimers();
+  afterEach(async () => {
+    await realTimers();
     document.head.querySelector('style[data-test]')?.remove();
   });
 
@@ -301,13 +301,13 @@ describe('hoverCard primitive, controlled', () => {
     expect(el).toHaveAttribute('data-side', 'bottom');
     expect(el).toHaveAttribute('data-placement', 'bottom');
 
-    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await fakeTimers();
     try {
       enter(trigger());
       leave(trigger());
       wait(300);
     } finally {
-      rs.useRealTimers();
+      await realTimers();
     }
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
@@ -345,11 +345,11 @@ describe('hoverCard primitive, controlled', () => {
 
 // C19 probes: one case per UI SDK 64223f12 hover card fix, titled by its commit subject.
 describe('UI SDK 64223f12 hover card fixes', () => {
-  beforeEach(() => {
-    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  beforeEach(async () => {
+    await fakeTimers();
   });
-  afterEach(() => {
-    rs.useRealTimers();
+  afterEach(async () => {
+    await realTimers();
   });
 
   // ddee2a45, from tests/specs/hover-card.spec.ts: the half for one trigger (ours shares no card).

@@ -83,7 +83,7 @@ describe('createDragPreview', () => {
     });
 
     preview.move(50, 170);
-    expect(el?.style.transform).toBe('translate3d(20px, 60px, 0)');
+    expect(el?.style.transform).toBe('translate3d(20px, 60px, 0px)');
 
     preview.stop();
     expect(document.querySelector('[data-drag-preview]')).toBeNull();
@@ -112,7 +112,7 @@ describe('createDragPreview', () => {
     const dropped = preview.drop(() => landed);
     await frame();
     expect(animate).toHaveBeenCalledWith(
-      [{ transform: 'translate3d(0px, 75px, 0)' }, { transform: 'translate3d(0px, 96px, 0)' }],
+      [{ transform: 'translate3d(0px, 75px, 0px)' }, { transform: 'translate3d(0px, 96px, 0)' }],
       expect.objectContaining({ duration: 120 }),
     );
     // Ours: an offset off the pointer or a scale in `className` settles as it lands.

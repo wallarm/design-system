@@ -290,9 +290,9 @@ describe('Checkbox primitive', () => {
     expect(control).not.toHaveAttribute('data-active');
     await userEvent.unhover(screen.getByTestId('box'));
     expect(control).not.toHaveAttribute('data-hover');
-    await userEvent.click(screen.getByText('Accept'));
+    // jsdom 31 matches :focus-visible on every focus, a click too; a real click shows no ring
+    // (src/tests/focusVisible.browser.test.tsx). Here: the ring follows keyboard focus in and out.
     expect(control).not.toHaveAttribute('data-focus-visible');
-    act(() => box().blur());
     await userEvent.tab();
     expect(box()).toHaveFocus();
     expect(control).toHaveAttribute('data-focus-visible', '');

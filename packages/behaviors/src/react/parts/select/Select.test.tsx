@@ -27,6 +27,7 @@ import { keys, settle, trustedEvent } from '../../../testing/input';
 import type { Equals } from '../../../testing/typeEquals';
 import { emulateAndroidBack, pressBack } from '../../../tests/androidBack';
 import { defined, ofType, query } from '../../../tests/dom';
+import { fakeTimers, realTimers } from '../../../tests/frames';
 import { type PathNode, pathSearch } from '../../../text/pathSearch';
 import { LayerParentContext } from '../../LayerParentContext';
 import { Portal } from '../../Portal';
@@ -155,11 +156,10 @@ async function pressOutside(target: HTMLElement) {
 // For fake timers: `keys` waits on a real timer, so these press at once.
 const pressOn = (el: Element, key: string) => fireEvent.keyDown(el, { key });
 const wait = (ms: number) => act(() => rs.advanceTimersByTime(ms));
-const fakeTimers = () => rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 const lastValue = (fn: ReturnType<typeof rs.fn>) => fn.mock.lastCall?.[0];
 
-afterEach(() => {
-  rs.useRealTimers();
+afterEach(async () => {
+  await realTimers();
   document.head.querySelector('style[data-test]')?.remove();
 });
 
@@ -278,7 +278,7 @@ describe('select primitive, flat', () => {
     await press(['End', 'ArrowRight']);
     expect(lastValue(onValueChange)).toEqual([['mongodb']]);
     expect(onValueChange).toHaveBeenCalledTimes(calls + 1);
-    fakeTimers();
+    await fakeTimers();
     // A repeated letter cycles: j → Java, j → JavaScript, j → Java (measured).
     pressOn(trigger(), 'j');
     expect(onValueChange).toHaveBeenLastCalledWith(
@@ -300,7 +300,7 @@ describe('select primitive, flat', () => {
     expect(lastValue(onValueChange)).toEqual([['typescript']]);
     expect(listbox()).toBe(null);
     unmount();
-    rs.useRealTimers();
+    await realTimers();
     // Multiple: none of these keys do anything (measured).
     const onMultiple = rs.fn();
     render(<Fixture multiple onValueChange={onMultiple} />);
@@ -1008,7 +1008,7 @@ describe('select primitive, carried fixes', () => {
     const onValueChange = rs.fn();
     render(<Fixture onValueChange={onValueChange} />);
     await openByKey();
-    fakeTimers();
+    await fakeTimers();
     pressOn(openList(), 'j');
     expect(highlighted()).toBe('Java');
     pressOn(openList(), ' ');
@@ -1023,7 +1023,7 @@ describe('select primitive, carried fixes', () => {
     const onValueChange = rs.fn();
     render(<Fixture onValueChange={onValueChange} />);
     await openByKey();
-    fakeTimers();
+    await fakeTimers();
     pressOn(openList(), 'j');
     expect(highlighted()).toBe('Java');
     pressOn(openList(), 'j');

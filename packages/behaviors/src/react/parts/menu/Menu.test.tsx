@@ -20,6 +20,7 @@ import { keys, settle, trustedEvent } from '../../../testing/input';
 import type { Equals } from '../../../testing/typeEquals';
 import { emulateAndroidBack, openCloseWatchers, pressBack } from '../../../tests/androidBack';
 import { defined, ofType, query } from '../../../tests/dom';
+import { fakeTimers, frame, realTimers } from '../../../tests/frames';
 import { Portal } from '../../Portal';
 import * as Tooltip from '../tooltip/Tooltip';
 import {
@@ -115,10 +116,9 @@ async function openByKey(key = 'Enter') {
 // For fake timers: `keys` waits on a real timer, so these press on the content at once.
 const press = (key: string) => fireEvent.keyDown(openMenu(), { key });
 const wait = (ms: number) => act(() => rs.advanceTimersByTime(ms));
-const fakeTimers = () => rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
-afterEach(() => {
-  rs.useRealTimers();
+afterEach(async () => {
+  await realTimers();
   document.head.querySelector('style[data-test]')?.remove();
 });
 
@@ -403,7 +403,7 @@ describe('menu primitive', () => {
   it('typeahead highlights the next item by label, using valueText when given', async () => {
     render(<Fixture logoutProps={{ valueText: 'Exit' }} />);
     await openByKey();
-    fakeTimers();
+    await fakeTimers();
     // Opened on Settings, s moves on to the next s item, Support; a fast second s wraps back to
     // Settings (measured: a repeated letter cycles through the items it matches).
     press('s');
@@ -440,7 +440,7 @@ describe('menu primitive', () => {
   it('typeahead waits 350 ms (measured): a 340 ms pause extends the query, 350 ms resets it', async () => {
     render(<Fixture />);
     await openByKey();
-    fakeTimers();
+    await fakeTimers();
     press('End');
     press('s');
     wait(340);
@@ -1345,7 +1345,7 @@ describe('menu context trigger', () => {
   it('touch long-press opens after the measured 700 ms; a short tap or a move does not', async () => {
     const onOpenChange = rs.fn();
     render(<Context onOpenChange={onOpenChange} />);
-    fakeTimers();
+    await fakeTimers();
     fireEvent.pointerDown(area(), touch());
     wait(300);
     fireEvent.pointerUp(area(), touch());
@@ -1367,7 +1367,7 @@ describe('menu context trigger', () => {
       expect.objectContaining({ reason: 'trigger-press' }),
     );
     expect(menu()).not.toBe(null);
-    rs.useRealTimers();
+    await realTimers();
     await act(settle);
     expect(position()).toEqual(['120px', '244px']);
   });
@@ -1436,8 +1436,6 @@ const highlightedIn = (testId: string) => {
   const id = level(testId)?.getAttribute('aria-activedescendant');
   return id ? document.getElementById(id)?.textContent : undefined;
 };
-// A frame for the focus and highlight that an open or close schedules; rAF is not faked.
-const frame = () => act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
 const at = (x: number, y: number) => ({ ...mouse, clientX: x, clientY: y });
 // Share is the item at 0..200 x 30..60; its submenu sits to the right at 200..400 x 20..220.
 const stubRect = (el: Element, left: number, top: number, right: number, bottom: number) => {
@@ -1447,7 +1445,7 @@ const stubRect = (el: Element, left: number, top: number, right: number, bottom:
 async function hoverOpenShare(onShareChange = rs.fn()) {
   render(<Nested shareProps={{ onOpenChange: onShareChange }} />);
   await click(trigger());
-  fakeTimers();
+  await fakeTimers();
   fireEvent.pointerMove(item('Share'), at(100, 45));
   wait(200);
   await frame();
@@ -1465,7 +1463,7 @@ describe('menu submenus', () => {
     expect(share).toHaveAttribute('aria-expanded', 'false');
     expect(share).not.toHaveAttribute('aria-controls');
     expect(share).toHaveAttribute('data-state', 'closed');
-    fakeTimers();
+    await fakeTimers();
     fireEvent.pointerMove(share, at(100, 45));
     expect(highlightedIn('menu')).toBe('Share');
     expect(share).toHaveAttribute('data-highlighted');
@@ -1604,7 +1602,7 @@ describe('menu submenus', () => {
 
   it('closing the root with an open submenu sends the submenu one parent-close', async () => {
     const onShareChange = await hoverOpenShare();
-    rs.useRealTimers();
+    await realTimers();
     onShareChange.mockClear();
     await click(trigger());
     expect(onShareChange).toHaveBeenCalledTimes(1);
@@ -1912,7 +1910,7 @@ describe('UI SDK 64223f12 menu fixes', () => {
     };
     render(<Nested shareProps={{ onOpenChange: onShareChange }} />);
     await click(trigger());
-    fakeTimers();
+    await fakeTimers();
     fireEvent.pointerMove(item('Share'), at(100, 45));
     fireEvent.click(item('Share'));
     await frame();
@@ -2219,7 +2217,7 @@ describe('menu on the listbox engine', () => {
     render(<Fixture />);
     await openByKey();
     item('GitHub').setAttribute('hidden', '');
-    fakeTimers();
+    await fakeTimers();
     press('g');
     expect(highlighted()).toBe('Settings');
     press('ArrowDown');
@@ -2229,7 +2227,7 @@ describe('menu on the listbox engine', () => {
   it('a second key after 400 ms starts a new search', async () => {
     render(<Fixture logoutProps={{ valueText: 'Exit' }} />);
     await openByKey();
-    fakeTimers();
+    await fakeTimers();
     press('b');
     expect(highlighted()).toBe('Settings');
     wait(400);

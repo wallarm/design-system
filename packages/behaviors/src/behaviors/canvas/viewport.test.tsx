@@ -632,7 +632,7 @@ function renderBoard(props: BoardOptions = {}) {
 describe('createViewport on the React adapter', () => {
   test('drag on empty space pans by the pointer delta; a press on an item does not', () => {
     const { root, world } = renderBoard();
-    expect(world.style.transform).toBe('translate(0px,0px) scale(1)');
+    expect(world.style.transform).toBe('translate(0px) scale(1)');
     fireEvent(root, pointer('pointerdown', 260, 40));
     for (const [x, y] of [
       [290, 60],
@@ -641,13 +641,13 @@ describe('createViewport on the React adapter', () => {
       fireEvent(root, pointer('pointermove', x, y));
     }
     fireEvent(root, pointer('pointerup', 320, 70));
-    expect(world.style.transform).toBe('translate(60px,30px) scale(1)');
-    expect(world.style.transformOrigin).toBe('0 0');
+    expect(world.style.transform).toBe('translate(60px, 30px) scale(1)');
+    expect(world.style.transformOrigin).toBe('0px 0px');
     expect(world.style.getPropertyValue('--canvas-zoom')).toBe('1');
     const note = screen.getByText('Plan');
     fireEvent(note, pointer('pointerdown', 10, 10));
     fireEvent(root, pointer('pointermove', 60, 40));
-    expect(world.style.transform).toBe('translate(60px,30px) scale(1)');
+    expect(world.style.transform).toBe('translate(60px, 30px) scale(1)');
   });
 
   test('0 renders while panning: N pointermoves repaint the world without rendering it', () => {
@@ -656,7 +656,7 @@ describe('createViewport on the React adapter', () => {
     fireEvent(root, pointer('pointerdown', 100, 100));
     for (let i = 1; i <= 10; i++) fireEvent(root, pointer('pointermove', 100 + i * 5, 100));
     fireEvent(root, pointer('pointerup', 150, 100));
-    expect(world.style.transform).toBe('translate(50px,0px) scale(1)');
+    expect(world.style.transform).toBe('translate(50px) scale(1)');
     expect(onWorldRender).not.toHaveBeenCalled();
   });
 
@@ -672,7 +672,7 @@ describe('createViewport on the React adapter', () => {
       { x: 10, y: 0, zoom: 1 },
       expect.objectContaining({ reason: 'drag' }),
     );
-    expect(world.style.transform).toBe('translate(0px,0px) scale(1)');
+    expect(world.style.transform).toBe('translate(0px) scale(1)');
     rerender(
       <Board.Root
         data-testid='board'
@@ -682,7 +682,7 @@ describe('createViewport on the React adapter', () => {
         <Board.World data-testid='world' />
       </Board.Root>,
     );
-    expect(screen.getByTestId('world').style.transform).toBe('translate(10px,0px) scale(1)');
+    expect(screen.getByTestId('world').style.transform).toBe('translate(10px) scale(1)');
   });
 
   test('focus-in brings a node into view: a focused item off screen pans in with 16 px around it', () => {
@@ -690,11 +690,15 @@ describe('createViewport on the React adapter', () => {
     const note = screen.getByText('Plan');
     // The item sits at canvas (640, 380), 96 × 28, wherever the viewport puts it on screen.
     note.getBoundingClientRect = () => {
-      const transform = world.style.transform.match(/-?[\d.]+/g)?.map(Number) ?? [0, 0, 1];
-      const [x = 0, y = 0] = transform;
+      // `translate(x)` leaves out a y of 0.
+      const [x = 0, y = 0] =
+        world.style.transform
+          .match(/translate\(([^)]*)\)/)?.[1]
+          ?.split(',')
+          .map(parseFloat) ?? [];
       return rect(640 + x, 380 + y, 96, 28);
     };
     act(() => note.focus());
-    expect(world.style.transform).toBe('translate(-432px,-200px) scale(1)');
+    expect(world.style.transform).toBe('translate(-432px, -200px) scale(1)');
   });
 });

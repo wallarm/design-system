@@ -38,7 +38,9 @@ export const budgets = {
     why: 'Opening positions the popup once (the trigger and the popup boxes, a few frames) and highlights one option. Upstream reads back no option on open.',
     counts: {
       getBoundingClientRect: 12,
-      offsetWidth: 3,
+      // 3 popup boxes + 4 viewport reads: @floating-ui/dom 1.8.1 reads `html.offsetWidth` (scrollbar
+      // gutter) in `getViewportRect`, once per `detectOverflow` (flip twice, shift, size).
+      offsetWidth: 7,
       offsetHeight: 3,
       requestAnimationFrame: 2,
       getComputedStyle: 53,
@@ -71,7 +73,9 @@ export const budgets = {
     why: 'Opening positions the popup: the trigger and popup boxes and a few style reads, not a frame loop.',
     counts: {
       getBoundingClientRect: 13,
-      offsetWidth: 3,
+      // 3 popup boxes + 4 viewport reads: @floating-ui/dom 1.8.1 reads `html.offsetWidth` (scrollbar
+      // gutter) in `getViewportRect`, once per `detectOverflow` (flip twice, shift, size).
+      offsetWidth: 7,
       offsetHeight: 3,
       requestAnimationFrame: 2,
       getComputedStyle: 41,
@@ -83,7 +87,9 @@ export const budgets = {
     why: 'Moving focus along a toolbar opens a tooltip on every key, so each open positions once.',
     counts: {
       getBoundingClientRect: 12,
-      offsetWidth: 3,
+      // 3 popup boxes + 4 viewport reads: @floating-ui/dom 1.8.1 reads `html.offsetWidth` (scrollbar
+      // gutter) in `getViewportRect`, once per `detectOverflow` (flip twice, shift, size).
+      offsetWidth: 7,
       offsetHeight: 3,
       requestAnimationFrame: 1,
       getComputedStyle: 41,

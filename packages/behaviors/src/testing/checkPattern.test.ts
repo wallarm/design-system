@@ -636,7 +636,7 @@ it('a dialog with no trigger that leaves the page beside it usable passes withou
     <main>
       <p>The page</p>
       <div id="box" role="dialog" aria-label="Box"><button id="one">One</button><button id="two">Two</button></div>
-      <button>After</button>
+      <button id="after">After</button>
     </main>
   </div>`);
   const box = query(root, '#box', HTMLElement);
@@ -644,6 +644,8 @@ it('a dialog with no trigger that leaves the page beside it usable passes withou
     if (isComposing(event)) return;
     if (event.key === 'Escape') {
       box.hidden = true;
+      // With no trigger to return to, focus goes on to the page; hidden, it would fall to the body.
+      query(root, '#after', HTMLElement).focus();
     }
   });
   query(root, '#one', HTMLElement).focus();
@@ -708,6 +710,7 @@ describe('broken markup fails', () => {
   it('a modal dialog whose Tab keeps focus where it is', async () => {
     const root = render(`<div>
       <div role="dialog" aria-modal="true" aria-label="Box"><button id="one">One</button><button id="two">Two</button></div>
+      <button id="after">After</button>
     </div>`);
     const box = query(root, '[role=dialog]', HTMLElement);
     box.addEventListener('keydown', event => {
@@ -717,6 +720,7 @@ describe('broken markup fails', () => {
       }
       if (event.key === 'Escape') {
         box.hidden = true;
+        query(root, '#after', HTMLElement).focus();
       }
     });
     query(root, '#one', HTMLElement).focus();

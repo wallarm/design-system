@@ -236,10 +236,12 @@ describe('Slider primitive: pointer', () => {
   beforeEach(() => {
     rs.useFakeTimers();
   });
-  afterEach(() => {
-    // A press focuses its thumb a frame later: flush that inside act, while still mounted.
-    act(() => {
-      rs.runAllTimers();
+  afterEach(async () => {
+    // A press focuses its thumb a frame later: flush that inside act, while still mounted. jsdom 31
+    // runs its focus fixup on one timer of its own, which a microtask after the flush can ask for:
+    // left on the fake clock when it's dropped, it never runs, and no frame comes again in this file.
+    await act(async () => {
+      await rs.runAllTimersAsync();
     });
     rs.useRealTimers();
   });

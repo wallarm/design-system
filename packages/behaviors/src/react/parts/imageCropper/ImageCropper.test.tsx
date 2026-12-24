@@ -116,7 +116,14 @@ function stubImages(values: Record<string, unknown>) {
 
 const natural = { width: 400, height: 200 };
 const frame = { width: 100, height: 100 };
-const matrix = (zoom: number, x: number, y: number) => `matrix(${zoom}, 0, 0, ${zoom}, ${x}, ${y})`;
+// A style value as the CSSOM reads it back: jsdom 31, like browsers, rounds numbers to 6 digits.
+function asCss(property: string, value: string) {
+  const probe = document.createElement('div');
+  probe.style.setProperty(property, value);
+  return probe.style.getPropertyValue(property);
+}
+const matrix = (zoom: number, x: number, y: number) =>
+  asCss('transform', `matrix(${zoom}, 0, 0, ${zoom}, ${x}, ${y})`);
 const transformAt = (zoom: number, size = frame) => {
   const crop = cropAt(natural, 1, zoom, { x: 200, y: 100 });
   const { offset } = paint(crop, zoom, natural, size);
@@ -153,7 +160,7 @@ describe('imageCropper primitive (UI SDK frame-mode cases, Zag numbers)', () => 
     expect(onCropChange.mock.calls[0]?.[0]).toEqual(
       fullCrop({ width: 1000, height: 1000 }, 16 / 9),
     );
-    expect(el('frame').style.aspectRatio).toBe(`${16 / 9} / 1`);
+    expect(el('frame').style.aspectRatio).toBe(asCss('aspect-ratio', `${16 / 9} / 1`));
   });
 });
 

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 
+import { realTimers } from '../../../tests/frames';
 import {
   Content,
   Corner,
@@ -115,9 +116,9 @@ beforeEach(() => {
   observers = [];
   stubLayout();
 });
-afterEach(() => {
+afterEach(async () => {
   for (const restore of restores.splice(0)) restore();
-  rs.useRealTimers();
+  await realTimers();
 });
 
 function Fixture({
@@ -235,12 +236,12 @@ describe('scrollArea measuring', () => {
     render(<Fixture />);
     // max(20, 100 × 100/400) = 25; room 75, max scroll 300.
     expect(byId('bar-y').style.getPropertyValue('--thumb-height')).toBe('25px');
-    expect(byId('thumb-y').style.transform).toBe('translate3d(0,0px,0)');
+    expect(byId('thumb-y').style.transform).toBe('translate3d(0px, 0px, 0px)');
     act(() => {
       viewport().scrollTop = 150;
       viewport().dispatchEvent(new Event('scroll'));
     });
-    expect(byId('thumb-y').style.transform).toBe('translate3d(0,37.5px,0)');
+    expect(byId('thumb-y').style.transform).toBe('translate3d(0px, 37.5px, 0px)');
     expect(byId('area').getAttribute('style')).toBeNull();
   });
 
@@ -267,7 +268,7 @@ describe('scrollArea measuring', () => {
       viewport().scrollLeft = -150;
       viewport().dispatchEvent(new Event('scroll'));
     });
-    expect(byId('thumb-x').style.transform).toBe('translate3d(-37.5px,0,0)');
+    expect(byId('thumb-x').style.transform).toBe('translate3d(-37.5px, 0px, 0px)');
     expect(viewport().style.getPropertyValue('--scroll-area-overflow-x-start')).toBe('150px');
     act(() => {
       viewport().scrollLeft = -300;

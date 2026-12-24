@@ -206,8 +206,11 @@ test('a browser without prefers-color-scheme keeps the initial preference, with 
   expect(page.listeners).toBe(0);
 });
 
-test('reads its initial preference without a matchMedia, as jsdom has none', () => {
-  const colorScheme = createColorScheme({ initial: 'dark' });
+test('reads its initial preference in a window without a matchMedia', () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const view = defined(frame.contentWindow, 'the frame window');
+  Object.defineProperty(view, 'matchMedia', { value: undefined });
+  const colorScheme = createColorScheme({ initial: 'dark', view });
   expect(colorScheme.get()).toEqual({
     value: 'system',
     system: 'dark',

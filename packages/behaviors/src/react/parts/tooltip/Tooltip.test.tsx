@@ -9,6 +9,7 @@ import type { TooltipApi } from '../../../primitives/tooltip/tooltipPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
 import { defined } from '../../../tests/dom';
+import { fakeTimers, realTimers } from '../../../tests/frames';
 import { LayerParentContext } from '../../LayerParentContext';
 import { Portal } from '../../Portal';
 import * as Popover from '../popover/Popover';
@@ -58,11 +59,11 @@ const lastInputPointer = () => fireEvent.pointerDown(document.body, mouse);
 const nativeFocus = HTMLElement.prototype.focus;
 
 describe('tooltip primitive', () => {
-  beforeEach(() => {
-    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  beforeEach(async () => {
+    await fakeTimers();
   });
-  afterEach(() => {
-    rs.useRealTimers();
+  afterEach(async () => {
+    await realTimers();
     document.head.querySelector('style[data-test]')?.remove();
   });
 

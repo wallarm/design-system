@@ -192,6 +192,13 @@ function render(
 
 const tick = () => new Promise(resolve => setTimeout(resolve));
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+// jsdom 31 runs animation frames on one `setTimeout` of its own, faked along with the rest: one
+// left on the fake clock when it's dropped never runs, and no frame comes again in this file. So
+// the clock runs out first, microtasks included, since a timer's promise can ask for a frame.
+async function realTimers() {
+  await vi.runAllTimersAsync();
+  vi.useRealTimers();
+}
 
 // Items 40px tall stacked from the top, by where each element is in the list now.
 function stackRects(list: HTMLElement) {
@@ -463,7 +470,7 @@ describe('createReorder with the keyboard', () => {
       expect(instance.store.get().moving).toBeNull();
       expect(shownOrder()).toEqual(['a', 'b', 'c', 'd']);
     } finally {
-      vi.useRealTimers();
+      await realTimers();
     }
   });
 
@@ -491,7 +498,7 @@ describe('createReorder with the keyboard', () => {
       await vi.advanceTimersByTimeAsync(1000);
       expect(instance.store.get().moving?.key).toBe('a');
     } finally {
-      vi.useRealTimers();
+      await realTimers();
     }
   });
 
@@ -520,7 +527,7 @@ describe('createReorder with the keyboard', () => {
       press(' ');
       expect(onValueChange.mock.calls.at(-1)?.[0]).toEqual(['b', 'c', 'a', 'd']);
     } finally {
-      vi.useRealTimers();
+      await realTimers();
     }
   });
 
@@ -554,7 +561,7 @@ describe('createReorder with the keyboard', () => {
       expect(instance.store.get().moving).toBeNull();
       expect(shownOrder()).toEqual(second);
     } finally {
-      vi.useRealTimers();
+      await realTimers();
     }
   });
 
@@ -588,7 +595,7 @@ describe('createReorder with the keyboard', () => {
       press(' ');
       expect(onValueChange.mock.calls.at(-1)?.[0]).toEqual(['b', 'c', 'd', 'a']);
     } finally {
-      vi.useRealTimers();
+      await realTimers();
     }
   });
 
@@ -610,7 +617,7 @@ describe('createReorder with the keyboard', () => {
       vi.advanceTimersByTime(1000);
       expect(instance.store.get().moving).toBe(dropped);
     } finally {
-      vi.useRealTimers();
+      await realTimers();
     }
   });
 
@@ -631,7 +638,7 @@ describe('createReorder with the keyboard', () => {
       expect(instance.store.get().moving).toBeNull();
       expect(instance.api.reorder.order(instance.store.get())).toEqual(['b', 'a', 'c', 'd']);
     } finally {
-      vi.useRealTimers();
+      await realTimers();
     }
   });
 

@@ -210,9 +210,9 @@ describe('Switch primitive', () => {
     expect(track).not.toHaveAttribute('data-active');
     await userEvent.unhover(screen.getByTestId('switch'));
     expect(track).not.toHaveAttribute('data-hover');
-    await userEvent.click(screen.getByText('Wi-Fi'));
+    // jsdom 31 matches :focus-visible on every focus, a click too; a real click shows no ring
+    // (src/tests/focusVisible.browser.test.tsx). Here: the ring follows keyboard focus in and out.
     expect(track).not.toHaveAttribute('data-focus-visible');
-    act(() => control().blur());
     await userEvent.tab();
     expect(control()).toHaveFocus();
     expect(track).toHaveAttribute('data-focus-visible', '');

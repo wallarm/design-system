@@ -489,14 +489,14 @@ describe('tour view: outside presses and the spotlight', () => {
     // O5 fixed: the backdrop is fixed on a tooltip step too, its hole in viewport coordinates.
     expect(backdrop.style.position).toBe('fixed');
     expect(backdrop.style.getPropertyValue('clip-path')).toMatch(
-      /^path\("M\d+,\d+ H0 V0 .* M100,92 /,
+      /^path\("M \d+ \d+ H 0 V 0 .* M 100 92 /,
     );
     // A scroll moves the target in the viewport: the hole follows it.
     stubRect(defined(target(), 'target'), 100, 40, 50, 20);
     act(() => {
       window.dispatchEvent(new Event('scroll'));
     });
-    expect(backdrop.style.getPropertyValue('clip-path')).toMatch(/ M100,32 /);
+    expect(backdrop.style.getPropertyValue('clip-path')).toMatch(/ M 100 32 /);
     // jsdom has no viewport height, so the bottom placement flips: the content follows the result.
     const placement = need('tour--positioner').getAttribute('data-placement');
     expect(['top', 'bottom']).toContain(placement);
