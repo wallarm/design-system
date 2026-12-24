@@ -97,11 +97,7 @@ export const SliderThumb: FC<SliderThumbProps> = ({
       positioning={{ placement: 'top', offset: { mainAxis: 6 }, overflowPadding: 8 }}
     >
       <TooltipTrigger asChild>{thumb}</TooltipTrigger>
-      {/* The DS Tooltip's built-in slide keys on data-side, but this Ark version emits
-          data-placement — so add the Figma 4px slide-up here, on the live attribute. */}
-      <TooltipContent className='data-[placement=bottom]:slide-in-from-top-[4px] data-[placement=top]:slide-in-from-bottom-[4px]'>
-        {display}
-      </TooltipContent>
+      <TooltipContent>{display}</TooltipContent>
     </Tooltip>
   );
 };

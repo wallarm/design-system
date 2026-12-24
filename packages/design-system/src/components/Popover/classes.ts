@@ -14,13 +14,6 @@ export const popoverSurfaceClassNames = cn(
   // non-modal surface (e.g. a `modal={false}` Drawer), where chained scroll would otherwise move the
   // page underneath.
   'overscroll-contain',
-  // Animations
-  'origin-(--transform-origin) animate-in fade-in-0 zoom-in-95',
-  // Animation closed
-  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
-  // Animation per side
-  'data-[side=bottom]:slide-in-from-top-2',
-  'data-[side=left]:slide-in-from-right-2',
-  'data-[side=right]:slide-in-from-left-2',
-  'data-[side=top]:slide-in-from-bottom-2',
+  // Interruptible enter/exit with Presence retention.
+  'origin-(--transform-origin) motion-popup',
 );
