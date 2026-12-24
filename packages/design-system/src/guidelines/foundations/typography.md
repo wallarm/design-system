@@ -32,6 +32,7 @@ There are no `heading-*` or `body-*` classes, no `font-regular`, and no `semibol
 - `leading-N` is N pixels (`leading-5` is 5px). For a size's paired line height, use the named step (`leading-sm` = 20px).
 - **Never** use `leading-none` or `lineHeight="none"`: 0px, lines overlap.
 - Keep `lineClamp` 1–6; higher values get no CSS.
+- `Heading` balances multiline titles and `Text` uses pretty wrapping while preserving line breaks. Truncated and line-clamped text keeps its existing wrapping; streaming markdown stays greedy until it finishes, then its headings balance.
 - If you mark an error, use `color="danger"` on `Text` and `color="destructive"` on `Code`. Neither accepts the other's value.
 - **Never** add letter spacing below 20px. The theme pairs `text-xl` through `text-7xl` with optical tracking, including classes in consumer apps. Use `tracking-normal` for large mono text.
 - **Never** use `font-pixel` yourself (decorative: `EmptyState` titles and `HoverCardTitle variant='agent'` only) or `font-serif` (points at Inter, not bundled) in app screens.

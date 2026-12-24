@@ -123,6 +123,21 @@ describe('AssistantMessageMarkdown — elements', () => {
 });
 
 describe('AssistantMessageMarkdown — streaming snapshots', () => {
+  it('balances headings only after streaming finishes and leaves prose greedy', () => {
+    const text = '# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six\n\nBody';
+    const { rerender } = render(<AssistantMessageMarkdown text={text} streaming />);
+    expect(screen.getAllByRole('heading')).toHaveLength(6);
+    for (const heading of screen.getAllByRole('heading')) {
+      expect(heading).not.toHaveClass('text-balance');
+    }
+
+    rerender(<AssistantMessageMarkdown text={text} />);
+    for (const heading of screen.getAllByRole('heading')) {
+      expect(heading).toHaveClass('text-balance');
+    }
+    expect(screen.getByText('Body')).not.toHaveClass('text-pretty', 'text-balance');
+  });
+
   it.each([
     [
       't1',
