@@ -51,6 +51,14 @@
     }
 }
 
+@utility animate-hud-in {
+    animation: hud-in 0.3s ease-out;
+}
+
+@utility animate-catch-pop {
+    animation: catch-pop 0.25s ease-out;
+}
+
 /* Blur variant */
 
 .lg-frame {
@@ -121,7 +129,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lg-blob {
+    .lg-blob,
+    .animate-hud-in,
+    .animate-catch-pop {
         animation: none !important;
     }
 }

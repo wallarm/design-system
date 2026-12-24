@@ -6,7 +6,7 @@ export const tourSpotlightVariants = cva(
   cn([
     'border-2 border-border-strong-brand',
     'outline-[5px] outline-offset-[3px] outline-states-brand-pressed',
-    'pointer-events-none z-50 animate-pulse',
+    'pointer-events-none z-50 animate-pulse motion-reduce:animate-none',
   ]),
   {
     variants: {
