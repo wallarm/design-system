@@ -39,6 +39,14 @@ A tour is data, not layout. You describe the steps in `useTour({ steps })` and r
 
 Tour is fully usable from the keyboard: the arrows move between steps and each step is read out as it appears.
 
+Cards fade and scale into view, with a shorter exit that completes before removal.
+The spotlight moves between targets using the indicator duration and panel easing;
+initial placement and same-target scroll updates remain immediate. Reduced motion
+keeps the card fade, disables scaling and spotlight movement, and stops the pulse.
+Beacons track target and ancestor resizing, window resizing and nested scrolling
+without polling every frame. Targets moved solely by transforms or layout changes
+that resize none of their ancestors are not continuously tracked by a beacon.
+
 ### Keyboard
 
 | Key | What it does |
