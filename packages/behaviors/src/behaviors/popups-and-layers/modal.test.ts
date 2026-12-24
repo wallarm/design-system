@@ -164,7 +164,8 @@ describe('lockScroll', () => {
       set();
       const release = lockScroll();
       expect(root.style.overflow).toBe('hidden');
-      expect(document.body.style.overflow).toBe('');
+      // The body keeps its own overflow, which reads back as the shorthand.
+      expect(document.body.style.overflow).toBe('hidden auto');
       release();
     });
   }

@@ -50,16 +50,29 @@ function isIOS() {
 }
 
 // Sets one style property, and puts back what was there on release, unless
-// something else changed it since.
+// something else changed it since. A shorthand like `overflow` is put back
+// longhand by longhand: the page's own `overflow-y` reads as no `overflow` at
+// all, and removing the shorthand would take it along.
 function setStyle(el: HTMLElement, name: string, value: string) {
-  const previous = el.style.getPropertyValue(name);
-  const priority = el.style.getPropertyPriority(name);
-  el.style.setProperty(name, value);
-  const ours = el.style.getPropertyValue(name);
+  const { style } = el;
+  const before = new Map(
+    Array.from(style, longhand => [
+      longhand,
+      { value: style.getPropertyValue(longhand), priority: style.getPropertyPriority(longhand) },
+    ]),
+  );
+  style.setProperty(name, value);
+  const ours = Array.from(style, longhand => ({
+    longhand,
+    value: style.getPropertyValue(longhand),
+  })).filter(({ longhand, value: now }) => before.get(longhand)?.value !== now);
   return () => {
-    if (el.style.getPropertyValue(name) !== ours) return;
-    if (previous) el.style.setProperty(name, previous, priority);
-    else el.style.removeProperty(name);
+    for (const { longhand, value: now } of ours) {
+      if (style.getPropertyValue(longhand) !== now) continue;
+      const previous = before.get(longhand);
+      if (previous) style.setProperty(longhand, previous.value, previous.priority);
+      else style.removeProperty(longhand);
+    }
   };
 }
 
