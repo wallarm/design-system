@@ -107,30 +107,35 @@ export const ChainOfThoughtStep: FC<ChainOfThoughtStepProps> = ({
   const showTypeIcon = hasIcon && !(collapsible && isOpen);
   const iconCell = (showTypeIcon || collapsible) && (
     <span
-      className={cn(chainOfThoughtIconVariants({ status }))}
+      className={cn(chainOfThoughtIconVariants({ status }), 'relative')}
       data-testid={testId && `${testId}--icon`}
     >
-      {showTypeIcon && (
+      {hasIcon && (
         <span
           className={cn(
-            'inline-flex',
-            collapsible && 'group-hover/row:hidden group-focus-visible/row:hidden',
+            'inline-flex transition-opacity duration-hover ease-out',
+            collapsible && 'group-focus-within/row:opacity-0 group-hover/row:opacity-0',
+            !showTypeIcon && 'opacity-0',
           )}
         >
           {icon}
         </span>
       )}
       {collapsible && (
-        // Wrapper owns display: `[&_svg]:icon-md` sets `display` on the svg itself and would beat `hidden`.
         <span
           className={cn(
-            'inline-flex transition-transform motion-reduce:transition-none',
-            !isOpen && '-rotate-90',
+            'inline-flex transition-opacity duration-hover ease-out',
+            hasIcon && 'absolute inset-0 items-center justify-center',
             showTypeIcon &&
-              'hidden group-hover/row:inline-flex group-focus-visible/row:inline-flex',
+              'opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100',
           )}
         >
-          <ChevronDown />
+          <ChevronDown
+            className={cn(
+              'transition-[rotate] duration-panel ease-panel motion-reduce:transition-none',
+              !isOpen && '-rotate-90',
+            )}
+          />
         </span>
       )}
     </span>

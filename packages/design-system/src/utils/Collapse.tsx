@@ -16,8 +16,8 @@ export interface CollapseProps extends HTMLAttributes<HTMLDivElement> {
 
 /**
  * Smoothly expands/collapses its content via a `grid-template-rows` transition
- * (0fr ↔ 1fr) with an inner `overflow-hidden` wrapper. Shared by Tree and
- * TreeView so the collapse animation lives in one place.
+ * (0fr ↔ 1fr) with an inner `overflow-hidden` wrapper. Shared by NavPanel,
+ * Tree, TreeView and ChainOfThought, using the panel timing in both directions.
  */
 export const Collapse: FC<CollapseProps> = ({
   ref,
@@ -31,7 +31,7 @@ export const Collapse: FC<CollapseProps> = ({
     ref={ref}
     data-state={open ? 'open' : 'closed'}
     className={cn(
-      'grid transition-[grid-template-rows] duration-[220ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none',
+      'grid transition-[grid-template-rows] duration-panel ease-panel motion-reduce:transition-none',
       open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
       className,
     )}
