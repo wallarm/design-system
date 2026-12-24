@@ -27,7 +27,7 @@ export const fieldVariants = cva(
 );
 
 export const fieldLabelClassNames = cn(
-  'group/field-label flex w-fit gap-4 text-sm leading-snug font-medium text-text-primary group-data-[disabled=true]/field:opacity-50',
+  'group/field-label flex w-fit gap-4 text-sm leading-snug font-medium text-text-primary transition-opacity group-data-[disabled=true]/field:opacity-50',
   'has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:rounded-8 has-[>[data-slot=field]]:border [&>[data-slot=field]]:p-4',
 );
 

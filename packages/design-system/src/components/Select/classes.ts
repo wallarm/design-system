@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
 import type { TagProps } from '../Tag';
 
 export const selectFooterVariants = cva('shrink-0 border-t', {
@@ -22,8 +23,9 @@ export const selectFooterVariants = cva('shrink-0 border-t', {
 /** The field-shaped trigger (`SelectInput`); shared with the lab Select. */
 export const selectInputVariants = cva(
   [
+    FIELD_TRANSITION,
     // Layout & container
-    'flex w-fit items-center gap-4 rounded-8 border bg-component-input-bg pr-12 shadow-xs transition-[color,border-color,box-shadow]',
+    'flex w-fit items-center gap-4 rounded-8 border bg-component-input-bg pr-12 shadow-xs',
 
     // Typography
     'font-sans text-sm text-text-primary placeholder:text-text-secondary',

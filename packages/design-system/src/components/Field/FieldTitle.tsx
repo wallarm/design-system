@@ -14,7 +14,7 @@ export const FieldTitle: FC<FieldTitleProps> = props => {
       data-testid={testId}
       data-slot='field-label'
       className={cn(
-        'flex w-fit items-center gap-4 text-sm leading-snug font-medium group-data-[disabled=true]/field:opacity-50',
+        'flex w-fit items-center gap-4 text-sm leading-snug font-medium transition-opacity group-data-[disabled=true]/field:opacity-50',
       )}
     />
   );

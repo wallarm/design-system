@@ -1,9 +1,11 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
 
 export const inputGroupVariants = cva(
   cn(
+    FIELD_TRANSITION,
     'group/input-group',
 
     // Layout
@@ -37,7 +39,7 @@ export const inputGroupVariants = cva(
     '**:data-[slot=textarea]:w-full',
 
     // Static state
-    'border border-border-primary shadow-xs transition-[color,border,box-shadow] outline-none',
+    'border border-border-primary shadow-xs outline-none',
     'has-[[data-slot=input]:not(:disabled):not([aria-disabled=true]):not([data-readonly=true]):not(:focus-visible)]:hover:border-component-border-input-hover',
 
     // Focus state (input)
@@ -97,6 +99,7 @@ export const inputGroupVariants = cva(
 
 export const inputGroupAddonVariants = cva(
   cn([
+    FIELD_TRANSITION,
     // Layout
     'flex h-full items-center justify-center gap-2 py-8',
     // Text
