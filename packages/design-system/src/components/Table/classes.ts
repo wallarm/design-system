@@ -64,7 +64,7 @@ export const tableHeadCellVariants = cva(
 export const tableBodyCellVariants = cva(
   cn(
     tableCellBase,
-    'px-16 py-8 text-sm text-text-primary',
+    'px-16 py-8 text-sm text-text-primary tabular-nums',
     'bg-bg-surface-2',
     'align-top',
     'group-hover/row:overlay-states-primary-hover',

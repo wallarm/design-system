@@ -14,7 +14,7 @@ export const paginationVariants = cva('flex w-full items-center gap-6', {
 export const paginationItemVariants = cva(
   [
     'inline-flex shrink-0 items-center justify-center rounded-8',
-    'font-sans text-sm font-medium text-text-primary',
+    'font-sans text-sm font-medium text-text-primary tabular-nums',
     'cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-press ease-out',
     'active:not-disabled:scale-[.97] motion-reduce:active:not-disabled:scale-none',
     'border-1 border-transparent bg-transparent',
