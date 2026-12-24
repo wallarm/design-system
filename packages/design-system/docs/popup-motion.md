@@ -26,6 +26,10 @@ Dialog, Drawer and their backdrops use the overlay recipes:
 | `motion-scrim` | `overlay` / `overlay-exit` | Opacity only |
 | `motion-sheet` | `sheet` / `sheet-exit` | Transform translate from the configured edge, no fade |
 
+Command uses the centered `motion-dialog` shape with `popup` / `popup-exit`
+duration overrides and scale .97. Its scale override applies only with motion
+enabled, so reduced motion retains the fade without scaling.
+
 All enter transitions use `--ease-panel`; exits use `--ease-out`.
 `@starting-style` supplies the first mounted frame. Reduced motion removes the
 scale change while retaining the opacity fade and exit retention.
