@@ -84,6 +84,7 @@ export const Heading: FC<
       {...props}
       className={cn(
         headingVariants({ size, weight, truncate, color, align, grow }),
+        !truncate && !lineClampClass(lineClamp) && 'text-balance',
         lineClampClass(lineClamp),
       )}
     />

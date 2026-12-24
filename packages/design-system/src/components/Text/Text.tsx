@@ -112,6 +112,7 @@ export const Text: FC<PolymorphicComponentProps<ElementType, TextOwnProps>> = ({
           lineHeight,
           textTransform,
         }),
+        !truncate && !lineClamp && 'text-pretty',
         lineClampClass,
       )}
     />

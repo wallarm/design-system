@@ -21,7 +21,7 @@ export const PageDescription: FC<PageDescriptionProps> = ({
       ref={ref}
       data-testid={testId}
       data-slot='page-description'
-      className={cn('text-sm text-text-secondary', className)}
+      className={cn('text-sm text-pretty text-text-secondary', className)}
     >
       {children}
     </p>

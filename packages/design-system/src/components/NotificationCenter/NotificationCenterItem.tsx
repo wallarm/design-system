@@ -88,7 +88,7 @@ export const NotificationCenterItemDescription: FC<NotificationCenterItemDescrip
     data-slot='notification-center-item-description'
     data-testid={useTestId('description', testIdProp)}
     className={cn(
-      'col-span-2 font-sans-display text-sm break-words text-text-secondary',
+      'col-span-2 font-sans-display text-sm text-pretty break-words text-text-secondary',
       className,
     )}
   />

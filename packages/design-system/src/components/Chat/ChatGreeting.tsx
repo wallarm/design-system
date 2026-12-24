@@ -58,7 +58,7 @@ export const ChatGreeting: FC<ChatGreetingProps> = ({
       data-testid={testId}
       className={cn(chatGreetingVariants(), className)}
     >
-      <div className='flex flex-col items-center gap-12'>
+      <div className='flex flex-col items-center gap-12 [&>h2]:text-balance'>
         <AgentAvatar
           ref={wally}
           handleRef={handle}
