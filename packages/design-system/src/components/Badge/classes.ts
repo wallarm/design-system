@@ -47,11 +47,22 @@ export const badgeVariants = cva(
         code: 'font-mono text-xs leading-sm font-medium',
       },
       isClickable: {
-        true: 'cursor-pointer',
+        true: [
+          'relative cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity]',
+          'focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none',
+          // The dotted variant owns ::before; keep the interaction tint on ::after.
+          "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:transition-[background-color] after:content-['']",
+          'hover:after:bg-states-primary-hover active:after:bg-states-primary-pressed',
+        ],
       },
     },
     compoundVariants: [
       ...generateBadgeVariants(),
+      {
+        isClickable: true,
+        type: 'solid',
+        className: 'hover:after:bg-states-on-fill-hover active:after:bg-states-on-fill-pressed',
+      },
       // IconOnly size variants
       {
         isIconOnly: true,
