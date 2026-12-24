@@ -199,7 +199,7 @@ package or a GitHub release, and asserts that no tags or release files change.
 `main` has two repository rulesets (Settings → Rules → Rulesets; they live in GitHub, not in this repo):
 
 - **`main: only admins merge`** — restricts updates, deletion and force pushes. Repo admins (exempt) and deploy keys bypass it.
-- **`main: required checks`** — requires two checks: `CI/CD Pipeline` (the `pipeline` job in `main.yml`, which fails when any quality, build, E2E or screenshot job failed or was cancelled, and when an `[update-screenshots]` run did not regenerate, verify and commit its baselines) and `Require migration for breaking changes` (`require-migration` in `pr-title.yml`). Only deploy keys bypass it, so `release` and `commit-screenshots` keep pushing; admins merging a PR are blocked while the check fails. A separate ruleset is needed because admins are exempt from the first one.
+- **`main: required checks`** — requires three checks: `CI/CD Pipeline` (the `pipeline` job in `main.yml`, which fails when any quality, build, E2E or screenshot job failed or was cancelled, and when an `[update-screenshots]` run did not regenerate, verify and commit its baselines) `Check PR Title` (`check-pr-title` in `pr-title.yml`) and `Require migration for breaking changes` (`require-migration` in the same workflow). Only deploy keys bypass it, so `release` and `commit-screenshots` keep pushing; admins merging a PR are blocked while the check fails. A separate ruleset is needed because admins are exempt from the first one.
 
 To recreate the second ruleset:
 
@@ -219,6 +219,7 @@ gh api repos/wallarm/design-system/rulesets --method POST --input - <<'EOF'
         "do_not_enforce_on_create": false,
         "required_status_checks": [
           { "context": "CI/CD Pipeline", "integration_id": 15368 },
+          { "context": "Check PR Title", "integration_id": 15368 },
           { "context": "Require migration for breaking changes", "integration_id": 15368 }
         ]
       }
@@ -228,7 +229,7 @@ gh api repos/wallarm/design-system/rulesets --method POST --input - <<'EOF'
 EOF
 ```
 
-`integration_id` 15368 is GitHub Actions. `Require migration for breaking changes` only runs on `pull_request`, so a direct (non-PR) push to `main` by anyone but a deploy key is rejected by this ruleset.
+`integration_id` 15368 is GitHub Actions. `Check PR Title` and `Require migration for breaking changes` only run on `pull_request`, so a direct (non-PR) push to `main` by anyone but a deploy key is rejected by this ruleset.
 
 `CI/CD Pipeline` is reported for the head commit of every push: as the `pipeline` job's check, or, on the bot's screenshot commit (which gets no run of its own), as a commit status with the same name. A branch whose head predates the `pipeline` job never reports it, so rebase such a branch onto `main` before merging.
 
