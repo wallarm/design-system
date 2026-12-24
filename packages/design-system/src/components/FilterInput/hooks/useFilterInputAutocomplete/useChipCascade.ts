@@ -1,4 +1,4 @@
-import { type MutableRefObject, useCallback } from 'react';
+import { type RefObject, useCallback } from 'react';
 
 import { type ChipSegment, SEGMENT_VARIANT } from '../../FilterInputField/FilterInputChip';
 import { chipIdToConditionIndex, SEGMENT_TO_MENU } from '../../lib';
@@ -22,7 +22,7 @@ interface UseChipCascadeOptions {
   };
   chips: FilterInputChipData[];
   fields: FieldMetadata[];
-  conditionsRef: MutableRefObject<Condition[]>;
+  conditionsRef: RefObject<Condition[]>;
   selectedField: FieldMetadata | null;
   selectedOperator: FilterOperator | null;
   buildingMultiValue: string | undefined;

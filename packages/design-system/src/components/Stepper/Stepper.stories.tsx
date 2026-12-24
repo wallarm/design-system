@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useRef, useState } from 'react';
+import { type SubmitEvent, useCallback, useRef, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -247,7 +247,7 @@ export const InDrawer: StoryFn<StepperProps> = () => {
   };
   const [submitted, setSubmitted] = useState(0);
   const last = step === POLICY_STEPS.length - 1;
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     setSubmitted(n => n + 1);
   };
@@ -436,7 +436,7 @@ export const WithFooter: StoryFn<StepperProps> = () => {
     focusSubmit.current = step === POLICY_STEPS.length - 2;
   };
   const last = step === POLICY_STEPS.length - 1;
-  const onSubmit = (event: FormEvent) => event.preventDefault();
+  const onSubmit = (event: SubmitEvent) => event.preventDefault();
   return (
     <form
       onSubmit={onSubmit}

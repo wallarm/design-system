@@ -26,7 +26,7 @@ export function useCopyToClipboard(resetDelay = 2000) {
 
   const copy = useCallback(
     (text: string) => {
-      copyText(text);
+      void copyText(text);
       setCopied(true);
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);

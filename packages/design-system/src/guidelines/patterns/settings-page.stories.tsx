@@ -141,7 +141,7 @@ export const Default: StoryFn = () => {
       setNameError('Enter your name');
       return;
     }
-    if (value !== profile.name) save({ name: value }, 'Name');
+    if (value !== profile.name) void save({ name: value }, 'Name');
   };
 
   const handleTimezoneChange = ({ value }: { value: string[] }) =>
@@ -154,7 +154,7 @@ export const Default: StoryFn = () => {
   const handleSidebarStyleChange = (value: string) =>
     save({ sidebarStyle: value }, 'Sidebar style');
   const handleThemeChange = ({ value }: { value: string | null }) => {
-    if (value) save({ theme: value }, 'Theme');
+    if (value) void save({ theme: value }, 'Theme');
   };
 
   return (

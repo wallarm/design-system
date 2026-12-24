@@ -6,6 +6,7 @@ import { describe, expect, it } from '@rstest/core';
 import type { ComponentMetadata, DesignSystemMetadata } from '@wallarm-org/mcp-core';
 import { designSystemMetadataSchema } from '@wallarm-org/mcp-core';
 import { Project } from 'ts-morph';
+import { formatError } from 'zod/v4/core';
 
 import { INTERNAL_COMPONENTS } from '../internal.js';
 import { parseComponentDescription } from '../parse-description.js';
@@ -57,7 +58,7 @@ describe('metadata generation (integration)', () => {
   it('generates valid metadata that passes Zod schema', () => {
     const result = designSystemMetadataSchema.safeParse(metadata);
     if (!result.success) {
-      console.error(result.error.format());
+      console.error(formatError(result.error));
     }
     expect(result.success).toBe(true);
   });

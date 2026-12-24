@@ -1,11 +1,4 @@
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  type MutableRefObject,
-  type RefObject,
-  useCallback,
-  useRef,
-} from 'react';
+import { type ChangeEvent, type KeyboardEvent, type RefObject, useCallback, useRef } from 'react';
 
 import {
   applyAcceptChar,
@@ -31,9 +24,9 @@ interface UseInputHandlersDeps {
   blurCommitRef: RefObject<(() => boolean) | null>;
   /** Building-chip force-commit (incomplete → error chip); filled by useBlurCommit. */
   commitBuildingForceRef: RefObject<() => boolean>;
-  conditionsRef: MutableRefObject<Condition[]>;
-  conditionsLengthRef: MutableRefObject<number>;
-  effectiveInsertIndexRef: MutableRefObject<number>;
+  conditionsRef: RefObject<Condition[]>;
+  conditionsLengthRef: RefObject<number>;
+  effectiveInsertIndexRef: RefObject<number>;
   setInputText: (text: string) => void;
   setMenuState: (state: MenuState) => void;
   setInsertIndex: (fn: (prev: number | null) => number) => void;

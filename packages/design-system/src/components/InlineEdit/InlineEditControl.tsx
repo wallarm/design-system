@@ -3,7 +3,6 @@ import {
   type FocusEvent,
   type HTMLAttributes,
   type KeyboardEvent,
-  type MutableRefObject,
   type ReactNode,
   type Ref,
   useCallback,
@@ -114,7 +113,7 @@ export const InlineEditControl: FC<InlineEditControlProps> = ({
     (node: HTMLDivElement | null) => {
       divRef.current = node;
       if (typeof ref === 'function') ref(node);
-      else if (ref) (ref as MutableRefObject<HTMLDivElement | null>).current = node;
+      else if (ref) ref.current = node;
     },
     [ref],
   );

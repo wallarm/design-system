@@ -68,6 +68,7 @@ export const FieldMenuPopover: FC<FieldMenuPopoverProps> = ({
   return (
     <ArkUiPopover.Root
       open={open}
+      // oxlint-disable-next-line typescript/no-deprecated -- a virtual anchor (the highlighted row's rect, repositioned by hand); no element to hand to getAnchorElement
       positioning={{ ...POPOVER_POSITIONING, getAnchorRect }}
       // Passive panel: never take focus or self-close — visibility is owned by `open`.
       autoFocus={false}

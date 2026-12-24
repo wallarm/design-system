@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, useState } from 'react';
+import { type ChangeEvent, type SubmitEvent, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
@@ -92,11 +92,11 @@ export const Default: StoryFn = () => {
     setPassword(event.target.value);
     setFailed(false);
   };
-  const handleEmailSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleEmailSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setStep('password');
   };
-  const handleSignIn = (event: FormEvent<HTMLFormElement>) => {
+  const handleSignIn = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     onSignIn({ email, password });
     setFailed(true);
@@ -252,7 +252,7 @@ export const WrongCredentials: StoryFn = () => {
     setPassword(event.target.value);
     setFailed(false);
   };
-  const handleSignIn = (event: FormEvent<HTMLFormElement>) => {
+  const handleSignIn = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     onSignIn({ email: 'maria.lopez@acme-bank.com', password });
     setFailed(true);
@@ -370,7 +370,7 @@ export const SelectOrganization: StoryFn = () => {
 
   const handleValueChange = (details: { value: string | null }) => setValue(details.value);
   const handleToggle = () => setExpanded(!expanded);
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     onOrganizationSelect(value);
   };
@@ -475,7 +475,7 @@ export const ResetPassword: StoryFn = () => {
     setPassword(event.target.value);
   const handleConfirmChange = (event: ChangeEvent<HTMLInputElement>) =>
     setConfirm(event.target.value);
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     onPasswordReset();
     toast.create({ id: 'password-reset', title: 'Password reset', type: 'default' });

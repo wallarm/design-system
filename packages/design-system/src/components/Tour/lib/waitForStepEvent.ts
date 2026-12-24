@@ -68,7 +68,7 @@ export const waitForStepEvent = <T extends HTMLElement = HTMLElement>(
 
     disposables.push(removeListener);
 
-    eventFired.then(() => {
+    void eventFired.then(() => {
       teardown();
       args.next();
     });

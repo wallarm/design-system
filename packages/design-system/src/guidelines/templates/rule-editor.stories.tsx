@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, useState } from 'react';
+import { type ChangeEvent, type SubmitEvent, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -352,7 +352,7 @@ const RuleEditor: StoryFn<RuleEditorArgs> = ({ isLoading }) => {
   const handleActionChange = ({ value }: { value: string | null }) =>
     setAction(value === 'monitor' ? 'monitor' : 'block');
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (!valid.every(Boolean)) {
       setVisited([0, 1, 2]);

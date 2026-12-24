@@ -106,7 +106,7 @@ const renderer = (component: GenUiComponent) => {
       setQueued([]);
       for (const event of queued) {
         const plan = props[event];
-        if (isRecord(plan)) triggerAction('', undefined, plan);
+        if (isRecord(plan)) void triggerAction('', undefined, plan);
       }
     }, [queued, props, triggerAction]);
     const children = Array.isArray(props.children) ? props.children : [];

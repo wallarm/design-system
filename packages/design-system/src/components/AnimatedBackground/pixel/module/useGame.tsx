@@ -86,7 +86,7 @@ export const useGame = ({
 
     // load game plugins eagerly when game mode is active
     if (gameRef.current) {
-      loadGamePlugins().then(plugins => {
+      void loadGamePlugins().then(plugins => {
         if (engineRef.current === engine) {
           engine.setPlugins(plugins);
         }
@@ -116,7 +116,7 @@ export const useGame = ({
 
     let cancelled = false;
 
-    loadGamePlugins().then(plugins => {
+    void loadGamePlugins().then(plugins => {
       if (cancelled) return;
       engineRef.current?.setPlugins(plugins);
     });
