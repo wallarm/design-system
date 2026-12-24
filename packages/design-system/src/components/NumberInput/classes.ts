@@ -49,7 +49,7 @@ export const numberInputRootVariants = cva(
 export const numberInputFieldVariants = cva(
   cn(
     'h-full flex-1 rounded-none border-0 bg-transparent shadow-none outline-none',
-    'font-sans text-sm font-normal text-text-primary placeholder:text-text-secondary',
+    'font-sans text-sm font-normal text-text-primary tabular-nums placeholder:text-text-secondary',
   ),
   {
     // Vertical padding is (height - 20) / 2 so the text-sm/20px-line-height

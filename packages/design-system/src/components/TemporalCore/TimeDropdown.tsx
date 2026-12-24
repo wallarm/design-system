@@ -237,7 +237,7 @@ export const TimeDropdown: FC<TimeDropdownProps> = ({
                   role='option'
                   aria-selected={isCurrentValue}
                 >
-                  <span className='flex-1 text-left whitespace-nowrap'>
+                  <span className='flex-1 text-left whitespace-nowrap tabular-nums'>
                     {formatTime(option, hourCycle)}
                   </span>
                   <div className='flex size-20 shrink-0 items-center justify-center text-icon-primary'>

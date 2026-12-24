@@ -112,9 +112,9 @@ export const lineChartLegendItemVariants = cva(
   },
 );
 
-export const lineChartHoverPopoverTimestampClasses = ['text-xs font-medium text-text-primary'].join(
-  ' ',
-);
+export const lineChartHoverPopoverTimestampClasses = [
+  'text-xs font-medium tabular-nums text-text-primary',
+].join(' ');
 
 export const lineChartZoomPopoverClasses = [
   'bg-bg-surface-2 border border-border-primary-light rounded-12 shadow-md',
@@ -123,7 +123,7 @@ export const lineChartZoomPopoverClasses = [
 ].join(' ');
 
 export const lineChartZoomPopoverRangeClasses = [
-  'text-xs font-medium text-text-primary',
+  'text-xs font-medium tabular-nums text-text-primary',
   'whitespace-nowrap',
 ].join(' ');
 

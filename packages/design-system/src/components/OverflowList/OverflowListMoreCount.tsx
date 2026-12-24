@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
 
+import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { useOverflowListMore } from './useOverflowListMore';
 
@@ -12,6 +13,7 @@ export interface OverflowListMoreCountProps
 
 export const OverflowListMoreCount: FC<OverflowListMoreCountProps> = ({
   of = 'hidden',
+  className,
   'data-testid': testIdProp,
   ...props
 }) => {
@@ -19,7 +21,12 @@ export const OverflowListMoreCount: FC<OverflowListMoreCountProps> = ({
   const { hiddenCount, totalCount } = useOverflowListMore();
 
   return (
-    <span {...props} data-slot='overflow-list-more-count' data-testid={testId}>
+    <span
+      {...props}
+      className={cn('tabular-nums', className)}
+      data-slot='overflow-list-more-count'
+      data-testid={testId}
+    >
       {of === 'total' ? totalCount : hiddenCount}
     </span>
   );

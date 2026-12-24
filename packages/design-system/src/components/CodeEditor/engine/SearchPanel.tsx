@@ -147,7 +147,7 @@ export const SearchPanel: FC<SearchPanelProps> = ({
         <span
           aria-hidden='true'
           className={cn(
-            'min-w-72 text-xs whitespace-nowrap text-text-secondary',
+            'min-w-72 text-xs whitespace-nowrap text-text-secondary tabular-nums',
             !canSearch && 'invisible',
           )}
           data-testid={slot('search-count')}
