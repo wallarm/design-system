@@ -11,18 +11,18 @@ import {
   tourSpotlightVariants,
 } from './classes';
 
-// Preserve the pre-extraction classes; Oxfmt may reorder the tokens.
+// Pin the recipes; Oxfmt may reorder the tokens.
 describe('Tour recipes', () => {
   it('tourContentVariants({ type: dialog })', () => {
     expectClassNames(
       tourContentVariants({ type: 'dialog' }),
-      'relative z-50 flex flex-col overflow-clip focus-visible:outline-none w-[400px] items-center bg-bg-surface-2 text-text-primary border border-border-primary-light rounded-12 shadow-xl',
+      'relative z-50 flex flex-col overflow-clip focus-visible:outline-none w-[400px] motion-dialog origin-center items-center bg-bg-surface-2 text-text-primary border border-border-primary-light rounded-12 shadow-xl',
     );
   });
   it('tourContentVariants({ type: tooltip })', () => {
     expectClassNames(
       tourContentVariants({ type: 'tooltip' }),
-      'relative z-50 flex flex-col overflow-clip focus-visible:outline-none min-w-[256px] max-w-[400px] items-start bg-component-tooltip-bg text-text-primary-alt rounded-16 shadow-md',
+      'relative z-50 flex flex-col overflow-clip focus-visible:outline-none motion-popup origin-(--transform-origin) min-w-[256px] max-w-[400px] items-start bg-component-tooltip-bg text-text-primary-alt rounded-16 shadow-md',
     );
   });
   it('tourMediaVariants({ type: dialog })', () => {
@@ -46,13 +46,13 @@ describe('Tour recipes', () => {
   it('tourProgressVariants({ type: dialog })', () => {
     expectClassNames(
       tourProgressVariants({ type: 'dialog' }),
-      'font-sans font-normal text-sm leading-sm text-text-secondary',
+      'font-sans font-normal tabular-nums text-sm leading-sm text-text-secondary',
     );
   });
   it('tourProgressVariants({ type: tooltip })', () => {
     expectClassNames(
       tourProgressVariants({ type: 'tooltip' }),
-      'font-sans font-normal text-sm leading-sm text-text-secondary-alt',
+      'font-sans font-normal tabular-nums text-sm leading-sm text-text-secondary-alt',
     );
   });
   it('tourBodyVariants({ type: dialog })', () => {
@@ -70,13 +70,13 @@ describe('Tour recipes', () => {
   it('tourSpotlightVariants({ shape: rect })', () => {
     expectClassNames(
       tourSpotlightVariants({ shape: 'rect' }),
-      'border-2 border-border-strong-brand outline-[5px] outline-states-brand-pressed outline-offset-[3px] z-50 animate-pulse motion-reduce:animate-none pointer-events-none rounded-md',
+      'border-2 border-border-strong-brand outline-[5px] outline-states-brand-pressed outline-offset-[3px] z-50 animate-pulse motion-reduce:animate-none transition-[top,left,width,height] duration-indicator ease-panel motion-reduce:transition-none pointer-events-none rounded-md',
     );
   });
   it('tourSpotlightVariants({ shape: circle })', () => {
     expectClassNames(
       tourSpotlightVariants({ shape: 'circle' }),
-      'border-2 border-border-strong-brand outline-[5px] outline-states-brand-pressed outline-offset-[3px] z-50 animate-pulse motion-reduce:animate-none pointer-events-none rounded-full!',
+      'border-2 border-border-strong-brand outline-[5px] outline-states-brand-pressed outline-offset-[3px] z-50 animate-pulse motion-reduce:animate-none transition-[top,left,width,height] duration-indicator ease-panel motion-reduce:transition-none pointer-events-none rounded-full!',
     );
   });
   it('tourPositionerVariants({ type: dialog })', () => {
