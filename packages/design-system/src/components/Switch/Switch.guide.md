@@ -52,6 +52,8 @@ dont: SwitchWithSave | With a Save button the user cannot tell if the switch is 
 
 Switch is a native checkbox input under the drawn track, so it works from the keyboard with nothing to wire.
 
+The thumb slides between states, and the optional on/off symbols cross-fade. Reduced motion makes these changes immediate.
+
 ### Keyboard
 
 | Key | What it does |

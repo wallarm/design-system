@@ -8,6 +8,35 @@ import { RadioGroup } from './RadioGroup';
 import { RadioIndicator } from './RadioIndicator';
 import { RadioLabel } from './RadioLabel';
 
+describe('Persistent dot', () => {
+  it('keeps the dot mounted when the selection moves to another radio', async () => {
+    render(
+      <RadioGroup name='framework'>
+        <Radio value='react' data-testid='react'>
+          <RadioIndicator />
+          <RadioLabel>React</RadioLabel>
+        </Radio>
+        <Radio value='vue' data-testid='vue'>
+          <RadioIndicator />
+          <RadioLabel>Vue</RadioLabel>
+        </Radio>
+      </RadioGroup>,
+    );
+    const indicator = screen.getByTestId('react--indicator');
+    const dot = indicator.querySelector('svg');
+    expect(dot).not.toBeNull();
+    expect(dot).toHaveAttribute('aria-hidden', 'true');
+    expect(indicator).toHaveAttribute('data-state', 'unchecked');
+    await userEvent.click(screen.getByTestId('react'));
+    expect(screen.getByRole('radio', { name: 'React' })).toBeChecked();
+    expect(indicator).toHaveAttribute('data-state', 'checked');
+    await userEvent.click(screen.getByTestId('vue'));
+    expect(screen.getByRole('radio', { name: 'React' })).not.toBeChecked();
+    expect(indicator).toHaveAttribute('data-state', 'unchecked');
+    expect(indicator.querySelector('svg')).toBe(dot);
+  });
+});
+
 describe('Attribute pass-through', () => {
   it('keeps the data-testid passed to RadioGroup', () => {
     render(

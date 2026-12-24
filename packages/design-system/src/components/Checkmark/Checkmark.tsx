@@ -2,8 +2,9 @@ import type { FC, HTMLAttributes } from 'react';
 
 import type { CheckboxCheckedState } from '@ark-ui/react/checkbox';
 
+import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
-import { checkmarkClassNames } from './classes';
+import { checkmarkClassNames, choiceIndicatorVariants } from './classes';
 import { CheckIcon, IndeterminateIcon } from './icons';
 
 type CheckmarkNativeProps = HTMLAttributes<HTMLDivElement>;
@@ -14,20 +15,20 @@ interface CheckmarkBaseProps {
 
 type CheckmarkProps = CheckmarkNativeProps & CheckmarkBaseProps & TestableProps;
 
-export const Checkmark: FC<CheckmarkProps> = ({ checkedState = false, ...props }) => (
+export const Checkmark: FC<CheckmarkProps> = ({ checkedState = false, className, ...props }) => (
   <div
-    className={checkmarkClassNames}
+    data-slot='checkmark'
+    className={cn(checkmarkClassNames, className)}
     data-state={
       checkedState === 'indeterminate' ? 'indeterminate' : checkedState ? 'checked' : 'unchecked'
     }
     {...props}
   >
-    {checkedState === 'indeterminate' ? (
-      <IndeterminateIcon />
-    ) : checkedState ? (
-      <CheckIcon />
-    ) : (
-      false
-    )}
+    <CheckIcon className={cn('absolute inset-0 m-auto', choiceIndicatorVariants())} />
+    <IndeterminateIcon
+      className={cn('absolute inset-0 m-auto', choiceIndicatorVariants({ state: 'indeterminate' }))}
+    />
   </div>
 );
+
+Checkmark.displayName = 'Checkmark';

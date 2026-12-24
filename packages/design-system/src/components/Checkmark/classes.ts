@@ -1,13 +1,41 @@
+import { cva } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
+
+/** Keep color fades at hover timing while the press scale uses its own timing. */
+export const choiceControlMotionClassNames = cn(
+  'group/choice transition-[background-color,border-color,box-shadow,scale]',
+  'duration-[var(--transition-duration-hover),var(--transition-duration-hover),var(--transition-duration-hover),var(--transition-duration-press)]',
+  'ease-[var(--ease-out),var(--ease-out),var(--ease-out),var(--ease-out-strong)]',
+  'motion-safe:[&[data-active]:not([data-disabled]):not([data-readonly])]:scale-90',
+  'motion-reduce:transition-none',
+);
+
+/** Persistent decorative indicators enter slowly and leave quickly. */
+export const choiceIndicatorVariants = cva(
+  'scale-60 opacity-0 transition-[opacity,scale] duration-fade-exit ease-out motion-reduce:transition-none',
+  {
+    variants: {
+      state: {
+        checked:
+          'group-data-[state=checked]/choice:scale-100 group-data-[state=checked]/choice:opacity-100 group-data-[state=checked]/choice:duration-fade',
+        indeterminate:
+          'group-data-[state=indeterminate]/choice:scale-100 group-data-[state=indeterminate]/choice:opacity-100 group-data-[state=indeterminate]/choice:duration-fade',
+      },
+    },
+    defaultVariants: { state: 'checked' },
+  },
+);
 
 /** The box of a checkbox: `data-state` checked, indeterminate or unchecked. */
 export const checkmarkClassNames = cn(
+  choiceControlMotionClassNames,
   // Layout
   'my-2 flex items-center justify-center self-start',
   // Dimensions
   'h-16 w-16',
   // Visual
-  'overlay rounded-4 shadow-xs transition-all data-focus-visible:ring-3',
+  'overlay relative rounded-4 shadow-xs data-focus-visible:ring-3',
   // Icon
   '[&_svg]:pointer-events-none [&_svg]:icon-sm [&_svg]:shrink-0 [&_svg]:text-icon-primary-alt',
   // States ---- unchecked
