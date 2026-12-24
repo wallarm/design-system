@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-const reducedMotion = () =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches; // FeedbackPulse precedent
+import { prefersReducedMotion } from '../../utils/prefersReducedMotion';
 
 const isEditable = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -104,7 +102,7 @@ export function useStickToBottom(
     };
     const start = () => {
       if (!stuck.current || selecting()) return;
-      if (reducedMotion()) {
+      if (prefersReducedMotion()) {
         pin(scrollEl);
         return;
       }

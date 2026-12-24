@@ -5,6 +5,7 @@
 // (a Module Federation remote inside the host) joins the same loop, budget and caches. It holds DOM nodes and data,
 // never React objects. `frame()` is the page's `frame` (reference lines 2003–2007), line for line. No cursor follow
 // (D10) and so no pointer tracking; listeners and the observer exist only while a character is live.
+import { getReducedMotionMediaQuery } from '../../utils/prefersReducedMotion';
 import type { Baked, BakeRunner } from './bake';
 import { createQueue, Lru } from './queue';
 
@@ -63,10 +64,7 @@ export interface Runtime {
 
 function createRuntime(): Runtime {
   const hasDom = typeof document !== 'undefined';
-  const RM =
-    hasDom && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null;
+  const RM = getReducedMotionMediaQuery();
   const subs = new Set<() => void>();
   const notify = () => {
     for (const fn of Array.from(subs)) fn();

@@ -14,3 +14,17 @@ keeping their resting layout and content unchanged.
 CSS guards must have at least the specificity of the animation they override.
 For Accordion this means matching the open/closed data-state selector in both
 reduced-motion rules, not just adding an unqualified `animate-none` utility.
+
+JavaScript-driven motion reads `utils/prefersReducedMotion.ts` when an interaction
+starts. The same module supplies the media query for existing live subscriptions
+in the pixel background and agent avatar runtime. It returns no preference during
+SSR or when `matchMedia` is unavailable.
+
+RemoteShell skips drill transitions. SplashScreen shows its loading content
+immediately and settles or exits immediately when loading finishes. AppShell skips
+boot motion and its reveal delay, and still calls `onRevealed` once. In normal
+motion, AppShell also has a completion timeout if its transition event is missed.
+Phase handlers ignore child animation events and unrelated transition properties.
+
+Unit coverage includes both preferences, phase completion, event filtering,
+AppShell timeout cleanup, and the shared helper's SSR fallback.
