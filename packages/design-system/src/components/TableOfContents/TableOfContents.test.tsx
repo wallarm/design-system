@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 
 import { describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { TableOfContents, TableOfContentsItem, type TableOfContentsProps } from '.';
@@ -179,8 +179,9 @@ describe('TableOfContents', () => {
     expect(screen.getByTestId('toc--list')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('toc--toggle'));
     expect(onViewChange).toHaveBeenCalledExactlyOnceWith('minimized');
-    expect(screen.queryByTestId('toc--list')).toBeNull();
     expect(screen.getByTestId('toc')).toHaveAttribute('data-view', 'minimized');
+    // Presence removes the outgoing list after its exit frame, not with the view change.
+    await waitFor(() => expect(screen.queryByTestId('toc--list')).toBeNull());
     await userEvent.click(screen.getByTestId('toc--toggle'));
     expect(onViewChange).toHaveBeenLastCalledWith('full');
     expect(screen.getByTestId('toc--list')).toBeInTheDocument();

@@ -263,6 +263,9 @@ test.describe('Component: Drawer', () => {
       expect(before).toBeGreaterThan(0);
 
       const handle = page.getByTestId('drawer--resize-handle');
+      // Hover waits for the entrance motion to settle. Measure afterwards so the
+      // drag target uses the same position as mousedown, not a mid-slide box.
+      await handle.hover();
       const box = await handle.boundingBox();
       if (!box) throw new Error('Resize handle not found');
 
@@ -273,7 +276,6 @@ test.describe('Component: Drawer', () => {
       // safely within the [400, 1130] min/max at the 1280px CI viewport.
       const targetX = startX - 400;
 
-      await handle.hover();
       await page.mouse.down();
       // Wait for DrawerResizeHandle to flip data-resizing="true" — same handshake
       // as the Table test below. More reliable than a fixed timeout.
