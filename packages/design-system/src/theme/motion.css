@@ -78,28 +78,32 @@
 }
 
 /* Individual translate/scale stay available for centering and nested push-back.
-   Set either axis on the host; an unset axis stays at zero. */
+   Set either axis on the host; an unset axis stays at zero. Sheets stay opaque
+   by default; bars opt into a fade with --motion-sheet-opacity: 0. */
 @utility motion-sheet {
+    opacity: 1;
     transform: translate(0, 0);
     transition-property: opacity, transform, scale, translate;
-    transition-duration: var(--transition-duration-sheet);
+    transition-duration: var(--motion-sheet-enter, var(--transition-duration-sheet));
     transition-timing-function: var(--ease-panel);
 
     @starting-style {
+        opacity: var(--motion-sheet-opacity, 1);
         transform: translate(var(--motion-sheet-x, 0), var(--motion-sheet-y, 0));
     }
 
     &[data-state='closed'] {
+        opacity: var(--motion-sheet-opacity, 1);
         transform: translate(var(--motion-sheet-x, 0), var(--motion-sheet-y, 0));
-        transition-duration: var(--transition-duration-sheet-exit);
+        transition-duration: var(--motion-sheet-exit, var(--transition-duration-sheet-exit));
         transition-timing-function: var(--ease-out);
-        animation: ds-presence-hold var(--transition-duration-sheet-exit) linear;
+        animation: ds-presence-hold var(--motion-sheet-exit, var(--transition-duration-sheet-exit)) linear;
     }
 
     @media (prefers-reduced-motion: reduce) {
         opacity: 1;
         transform: none;
-        transition-duration: var(--transition-duration-fade);
+        transition-duration: var(--motion-sheet-enter, var(--transition-duration-fade));
 
         @starting-style {
             opacity: 0;
@@ -109,8 +113,8 @@
         &[data-state='closed'] {
             opacity: 0;
             transform: none;
-            transition-duration: var(--transition-duration-fade-exit);
-            animation-duration: var(--transition-duration-fade-exit);
+            transition-duration: var(--motion-sheet-exit, var(--transition-duration-fade-exit));
+            animation-duration: var(--motion-sheet-exit, var(--transition-duration-fade-exit));
         }
     }
 }

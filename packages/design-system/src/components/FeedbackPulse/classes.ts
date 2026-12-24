@@ -1,6 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { bulkBarMotionClasses } from '../BulkBar/classes';
 
 export const feedbackPulseVariants = cva(
   cn(
@@ -11,9 +12,11 @@ export const feedbackPulseVariants = cva(
     // absolute-positioned timeout bar, and `relative` would override `fixed` (Tailwind cascade).
     'flex flex-col gap-8 overflow-hidden p-12',
     'rounded-12 border border-border-primary-light bg-bg-surface-2 text-text-primary shadow-md',
-    // Enter/exit — Toast/Drawer timing: 300ms open / 150ms close, slide up + fade.
-    'data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom',
-    'data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom',
-    'motion-reduce:animate-none motion-reduce:transition-none',
+    bulkBarMotionClasses,
+    // Height morphing must not replace the outer sheet's opacity/transform transition.
+    '[transition-property:opacity,transform,height]',
+    '[transition-duration:var(--motion-sheet-enter),var(--motion-sheet-enter),var(--transition-duration-panel)]',
+    'data-[state=closed]:[transition-duration:var(--motion-sheet-exit),var(--motion-sheet-exit),var(--transition-duration-panel)]',
+    'motion-reduce:[transition-property:opacity]',
   ),
 );
