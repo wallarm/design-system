@@ -40,7 +40,7 @@ type CalendarMode = 'single' | 'multiple' | 'range';
  * A range: its start and its end, `null` while only the start is picked. A value with a time keeps it.
  * @stable
  */
-type CalendarRangeValue = [start: ISODate | ISODateTime, end: ISODate | ISODateTime | null];
+type CalendarRangeValue = [start: ISODate, end: ISODate | null];
 
 /**
  * A calendar's value for each mode: an ISO date (a local date-time keeps its time), a sorted list
@@ -51,7 +51,7 @@ type CalendarValue<M extends CalendarMode = CalendarMode> = M extends 'multiple'
   ? ISODate[]
   : M extends 'range'
     ? CalendarRangeValue | null
-    : ISODate | ISODateTime | null;
+    : ISODate | null;
 
 /**
  * Dates a calendar shouldn't let anyone pick, as data or a function: an ISO
@@ -110,7 +110,7 @@ const isISOMonth = (value: unknown): value is ISOMonth =>
   typeof value === 'string' && /^\d{4}-\d{2}$/.test(value) && isISODate(`${value}-01`);
 
 // An ISO date, or a local date-time `YYYY-MM-DDTHH:mm[:ss]`.
-const isCalendarDate = (value: unknown): value is ISODate | ISODateTime => {
+const isCalendarDate = (value: unknown): value is ISODate => {
   if (typeof value !== 'string') return false;
   const [date, time, rest] = value.split('T');
   return isISODate(date) && (time === undefined || (rest === undefined && isISOTime(time)));
@@ -123,7 +123,7 @@ const byDay = (a: string, b: string) => {
 };
 
 /** The dates a value selects, sorted by day. A range gives its ends; a date-time keeps its time. */
-function selectedDates(value: unknown): (ISODate | ISODateTime)[] {
+function selectedDates(value: unknown): ISODate[] {
   if (typeof value === 'string') return isCalendarDate(value) ? [value] : [];
   if (!Array.isArray(value)) return [];
   return value.filter(isCalendarDate).sort(byDay);
@@ -241,7 +241,7 @@ function dateForKey(
     case 'PageDown':
       return event.shiftKey ? addYears(from, 1) : addMonths(from, 1);
     default:
-      return undefined;
+      return;
   }
 }
 

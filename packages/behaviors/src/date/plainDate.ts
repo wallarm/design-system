@@ -35,7 +35,7 @@ function isISODate(value: unknown): value is ISODate {
 function dateParts(date: ISODate | null | undefined) {
   const match = date ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(date) : null;
   if (!match) {
-    return undefined;
+    return;
   }
   const parts = {
     year: Number(match[1]),
@@ -62,7 +62,7 @@ function isoDate(year: number, month: number, day: number) {
  */
 function toISODate(value: ISODate | Date | DateParts | null | undefined) {
   if (value == null) {
-    return undefined;
+    return;
   }
   if (typeof value === 'string') {
     return isISODate(value) ? value : undefined;

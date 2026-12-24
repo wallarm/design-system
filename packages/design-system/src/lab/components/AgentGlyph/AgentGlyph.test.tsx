@@ -5,8 +5,10 @@
 // stories by test id, and the same public API.
 
 import type { ReactElement } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/AgentGlyph';
 import { CAST } from '../../../lib/agent-characters/data.gen';
 import { renderStory } from '../../testing/labStory';
@@ -96,20 +98,22 @@ describe('AgentGlyph', () => {
 
   it('draws the cast in every state frame', () => {
     renderStory(Stories.Cast);
-    for (const p of CAST)
+    for (const p of CAST) {
       for (const state of STATES)
         expect(screen.getByTestId(`agent-glyph-${p.id}-${state}`)).toHaveAttribute(
           'data-state',
           state,
         );
+    }
   });
 
   it('draws the crown on the partial coverage story', () => {
     renderStory(Stories.PartialCoverage);
-    for (const p of CAST)
+    for (const p of CAST) {
       expect(
         screen.getByTestId(`agent-glyph-partial-${p.id}`).querySelector('clipPath'),
       ).not.toBeNull();
+    }
   });
 });
 

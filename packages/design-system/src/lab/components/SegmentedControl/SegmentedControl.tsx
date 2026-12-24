@@ -5,8 +5,10 @@ import {
   isValidElement,
   type ReactNode,
 } from 'react';
+
 import type { ChangeDetails, RadioGroupReason } from '@wallarm-org/behaviors';
 import { RadioGroupIndicator, RadioGroupRoot } from '@wallarm-org/behaviors/react';
+
 import {
   segmentedControlIndicatorClassNames,
   segmentedControlVariants,
@@ -20,8 +22,7 @@ export type SegmentedControlValueChangeReason = RadioGroupReason;
 export type SegmentedControlValueChangeDetails = ChangeDetails<SegmentedControlValueChangeReason>;
 
 export interface SegmentedControlProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   /** The checked item; `null` checks none. */
   value?: string | null;
   defaultValue?: string | null;

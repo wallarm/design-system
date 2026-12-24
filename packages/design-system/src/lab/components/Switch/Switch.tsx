@@ -1,7 +1,9 @@
 import type { ComponentPropsWithRef, FC, ReactNode } from 'react';
-import { cva } from 'class-variance-authority';
+
 import type { ChangeDetails, SwitchReason } from '@wallarm-org/behaviors';
 import { SwitchInput, SwitchRoot, useMergedRef } from '@wallarm-org/behaviors/react';
+import { cva } from 'class-variance-authority';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { definedProps, fieldInputAttrs, useField, useFieldControl } from '../Field/FieldContext';
@@ -10,7 +12,8 @@ export type SwitchCheckedChangeReason = SwitchReason;
 export type SwitchCheckedChangeDetails = ChangeDetails<SwitchCheckedChangeReason>;
 
 export interface SwitchProps
-  extends Omit<
+  extends
+    Omit<
       ComponentPropsWithRef<'input'>,
       'type' | 'role' | 'checked' | 'defaultChecked' | 'value' | 'onChange' | 'children'
     >,
@@ -39,7 +42,7 @@ const switchVariants = cva([
   // Active
   '[&:not([data-disabled])]:cursor-pointer',
   // Disabled
-  'data-disabled:opacity-50 data-disabled:pointer-events-none data-disabled:cursor-not-allowed',
+  'data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50',
 ]);
 
 /**

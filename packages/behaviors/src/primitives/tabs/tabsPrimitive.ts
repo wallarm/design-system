@@ -192,9 +192,10 @@ export const tabs = definePrimitive({
     // A change after mount, whose panel animates in (never the first paint).
     let changed = false;
     const triggerOf = (key: string | null) => {
-      for (const part of ctx.parts())
+      for (const part of ctx.parts()) {
         if (part.slot === 'trigger' && part.key === key) return part.el;
-      return undefined;
+      }
+      return;
     };
     ctx.onConnect(() =>
       ctx.store.subscribe(() => {
@@ -341,9 +342,9 @@ export const tabs = definePrimitive({
           // A link tab the arrows select follows itself, so the router navigates; its click is
           // the one selection (`item-press`), as a mouse press would be.
           const link = elementById(ctx.el, ctx.id('trigger', moved));
-          if (ctx.api.automatic() && link?.matches('a[href]') && !ctx.api.disabled(moved))
+          if (ctx.api.automatic() && link?.matches('a[href]') && !ctx.api.disabled(moved)) {
             link.click();
-          else ctx.api.selection.focusMoved(moved, event);
+          } else ctx.api.selection.focusMoved(moved, event);
         },
         focus: (_event, ctx) => ctx.store.set({ focused: String(ctx.key) }),
         blur: (_event, ctx) => ctx.store.set({ focused: null }),

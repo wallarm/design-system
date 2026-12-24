@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
 import type { FilterInputDropdownItem } from '../../../../../components/FilterInput/types';
 
 /** A menu item whose `value` keeps the type its menu built it with. */

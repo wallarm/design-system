@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { useChartState, useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { tooltipTitleClasses } from './classes';
 

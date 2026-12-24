@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import {
   createMemoryHistory,
   createRootRoute,
@@ -8,7 +9,6 @@ import {
   RouterProvider,
   useRouterState,
 } from '@tanstack/react-router';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import {
   TabsContent,
@@ -17,6 +17,7 @@ import {
   TabsRoot,
   TabsTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Tabs',

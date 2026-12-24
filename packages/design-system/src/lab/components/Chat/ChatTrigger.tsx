@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
+
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { buttonClick } from '../../lib/buttonClick';
 import { AgentGlyph } from '../AgentGlyph';
@@ -6,8 +7,7 @@ import { Button, type ButtonProps } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
 export interface ChatTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Tooltip text and accessible name. */
   label?: string;

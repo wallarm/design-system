@@ -1,6 +1,7 @@
 // The DS oracle: components/CodeEditor/engine/schema/schemaIntegration.test.ts, run on the lab twin; only imports change.
 import { forceLinting } from '@codemirror/lint';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { mountEngine, unmountAllEngines } from './testEngine';
 
 const schema = {

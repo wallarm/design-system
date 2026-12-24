@@ -1,5 +1,5 @@
 import { type FC, useSyncExternalStore } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { createToastStore } from '@wallarm-org/behaviors';
 import {
   ToastAction,
@@ -10,6 +10,8 @@ import {
   ToastRoot,
   ToastTitle,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   CircleCheck,
   Download,

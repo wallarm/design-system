@@ -3,10 +3,11 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
+import { SearchInput } from '.';
 import { SearchInput as DsSearchInput } from '../../../components/SearchInput';
 import { query } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
-import { SearchInput } from '.';
 
 const input = () => within(screen.getByTestId('search')).getByRole('textbox');
 // The clear button, also while it's hidden (`aria-hidden`, `inert`), which has no role then.

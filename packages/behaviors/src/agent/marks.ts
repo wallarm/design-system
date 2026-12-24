@@ -10,6 +10,7 @@
 // the misspelled-mark check lives here on `kernel/dev.ts` (`WDS-B050`).
 
 import { DEV, devWarn } from '#dev';
+
 import {
   accessibleName,
   apart,

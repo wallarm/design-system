@@ -3,6 +3,7 @@
 // AssistantMessage.analytics.test.
 
 import { describe, expect, it } from '@rstest/core';
+
 import * as DsIndex from '../../../components/AssistantMessage';
 import {
   HOSTILE,
@@ -62,7 +63,7 @@ const chainOfThought = ({ AssistantMessageMarkdown }: Index) => (
   <div data-testid='cot'>
     <AssistantMessageMarkdown
       variant='chain-of-thought'
-      text={'Check `rule_id: 1042` in the [guide](https://docs.wallarm.com).'}
+      text='Check `rule_id: 1042` in the [guide](https://docs.wallarm.com).'
     />
   </div>
 );

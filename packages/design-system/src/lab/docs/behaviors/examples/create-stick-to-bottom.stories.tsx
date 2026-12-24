@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   createStickToBottom,
   definePrimitive,
   type StickToBottomState,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ArrowDown } from '../../../../icons';
 import {
   buttonBaseRecipe,

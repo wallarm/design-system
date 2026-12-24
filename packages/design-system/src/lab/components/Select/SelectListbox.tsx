@@ -1,6 +1,8 @@
 import type { FC, ReactNode } from 'react';
+
 import { select } from '@wallarm-org/behaviors';
 import { usePart } from '@wallarm-org/behaviors/react';
+
 import { useTestId } from '../../../utils/testId';
 
 interface SelectListboxProps {

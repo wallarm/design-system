@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Code';
 import type { CodeProps as DsCodeProps } from '../../../components/Code/Code';
 import { renderStory } from '../../testing/labStory';

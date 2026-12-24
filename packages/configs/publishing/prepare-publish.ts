@@ -2,6 +2,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+
 import { rewriteImports } from './rewrite-imports.ts';
 
 interface PackageJson {

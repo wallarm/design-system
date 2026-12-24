@@ -1,6 +1,8 @@
 import { type MouseEvent, useSyncExternalStore } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { createColorScheme, createLocalStorage, createPointerKind } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   cn,
   segmentedControlIndicatorClasses,

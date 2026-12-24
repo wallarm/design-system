@@ -2,6 +2,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { ASIDE_SLIDE_EASE, ASIDE_SLIDE_MS } from '../../../components/AppShell/constants';
 import { AppShell, AppShellAside, AppShellRemote } from './index';
 

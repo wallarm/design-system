@@ -3,6 +3,7 @@
 // the options, `find`, `stringify` and `isItemDisabled`. Plus `tree`, the items as
 // `PathNode`s for nested levels and `pathSearch`.
 import type { PathNode } from '@wallarm-org/behaviors';
+
 import type { SelectDataItem as DsSelectDataItem } from '../../../components/Select/types';
 
 /** The DS `SelectDataItem`, plus `children` for nested levels. */

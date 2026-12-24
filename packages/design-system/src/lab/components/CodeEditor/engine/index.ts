@@ -23,6 +23,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
+
 import { adapterPainter } from '../../../../components/CodeEditor/engine/adapterPainter';
 import { completionExtension } from '../../../../components/CodeEditor/engine/completion';
 import { sanitizeContentAttributes } from '../../../../components/CodeEditor/engine/contentAttributes';

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { byTestId, defined, ofType } from '../../tests/dom';
 import { bindSegment, focusLast, type SegmentHandlers } from './segmentBinding';
 

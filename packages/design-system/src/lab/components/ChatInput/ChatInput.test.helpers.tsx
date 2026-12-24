@@ -1,5 +1,6 @@
 // components/ChatInput/ChatInput.test.helpers.tsx on the lab twin: only the import lines change.
 import { useState } from 'react';
+
 import {
   ChatInput,
   type ChatInputProps,

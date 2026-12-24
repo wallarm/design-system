@@ -7,6 +7,7 @@
 // on select and command run on autocomplete here: our select and command keep their own query
 // handling (R331), and the same core holds the filter.
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
+
 import type { ListData } from '../../collections/listData';
 import { mount } from '../../testing/mount';
 import { defined, ofType } from '../../tests/dom';

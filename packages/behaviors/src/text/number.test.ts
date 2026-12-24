@@ -3,6 +3,7 @@
 // stories take (step 6c measurements, N5 and N8), pinned to the values Zag 1.43.3 gives through
 // `@internationalized/number` 3.6.7. Where the two disagree, the case names it and follows Zag.
 import { describe, expect, it } from '@rstest/core';
+
 import { formatNumber, isPartialNumber, numberFormatter, parseNumber } from './number';
 
 const usd = { style: 'currency', currency: 'USD' } as const;

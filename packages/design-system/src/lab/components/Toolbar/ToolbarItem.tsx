@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { ToolbarItem as ItemPart } from '@wallarm-org/behaviors/react';
+
 import { buttonVariants } from '../../../components/Button/classes';
 import { buttonBaseVariants } from '../../../components/ButtonBase/classes';
 import { Loader } from '../../../components/Loader';
@@ -9,8 +11,7 @@ import { isIconOnly } from '../../../utils/isIconOnly';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 
 export interface ToolbarItemProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'color' | 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'color' | 'value'>, TestableProps {
   variant?: 'primary' | 'outline' | 'ghost' | 'secondary';
   color?: 'brand' | 'neutral' | 'neutral-alt' | 'destructive';
   size?: 'small' | 'medium' | 'large' | 'inline-edit';
@@ -61,7 +62,7 @@ export const ToolbarItem: FC<ToolbarItemProps> = ({
         // ButtonBase's loading markup: the label keeps its footprint under the loader.
         <>
           <span className='items-center justify-center opacity-0'>{children}</span>
-          <span className='flex items-center justify-center w-full h-full absolute top-0 right-0 bottom-0 left-0'>
+          <span className='absolute top-0 right-0 bottom-0 left-0 flex h-full w-full items-center justify-center'>
             <Loader size='md' />
           </span>
         </>

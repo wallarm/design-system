@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The createStickToBottom cases of UI SDK's packages/core/test/rebuilt-blocks.test.ts.
 import { afterEach, describe, expect, test } from '@rstest/core';
+
 import { createStickToBottom } from '../../index';
 import { defined } from '../../tests/dom';
 

@@ -83,8 +83,11 @@ function timeParts(value: string): TimeParts | undefined {
 function isoTime(hour: number, minute: number, second?: number): ISOTime | undefined {
   const fields = second === undefined ? [hour, minute] : [hour, minute, second];
   const limits = [23, 59, 59];
-  if (fields.some((field, i) => !Number.isInteger(field) || field < 0 || field > (limits[i] ?? 0)))
+  if (
+    fields.some((field, i) => !Number.isInteger(field) || field < 0 || field > (limits[i] ?? 0))
+  ) {
     return undefined;
+  }
   return fields.map(field => pad(field, 2)).join(':');
 }
 
@@ -105,7 +108,7 @@ function withTime(date: ISODate, time: ISOTime | TimeParts): ISODateTime {
  * The date of a date or date-time. Throws a `RangeError` when the value has no real date.
  * @stable
  */
-function dateOf(value: ISODate | ISODateTime): ISODate {
+function dateOf(value: ISODate): ISODate {
   const date = partsOf(value)?.date;
   if (!date) throw new RangeError(`Invalid date: ${value}`);
   return date;

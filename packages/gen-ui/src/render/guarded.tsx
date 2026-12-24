@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+
 import type { GenUiComponent } from '../core/define';
 import { GuardedView } from './GuardedView';
 import { SurfaceBoundary } from './SurfaceBoundary';

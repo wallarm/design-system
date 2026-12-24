@@ -2,6 +2,7 @@
 // over its input (plus a sort of the x values), and never mutates it. Every inference (the x type,
 // the order, the labels, how a gap reads) has an option that overrides it.
 import { DEV, devWarn } from '#dev';
+
 import { type TimeUnit, timeFloor, timeOffset } from '../geometry/timeScale';
 import { formatNumber } from '../text/number';
 import {
@@ -346,13 +347,14 @@ function categoryModel(
   };
   let keys = [...sums.keys()];
   const { order = 'total' } = options;
-  if (order === 'total')
+  if (order === 'total') {
     keys = keys
       .map(k => [k, total(k)] as const)
       .sort((a, b) => b[1] - a[1])
       .map(([k]) => k);
-  else if (order !== 'first-seen')
+  } else if (order !== 'first-seen') {
     keys = [...order.filter(k => sums.has(k)), ...keys.filter(k => !order.includes(k))];
+  }
   const width = columns.length;
   const values = new Float64Array(keys.length * width);
   keys.forEach((key, row) => {
@@ -549,7 +551,7 @@ export function bucketByTime<T>(
         ? Math.floor((lo + shift(lo)) / interval.ms) * interval.ms - shift(lo)
         : timeFloor(lo, interval.unit, utc);
     const expected = 'ms' in interval ? (hi - first) / interval.ms : 0;
-    for (let t = first; t <= hi; ) {
+    for (let t = first; t <= hi;) {
       if (starts.length >= MAX_BUCKETS || expected > MAX_BUCKETS) {
         throw new RangeError(
           `bucketByTime: every ${String(options.every)} over ${new Date(lo).toISOString()} to ${new Date(hi).toISOString()} makes more than ${MAX_BUCKETS} buckets. Pick a longer interval.`,

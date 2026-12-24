@@ -1,6 +1,8 @@
 import { useLayoutEffect, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import { VirtualRows } from '../lib/virtual';
 import { stubScrollers } from '../testing/stubScrollers';
 

@@ -1,7 +1,9 @@
 import path from 'path';
+
+import type { RecipeMetadata } from '@wallarm-org/mcp-core';
 import type { ObjectLiteralExpression } from 'ts-morph';
 import { Project, SyntaxKind } from 'ts-morph';
-import type { RecipeMetadata } from '@wallarm-org/mcp-core';
+
 import { extractDefaultVariants, extractVariantsFromConfig } from './parse-variants.js';
 
 /**

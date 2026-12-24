@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+
 import type { TourOpenChange, TourStepChange } from '../../index';
 import { type TourOptions, type TourStepConfig, tour } from './tourPrimitive';
 

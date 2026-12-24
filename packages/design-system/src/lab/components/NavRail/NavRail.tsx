@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react';
+
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { navRailVariants } from '../../../components/NavRail/classes';
 import {
   NavRailContextProvider,

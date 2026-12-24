@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -12,6 +12,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,
@@ -133,7 +135,7 @@ const stage = cn(
   'relative block h-200 w-320 min-w-0 shrink-0 gap-0 overflow-visible p-0',
 );
 const box = cn(
-  'box-border grid cursor-move touch-none select-none place-items-center',
+  'box-border grid cursor-move touch-none place-items-center select-none',
   'rounded-4 border border-border-strong-primary bg-bg-surface-1 shadow-sm',
 );
 const size = 'pointer-events-none font-mono text-xs text-text-secondary';
@@ -144,7 +146,7 @@ const handle = cn(
   'before:absolute before:-inset-6 before:content-[""] hover:bg-bg-strong-primary',
   focusRingClasses,
   '[&[data-resize-handle*=n]]:-top-5 [&[data-resize-handle*=s]]:-bottom-5',
-  '[&[data-resize-handle*=w]]:-left-5 [&[data-resize-handle*=e]]:-right-5',
+  '[&[data-resize-handle*=e]]:-right-5 [&[data-resize-handle*=w]]:-left-5',
   '[&:is([data-resize-handle=n],[data-resize-handle=s])]:left-1/2',
   '[&:is([data-resize-handle=n],[data-resize-handle=s])]:-translate-x-1/2',
   '[&:is([data-resize-handle=e],[data-resize-handle=w])]:top-1/2',

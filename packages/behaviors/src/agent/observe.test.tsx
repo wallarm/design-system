@@ -3,8 +3,10 @@
 // the way the agent's snapshot names the component. Ours: React parts stand in
 // for `bind`, and a dial primitive is connected the way an adapter connects it.
 import { Activity, StrictMode } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createChange } from '../kernel/createChange';
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createCommit } from '../kernel/dispatch';

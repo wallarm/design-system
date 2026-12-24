@@ -7,6 +7,7 @@
 // `[data-scope=date-picker][data-part=content]` (`calendar-api` 12).
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { useTestId } from '../../../utils/testId';
 import {
   CalendarBody,

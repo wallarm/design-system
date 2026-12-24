@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { List, ListIcon, ListItem } from './index';
 
 const renderList = () =>

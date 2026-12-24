@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
+
 import { messageActionVariants } from '../../../components/MessageActions/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -7,8 +8,7 @@ import { Button, type ButtonProps } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
 export interface MessageActionProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Required: the accessible name and the tooltip text. */
   'aria-label': string;

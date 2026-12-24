@@ -1,7 +1,9 @@
 import type React from 'react';
 import { useState } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import * as DSFilterInput from '../../../../components/FilterInput';
 import {
   createStatusCodeInputFilter,

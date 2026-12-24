@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The first three cases are UI SDK's "async options" tests (packages/core/test/listbox.test.ts); the rest are ours.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { createAsyncOptions } from './asyncOptions';
 
 afterEach(() => {

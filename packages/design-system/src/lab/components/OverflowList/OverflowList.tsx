@@ -6,7 +6,9 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import { bindOverflowFit } from '@wallarm-org/behaviors';
+
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 import { type OverflowListContextValue, OverflowListProvider } from './OverflowListContext';
@@ -135,7 +137,7 @@ export const OverflowList = <T,>({
   return (
     <>
       <OverflowListProvider value={measuring}>
-        <div ref={layerRef} className='absolute invisible pointer-events-none' aria-hidden='true'>
+        <div ref={layerRef} className='pointer-events-none invisible absolute' aria-hidden='true'>
           {items.map((item, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: items carry no identity; a new array measures again
             <div key={index} className='inline-flex'>

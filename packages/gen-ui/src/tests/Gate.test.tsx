@@ -2,6 +2,7 @@ import { describe, expect, it, rstest } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Allow } from '@wallarm-org/behaviors/agent';
+
 import { A2uiSurfaces, createA2uiCatalog } from '../a2ui';
 import { wallarmComponents } from '../components';
 import type { GenUiActionHandler } from '../core/define';

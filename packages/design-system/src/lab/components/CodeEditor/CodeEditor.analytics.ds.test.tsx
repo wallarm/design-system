@@ -1,8 +1,10 @@
 // The DS oracle: components/CodeEditor/CodeEditor.analytics.test.tsx, run on the lab twin; only imports change.
 import type { ReactElement } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import type { FoldRegion } from '../../../components/CodeSnippet/lib/foldUtils';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { CodeSnippetActions, CodeSnippetFullscreenButton, CodeSnippetHeader } from '../CodeSnippet';

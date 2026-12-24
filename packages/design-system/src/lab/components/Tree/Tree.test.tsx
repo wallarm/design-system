@@ -3,6 +3,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { Tree as DsTree } from '../../../components/Tree/Tree';
 import {
   TreeItem as DsTreeItem,

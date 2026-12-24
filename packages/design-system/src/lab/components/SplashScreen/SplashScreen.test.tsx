@@ -3,6 +3,7 @@
 // behaviors `progress` primitive), prop forwarding and export parity.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/SplashScreen';
 import * as DsStories from '../../../components/SplashScreen/SplashScreen.stories';
 import { lookParity } from '../../testing/lookParity';
@@ -36,7 +37,7 @@ describe('SplashScreen on the lab Progress', () => {
   });
 
   it('runs the DS phases for a visibility flip', async () => {
-    const phases = async (Component: typeof SplashScreen | typeof DsIndex.SplashScreen) => {
+    const phases = async (Component: typeof SplashScreen) => {
       const seen: string[] = [];
       const record = (phase: string) => seen.push(phase);
       const { rerender, unmount } = render(

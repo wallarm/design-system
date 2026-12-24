@@ -2,6 +2,7 @@
 // The first block is `tests/docs/core/behaviors/create-inline-edit.spec.ts` (a Playwright spec
 // over the docs example) as jsdom cases; the rest are ours, for the DS InlineEdit gaps.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { createStore } from '../../kernel/store';
 import { defined } from '../../tests/dom';
 import { createInlineEdit, type InlineEditOptions } from './inlineEdit';

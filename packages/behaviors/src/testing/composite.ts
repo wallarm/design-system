@@ -24,7 +24,7 @@ function currentItem(context: PatternContext, composite: Composite) {
     return items.find(item => item.id === descendant);
   }
   if (!active) {
-    return undefined;
+    return;
   }
   // The innermost item holding focus, since a tree's items hold their children.
   return items.find(item => item === active) ?? items.filter(item => item.contains(active)).at(-1);

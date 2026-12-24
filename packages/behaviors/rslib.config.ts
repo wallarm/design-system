@@ -1,8 +1,10 @@
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
 import type { RsbuildPlugin } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
 import { defineConfig } from '@rslib/core';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+
 import { BANNER } from './scripts/banner';
 
 // rslib's minifier keeps `@__PURE__` and legal `/*!` comments only, so a factory's declaration is
@@ -29,8 +31,9 @@ const noSideEffects: RsbuildPlugin = {
         for (const file of readdirSync(dist, { recursive: true, encoding: 'utf8' })) {
           if (!file.endsWith('.d.ts')) continue;
           const code = readFileSync(path.join(dist, file), 'utf8');
-          if (code.includes(NO_SIDE_EFFECTS))
+          if (code.includes(NO_SIDE_EFFECTS)) {
             writeFileSync(path.join(dist, file), code.replaceAll(`${NO_SIDE_EFFECTS} `, ''));
+          }
         }
       },
     });

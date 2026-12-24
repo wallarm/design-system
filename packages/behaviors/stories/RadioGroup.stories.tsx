@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   RadioGroupDescription,
   RadioGroupIndicator,
@@ -9,6 +9,8 @@ import {
   RadioGroupItemText,
   RadioGroupRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Dot } from './icons';
 
 const meta = {

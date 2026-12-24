@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
+
 import { type BindHoldOptions, bindHold } from './hold';
 
 let cleanup: (() => void) | undefined;

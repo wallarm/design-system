@@ -1,6 +1,7 @@
 // components/AssistantMessage AssistantMessageMarkdownCodeBlock on the lab CodeSnippet (root,
 // content and copy button are lab twins; actions and code are the DS files it re-exports).
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { assistantMessageMarkdownCodeBlockVariants } from '../../../components/AssistantMessage/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -13,8 +14,7 @@ import {
 } from '../CodeSnippet';
 
 export interface AssistantMessageMarkdownCodeBlockProps
-  extends HTMLAttributes<HTMLDivElement>,
-    TestableProps {
+  extends HTMLAttributes<HTMLDivElement>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   code: string;
   /** The fence info string (`yaml`, `json`, `bash`, `http`…). The app's adapter resolves aliases; unknown → plain. */

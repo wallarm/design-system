@@ -1,9 +1,11 @@
 // components/AssistantMessage/AssistantMessageParts.test.tsx on the lab twin: only the import lines change.
 import { createRef } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
-import { TestIdProvider, useTestId } from '../../../utils/testId';
+
 import { AssistantMessage, AssistantMessageError, AssistantMessageLoader } from '.';
+import { TestIdProvider, useTestId } from '../../../utils/testId';
 
 const Probe = () => <span data-testid={useTestId('retry')}>Retry</span>;
 

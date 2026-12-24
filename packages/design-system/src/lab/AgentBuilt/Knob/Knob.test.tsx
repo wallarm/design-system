@@ -9,6 +9,7 @@ import {
   keys,
   mount,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import { Knob, KnobIndicator, KnobTick, KnobValue } from './index';
 import { type KnobOptions, type KnobState, knob } from './knobPrimitive';

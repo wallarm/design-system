@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import { Content, Positioner, Root, Trigger } from './Tooltip';
 
 // Its own file: the focus patch runs once per document, on the first tooltip it sees.

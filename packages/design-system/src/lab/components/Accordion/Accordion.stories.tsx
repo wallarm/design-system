@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Button } from '../../../components/Button';
 import { NumericBadge } from '../../../components/NumericBadge';
 import { VStack } from '../../../components/Stack';
@@ -440,7 +442,7 @@ export const VetoChange: Story = () => {
   return (
     <div data-testid='lab' className='w-440'>
       <p className={label}>Lab — open: {value ?? 'none'}</p>
-      <label className='flex gap-8 mb-8 text-sm'>
+      <label className='mb-8 flex gap-8 text-sm'>
         <input
           type='checkbox'
           checked={locked}

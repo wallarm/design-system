@@ -2,6 +2,7 @@
 // The scrollLockStyles and touchOwner cases are UI SDK `test/popup.test.ts` ("scroll lock"); the
 // lockScroll and inertOutside DOM cases are the kernel's own.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { ofType } from '../../tests/dom';
 import { bindPersistentLayer, type Layer, pushLayer } from './layers';
 import {

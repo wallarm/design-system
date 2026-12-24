@@ -1,4 +1,5 @@
 import { type FC, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+
 import {
   bindShortcut,
   type ChangeDetails,
@@ -6,6 +7,7 @@ import {
   type DialogReason,
   matchesKey,
 } from '@wallarm-org/behaviors';
+
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { commandParts, dialogParts } from './parts';
 

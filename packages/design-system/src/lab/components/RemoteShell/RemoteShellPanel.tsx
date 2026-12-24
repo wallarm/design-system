@@ -1,5 +1,6 @@
 // components/RemoteShell/RemoteShellPanel.tsx with the lab NavPanelContent; the rest is unchanged.
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { NavPanel, NavPanelHeader, NavPanelSkeleton } from '../../../components/NavPanel';
 import { useRemoteShellContext } from '../../../components/RemoteShell/model';
 import {
@@ -34,14 +35,14 @@ export const RemoteShellPanel: FC<RemoteShellPanelProps> = ({
     config.productPath,
   );
 
-  if (isLoading)
+  if (isLoading) {
     return (
       <div
         {...props}
         ref={ref}
         data-slot='remote-shell-panel'
         data-testid={testId}
-        className={cn('[grid-area:panel] min-h-0', className)}
+        className={cn('min-h-0 [grid-area:panel]', className)}
       >
         <NavPanel>
           <NavPanelHeader>{config.productLabel}</NavPanelHeader>
@@ -49,6 +50,7 @@ export const RemoteShellPanel: FC<RemoteShellPanelProps> = ({
         </NavPanel>
       </div>
     );
+  }
 
   if (transition) {
     const isForward = transition.direction === 'forward';
@@ -61,7 +63,7 @@ export const RemoteShellPanel: FC<RemoteShellPanelProps> = ({
         ref={ref}
         data-slot='remote-shell-panel'
         data-testid={testId}
-        className={cn('[grid-area:panel] min-h-0', className)}
+        className={cn('min-h-0 [grid-area:panel]', className)}
       >
         <NavPanel resizable={resizable}>
           <div className='min-h-0 flex-1 overflow-hidden'>
@@ -117,7 +119,7 @@ export const RemoteShellPanel: FC<RemoteShellPanelProps> = ({
       ref={ref}
       data-slot='remote-shell-panel'
       data-testid={testId}
-      className={cn('[grid-area:panel] min-h-0', className)}
+      className={cn('min-h-0 [grid-area:panel]', className)}
     >
       <NavPanel resizable={resizable}>
         <NavPanelContent level={drillLevel} />

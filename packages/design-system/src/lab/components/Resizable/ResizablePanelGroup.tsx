@@ -1,8 +1,10 @@
 import { type FC, useImperativeHandle, useState } from 'react';
+
 import {
   createResizableController,
   type ResizableLayoutChangeReason,
 } from '@wallarm-org/behaviors';
+
 import type { ResizablePanelGroupProps } from '../../../components/Resizable';
 import { cn } from '../../../utils/cn';
 import { TestIdProvider } from '../../../utils/testId';

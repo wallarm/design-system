@@ -1,7 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { createElement } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
+
 import { REMOVE_DELAY, sharedToastStore, type ToastStore } from '../../primitives/toast/toaster';
 import { ToastRegion } from '../../react/parts/toast/ToastRegion';
 import { createOverlays, overlays } from './overlays';
@@ -112,8 +114,9 @@ describe('the missing host warning', () => {
     expect(warn).toHaveBeenCalledWith(
       '[behaviors] A confirm opened, but no host renders it. (WDS-B040)',
     );
-    for (const entry of overlays.entries())
+    for (const entry of overlays.entries()) {
       if (entry.type === 'confirm') overlays.unmount(entry.id);
+    }
     cleanup();
   });
 

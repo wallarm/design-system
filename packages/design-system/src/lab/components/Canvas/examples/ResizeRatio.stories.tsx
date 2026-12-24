@@ -1,7 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ResizeBox, ResizeHandle } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, Play } from '../../../../icons';
 import { resizeHandleClass, resizeStageClass } from './classes';
 import { Video, VideoBox, VideoHandle } from './resizeRatio.primitive';
@@ -51,7 +53,7 @@ export const ResizeRatio: StoryFn<typeof meta> = () => {
               aria-checked={locked}
               data-slot='checkbox'
               onClick={handleLockedClick}
-              className='grid size-16 place-items-center rounded-4 border border-border-strong-primary bg-bg-surface-1 text-text-primary-alt outline-none aria-checked:bg-bg-strong-primary focus-visible:ring-3 focus-visible:ring-focus-primary'
+              className='grid size-16 place-items-center rounded-4 border border-border-strong-primary bg-bg-surface-1 text-text-primary-alt outline-none focus-visible:ring-3 focus-visible:ring-focus-primary aria-checked:bg-bg-strong-primary'
             >
               {locked && <Check aria-hidden='true' size='sm' />}
             </button>

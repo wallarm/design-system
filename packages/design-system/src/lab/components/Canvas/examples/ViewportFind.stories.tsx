@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn } from '../../../../utils/cn';
 import { buttonClass, noteClass, surfaceClass } from './classes';
 import {
@@ -44,7 +45,7 @@ export const ViewportFind: StoryFn<typeof meta> = () => (
       with ⌘F or Ctrl+F
     </p>
     <FindMap aria-label='Map' className={cn(surfaceClass, 'overflow-clip')} data-testid='map'>
-      <FindMapPane className='pointer-events-none absolute inset-0 touch-none overflow-scroll [scrollbar-width:none]'>
+      <FindMapPane className='pointer-events-none absolute inset-0 touch-none [scrollbar-width:none] overflow-scroll'>
         <FindMapWorld className='pointer-events-auto absolute top-0 left-0'>
           {notes.map(note => (
             <FindMapNote

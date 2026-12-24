@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes } from 'react';
 import { useEffect, useRef } from 'react';
+
 import type { ExprNode, FieldGroup, FieldMetadata } from '../../../components/FilterInput/types';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
@@ -15,8 +16,7 @@ import {
 import { withKnownFieldHelpers } from './lib/knownFieldHelpers';
 
 export interface FilterInputProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onChange'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onChange'>, TestableProps {
   /**
    * Filter-field configurations driving the autocomplete. A few names are
    * **reserved** and auto-wired with design-system helpers — DS-supplied

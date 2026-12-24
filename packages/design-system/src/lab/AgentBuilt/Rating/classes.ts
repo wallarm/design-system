@@ -18,5 +18,5 @@ export const starClasses = cn(
 export const starGlyphClasses = 'relative inline-block leading-[1] text-icon-secondary';
 export const starFillClasses = cn(
   'absolute inset-y-0 start-0 w-0 overflow-hidden text-text-warning',
-  'group-data-[state=on]:w-full group-data-[state=half]:w-1/2',
+  'group-data-[state=half]:w-1/2 group-data-[state=on]:w-full',
 );

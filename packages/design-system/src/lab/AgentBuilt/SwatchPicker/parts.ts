@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { swatchPicker } from './swatchPickerPrimitive';
 
 export const SwatchPickerParts = createParts(swatchPicker, {

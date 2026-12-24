@@ -1,6 +1,8 @@
 import type { ComponentPropsWithRef, FC } from 'react';
-import type { VariantProps } from 'class-variance-authority';
+
 import { SelectItem } from '@wallarm-org/behaviors/react';
+import type { VariantProps } from 'class-variance-authority';
+
 import { dropdownMenuItemVariants } from '../../../components/DropdownMenu/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -36,7 +38,7 @@ export const SelectOption: FC<SelectOptionProps> = ({
         data-testid={testId}
         className={cn(
           dropdownMenuItemVariants({ variant, inset: false }),
-          'flex-wrap relative gap-y-0 gap-x-8 pr-32',
+          'relative flex-wrap gap-x-8 gap-y-0 pr-32',
           // A right-side hint keeps the row on one line so it never lands under the indicator.
           'has-[>[data-slot=select-option-hint]]:flex-nowrap',
           'data-[state=checked]:bg-states-primary-active',

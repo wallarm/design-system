@@ -3,6 +3,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as DsIndex from '../../../components/Breadcrumbs';
 import * as DsStories from '../../../components/Breadcrumbs/Breadcrumbs.stories';
 import { labStory, renderStory, storyComponent } from '../../testing/labStory';
@@ -23,8 +24,13 @@ const noop = () => undefined;
 describe('Public API', () => {
   it('exports what the DS index exports; the native items are shared', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
-    for (const name of ['BreadcrumbsEllipsis', 'BreadcrumbsItem', 'BreadcrumbsSeparator'] as const)
+    for (const name of [
+      'BreadcrumbsEllipsis',
+      'BreadcrumbsItem',
+      'BreadcrumbsSeparator',
+    ] as const) {
       expect(LabIndex[name]).toBe(DsIndex[name]);
+    }
     expect(LabIndex.Breadcrumbs).not.toBe(DsIndex.Breadcrumbs);
     expect(LabIndex.BreadcrumbsScopeSwitcher).not.toBe(DsIndex.BreadcrumbsScopeSwitcher);
   });
@@ -53,7 +59,7 @@ describe('Look parity with components/Breadcrumbs stories', () => {
   it('ScopeSwitcher: the lab trigger looks as the DS one', async () => {
     // The DS half of the story, as it renders it (no DS story shows the switcher).
     const ds = (
-      <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+      <div className='flex min-h-[400px] w-full items-center justify-center p-8'>
         <DsIndex.Breadcrumbs data-testid='trail'>
           <DsIndex.BreadcrumbsItem href='#home'>Home</DsIndex.BreadcrumbsItem>
           <DsIndex.BreadcrumbsScopeSwitcher value='eu' items={SCOPES} onSelect={noop}>

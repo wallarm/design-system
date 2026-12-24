@@ -1,6 +1,7 @@
 // The DS oracle: components/Tag/classes.test.ts, unchanged but for the import line. The twin is the
 // DS Tag, so these are the strings it draws with.
 import { describe, expect, it } from '@rstest/core';
+
 import { tagVariants } from '../../../components/Tag/classes';
 
 // The strings Tag.tsx rendered inline before the move (a pure move).

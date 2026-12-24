@@ -2,6 +2,7 @@
 // an instance holds the store, the parts and the change events.
 
 import { checkBoth, DEV, devWarn, forgetControlled, heardControlled } from '#dev';
+
 import { connectController } from './controller';
 import { isRecord, prop } from './narrow';
 import { currentCause, withCause } from './source';
@@ -251,8 +252,9 @@ function warnUncontrolled<O, S>(
   warned: Set<string>,
 ) {
   for (const key of controlledKeys(primitive.config.controlled, stored)) {
-    if (prop(previous, key) === undefined || prop(next, key) !== undefined || warned.has(key))
+    if (prop(previous, key) === undefined || prop(next, key) !== undefined || warned.has(key)) {
       continue;
+    }
     warned.add(key);
     devWarn(
       'WDS-B001',

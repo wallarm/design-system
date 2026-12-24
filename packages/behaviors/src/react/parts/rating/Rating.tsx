@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { type ComponentProps, createContext, Fragment, type ReactNode, useContext } from 'react';
+
 import {
   type RatingItemState,
   rating,

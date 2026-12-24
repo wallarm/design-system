@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
+
 import { devError } from '#dev';
+
 import { type ChartApi, type ChartState, chart } from '../../../primitives/chart/chartPrimitive';
 import { useNearest } from '../../createParts';
 

@@ -9,6 +9,7 @@ import {
   keys,
   settle,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import { SpeedDial, SpeedDialAction, SpeedDialActions, SpeedDialTrigger, speedDial } from './index';
 
@@ -189,8 +190,9 @@ describe('SpeedDial', () => {
     const entries = agent
       .snapshot()
       .filter(e => !e.offPage && e.component !== 'more' && e.component !== 'closed');
-    for (const entry of entries)
+    for (const entry of entries) {
       expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+    }
     expect(entries.map(e => e.label)).toContain('Quick actions');
     const result = await agent.act({
       steps: [

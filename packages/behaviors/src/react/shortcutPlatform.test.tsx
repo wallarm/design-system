@@ -5,10 +5,11 @@
 
 import { expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import { setPlatform } from '../behaviors/focus-and-keys/shortcut';
 import { settle } from '../testing/input';
-import { Portal } from './Portal';
 import * as Menu from './parts/menu/Menu';
+import { Portal } from './Portal';
 import { useShortcutHint } from './useShortcut';
 
 Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true });

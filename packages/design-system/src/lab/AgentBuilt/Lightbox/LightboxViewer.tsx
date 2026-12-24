@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import {
   DialogBackdrop,
   DialogContent,
@@ -8,6 +9,7 @@ import {
   useNearest,
   useTestId,
 } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { backdropClassName, contentClasses, positionerClasses, viewerClasses } from './classes';
 import { currentItem, lightbox } from './lightboxPrimitive';

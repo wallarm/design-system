@@ -1,5 +1,7 @@
 import { type ComponentPropsWithRef, type ReactElement, useContext } from 'react';
+
 import { TestIdProvider as KernelTestIdProvider } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 import { ScrollAreaPartsContext } from './ScrollAreaRoot';

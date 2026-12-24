@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, FC, MouseEvent, Ref } from 'react';
-import { useConversationInternal } from '../../../components/Conversation/ConversationContext';
+
 import { conversationScrollButtonVariants } from '../../../components/Conversation/classes';
+import { useConversationInternal } from '../../../components/Conversation/ConversationContext';
 import { ArrowDown } from '../../../icons';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { buttonClick } from '../../lib/buttonClick';
@@ -8,8 +9,7 @@ import { Button } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
 export interface ConversationScrollButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Accessible name and tooltip. Default 'Scroll to latest message'. */
   label?: string;

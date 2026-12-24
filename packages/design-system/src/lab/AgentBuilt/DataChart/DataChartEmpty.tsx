@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartEmpty } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { emptyClasses } from './classes';
 

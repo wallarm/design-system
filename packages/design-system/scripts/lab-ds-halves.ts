@@ -17,6 +17,10 @@
  * reported (Template args, object stories, props at the call site, complex decorators).
  */
 
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
 import {
   type ArrowFunction,
   type FunctionDeclaration,
@@ -27,9 +31,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from 'ts-morph';
-import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+
 import { DS_HALF_SUBSTITUTIONS } from '../src/lab/tests/dsHalvesExemptions';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -85,8 +87,9 @@ type CallAttr =
 
 const callAttrsOf = (attrs: Node[]): CallAttr[] =>
   attrs.map(attr => {
-    if (Node.isJsxSpreadAttribute(attr))
+    if (Node.isJsxSpreadAttribute(attr)) {
       return { kind: 'spread', expr: attr.getExpression().getText() };
+    }
     const a = attr as import('ts-morph').JsxAttribute;
     const init = a.getInitializer();
     const expr = !init
@@ -293,8 +296,9 @@ const topDeclared = (fn: Fn): string[] => {
   if (body && Node.isBlock(body)) {
     for (const statement of body.getStatements()) {
       if (Node.isVariableStatement(statement)) {
-        for (const decl of statement.getDeclarations())
+        for (const decl of statement.getDeclarations()) {
           names.push(...declaredNames(decl.getNameNode()));
+        }
       } else if (Node.isFunctionDeclaration(statement) && statement.getName()) {
         names.push(statement.getName() as string);
       }
@@ -386,8 +390,9 @@ const storyFunction = (file: SourceFile, name: string): Fn | string => {
   const obj = objectOf(file, name);
   if (obj) {
     const render = storyProp(file, name, 'render');
-    if (render && (Node.isArrowFunction(render) || Node.isFunctionExpression(render)))
+    if (render && (Node.isArrowFunction(render) || Node.isFunctionExpression(render))) {
       return render;
+    }
     if (!render) {
       const synthetic = file.getVariableDeclaration(`${name}${RENDER_SUFFIX}`)?.getInitializer();
       if (synthetic && Node.isArrowFunction(synthetic)) return synthetic;
@@ -536,7 +541,7 @@ const half = (
     }
     // `if (splashDone) return <Splash />;`: the half becomes `cond ? <Splash /> : <…>`.
     const earlyReturn = (s: Node) => {
-      if (!Node.isIfStatement(s) || s.getElseStatement()) return undefined;
+      if (!Node.isIfStatement(s) || s.getElseStatement()) return;
       const then = s.getThenStatement();
       const only = Node.isBlock(then) ? then.getStatements() : [then];
       const ret = only.length === 1 ? only[0] : undefined;
@@ -552,8 +557,9 @@ const half = (
       // derived state (`if (prev !== next) setPrev(next)`), never a return
       (Node.isIfStatement(s) && s.getDescendantsOfKind(SyntaxKind.ReturnStatement).length === 0);
     const before = all.slice(0, -1);
-    if (!before.every(st => plain(st) || earlyReturn(st)))
+    if (!before.every(st => plain(st) || earlyReturn(st))) {
       return `${story} has control flow before its return`;
+    }
     statements = before.filter(plain);
     earlyReturns.push(...before.flatMap(st => earlyReturn(st) ?? []));
     jsxNode = unwrap(last.getExpression() as Node);
@@ -685,7 +691,7 @@ const half = (
           const only = fnBody.getStatements();
           if (only.length === 1 && Node.isReturnStatement(only[0])) ret = only[0].getExpression();
         } else ret = fnBody;
-        if (ret && /^Jsx/.test(unwrap(ret).getKindName())) {
+        if (ret && unwrap(ret).getKindName().startsWith('Jsx')) {
           const inner = unwrap(ret);
           if (!inlined.has(name)) inlined.set(name, rewrite(inner, false));
           return `\0inline:${name}`;
@@ -880,8 +886,9 @@ const half = (
     if (Node.isCallExpression(call)) {
       const callee = call.getExpression().getText();
       const setter = renames.get(callee) ?? callee;
-      if (/^set[A-Z]/.test(setter))
+      if (/^set[A-Z]/.test(setter)) {
         base = setter.slice(3).startsWith('Ds') ? setter.slice(3) : `Ds${setter.slice(3)}`;
+      }
     }
     let handler = `handle${base}`;
     const used = (name: string) =>
@@ -942,7 +949,7 @@ const half = (
     jsx,
     kind: fragment
       ? 'children'
-      : decorator || (/^Jsx/.test(jsxNode.getKindName()) && earlyReturns.length === 0)
+      : decorator || (jsxNode.getKindName().startsWith('Jsx') && earlyReturns.length === 0)
         ? 'element'
         : 'expression',
     decls,
@@ -960,8 +967,9 @@ const aliasesOf = (file: SourceFile) => {
   for (const decl of file.getImportDeclarations()) {
     const ns = decl.getNamespaceImport();
     const spec = decl.getModuleSpecifierValue();
-    if (ns && spec.endsWith('.stories'))
+    if (ns && spec.endsWith('.stories')) {
       namespaces.set(ns.getText(), resolveModule(file.getFilePath(), spec));
+    }
   }
   const aliases = new Map<string, string>();
   for (const decl of file.getVariableDeclarations()) {
@@ -1098,7 +1106,7 @@ const wrapWithDs = (file: string, text: string): string => {
         : body;
       if (!expr) continue;
       const inner = unwrap(expr);
-      const lab = /^Jsx/.test(inner.getKindName()) ? inner.getText() : `{${inner.getText()}}`;
+      const lab = inner.getKindName().startsWith('Jsx') ? inner.getText() : `{${inner.getText()}}`;
       edits.push({ start: expr.getStart(), end: expr.getEnd(), text: pair(name, lab) });
     }
   }
@@ -1250,16 +1258,18 @@ export const convert = (file: string, only?: string) => {
         const labelText = labelP
           .getJsxChildren()
           .find(c => Node.isJsxText(c) && c.getText().trim() === 'Ark');
-        if (labelText)
+        if (labelText) {
           edits.push({ start: labelText.getStart(), end: labelText.getEnd(), text: 'DS' });
+        }
       }
       if (
         parent === container &&
         elements.length === 2 &&
         labelP &&
         Node.isJsxElement(container.getParent())
-      )
+      ) {
         markerTarget = container;
+      }
       // The half's own layout around the reference is DS too.
       for (const el of [
         ...container.getDescendantsOfKind(SyntaxKind.JsxOpeningElement),
@@ -1378,13 +1388,13 @@ const addImports = (sf: SourceFile, imports: Import[]) => {
     const target = decls.find(
       d => !d.getNamespaceImport() && !d.getDefaultImport() && (!d.isTypeOnly() || imp.type),
     );
-    if (target)
+    if (target) {
       target.addNamedImport({
         name: imp.imported,
         alias,
         isTypeOnly: imp.type && !target.isTypeOnly(),
       });
-    else {
+    } else {
       sf.addImportDeclaration({
         namedImports: [{ name: imp.imported, alias }],
         isTypeOnly: imp.type,
@@ -1481,8 +1491,9 @@ export const checkFile = (file: string): string[] => {
       }
     }
     for (const decl of result.decls) {
-      if (!flat.includes(normalize(decl)))
+      if (!flat.includes(normalize(decl))) {
         problems.push(`${where}: missing the copied helper\n  ${decl.slice(0, 160)}`);
+      }
     }
   }
   return problems;

@@ -1,5 +1,7 @@
 import { type FC, type ReactNode, type Ref, useEffect } from 'react';
+
 import { Portal, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';
@@ -30,7 +32,7 @@ export const CalendarContent: FC<CalendarContentProps> = ({ ref, children, class
           aria-label='Calendar'
           data-testid={testId}
           className={cn(
-            'flex bg-bg-surface-2 rounded-12 shadow-md',
+            'flex rounded-12 bg-bg-surface-2 shadow-md',
             'border border-border-primary-light',
             // Leveling: the kernel layer sets --layer-index on this node (components/Calendar).
             'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]',

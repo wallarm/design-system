@@ -1,5 +1,6 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { definePrimitive, slotProps } from '../kernel/definePrimitive';
 import { accordion } from '../primitives/accordion/accordionPrimitive';
 import { createParts, partScopeSlots } from './createParts';

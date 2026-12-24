@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { useTestId } from '../../testId';
 import { useChartGeometry } from './useChartGeometry';
 

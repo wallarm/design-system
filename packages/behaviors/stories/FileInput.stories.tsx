@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type FileInputChangeDetails,
   type FileRejection,
@@ -17,6 +17,8 @@ import {
   FileInputRoot,
   FileInputTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { File as FileIcon, OctagonAlert, Share, X } from './icons';
 
 const meta = {

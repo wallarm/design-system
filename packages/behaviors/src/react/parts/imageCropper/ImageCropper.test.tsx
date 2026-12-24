@@ -1,9 +1,11 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { type ComponentProps, type ReactNode, StrictMode, startTransition, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+
 import { isRecord, prop } from '../../../kernel/narrow';
 import {
   cropAt,
@@ -1145,8 +1147,9 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     const { onCropChange } = owned();
     pinchFrom();
     act(() => {
-      for (const m of moves)
+      for (const m of moves) {
         document.dispatchEvent(pointer('pointermove', { ...m, y: 50, touch: true }));
+      }
     });
     expect(el('image').style.transform).toBe(expected);
     expect(lastCrop(onCropChange)).toEqual(expectedCrop);

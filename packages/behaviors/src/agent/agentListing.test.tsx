@@ -8,6 +8,7 @@
 // the browser's in the display: contents case (upstream checks it in Playwright).
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import * as Accordion from '../react/parts/accordion/Accordion';

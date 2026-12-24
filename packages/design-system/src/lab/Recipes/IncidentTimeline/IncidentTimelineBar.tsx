@@ -1,5 +1,7 @@
 import type { ComponentProps, CSSProperties } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { barClasses } from './classes';
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import { holdToRepeat } from './repeat';
 

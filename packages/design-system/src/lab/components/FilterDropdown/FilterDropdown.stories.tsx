@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import { Button } from '../../../components/Button';
 import { SearchInput } from '../../../components/SearchInput';

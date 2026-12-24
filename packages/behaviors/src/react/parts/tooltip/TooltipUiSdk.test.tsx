@@ -3,8 +3,10 @@
 // `toggleable`, `closeOnPress` and `window-blur`. Ours: with no `type` the trigger is described
 // only while open (Ark's), so `type` is what keeps the content in the page.
 import type { ComponentProps, ReactNode } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createController } from '../../../kernel/controller';
 import type { TooltipApi } from '../../../primitives/tooltip/tooltipPrimitive';
 import { query } from '../../../tests/dom';

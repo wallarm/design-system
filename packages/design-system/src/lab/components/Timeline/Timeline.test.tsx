@@ -3,6 +3,7 @@
 // `timeline` primitive (`interactive={false}`), the read indicator number, export and type parity.
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Timeline';
 import * as DsStories from '../../../components/Timeline/Timeline.stories';
 import { labStory, storyComponent } from '../../testing/labStory';
@@ -218,11 +219,12 @@ describe('look parity with components/Timeline', () => {
       'timeline-indicator': ['data-orientation'],
     },
   };
-  for (const name of ['Basic', 'WithContent', 'WithAgent', 'WithoutConnector'] as const)
+  for (const name of ['Basic', 'WithContent', 'WithAgent', 'WithoutConnector'] as const) {
     it(name, async () => {
       const Ds = storyComponent(DsStories, name);
       expect(await lookParity(labStory(LabStories[name]), <Ds />, opts)).toBe('');
     });
+  }
 });
 
 describe('Public API', () => {

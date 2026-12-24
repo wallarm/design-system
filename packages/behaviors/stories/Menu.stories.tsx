@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { PositionOptions } from '@wallarm-org/behaviors';
 import {
   MenuCheckboxItem,
@@ -19,6 +19,8 @@ import {
   MenuTriggerItem,
   Portal,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, ChevronDown, ChevronRight, Ellipsis } from './icons';
 
 const meta = {

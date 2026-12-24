@@ -1,7 +1,9 @@
 import type { ComponentPropsWithRef, FC } from 'react';
-import { cva } from 'class-variance-authority';
+
 import type { ChangeDetails, RadioGroupReason } from '@wallarm-org/behaviors';
 import { RadioGroupRoot } from '@wallarm-org/behaviors/react';
+import { cva } from 'class-variance-authority';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useFieldGroup } from '../Field/FieldContext';
@@ -11,8 +13,7 @@ export type RadioGroupValueChangeReason = RadioGroupReason;
 export type RadioGroupValueChangeDetails = ChangeDetails<RadioGroupValueChangeReason>;
 
 export interface RadioGroupProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   /** The checked item; `null` checks none. */
   value?: string | null;
   defaultValue?: string | null;

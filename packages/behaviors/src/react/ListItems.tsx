@@ -6,7 +6,9 @@
 // `Positioner` are optional; `destructive` and other looks go through `itemProps`; controlled
 // checkboxes and radio groups report through `onCheckedChange` and `onValueChange`.
 import { type JSXElementConstructor, type ReactNode, useEffect } from 'react';
+
 import { DEV, devWarn } from '#dev';
+
 import {
   cleanListData,
   cleanMenuData,

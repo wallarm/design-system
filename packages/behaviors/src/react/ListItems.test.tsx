@@ -3,9 +3,11 @@
 // our Listbox and Command with `ListItems` standing in for an `items` option (ours have none,
 // R302). Upstream has no list-items test: the rest are ours.
 import { StrictMode } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import type { ListData } from '../collections/listData';
 import { ListItems } from './ListItems';
 import * as Command from './parts/command/Command';

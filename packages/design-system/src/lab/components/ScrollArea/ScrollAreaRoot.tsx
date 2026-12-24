@@ -1,5 +1,7 @@
 import { createContext, type ReactElement } from 'react';
+
 import { createScrollAreaParts, useTestId as useKernelTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import type { ScrollAreaProps } from './ScrollArea';
 

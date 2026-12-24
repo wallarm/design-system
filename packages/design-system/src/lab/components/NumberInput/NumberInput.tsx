@@ -1,5 +1,5 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
-import type { VariantProps } from 'class-variance-authority';
+
 import type {
   ChangeDetails,
   ChangeSource,
@@ -14,6 +14,8 @@ import {
   NumberInputRoot,
   TestIdProvider,
 } from '@wallarm-org/behaviors/react';
+import type { VariantProps } from 'class-variance-authority';
+
 import {
   numberInputControlVariants,
   numberInputFieldVariants,
@@ -116,7 +118,8 @@ interface NumberInputOwnProps {
 
 /** The lab's own props (R67, NI2); the rest go on the root `div`. */
 export interface NumberInputProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, keyof NumberInputOwnProps | 'className' | 'dir'>,
+  extends
+    Omit<HTMLAttributes<HTMLDivElement>, keyof NumberInputOwnProps | 'className' | 'dir'>,
     NumberInputOwnProps,
     VariantProps<typeof numberInputRootVariants>,
     TestableProps {}

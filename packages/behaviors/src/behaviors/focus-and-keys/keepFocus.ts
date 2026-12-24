@@ -8,7 +8,7 @@ import { viewOf } from '../../kernel/narrow';
 
 // `closest` across shadow roots, and the focused element inside them.
 function composedClosest(node: Element, selector: string) {
-  for (let el: Element | null = node; el; ) {
+  for (let el: Element | null = node; el;) {
     const found = el.closest(selector);
     if (found) return found;
     const root = el.getRootNode();
@@ -19,7 +19,7 @@ function composedClosest(node: Element, selector: string) {
 
 /** Whether `parent` holds `node`, across the shadow roots between them. */
 export function composedContains(parent: Node, node: Node) {
-  for (let current: Node | null = node; current; ) {
+  for (let current: Node | null = node; current;) {
     if (parent.contains(current)) return true;
     const root = current.getRootNode();
     current = root instanceof ShadowRoot ? root.host : null;

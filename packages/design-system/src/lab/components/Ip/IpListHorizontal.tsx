@@ -1,5 +1,7 @@
 import { type ComponentProps, type FC, Fragment, type ReactElement, type Ref } from 'react';
+
 import { useMergedRef } from '@wallarm-org/behaviors/react';
+
 import { OVERFLOW_RESERVE_SPACE } from '../../../components/Ip/IpList/constants';
 import { IpListOverflowBadge } from '../../../components/Ip/IpList/IpListOverflowBadge';
 import { IpListSeparator } from '../../../components/Ip/IpList/IpListSeparator';
@@ -52,7 +54,7 @@ export const IpListHorizontal: FC<IpListHorizontalProps> = ({
         data-type='horizontal'
         data-testid={testId}
         // `w-full` pins the width to the parent track, so the list reflows when it widens (DS).
-        className={cn('flex items-center gap-6 w-full min-w-0 max-w-full', className)}
+        className={cn('flex w-full max-w-full min-w-0 items-center gap-6', className)}
       >
         {visibleItems.map((item, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: order-preserving prefix slice from useOverflowItems

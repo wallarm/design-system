@@ -1,6 +1,8 @@
 import { type FC, type ReactNode, useContext, useEffect } from 'react';
+
 import type { ChangeDetails, PositionOptions, TooltipReason } from '@wallarm-org/behaviors';
 import { TooltipRoot, useTooltipState } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { SuppressTooltipsContext } from './SuppressTooltipsContext';
 

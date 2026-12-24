@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn } from '../../../../utils/cn';
 import { buttonClass, noteClass, surfaceClass } from './classes';
 import { Board, BoardNote, BoardReset, BoardWorld } from './viewport.primitive';
@@ -64,7 +65,7 @@ export const PanAnywhere: StoryFn<typeof meta> = () => (
             y={step.y}
             className={cn(
               buttonClass,
-              'absolute h-36 w-104 whitespace-nowrap text-xs aria-pressed:bg-bg-light-brand',
+              'absolute h-36 w-104 text-xs whitespace-nowrap aria-pressed:bg-bg-light-brand',
             )}
           >
             {step.label}

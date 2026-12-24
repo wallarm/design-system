@@ -1,4 +1,5 @@
 import { createContext, type Ref, type RefCallback, useContext, useLayoutEffect } from 'react';
+
 import { type Attrs, fieldControlAttrs } from '@wallarm-org/behaviors';
 import { useFieldSetState, useFieldState, useMergedRef } from '@wallarm-org/behaviors/react';
 
@@ -17,23 +18,21 @@ export interface FieldContextValue {
 
 /** The enclosing Field's state and ids; `undefined` outside a Field (and in a fieldset-mode one). */
 export const useField = (): FieldContextValue | undefined =>
-  useFieldState(
-    (state, _api, id): FieldContextValue => ({
-      disabled: state.disabled,
-      invalid: state.invalid,
-      readOnly: state.readOnly,
-      required: state.required,
-      ids: {
-        root: id('root'),
-        control: id('control'),
-        label: id('label'),
-        helperText: id('description'),
-        errorText: id('error'),
-      },
-      ariaDescribedby: state.described ? id('description') : undefined,
-      ariaLabelledby: state.labelled ? id('label') : undefined,
-    }),
-  );
+  useFieldState((state, _api, id): FieldContextValue => ({
+    disabled: state.disabled,
+    invalid: state.invalid,
+    readOnly: state.readOnly,
+    required: state.required,
+    ids: {
+      root: id('root'),
+      control: id('control'),
+      label: id('label'),
+      helperText: id('description'),
+      errorText: id('error'),
+    },
+    ariaDescribedby: state.described ? id('description') : undefined,
+    ariaLabelledby: state.labelled ? id('label') : undefined,
+  }));
 
 /** `null` fences a control from the enclosing Field: it takes no control id or description (R64). */
 export const FieldControlScope = createContext<null | undefined>(undefined);
@@ -48,14 +47,12 @@ export interface FieldControl {
 /** What a lab control renders inside a Field; `undefined` outside one or under `FieldControlScope value={null}`. */
 export const useFieldControl = (): FieldControl | undefined => {
   const fenced = useContext(FieldControlScope) === null;
-  const control = useFieldState(
-    (state, api, id): FieldControl => ({
-      // This render's ids: `api.id` reads the committed ones, a render behind a consumer part id.
-      attrs: fieldControlAttrs(state, id),
-      // The api's own function: stable, so React never re-runs it (a new one would re-adopt).
-      ref: api.adopt,
-    }),
-  );
+  const control = useFieldState((state, api, id): FieldControl => ({
+    // This render's ids: `api.id` reads the committed ones, a render behind a consumer part id.
+    attrs: fieldControlAttrs(state, id),
+    // The api's own function: stable, so React never re-runs it (a new one would re-adopt).
+    ref: api.adopt,
+  }));
   return fenced ? undefined : control;
 };
 

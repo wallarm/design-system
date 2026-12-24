@@ -2,6 +2,7 @@
 // The two radio-group cases come from `packages/core/test/focus-trap.test.ts`; the iframe cases
 // from `tests/specs/dialog.spec.ts` (1db765ac).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { ofType } from '../../tests/dom';
 import { bindPersistentLayer, pushLayer } from '../popups-and-layers/layers';
 import { insideActiveTrap, trapFocus } from './focusTrap';

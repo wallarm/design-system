@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartLegend, ChartRows } from '@wallarm-org/behaviors/react';
+
 import { chartLegendClasses, cn } from '../../../recipes';
 import { DataChartLegendItem } from './DataChartLegendItem';
 

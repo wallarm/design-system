@@ -3,6 +3,7 @@
 // constants (min thumb 20, strict overflow, no clamp: the browser clamps); the at-sides cases pin
 // Zag's `getScrollSides`.
 import { describe, expect, test } from '@rstest/core';
+
 import {
   draggedPosition,
   jumpPosition,

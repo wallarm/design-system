@@ -1,5 +1,6 @@
 // UI SDK has no unit test for `createAutoScroll`: this pins what its file promises.
 import { afterEach, expect, rs, test } from '@rstest/core';
+
 import { createAutoScroll } from './autoScroll';
 
 afterEach(() => {

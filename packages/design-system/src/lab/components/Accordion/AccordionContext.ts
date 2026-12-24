@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+
 import type { AccordionVariant } from '../../../components/Accordion/AccordionContext';
 
 export interface AccordionContextValue {

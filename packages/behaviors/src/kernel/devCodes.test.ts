@@ -1,6 +1,8 @@
-import { expect, it } from '@rstest/core';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { expect, it } from '@rstest/core';
+
 import { DEV_CODES } from './dev';
 
 const SRC = join(__dirname, '..');

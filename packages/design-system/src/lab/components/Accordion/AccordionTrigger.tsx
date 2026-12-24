@@ -1,10 +1,12 @@
 import type { ComponentPropsWithRef, FC } from 'react';
-import { cva } from 'class-variance-authority';
+
 import {
   AccordionHeading as HeadingPart,
   AccordionIndicator as IndicatorPart,
   AccordionTrigger as TriggerPart,
 } from '@wallarm-org/behaviors/react';
+import { cva } from 'class-variance-authority';
+
 import {
   accordionIndicatorVariants,
   accordionTriggerTitleVariants,
@@ -16,8 +18,7 @@ import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useAccordionContext, useAccordionItemContext } from './AccordionContext';
 
 export interface AccordionTriggerProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'disabled' | 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'disabled' | 'value'>, TestableProps {
   asChild?: boolean;
 }
 

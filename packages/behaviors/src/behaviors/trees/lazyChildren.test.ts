@@ -1,4 +1,5 @@
 import { describe, expect, it, rs } from '@rstest/core';
+
 import { createLazyChildren, type LoadStatus } from './lazyChildren';
 
 const deferred = <T>() => {

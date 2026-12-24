@@ -38,18 +38,16 @@ export const TRAFFIC_AFTER = trafficChart(
 const responsePage = (status: string, statusColor: string, lines: string[], centered = false) =>
   svgUrl(
     `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360" viewBox="0 0 800 360" ${FONT}>` +
-      '<rect width="800" height="360" fill="#0f172a"/>' +
-      '<rect x="0" y="0" width="800" height="48" fill="#1e293b"/>' +
+      `<rect width="800" height="360" fill="#0f172a"/>` +
+      `<rect x="0" y="0" width="800" height="48" fill="#1e293b"/>` +
       `<text x="24" y="30" font-size="14" fill="#cbd5e1" font-family="Menlo,monospace">GET /search?q=' OR 1=1-- HTTP/1.1</text>` +
-      `<text x="776" y="30" font-size="14" font-weight="700" fill="${statusColor}" text-anchor="end" font-family="Menlo,monospace">${status}</text>` +
-      lines
+      `<text x="776" y="30" font-size="14" font-weight="700" fill="${statusColor}" text-anchor="end" font-family="Menlo,monospace">${status}</text>${lines
         .map((line, i) =>
           centered
             ? `<text x="400" y="${120 + i * 36}" font-size="${i === 0 ? 28 : 16}" font-weight="${i === 0 ? 700 : 400}" fill="${i === 0 ? statusColor : '#e2e8f0'}" text-anchor="middle" font-family="Menlo,monospace">${line}</text>`
             : `<text x="24" y="${92 + i * 28}" font-size="15" fill="#e2e8f0" font-family="Menlo,monospace">${line}</text>`,
         )
-        .join('') +
-      '</svg>',
+        .join('')}</svg>`,
   );
 
 export const RESPONSE_BEFORE = responsePage('200 OK', '#f87171', [

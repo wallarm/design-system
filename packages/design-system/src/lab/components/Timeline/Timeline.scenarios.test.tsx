@@ -2,6 +2,7 @@
 // (R364).
 import { describe, expect, it } from '@rstest/core';
 import { screen } from '@testing-library/react';
+
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './Timeline.stories';
 

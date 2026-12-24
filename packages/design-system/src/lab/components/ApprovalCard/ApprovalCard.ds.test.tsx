@@ -1,8 +1,9 @@
 // components/ApprovalCard/ApprovalCard.test.tsx on the lab twin: only the import lines change.
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
-import { TestIdProvider } from '../../../utils/testId';
+
 import { ApprovalCard, ApprovalCardActions, ApprovalCardContent, type ApprovalCardStatus } from '.';
+import { TestIdProvider } from '../../../utils/testId';
 
 const renderCard = (status?: ApprovalCardStatus, extra: Record<string, string> = {}) =>
   render(

@@ -4,8 +4,10 @@
 // in for upstream's buttons.
 
 import type { ReactNode } from 'react';
+
 import { afterEach, expect, it } from '@rstest/core';
 import { cleanup, render } from '@testing-library/react';
+
 import * as Dialog from '../react/parts/dialog/Dialog';
 import { type Agent, createAgent } from './index';
 import { offPage } from './registry';

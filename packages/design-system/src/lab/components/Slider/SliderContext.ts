@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+
 import type { SliderMark } from '../../../components/Slider/types';
 
 export interface SliderContextValue {

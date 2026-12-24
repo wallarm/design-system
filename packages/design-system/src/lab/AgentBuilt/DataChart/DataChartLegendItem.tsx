@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartLegendItem, useChartState } from '@wallarm-org/behaviors/react';
+
 import { chartLegendItemClasses, chartSeriesColor, cn, focusRingClasses } from '../../../recipes';
 import { dotClasses } from './classes';
 

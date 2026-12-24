@@ -1,6 +1,7 @@
 // Every primitive renders on a server from state alone (R308); an exempt one is
 // checked in coverage.test.ts that it still fails.
 import { describe, expect, it } from '@rstest/core';
+
 import { exempt } from './coverageExemptions';
 import { FIXTURES } from './fixtures';
 

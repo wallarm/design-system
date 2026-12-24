@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/Card';
 import { HStack, VStack } from '../../../components/Stack';
 import { ScanLine, Shapes, Zap } from '../../../icons';

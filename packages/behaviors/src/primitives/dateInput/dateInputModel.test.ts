@@ -2,6 +2,7 @@
 // The "segments" cases are ported from UI SDK `test/date-input.test.ts`; the parity tables pin the
 // DS oracle rows of recon date-input.md §2.1–§2.3 (written fresh, behavior sources cited).
 import { describe, expect, it } from '@rstest/core';
+
 import {
   boundsOf,
   constrainFields,

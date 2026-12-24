@@ -5,18 +5,20 @@
 // (R304). Upstream has no React `useShortcut` test: those cases and the trigger and menu item
 // cases after them are ours.
 import { type RefObject, useRef } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import { setPlatform } from '../behaviors/focus-and-keys/shortcut';
 import { shortcuts } from '../behaviors/focus-and-keys/shortcuts';
 import type { ChangeDetails } from '../kernel/types';
 import type { DialogReason } from '../primitives/dialog/dialogPrimitive';
 import { trustedEvent } from '../testing/input';
 import { MenuItems } from './ListItems';
-import { Portal } from './Portal';
 import * as Dialog from './parts/dialog/Dialog';
 import * as Menu from './parts/menu/Menu';
 import * as Popover from './parts/popover/Popover';
+import { Portal } from './Portal';
 import { useShortcut, useShortcutHint } from './useShortcut';
 
 const press = (init: KeyboardEventInit, target: Element = document.body) => {

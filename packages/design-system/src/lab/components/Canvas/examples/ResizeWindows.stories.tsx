@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Lock } from '../../../../icons';
 import { buttonClass } from './classes';
 import {
@@ -47,7 +48,7 @@ export const ResizeWindows: StoryFn<typeof meta> = () => (
           <DesktopWindow
             key={key}
             value={key}
-            className='group box-border cursor-move touch-none overflow-hidden rounded-8 bg-bg-surface-1 text-sm text-text-primary shadow-sm data-resizing:z-1 data-resizing:shadow-md aria-disabled:cursor-default aria-disabled:text-text-disable-primary aria-disabled:shadow-none aria-disabled:ring-1 aria-disabled:ring-inset aria-disabled:ring-border-primary-light'
+            className='group box-border cursor-move touch-none overflow-hidden rounded-8 bg-bg-surface-1 text-sm text-text-primary shadow-sm aria-disabled:cursor-default aria-disabled:text-text-disable-primary aria-disabled:shadow-none aria-disabled:ring-1 aria-disabled:ring-border-primary-light aria-disabled:ring-inset data-resizing:z-1 data-resizing:shadow-md'
           >
             <div
               data-slot='resize-titlebar'
@@ -62,7 +63,7 @@ export const ResizeWindows: StoryFn<typeof meta> = () => (
             </div>
             <DesktopCorner
               box={key}
-              className='absolute right-3 bottom-3 size-12 bg-[linear-gradient(135deg,transparent_50%,var(--color-border-primary)_50%)] before:absolute before:-inset-12 before:content-[""] group-aria-disabled:bg-[linear-gradient(135deg,transparent_50%,var(--color-border-primary-light)_50%)]'
+              className='absolute right-3 bottom-3 size-12 bg-[linear-gradient(135deg,transparent_50%,var(--color-border-primary)_50%)] group-aria-disabled:bg-[linear-gradient(135deg,transparent_50%,var(--color-border-primary-light)_50%)] before:absolute before:-inset-12 before:content-[""]'
             />
           </DesktopWindow>
         ))}

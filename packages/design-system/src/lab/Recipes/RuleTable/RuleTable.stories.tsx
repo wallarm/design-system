@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cardRecipe, cn, kbdRecipe } from '../../../recipes';
 // The story is named after the component, so the root comes in under another name.
 import {

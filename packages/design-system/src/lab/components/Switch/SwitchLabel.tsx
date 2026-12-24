@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { SwitchLabel as LabelPart } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 

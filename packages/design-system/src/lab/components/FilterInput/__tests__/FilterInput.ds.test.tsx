@@ -2,9 +2,11 @@
 // renamed props (filter-input-api #1, #3 in lab/MIGRATION.md): `error=` → `invalid=`, `onChange=` → `onValueChange=`.
 // Its casts are narrowed instead (`defined`, `ofType`, `query`).
 import { useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import type {
   Condition,
   ExprNode,
@@ -144,7 +146,7 @@ describe('FilterInput', () => {
 
   describe('keyboard hint', () => {
     it('shows keyboard hint when showKeyboardHint is true', () => {
-      render(<FilterInput fields={sampleFields} showKeyboardHint={true} />);
+      render(<FilterInput fields={sampleFields} showKeyboardHint />);
 
       expect(screen.getByText('K')).toBeInTheDocument();
     });
@@ -158,13 +160,13 @@ describe('FilterInput', () => {
 
   describe('error state', () => {
     it('applies error border when error is true', () => {
-      render(<FilterInput data-testid='fi' fields={sampleFields} invalid={true} />);
+      render(<FilterInput data-testid='fi' fields={sampleFields} invalid />);
       const field = screen.getByTestId('fi');
       expect(field).toHaveClass('border-border-strong-danger');
     });
 
     it('sets aria-invalid when error is true', () => {
-      render(<FilterInput fields={sampleFields} invalid={true} />);
+      render(<FilterInput fields={sampleFields} invalid />);
       const input = screen.getByRole('combobox');
       expect(input).toHaveAttribute('aria-invalid', 'true');
     });

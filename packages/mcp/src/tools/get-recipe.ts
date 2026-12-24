@@ -1,4 +1,5 @@
 import type { RecipeMetadata } from '@wallarm-org/mcp-core';
+
 import { coverage, words } from './search-component';
 
 const IMPORT = '@wallarm-org/design-system/recipes';
@@ -11,17 +12,20 @@ const listLine = (r: RecipeMetadata) => `- **${r.name}** (${r.kind}) — ${r.rol
  */
 const sampleValue = (options: string[], fallback: string | undefined): string | undefined => {
   if (fallback !== undefined) return fallback;
-  if (options.every(o => o === 'true' || o === 'false'))
+  if (options.every(o => o === 'true' || o === 'false')) {
     return options.includes('false') ? 'false' : undefined;
+  }
   return options[0];
 };
 
 /** `get_recipe`: one DS recipe's import, variants and defaults; no name lists every recipe by role. */
 export function getRecipeText(recipes: RecipeMetadata[] | undefined, name?: string): string {
-  if (!recipes?.length)
+  if (!recipes?.length) {
     return 'This @wallarm-org/design-system version ships no recipes (`@wallarm-org/design-system/recipes`). Upgrade the design system.';
-  if (!name)
+  }
+  if (!name) {
     return `# DS recipes\n\nClass strings of DS components, without Ark: \`import { … } from '${IMPORT}'\`. A \`recipe\` is a function of its variants, \`classes\` a string.\n\n${recipes.map(listLine).join('\n')}`;
+  }
   const key = name.trim().toLowerCase();
   const recipe = recipes.find(r => r.name.toLowerCase() === key);
   if (!recipe) {

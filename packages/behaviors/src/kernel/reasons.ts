@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { DEV, devWarn } from '#dev';
+
 import { prop } from './narrow';
 
 /**

@@ -4,6 +4,7 @@
 // Some touch browsers, like iOS in-app webviews, blur the field at the end of a
 // tap on an item, before the tap's click.
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
+
 import { autocomplete } from '../primitives/autocomplete/autocompletePrimitive';
 import { combobox } from '../primitives/combobox/comboboxPrimitive';
 import { mount } from '../testing/mount';

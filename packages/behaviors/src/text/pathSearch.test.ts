@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
+
 import { setMatchLocale } from './match';
 import { type PathNode, pathSearch } from './pathSearch';
 

@@ -3,9 +3,11 @@
 // nothing an agent lists, so its `started` has no case here.)
 
 import type { ReactElement } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 import { createAgent } from '@wallarm-org/behaviors/agent';
+
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '../components/HoverCard';
 import {
   ImageCropper,

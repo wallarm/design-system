@@ -12,6 +12,7 @@ import {
   settleDraft,
   slotProps,
 } from '@wallarm-org/behaviors';
+
 import { clampBox, type DashboardLayout, placeWidget, sameLayout, type WidgetBox } from './layout';
 
 /** Why the layout changed: a pointer drag, a keyboard drop, or a call from code (an agent). */
@@ -89,11 +90,13 @@ const message = (type: Step, label: string, action: DashboardGridAction, box: Wi
     action === 'move'
       ? `column ${box.x + 1}, row ${box.y + 1}`
       : `${plural(box.w, 'column')} by ${plural(box.h, 'row')}`;
-  if (type === 'grab')
+  if (type === 'grab') {
     return action === 'move' ? `Picked up ${label}, ${at}.` : `Resizing ${label}, ${at}.`;
+  }
   if (type === 'move') return `${label}, ${at}.`;
-  if (type === 'drop')
+  if (type === 'drop') {
     return action === 'move' ? `Dropped ${label} at ${at}.` : `Resized ${label} to ${at}.`;
+  }
   return action === 'move' ? `Moved ${label} back to ${at}.` : `${label} back to ${at}.`;
 };
 
@@ -234,8 +237,9 @@ export const dashboardGrid = definePrimitive({
       if (event.defaultPrevented || active?.pointer) return;
       const modified = event.altKey || event.ctrlKey || event.metaKey;
       if (!active) {
-        if (!modified && (event.key === ' ' || event.key === 'Enter') && grab(id, action, false))
+        if (!modified && (event.key === ' ' || event.key === 'Enter') && grab(id, action, false)) {
           event.preventDefault();
+        }
         return;
       }
       if (event.key === 'Tab') return cancel();
@@ -333,8 +337,9 @@ export const dashboardGrid = definePrimitive({
           // The copy is the widget in flight, not the slot it would land in, and no test finds it twice.
           copy.el.removeAttribute('data-moving');
           copy.el.removeAttribute('data-dragging');
-          for (const node of [copy.el, ...copy.el.querySelectorAll('[data-testid]')])
+          for (const node of [copy.el, ...copy.el.querySelectorAll('[data-testid]')]) {
             node.removeAttribute('data-testid');
+          }
         },
         onMove: ({ x, y, event }) => {
           event.preventDefault();
@@ -372,8 +377,9 @@ export const dashboardGrid = definePrimitive({
     const setLayout = (layout: DashboardLayout) => {
       const { value, columns, disabled } = ctx.store.get();
       const ids = Object.keys(value);
-      if (disabled || ids.length !== Object.keys(layout).length || !ids.every(id => layout[id]))
+      if (disabled || ids.length !== Object.keys(layout).length || !ids.every(id => layout[id])) {
         return false;
+      }
       // An agent's layout lands as given only when every box fits and none overlaps another.
       const next: DashboardLayout = {};
       for (const id of ids) {

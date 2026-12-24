@@ -1,12 +1,15 @@
 import type { FC, InputHTMLAttributes, Ref } from 'react';
+
 import { inputVariants } from '../../../components/Input/classes';
 import { InputGroup } from '../../../components/InputGroup/InputGroup';
 import { InputGroupAddon } from '../../../components/InputGroup/InputGroupAddon';
 import { Search } from '../../../icons';
 import { cn } from '../../../utils/cn';
 
-export interface DropdownMenuInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
+export interface DropdownMenuInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'type' | 'size'
+> {
   ref?: Ref<HTMLInputElement>;
 }
 

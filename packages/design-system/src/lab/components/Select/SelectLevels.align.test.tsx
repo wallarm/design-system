@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { createListCollection, type SelectDataItem } from './collection';
 import { Select } from './Select';
 import { SelectButton } from './SelectButton';

@@ -3,6 +3,7 @@
 // are NumericBadge.ds.test.tsx (the DS tests on the twin).
 
 import { describe, expect, it } from '@rstest/core';
+
 import * as DsIndex from '../../../components/NumericBadge';
 import { lookParity } from '../../testing/lookParity';
 import * as LabIndex from './index';
@@ -24,7 +25,7 @@ const combinations = [
 ] as const;
 
 describe('look parity with components/NumericBadge', () => {
-  for (const size of ['default', 'small'] as const)
+  for (const size of ['default', 'small'] as const) {
     for (const [type, color] of combinations)
       it(`${type} ${color}, ${size}`, async () => {
         expect(
@@ -38,6 +39,7 @@ describe('look parity with components/NumericBadge', () => {
           ),
         ).toBe('');
       });
+  }
 
   it('asChild button', async () => {
     expect(

@@ -1,10 +1,12 @@
 import { type FC, type HTMLAttributes, type ReactNode, type Ref, useContext } from 'react';
+
 import {
   HoverCardContent as ContentPart,
   HoverCardPositioner,
   Portal,
   useMergedRef,
 } from '@wallarm-org/behaviors/react';
+
 import {
   HoverCardReopenContext,
   HoverCardTriggerSideContext,
@@ -17,8 +19,7 @@ import { SuppressTooltipsContext } from '../Tooltip/SuppressTooltipsContext';
 import { HoverCardContentRefContext } from './HoverCardContentRefContext';
 
 export interface HoverCardContentProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'style'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'style'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
 }
@@ -49,7 +50,7 @@ export const HoverCardContent: FC<HoverCardContentProps> = ({
           className={cn(
             popoverSurfaceClassNames,
             // `!`: plain animate-none loses to data-[state=closed]:animate-out, so the close still faded.
-            'w-320 max-w-(--available-width) flex flex-col gap-6 motion-reduce:animate-none!',
+            'flex w-320 max-w-(--available-width) flex-col gap-6 motion-reduce:animate-none!',
             // Reopened mid-exit: HoverCard animates it from the exit's frame instead.
             reopenFrom && 'animate-none!',
             className,

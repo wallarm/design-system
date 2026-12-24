@@ -1,9 +1,11 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { StrictMode, useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { createParts } from '../../react/createParts';
 import { createRovingFocus } from './rovingFocus';
@@ -745,7 +747,7 @@ describe('createRovingFocus', () => {
               if (event.key === 'ArrowDown') return '9-1';
               if (event.key === 'Home') return items[0]?.key;
               const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-              if (step === undefined) return undefined;
+              if (step === undefined) return;
               const next = `${page}-${dayOf(from.key) + step}`;
               if (items.some(item => item.key === next)) return next;
               ctx.options().onPage?.(page + step);

@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The `fieldKeepsKey` cases are packages/core/test/roving.test.ts's "text fields in a roving group".
 import { describe, expect, it } from '@rstest/core';
+
 import { fieldKeeps, fieldKeepsKey, placeCaret } from './fieldKeeps';
 
 describe('text fields in a roving group', () => {

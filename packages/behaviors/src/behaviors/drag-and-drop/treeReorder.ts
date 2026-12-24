@@ -194,7 +194,7 @@ function blockMaxDepth(
   maxDepth?: number,
 ) {
   if (maxDepth === undefined) {
-    return undefined;
+    return;
   }
   const block = rows.filter(row => keys.has(row.key));
   const below = Math.max(...block.map(row => row.depth)) - (block[0]?.depth ?? 0);
@@ -290,7 +290,7 @@ function anchorIn(rows: readonly TreeReorderRow[], index: number, rest: readonly
   const at = rest.findIndex(row => row.key === parentKey);
   const parentRow = rest[at];
   if (!parentRow) {
-    return undefined;
+    return;
   }
   return { before: rest[at + 1]?.key ?? null, depth: parentRow.depth + 1 };
 }

@@ -2,6 +2,10 @@
 // one an app could paste.
 
 import type { ReactElement } from 'react';
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,9 +16,8 @@ import {
   setAnnouncer,
   type TriggerDefinition,
 } from '@wallarm-org/behaviors';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkComponent, formatReport, keys, settle } from '@wallarm-org/behaviors/testing';
+
 import { defined, ofType } from '../testing/dom';
 import { labStory } from '../testing/labStory';
 import { scrollTo, stubScrollers } from '../testing/stubScrollers';

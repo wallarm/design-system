@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   APPROVAL_PENDING,
   CONVERSATION,
@@ -626,8 +628,8 @@ export const Overrides: StoryFn<typeof meta> = () => {
     setDsPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
   };
   const renderPart: ChatViewConfig['renderPart'] = part => {
-    if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return undefined;
-    if (!isAttackSummary(part.data)) return undefined;
+    if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return;
+    if (!isAttackSummary(part.data)) return;
     const { total, blocked } = part.data;
     return (
       <div
@@ -680,8 +682,8 @@ export const Overrides: StoryFn<typeof meta> = () => {
     );
 
   const dsRenderPart: DS.ChatViewConfig['renderPart'] = part => {
-    if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return undefined;
-    if (!isAttackSummary(part.data)) return undefined;
+    if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return;
+    if (!isAttackSummary(part.data)) return;
     const { total, blocked } = part.data;
     return (
       <div

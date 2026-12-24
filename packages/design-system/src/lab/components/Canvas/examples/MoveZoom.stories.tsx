@@ -1,7 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { type MouseEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { MovePoint } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn } from '../../../../utils/cn';
 import { buttonClass, moveBoardClass } from './classes';
 import { Canvas, CanvasAction, CanvasShape, CanvasSurface } from './moveZoom.primitive';
@@ -68,12 +70,12 @@ export const MoveZoom: StoryFn<typeof meta> = () => {
               value='circle'
               aria-label='Circle'
               data-shape='round'
-              className='absolute box-border size-48 touch-none cursor-grab rounded-full bg-bg-strong-primary shadow-xs focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary'
+              className='absolute box-border size-48 cursor-grab touch-none rounded-full bg-bg-strong-primary shadow-xs focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none'
             />
             <CanvasShape
               value='square'
               aria-label='Square'
-              className='absolute box-border size-48 touch-none cursor-grab rounded-8 bg-bg-surface-2 shadow-xs ring-1 ring-inset ring-border-strong-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary'
+              className='absolute box-border size-48 cursor-grab touch-none rounded-8 bg-bg-surface-2 shadow-xs ring-1 ring-border-strong-primary ring-inset focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none'
             />
           </CanvasSurface>
         </div>

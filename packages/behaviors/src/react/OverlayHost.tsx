@@ -7,13 +7,13 @@ import {
   useLayoutEffect,
   useSyncExternalStore,
 } from 'react';
+
 import {
   type OverlayEntry,
   type Overlays,
   overlays as sharedOverlays,
 } from '../behaviors/popups-and-layers/overlays';
 import { confirmQuestion, type HostedConfirm, isHostedConfirm } from '../primitives/dialog/confirm';
-import { Portal } from './Portal';
 import {
   Backdrop,
   Close,
@@ -23,6 +23,7 @@ import {
   Root,
   Title,
 } from './parts/dialog/Dialog';
+import { Portal } from './Portal';
 
 const noEntries: readonly OverlayEntry[] = [];
 

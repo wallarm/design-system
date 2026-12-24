@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { expect, it, rstest } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { setAnnouncer } from '@wallarm-org/behaviors';
@@ -10,6 +11,7 @@ import {
   keys,
   settle,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import { dashboardGrid } from './dashboardGridPrimitive';
 import {
@@ -419,8 +421,9 @@ it('an agent can find the grid and move and resize its widgets', async () => {
   const entries = agent
     .snapshot()
     .filter(entry => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed');
-  for (const entry of entries)
+  for (const entry of entries) {
     expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+  }
   expect(entries.map(entry => entry.label)).toContain('Dashboard');
   const result = await agent.act({
     steps: [

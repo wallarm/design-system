@@ -1,7 +1,9 @@
 import type { FC, ReactElement, ReactNode } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as Ds from '../../../components/Banner';
 import * as DsStories from '../../../components/Banner/Banner.stories';
 import { labStory, storyComponent } from '../../testing/labStory';

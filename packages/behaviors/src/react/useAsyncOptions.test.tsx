@@ -1,9 +1,11 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // UI SDK's "useAsyncOptions loads once React mounts" test (packages/react/test/lifecycle.test.tsx).
 import { StrictMode } from 'react';
+
 import { expect, test } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
+
 import { useAsyncOptions } from './useAsyncOptions';
 
 const signals: AbortSignal[] = [];

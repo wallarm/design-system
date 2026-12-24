@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import * as DSSelect from '../../../components/Select';
 import { HStack, VStack } from '../../../components/Stack';
 import { Earth, Info } from '../../../icons';

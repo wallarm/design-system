@@ -1,10 +1,12 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import type {
   AccordionHeadingLevel,
   ChangeDetails,
   DisclosureReason,
 } from '@wallarm-org/behaviors';
 import { AccordionRoot } from '@wallarm-org/behaviors/react';
+
 import type { AccordionVariant } from '../../../components/Accordion/AccordionContext';
 import { accordionRootVariants } from '../../../components/Accordion/classes';
 import { cn } from '../../../utils/cn';
@@ -16,8 +18,7 @@ export type AccordionValueChangeReason = DisclosureReason;
 export type AccordionValueChangeDetails = ChangeDetails<AccordionValueChangeReason>;
 
 interface AccordionBaseProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   variant?: AccordionVariant;
   /** Disables every item. */
   disabled?: boolean;

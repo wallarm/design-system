@@ -2,6 +2,7 @@
 // The inline script a component renders after its root, run the way the
 // browser's parser would: once per script element, with it as currentScript.
 import { afterEach, expect, test } from '@rstest/core';
+
 import { defined, queryAll } from '../../tests/dom';
 import {
   createCookieStorage,

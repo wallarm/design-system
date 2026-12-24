@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ListboxItem, ListboxItemText, ListboxRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn, listPanelClasses, menuItemRecipe } from '../../../recipes';
 
 const meta = {

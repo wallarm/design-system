@@ -1275,11 +1275,7 @@ export {
   type TooltipTriggerFrom,
   tooltip,
 } from './primitives/tooltip/tooltipPrimitive';
-export {
-  SPOTLIGHT_OFFSET,
-  SPOTLIGHT_RADIUS,
-  spotlightPath,
-} from './primitives/tour/spotlightPath';
+export { SPOTLIGHT_OFFSET, SPOTLIGHT_RADIUS, spotlightPath } from './primitives/tour/spotlightPath';
 export {
   type TourAction,
   type TourActions,
@@ -1376,12 +1372,7 @@ export {
   valueAt,
   wrap,
 } from './text/numberSteps';
-export {
-  PATH_SEPARATOR,
-  type PathMatch,
-  type PathNode,
-  pathSearch,
-} from './text/pathSearch';
+export { PATH_SEPARATOR, type PathMatch, type PathNode, pathSearch } from './text/pathSearch';
 export {
   type EditorChange,
   type EditorReplaceOptions,

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
+
 import { autoPosition, resolvePlacement } from './position';
 
 // A list of boxes, as `getClientRects` gives them.

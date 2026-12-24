@@ -212,11 +212,13 @@ function trackModality(doc: Document) {
   // An accessor (a devtools or test hook, as Storybook's) takes the patch through its setter;
   // a data property keeps its descriptor (enumerable, configurable) and only the value changes.
   if (descriptor?.set) proto.focus = patched;
-  else if (!descriptor?.get)
+  else if (!descriptor?.get) {
     Object.defineProperty(proto, 'focus', { ...descriptor, value: patched });
+  }
   for (const type of ['keydown', 'keyup'] as const) doc.addEventListener(type, onKey, true);
-  for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const)
+  for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const) {
     doc.addEventListener(type, onPointer, true);
+  }
   doc.addEventListener('click', onClick, true);
   win.addEventListener('focus', onFocus, true);
   win.addEventListener('blur', () => {
@@ -333,8 +335,9 @@ export const tooltip = definePrimitive({
     // Ark has no veto here: a cancel is ignored, so only one stays open. Controlled, the parent decides.
     const self = {
       close: () => {
-        if (!setOpen(false, 'tooltip-switch') && options().open === undefined)
+        if (!setOpen(false, 'tooltip-switch') && options().open === undefined) {
           store.set({ open: false });
+        }
       },
     };
     const visible = () => shared.openTooltip === self;

@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ChangeDetails, setAnnouncer } from '@wallarm-org/behaviors';
+
 import { defined } from '../../testing/dom';
 import type { Equals } from '../../testing/typeEquals';
 import {

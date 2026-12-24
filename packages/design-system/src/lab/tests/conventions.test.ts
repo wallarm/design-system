@@ -2,10 +2,12 @@
 // (cheap, like noArk.test.ts): keyed details names (§4), details that carry `source` (§2), no
 // `error` prop (§10), no method-syntax callbacks (§2).
 
-import { describe, expect, it } from '@rstest/core';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import { labTwins } from '../../../scripts/dsFolder';
 import type { CalendarApplyButtonProps, CalendarResetButtonProps } from '../components/Calendar';
 import type {
@@ -68,11 +70,11 @@ const exportedTypes = (source: string): string[] => {
 const unkeyedDetails = (root: string): string[] =>
   labTwins(root)
     .map(twin => join(root, twin, 'index.ts'))
-    .flatMap(file => {
-      return exportedTypes(readFileSync(file, 'utf8'))
+    .flatMap(file =>
+      exportedTypes(readFileSync(file, 'utf8'))
         .filter(name => name.endsWith('Details') && !DETAILS_NAME.test(name))
-        .map(name => `${relative(root, file)}: ${name}`);
-    });
+        .map(name => `${relative(root, file)}: ${name}`),
+    );
 
 const scan = (files: string[], root: string, pattern: RegExp): string[] =>
   files.flatMap(file =>

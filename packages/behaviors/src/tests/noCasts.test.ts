@@ -2,9 +2,11 @@
 // in guides/ and skills/), tests and stories included. What counts as a cast, laundered forms
 // included: `scripts/castScan.ts`. Babel parses the files: TypeScript 7 has no JS API.
 
-import { describe, expect, it } from '@rstest/core';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import {
   type Allowed,
   castsInAst,

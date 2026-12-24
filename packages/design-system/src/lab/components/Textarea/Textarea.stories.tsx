@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import { Button } from '../../../components/Button';
 import { InputGroup } from '../../../components/InputGroup/InputGroup';
 import { InputGroupAddon } from '../../../components/InputGroup/InputGroupAddon';
@@ -207,7 +209,7 @@ export const WithFooter: Story = args => {
                   </Button>
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent className='w-304 h-290 overscroll-none'>
+                <DropdownMenuContent className='h-290 w-304 overscroll-none'>
                   <DropdownMenuLabel className='sticky top-0 z-50 bg-bg-surface-2'>
                     Always allowed in this conversation
                   </DropdownMenuLabel>
@@ -251,7 +253,7 @@ export const WithFooter: Story = args => {
                       <Settings2 />
                     </DS.Button>
                   </DS.DropdownMenuTrigger>
-                  <DS.DropdownMenuContent className='w-304 h-290 overscroll-none'>
+                  <DS.DropdownMenuContent className='h-290 w-304 overscroll-none'>
                     <DS.DropdownMenuLabel className='sticky top-0 z-50 bg-bg-surface-2'>
                       Always allowed in this conversation
                     </DS.DropdownMenuLabel>

@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { useDateFormat } from '../../../components/DateFormatProvider/useDateFormat';
 // The DS file: an `li` and its unread context, no Ark.
 import { useNotificationCenterItemUnread } from '../../../components/NotificationCenter/NotificationCenterItem';
@@ -9,8 +10,7 @@ import { Indicator } from '../Indicator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
 export interface NotificationCenterItemTimeProps
-  extends Omit<HTMLAttributes<HTMLTimeElement>, 'children'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLTimeElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLTimeElement>;
   /** ISO string, Date or Unix timestamp (ms). A date-only `YYYY-MM-DD` is local midnight. */
   value: string | Date | number;

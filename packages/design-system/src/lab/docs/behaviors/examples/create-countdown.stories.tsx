@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { createCountdown } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonRecipe, cn } from '../../../../recipes';
 
 // The example of the "createCountdown" page: a notice that closes on its own, paused on hover.

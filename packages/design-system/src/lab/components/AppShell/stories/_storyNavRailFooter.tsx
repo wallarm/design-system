@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import type { Theme } from '../../../../components/ThemeProvider';
 import { Settings } from '../../../../icons';
 import { NavRailFooter, NavRailItem } from '../../NavRail';

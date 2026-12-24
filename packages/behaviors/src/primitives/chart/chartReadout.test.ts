@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { rowsToMatrix, rowsToSeries } from '../../collections/chartData';
 import { chartSummary, columnText, pointInfo, pointText } from './chartReadout';
 

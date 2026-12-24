@@ -2,6 +2,7 @@
 // @rstest-environment node
 // Storage on the server: only a cookie, read from the request's header.
 import { expect, test } from '@rstest/core';
+
 import { createCookieStorage, createLocalStorage, createSessionStorage } from './storage';
 
 test('localStorage and sessionStorage are unavailable on the server', () => {

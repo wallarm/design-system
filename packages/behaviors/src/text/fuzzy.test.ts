@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { fuzzyFilter, fuzzyScore } from './fuzzy';
 import { matchRanges, setMatchLocale } from './match';
 

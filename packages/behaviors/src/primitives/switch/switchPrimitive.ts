@@ -12,11 +12,10 @@ import {
 export type SwitchReason = CheckboxReason;
 
 /** @experimental */
-export interface SwitchOptions
-  extends Omit<
-    CheckboxOptions,
-    'checked' | 'defaultChecked' | 'onCheckedChange' | 'parent' | 'controls'
-  > {
+export interface SwitchOptions extends Omit<
+  CheckboxOptions,
+  'checked' | 'defaultChecked' | 'onCheckedChange' | 'parent' | 'controls'
+> {
   /** On or off; pass it with `onCheckedChange` to control it. */
   checked?: boolean;
   /** On or off at first, uncontrolled. */

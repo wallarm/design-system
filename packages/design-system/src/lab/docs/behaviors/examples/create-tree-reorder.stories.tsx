@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   type ChangeDetails,
   createChange,
@@ -13,6 +12,8 @@ import {
   treeReorderMessage,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   ArrowLeft,
   ArrowRight,
@@ -47,10 +48,10 @@ const panel = cn(listPanelClasses, 'flex w-[360px] max-w-full flex-col p-8');
 const row = cn(
   treeRowRecipe({ interactive: true }),
   focusRingClasses,
-  'min-h-32 gap-8 rounded-6 text-sm text-text-primary cursor-grab ps-[calc(8px+var(--depth)*16px)]',
+  'min-h-32 cursor-grab gap-8 rounded-6 ps-[calc(8px+var(--depth)*16px)] text-sm text-text-primary',
   '[&>svg]:icon-xs [&>svg]:shrink-0 [&>svg]:text-text-secondary',
   'data-moving:bg-bg-light-brand!',
-  'data-dragging:outline-1 data-dragging:outline-dashed data-dragging:-outline-offset-1 data-dragging:outline-border-brand',
+  'data-dragging:outline-1 data-dragging:-outline-offset-1 data-dragging:outline-border-brand data-dragging:outline-dashed',
   'data-drag-preview:bg-bg-surface-2! data-drag-preview:shadow-lg data-drag-preview:outline-none',
   'data-drag-preview:ring-1 data-drag-preview:ring-border-primary-light',
 );
@@ -457,8 +458,9 @@ const parentOf = (rows: readonly TreeReorderRow[], key: string) => {
 
 const pathOf = (rows: readonly TreeReorderRow[], key: string) => {
   const path: string[] = [];
-  for (let at = parentOf(rows, key); at; at = parentOf(rows, at))
+  for (let at = parentOf(rows, key); at; at = parentOf(rows, at)) {
     path.unshift(FILES[at]?.name ?? at);
+  }
   return path;
 };
 
@@ -624,7 +626,7 @@ const FileTree = createParts(fileTree, {
 
 const chevron = cn(
   'flex size-16 shrink-0 items-center justify-center text-icon-secondary [&_svg]:size-12',
-  'transition-transform rtl:-scale-x-100 in-aria-expanded:rotate-90 rtl:in-aria-expanded:-rotate-90',
+  'transition-transform in-aria-expanded:rotate-90 rtl:-scale-x-100 rtl:in-aria-expanded:-rotate-90',
 );
 const folderRow = cn(row, 'aria-[current]:bg-states-primary-default-alt');
 

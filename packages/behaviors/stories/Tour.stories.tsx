@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type {
   TourActions,
   TourEffectArgs,
@@ -20,6 +20,8 @@ import {
   TourSpotlight,
   TourTitle,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { X } from './icons';
 
 const meta = {

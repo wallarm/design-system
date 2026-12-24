@@ -2,12 +2,11 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as DsStories from '../../../components/InlineEdit/InlineEdit.stories';
 import { labStory, renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { CalendarBody, CalendarContent, CalendarGrids, CalendarTrigger } from '../Calendar';
-import * as LabStories from './InlineEdit.stories';
-import { LAB_CONTROL_CLASSES } from './InlineEditControl';
 import {
   InlineEdit,
   InlineEditControl,
@@ -15,6 +14,8 @@ import {
   InlineEditInput,
   InlineEditPreview,
 } from './index';
+import * as LabStories from './InlineEdit.stories';
+import { LAB_CONTROL_CLASSES } from './InlineEditControl';
 
 const flush = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
 

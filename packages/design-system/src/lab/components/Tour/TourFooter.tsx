@@ -1,4 +1,5 @@
 import { TourAction, TourProgress } from '@wallarm-org/behaviors/react';
+
 import { Button } from '../../../components/Button';
 import { HStack } from '../../../components/Stack';
 import { useTestId } from '../../../utils/testId';

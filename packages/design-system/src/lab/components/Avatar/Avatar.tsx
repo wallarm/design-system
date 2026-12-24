@@ -6,8 +6,10 @@ import {
   isValidElement,
   type Ref,
 } from 'react';
+
 import type { ChangeSource } from '@wallarm-org/behaviors';
 import { AvatarRoot } from '@wallarm-org/behaviors/react';
+
 import { AvatarContent } from '../../../components/Avatar/AvatarContent';
 import { AvatarSizeProvider } from '../../../components/Avatar/AvatarContext';
 import { type AvatarSize, avatarVariants } from '../../../components/Avatar/classes';

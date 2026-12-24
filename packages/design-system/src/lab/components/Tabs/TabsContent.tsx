@@ -1,11 +1,12 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { TabsContent as ContentPart } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 
 export interface TabsContentProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   value: string;
   /** Children mount on the panel's first selection and then stay mounted while hidden (DS `unmountOnExit={false}`). */
   keepMounted?: boolean;

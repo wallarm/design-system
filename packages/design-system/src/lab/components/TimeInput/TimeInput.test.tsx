@@ -3,12 +3,14 @@
 // of recon date-input.md §6 as jsdom tests, the public API (time-input-api) and look parity against
 // the DS stories. The shared body is covered in depth by lab/components/DateInput/DateInput.test.tsx.
 import type { ReactElement } from 'react';
+
 import { Time } from '@internationalized/date';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
 import { HStack, VStack } from '../../../components/Stack';
 import {

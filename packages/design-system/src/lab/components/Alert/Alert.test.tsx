@@ -6,6 +6,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as DsIndex from '../../../components/Alert';
 import * as DsStories from '../../../components/Alert/Alert.stories';
 import { labStory, storyComponent } from '../../testing/labStory';

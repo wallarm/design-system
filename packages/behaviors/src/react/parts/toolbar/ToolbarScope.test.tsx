@@ -3,9 +3,11 @@
 // packages/web/test/toolbar-rendered-toggle.test.ts, on our React parts: a toggle group (UI SDK's
 // segmented control) and toggles join through `scope`. The caret cases are ours.
 import { type ReactNode, useState } from 'react';
+
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { ofType } from '../../../tests/dom';
 import { Root as ToggleRoot } from '../toggle/Toggle';
 import { Item as GroupItem, Root as GroupRoot } from '../toggleGroup/ToggleGroup';

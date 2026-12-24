@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { emulateAndroidBack, openCloseWatchers, pressBack } from '../../tests/androidBack';
 import { defined, ofType } from '../../tests/dom';
 import {

@@ -1,6 +1,8 @@
 import { createContext, type ReactNode, useContext } from 'react';
+
 import { isParentKey, type PathMatch, type PathNode } from '@wallarm-org/behaviors';
 import { useSelectLevels, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { useSelectContext } from '../Select/SelectContext';
 import {
   type FilterCascadeAccessors,

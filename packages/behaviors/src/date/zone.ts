@@ -41,7 +41,7 @@ function toLocalDateTime(instant: Date | number | string, timeZone?: string): IS
  * `RangeError` on a value that isn't a real date or date-time.
  * @stable
  */
-function fromLocalDateTime(value: ISODate | ISODateTime): Date {
+function fromLocalDateTime(value: ISODate): Date {
   const [datePart = '', timePart] = value.split('T');
   const date = dateParts(datePart);
   const time = timePart === undefined ? { hour: 0, minute: 0 } : timeParts(timePart);

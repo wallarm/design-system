@@ -3,6 +3,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { renderStory, runFor, withFakeTimers } from '../../testing/labStory';
 import * as Stories from './HoverCard.stories';
 

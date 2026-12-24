@@ -231,8 +231,9 @@ function caretAfter(before: string, after: string, position: number) {
   while (
     suffix < Math.min(tail.length, after.length - prefix) &&
     tail[tail.length - 1 - suffix] === after[after.length - 1 - suffix]
-  )
+  ) {
     suffix++;
+  }
   if (head.length > 0 && prefix >= head.length) return prefix;
   if (suffix >= tail.length) return after.length - suffix;
   if (prefix > 0) return prefix;
@@ -455,8 +456,9 @@ export const numberInput = definePrimitive({
       const text = format(clamps ? clamp(orZero(number), state.min, state.max) : number);
       // A commit ends typing even when the text stays, so later values show formatted (Zag).
       raw = false;
-      if (text !== state.text || (seeded && unformatted(text)))
+      if (text !== state.text || (seeded && unformatted(text))) {
         set(text, 'input-commit', event, true);
+      }
       show(selection);
       if (blur) notify(ctx, 'onFocusChange', false, { event: blur });
       if (blur && !clamps && outOfRange(asNumber(text), state)) invalidCheck(text, event);
@@ -479,8 +481,9 @@ export const numberInput = definePrimitive({
       setValue(value: number | string, event?: Event) {
         const state = store.get();
         let number = typeof value === 'number' ? value : asNumber(value);
-        if (!state.allowOverflow && !Number.isNaN(number))
+        if (!state.allowOverflow && !Number.isNaN(number)) {
           number = clamp(number, state.min, state.max);
+        }
         set(format(number), 'imperative', event);
         show();
       },
@@ -596,8 +599,9 @@ export const numberInput = definePrimitive({
             focus &&
             event.pointerType !== 'touch' &&
             input?.ownerDocument.activeElement !== input
-          )
+          ) {
             input?.focus({ preventScroll: true });
+          }
         };
         // Registered first, so the input has focus before the first step.
         el.addEventListener('pointerdown', onDown);
@@ -615,8 +619,9 @@ export const numberInput = definePrimitive({
     /** One stepper step; false once a hold should stop (at a bound, or without `spinOnPress`). */
     function spin(direction: number, event: Event) {
       const reason = direction > 0 ? 'increment-press' : 'decrement-press';
-      if (!canStep(store.get(), direction) || !stepBy(direction, steps().step, reason, event))
+      if (!canStep(store.get(), direction) || !stepBy(direction, steps().step, reason, event)) {
         return false;
+      }
       return (options().spinOnPress ?? true) && canStep(store.get(), direction);
     }
   },

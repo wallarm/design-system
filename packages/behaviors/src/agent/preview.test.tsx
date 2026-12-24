@@ -2,6 +2,7 @@
 // agent action.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
+
 import { createRovingFocus } from '../behaviors/focus-and-keys/rovingFocus';
 import { createPreview, type PreviewReason } from '../behaviors/moving-and-resizing/preview';
 import { createChange } from '../kernel/createChange';
@@ -57,8 +58,9 @@ const density = definePrimitive({
           if (
             api.preview.dragging() ||
             (event.relatedTarget instanceof Node && el.contains(event.relatedTarget))
-          )
+          ) {
             return;
+          }
           api.preview.clear({ reason: 'focus-out', event });
         },
       },

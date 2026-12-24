@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { createToggleGroupController } from '@wallarm-org/behaviors';
 import {
   ToggleGroupItem,
@@ -8,6 +8,8 @@ import {
   ToolbarItem,
   ToolbarRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ArrowLeft, ArrowRight, Minus } from './icons';
 
 const meta = {

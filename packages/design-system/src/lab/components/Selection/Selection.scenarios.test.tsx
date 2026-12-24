@@ -4,6 +4,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { defined, query } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './Selection.stories';

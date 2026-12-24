@@ -1,5 +1,2 @@
 // The shared panel part (DS: components/Drawer/DrawerBody.tsx).
-export {
-  PanelBody as DrawerBody,
-  type PanelBodyProps as DrawerBodyProps,
-} from './lib/PanelBody';
+export { PanelBody as DrawerBody, type PanelBodyProps as DrawerBodyProps } from './lib/PanelBody';

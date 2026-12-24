@@ -1,5 +1,7 @@
 import { createContext, type ReactNode, type RefObject, useRef } from 'react';
+
 import type { PositionOptions } from '@wallarm-org/behaviors';
+
 import { Tooltip, type TooltipOpenChangeDetails } from '../Tooltip';
 
 export interface OverflowTooltipProps {

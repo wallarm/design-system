@@ -4,11 +4,15 @@
 // the lab Input; line 150 (outside a Field) is 'FieldDescription and FieldError outside a Field'.
 
 import type { ComponentProps, FC, ReactElement, ReactNode } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+
+import * as Lab from '.';
 import * as Ds from '../../../components/Field';
 import { ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
@@ -16,7 +20,6 @@ import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Checkbox, CheckboxGroup, type CheckboxGroupProps, CheckboxLabel } from '../Checkbox';
 import { Input } from '../Input';
 import { RadioGroup, RadioGroupItem } from '../Radio';
-import * as Lab from '.';
 import { FieldControlScope } from './FieldContext';
 
 const {
@@ -134,8 +137,9 @@ describe('lab Field', () => {
       'separator',
       'set',
       'legend',
-    ])
+    ]) {
       expect(screen.getByTestId(`x--${slot}`)).toBeInTheDocument();
+    }
     // R61: a consumer test id on a sub-part is dropped, the slot id wins.
     expect(screen.queryByTestId('own')).toBeNull();
   });
@@ -480,8 +484,9 @@ describe('lab Field', () => {
       screen.getByTestId('regions--description').id,
     ]);
     // R58: the fieldset's invalid reaches every checkbox through the group.
-    for (const input of screen.getAllByRole('checkbox'))
+    for (const input of screen.getAllByRole('checkbox')) {
       expect(input).toHaveAttribute('aria-invalid', 'true');
+    }
   });
 
   describe('description and error wiring, with the lab Input', () => {

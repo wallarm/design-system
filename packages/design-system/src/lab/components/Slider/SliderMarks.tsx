@@ -1,8 +1,10 @@
 import { type FC, type Ref, useLayoutEffect } from 'react';
+
 import {
   SliderMarkerGroup as MarkerGroupPart,
   SliderMarker as MarkerPart,
 } from '@wallarm-org/behaviors/react';
+
 import {
   sliderMarkerClassNames,
   sliderMarkerGroupClassNames,

@@ -1,6 +1,8 @@
 import { useLayoutEffect, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,

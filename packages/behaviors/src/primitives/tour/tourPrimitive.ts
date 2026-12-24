@@ -1,4 +1,5 @@
 import { DEV } from '#dev';
+
 import { insideActiveTrap, trapFocus } from '../../behaviors/focus-and-keys/focusTrap';
 import { createReturnFocus } from '../../behaviors/focus-and-keys/returnFocus';
 import {
@@ -855,8 +856,9 @@ export const tour = definePrimitive({
           const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
           const back = rtl ? 'ArrowRight' : 'ArrowLeft';
           if (event.key === forward && ctx.api.hasNext()) ctx.api.next('list-navigation', event);
-          if (event.key === back && ctx.api.hasPrevious())
+          if (event.key === back && ctx.api.hasPrevious()) {
             ctx.api.previous('list-navigation', event);
+          }
           // Escape closes it before its ancestors hear the key (UI SDK f29cbc41).
           escapeLayer(ctx.el, event);
         },
@@ -924,7 +926,7 @@ export const tour = definePrimitive({
           else if (action === 'previous') api.previous('previous-press', event);
           else if (action === 'dismiss') api.dismiss('action', event);
           else if (action === 'skip') api.skip(event);
-          else
+          else {
             action({
               next: () => api.next('action', event),
               previous: () => api.previous('action', event),
@@ -932,6 +934,7 @@ export const tour = definePrimitive({
               skip: () => api.skip(event),
               goto: id => api.goto(id, 'action'),
             });
+          }
         },
       },
     },

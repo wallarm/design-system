@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import type { CalendarCell } from '@wallarm-org/behaviors';
 import {
   CalendarDay,
@@ -8,6 +9,7 @@ import {
   CalendarGrid as GridPart,
   useCalendarState,
 } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../../utils/cn';
 import { useTestId } from '../../../../utils/testId';
 import { useCalendarContext } from '../CalendarContext';
@@ -68,7 +70,7 @@ const Day: FC<{ cell: CalendarCell }> = ({ cell }) => {
   const { readOnly, today } = useCalendarContext();
   const dayId = useTestId('day');
   // Range mode: a day of the month on the other grid's side shows nothing (DS).
-  if (cell.hidden) return <td className='w-40 h-40' />;
+  if (cell.hidden) return <td className='h-40 w-40' />;
   const isToday = cell.date === today;
   const label = Number(cell.date.slice(8));
 

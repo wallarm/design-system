@@ -9,10 +9,12 @@
 // overlay turns off while the backdrop still fades" (DS #517), the backdrop found by its test id,
 // plus a lab-only check that the backdrop still fades (the lab exit would end early, not hang).
 import { type FC, type ReactElement, type ReactNode, StrictMode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { Button } from '../../../components/Button';
 import * as DsIndex from '../../../components/Dialog';
 import type { DialogProps as DsDialogProps } from '../../../components/Dialog/Dialog';
@@ -1124,7 +1126,7 @@ const DS: Kit = DsIndex;
 
 const Placeholder = ({ tall = false }: { tall?: boolean }) => (
   <div
-    className={tall ? 'w-full rounded-12 bg-bg-surface-5 h-[100px]' : 'w-full rounded-12 h-[200px]'}
+    className={tall ? 'h-[100px] w-full rounded-12 bg-bg-surface-5' : 'h-[200px] w-full rounded-12'}
   />
 );
 

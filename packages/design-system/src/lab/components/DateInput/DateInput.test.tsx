@@ -3,12 +3,14 @@
 // date-input.md §6 rows (P3–P17) as jsdom tests, the named fixes (spec §4 date-input-api), the
 // public API, and look parity against the DS stories.
 import type { ReactElement } from 'react';
+
 import { CalendarDate, CalendarDateTime } from '@internationalized/date';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
 import {
   DateInput as DsDateInput,

@@ -6,8 +6,10 @@
 // `<label>` (our Field has no control part); the editor is located by test id, not data-slot.
 // Ours besides: Review Focus 4, the pattern check, analytics attributes and test ids.
 import { type ReactNode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rstest } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
+
 import { createAgent } from '../../../agent';
 import { offPage } from '../../../agent/registry';
 import type { ListItemData } from '../../../collections/listData';

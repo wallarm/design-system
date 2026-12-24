@@ -2,6 +2,7 @@
 // The pieces every drag shares: Escape and the window's blur in `bindDrag`, `settleDraft` and `keepFocus`
 // (UI SDK's packages/core/test/drag-helpers.test.ts; imports and the jsdom pointer adapted).
 import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
+
 import { settleDraft } from '../../kernel/draft';
 import { createStore } from '../../kernel/store';
 import { keepFocus } from '../focus-and-keys/keepFocus';

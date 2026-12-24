@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from '@rstest/core';
+
 import { defined } from '../tests/dom';
 import { hover } from './input';
 

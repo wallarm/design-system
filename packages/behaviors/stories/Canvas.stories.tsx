@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type {
   CanvasEdgeData,
   CanvasNodeData,
@@ -25,6 +25,8 @@ import {
   CanvasZoomIn,
   CanvasZoomOut,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Maximize, Minus, Plus, X } from './icons';
 
 const meta = {

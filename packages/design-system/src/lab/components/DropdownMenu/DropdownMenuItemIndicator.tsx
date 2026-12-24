@@ -1,5 +1,7 @@
 import type { FC, PropsWithChildren } from 'react';
+
 import { MenuItemIndicator } from '@wallarm-org/behaviors/react';
+
 import { dropdownMenuItemIndicatorClassName } from '../../../components/DropdownMenu/classes';
 import { useTestId } from '../../../utils/testId';
 

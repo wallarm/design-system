@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { cn } from '../../../recipes';
 import { mediaScrubberTrackClasses } from './classes';
 import { MediaScrubberParts } from './parts';

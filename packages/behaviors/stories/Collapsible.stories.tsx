@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { createCollapsibleController } from '@wallarm-org/behaviors';
 import {
   CollapsiblePanel,
   CollapsibleRoot,
   CollapsibleTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ChevronDown, ChevronRight, Shield } from './icons';
 
 const meta = {

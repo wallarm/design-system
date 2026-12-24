@@ -1,4 +1,5 @@
 import type { BehaviorsMetadata } from '@wallarm-org/mcp-core';
+
 import { paginate } from './format';
 import { call } from './get-component';
 import { resultName, searchPrimitives } from './search-primitive';

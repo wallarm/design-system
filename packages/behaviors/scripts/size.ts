@@ -10,6 +10,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+
 import { isRecord, prop } from '../src/kernel/narrow';
 import { type SizeRow, sizeProblems } from '../src/tests/sizeBudget';
 import { bundle, namespacePage } from './bundle';

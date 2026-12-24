@@ -1,11 +1,12 @@
+import { createRequire } from 'node:module';
+import { dirname, posix, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 // `node scripts/check-axe.mjs <path> [--root <package>]`: axe in a real browser on every story under
 // a path, the last step of `pnpm check:component` (X-06). `--root` is the Storybook's package
 // (`packages/design-system` by default; `packages/behaviors` for the primitive Storybook). Needs a running Storybook (`STORYBOOK_URL`) and Chromium;
 // exits 1 on a violation and 3, with one line on stderr, when there is nothing to run axe on.
 import { chromium } from '@playwright/test';
-import { createRequire } from 'node:module';
-import { dirname, posix, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 // These judge the page around a component, and a story has none.

@@ -7,8 +7,10 @@ import {
   type Ref,
   useContext,
 } from 'react';
+
 import { select } from '@wallarm-org/behaviors';
 import { usePart, useSelectState } from '@wallarm-org/behaviors/react';
+
 import {
   dropdownMenuItemIndicatorClassName,
   dropdownMenuItemVariants,
@@ -263,27 +265,28 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
   const parent = top ? null : keyOf(level.node);
 
   let body: ReactNode;
-  if (level.status === 'loading')
+  if (level.status === 'loading') {
     body = (
       <>
         <FilterCascadeParentItem />
         <LevelLoading slot='filter-cascade-level-loading' data-testid={loadingTestId} />
       </>
     );
-  else if (level.status === 'error' && parent !== null)
+  } else if (level.status === 'error' && parent !== null) {
     body = (
       <>
         <FilterCascadeParentItem />
         <LevelError slot='filter-cascade-level-error' parent={parent} retryTestId={retryTestId} />
       </>
     );
-  else
+  } else {
     body = children ?? (
       <>
         <FilterCascadeParentItem />
         <FilterCascadeItems />
       </>
     );
+  }
 
   // `data-*` beyond the test id isn't a typed part prop; spread, it passes as on any element.
   const own = {
@@ -369,7 +372,7 @@ export const FilterCascadeLevels: FC<FilterCascadeLevelsProps> = ({ children }) 
   const rows = (level: FilterCascadeLevelData) => {
     if (isEmpty) return <FilterCascadeEmpty />;
     // The search list is one plain level — matches with their paths, no groups to lay out.
-    if (isSearchList) return undefined;
+    if (isSearchList) return;
     return children?.(level);
   };
   return levels.map(level => (
@@ -382,8 +385,7 @@ export const FilterCascadeLevels: FC<FilterCascadeLevelsProps> = ({ children }) 
 FilterCascadeLevels.displayName = 'FilterCascadeLevels';
 
 export interface FilterCascadeGroupLabelProps
-  extends HTMLAttributes<HTMLDivElement>,
-    TestableProps {
+  extends HTMLAttributes<HTMLDivElement>, TestableProps {
   ref?: Ref<HTMLDivElement>;
 }
 

@@ -49,10 +49,11 @@ const unquote = (text: string) => text.replace(/^['"]|['"]$/g, '');
 
 function dynamicOptions(init: Node): string[] {
   const map = objectOf(init);
-  if (map)
+  if (map) {
     return map
       .getProperties()
       .flatMap(p => (Node.isPropertyAssignment(p) ? [unquote(p.getName())] : []));
+  }
   // `Object.values(X)` / `Object.keys(X)`, possibly chained (`.reduce(…)`).
   const call = init
     .getDescendantsOfKind(SyntaxKind.CallExpression)

@@ -9,11 +9,13 @@ import {
   type ReactNode,
   useState,
 } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { setAnnouncer } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { Button } from '../../../components/Button';
 import * as DsIndex from '../../../components/Command';
 import * as DsStories from '../../../components/Command/Command.stories';
@@ -686,7 +688,7 @@ describe('CommandInput pass-through', () => {
           className: 'own',
           'data-testid': 'field',
           onChange,
-          ...{ 'data-analytics-id': 'search-field' },
+          'data-analytics-id': 'search-field',
         }}
       />,
     );
@@ -724,8 +726,9 @@ describe('Test ids, slots and analytics', () => {
       empty: 'command-empty',
       footer: 'command-footer',
     };
-    for (const [slot, dataSlot] of Object.entries(slots))
+    for (const [slot, dataSlot] of Object.entries(slots)) {
       expect(byId(`search--${slot}`)?.getAttribute('data-slot')).toBe(dataSlot);
+    }
     cleanup();
     await mount(<Fixture defaultOpen />);
     expect(rows().map(row => row.getAttribute('data-testid'))).toEqual(

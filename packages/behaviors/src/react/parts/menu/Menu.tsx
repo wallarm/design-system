@@ -1,4 +1,5 @@
 import { type ComponentProps, createContext, type ReactElement, useContext, useId } from 'react';
+
 import { formatShortcut } from '../../../behaviors/focus-and-keys/shortcut';
 import { changeDetails } from '../../../kernel/changeDetails';
 import type { ChangeDetails } from '../../../kernel/types';

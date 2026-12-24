@@ -2,8 +2,10 @@
 // Ours: `back` and `window-blur` are no reasons of ours, so they and the sheet test are left out.
 
 import { createElement as h } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { dialog } from '../../primitives/dialog/dialogPrimitive';
 import { popover } from '../../primitives/popover/popoverPrimitive';
 import * as Dialog from '../../react/parts/dialog/Dialog';
@@ -15,8 +17,15 @@ import { createDismissal, type DismissAttemptDetails, type DismissOptions } from
 describe('createDismissal', () => {
   it('allows every close while dismissible', () => {
     const { allows } = createDismissal(() => ({}));
-    for (const reason of ['escape-key', 'outside-press', 'focus-out', 'imperative', 'close-press'])
+    for (const reason of [
+      'escape-key',
+      'outside-press',
+      'focus-out',
+      'imperative',
+      'close-press',
+    ]) {
       expect(allows(reason)).toBe(true);
+    }
   });
 
   it('refuses dismissals, and reports only the ones made on purpose', () => {
@@ -26,8 +35,9 @@ describe('createDismissal', () => {
       onDismissAttempt: ({ reason }) => attempts.push(reason),
     }));
     // Ours: `imperative` is an agent's close, or the app's `dismiss()` (R356).
-    for (const reason of ['escape-key', 'outside-press', 'imperative'])
+    for (const reason of ['escape-key', 'outside-press', 'imperative']) {
       expect(allows(reason)).toBe(false);
+    }
     expect(allows('focus-out')).toBe(false);
     expect(attempts).toEqual(['escape-key', 'outside-press', 'imperative']);
   });
@@ -35,8 +45,9 @@ describe('createDismissal', () => {
   it('never refuses triggers, Close parts or the controller', () => {
     const { allows } = createDismissal(() => ({ dismissible: false }));
     // Ours: without `imperative`, which only `dismiss()` asks about: `setOpen` never does (R356).
-    for (const reason of ['trigger-press', 'close-press', 'item-press', 'parent-close'])
+    for (const reason of ['trigger-press', 'close-press', 'item-press', 'parent-close']) {
       expect(allows(reason)).toBe(true);
+    }
   });
 
   // Ours: without upstream's `refused` rule, which only its sheet uses.

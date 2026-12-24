@@ -1,6 +1,8 @@
 import type { FC } from 'react';
+
 import { timeline } from '@wallarm-org/behaviors';
 import { usePart } from '@wallarm-org/behaviors/react';
+
 import { NumericBadge } from '../../../components/NumericBadge';
 import type { TimelineIndicatorProps } from '../../../components/Timeline/TimelineIndicator';
 import { useTestId } from '../../../utils/testId';

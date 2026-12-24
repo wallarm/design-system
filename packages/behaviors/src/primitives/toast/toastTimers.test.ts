@@ -2,6 +2,7 @@
 // The timer cases of `packages/core/test/toast.test.ts` that apply, plus R158: the overflow guard,
 // loading persistence, page-hide, the 3-visible queue (O6) and restarts keyed by type and duration.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+
 import { createToastTimers, toastPersists } from './toastTimers';
 
 const toast = (id: string, duration = 4000, type = 'info') => ({

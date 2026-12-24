@@ -2,6 +2,7 @@ import { describe, expect, it, rstest } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, fixture, formatReport, mount } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import { Rating, RatingStar } from './index';
 import { rating } from './ratingPrimitive';
@@ -205,27 +206,31 @@ describe('React', () => {
     expect(screen.getByTestId('rating--star-4').getAttribute('aria-checked')).toBe('false');
   });
 
-  it('an agent can set the rating and is refused a star that does not exist', {
-    timeout: 10_000,
-  }, async () => {
-    const agent = createAgent();
-    const onValueChange = rstest.fn();
-    render(
-      <Rating aria-label='Rating' allowHalf onValueChange={onValueChange}>
-        {STARS.map(star => (
-          <RatingStar key={star} value={star} aria-label={`${star} of 5`} />
-        ))}
-      </Rating>,
-    );
-    const entry = agent.snapshot().find(item => item.label === 'Rating');
-    expect(entry?.actions).toContain('setValue');
-    const ok = await agent.act({ steps: [{ ref: 'Rating', action: 'setValue', args: [3.5] }] });
-    expect(ok.ok, ok.error?.message).toBe(true);
-    expect(onValueChange).toHaveBeenLastCalledWith(
-      3.5,
-      expect.objectContaining({ source: 'agent' }),
-    );
-    const bad = await agent.act({ steps: [{ ref: 'Rating', action: 'setValue', args: [9] }] });
-    expect(bad.ok).toBe(false);
-  });
+  it(
+    'an agent can set the rating and is refused a star that does not exist',
+    {
+      timeout: 10_000,
+    },
+    async () => {
+      const agent = createAgent();
+      const onValueChange = rstest.fn();
+      render(
+        <Rating aria-label='Rating' allowHalf onValueChange={onValueChange}>
+          {STARS.map(star => (
+            <RatingStar key={star} value={star} aria-label={`${star} of 5`} />
+          ))}
+        </Rating>,
+      );
+      const entry = agent.snapshot().find(item => item.label === 'Rating');
+      expect(entry?.actions).toContain('setValue');
+      const ok = await agent.act({ steps: [{ ref: 'Rating', action: 'setValue', args: [3.5] }] });
+      expect(ok.ok, ok.error?.message).toBe(true);
+      expect(onValueChange).toHaveBeenLastCalledWith(
+        3.5,
+        expect.objectContaining({ source: 'agent' }),
+      );
+      const bad = await agent.act({ steps: [{ ref: 'Rating', action: 'setValue', args: [9] }] });
+      expect(bad.ok).toBe(false);
+    },
+  );
 });

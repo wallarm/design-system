@@ -1,4 +1,5 @@
 import { type FC, type HTMLAttributes, type Ref, useContext } from 'react';
+
 import { useAvatarSize } from '../../../components/Avatar/AvatarContext';
 import { avatarNameVariants } from '../../../components/Avatar/classes';
 import { HoverCardTriggerSideContext } from '../../../components/HoverCard/HoverCardContext';

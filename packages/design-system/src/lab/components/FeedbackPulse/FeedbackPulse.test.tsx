@@ -3,9 +3,11 @@
 // Deliberate differences (API.md): the keys land on the focused radio, Left and Right swap right
 // to left, and the scale submits nothing (no name).
 import { act, type ReactElement, useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import type { FeedbackPulseProps as DsFeedbackPulseProps } from '../../../components/FeedbackPulse';
 import { FeedbackPulse as DsFeedbackPulse } from '../../../components/FeedbackPulse';
 import { lookParity } from '../../testing/lookParity';

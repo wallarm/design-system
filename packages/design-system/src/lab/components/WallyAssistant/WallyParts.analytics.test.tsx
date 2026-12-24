@@ -1,9 +1,11 @@
 // components/WallyAssistant/parts/parts.analytics.test.tsx on the lab twin: only the import lines change,
 // and a permission row's attributes are read off its switch `--input` (chat-permissions-api #3).
 import { createRef, type ReactElement } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { render as rtlRender, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { DEFAULT_CHAT_LABELS } from '../../../components/WallyAssistant/model/labels';
 import type {
   ChatContextItem,

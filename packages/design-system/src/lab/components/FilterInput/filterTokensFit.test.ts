@@ -1,5 +1,6 @@
 import { describe, expect, test } from '@rstest/core';
 import { type FilterField, filterToken, filterTokenParts } from '@wallarm-org/behaviors';
+
 import type { Condition, FieldMetadata } from '../../../components/FilterInput/types';
 
 const FIELDS: FieldMetadata[] = [

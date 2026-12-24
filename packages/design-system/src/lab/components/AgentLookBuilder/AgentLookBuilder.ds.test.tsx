@@ -2,6 +2,7 @@
 // header and the fixture's states, checked instead of cast. Its relative imports resolve to the lab twins (`../AgentAvatar`, `../AgentGlyph`, `./index`).
 import { afterAll, beforeAll, describe, expect, it, rstest } from '@rstest/core';
 import { render } from '@testing-library/react';
+
 import fixture from '../../../lib/agent-characters/__tests__/__fixtures__/builder-demo-v5.json';
 import { normalise } from '../../../lib/agent-characters/__tests__/normaliseSvg';
 import { charTree } from '../../../lib/agent-characters/char';
@@ -72,8 +73,9 @@ describe('AgentLookBuilder kit', () => {
   });
 
   it('approves every look from the cast as it is (WDS-208)', () => {
-    for (const p of CAST)
+    for (const p of CAST) {
       expect(lookIssues(p, { isWally: p.id === 'wally', others: [] }), p.id).toEqual([]);
+    }
   });
 
   it('flags coral for anyone but Wally (D22) and draws default looks from a prop pool', () => {
@@ -128,7 +130,7 @@ describe('AgentLookBuilder parity with the reference builder (Look Demo v5)', ()
   beforeAll(() => enableAgentLookLibrary());
   afterAll(() => setPropLibrary(null));
 
-  for (const k of cases)
+  for (const k of cases) {
     it(`draws the ${k.kind} look ${name(k.look)} @${k.size}${k.cover ? ' partial' : ''}`, () => {
       const t = charTree(k.look, {
         size: k.size,
@@ -152,11 +154,13 @@ describe('AgentLookBuilder parity with the reference builder (Look Demo v5)', ()
       for (const n of t.children) walk(n);
       expect(order.map(j => t.layers[j])).toEqual(k.jobs);
     });
+  }
 
   it('draws every captured glyph', () => {
-    for (const g of glyphs)
+    for (const g of glyphs) {
       expect(normIds(glyph(g.look, g.size, g.state)), `${name(g.look)} ${g.state} @${g.size}`).toBe(
         normIds(g.svg),
       );
+    }
   });
 });

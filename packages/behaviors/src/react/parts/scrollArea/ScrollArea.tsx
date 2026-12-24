@@ -1,4 +1,5 @@
 import { createContext, type JSX, type ReactElement, useContext } from 'react';
+
 import {
   type ScrollAreaApi,
   type ScrollAreaOptions,

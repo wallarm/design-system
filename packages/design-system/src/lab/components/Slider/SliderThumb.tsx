@@ -1,9 +1,11 @@
 import type { ComponentPropsWithRef, FC, ReactElement } from 'react';
+
 import {
   SliderHiddenInput as HiddenInputPart,
   SliderThumb as ThumbPart,
   useSliderState,
 } from '@wallarm-org/behaviors/react';
+
 import { sliderThumbClassNames } from '../../../components/Slider/classes';
 import type { SliderMark } from '../../../components/Slider/types';
 import { cn } from '../../../utils/cn';
@@ -20,8 +22,7 @@ export const SLIDER_THUMB_POSITION =
   'absolute left-[var(--slider-thumb-position)] [transform:translateX(-50%)] data-focus:z-1';
 
 export interface SliderThumbProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'children'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'children'>, TestableProps {
   /** Which thumb this is (0 = single/low, 1 = high). */
   index?: number;
   /** Show the value in a bubble above the thumb while dragging (lab Tooltip). */
@@ -98,7 +99,7 @@ const ThumbTooltip: FC<{
       positioning={{ placement: 'top', offset: { mainAxis: 6 }, overflowPadding: 8 }}
     >
       <TooltipTrigger asChild>{thumb}</TooltipTrigger>
-      <TooltipContent className='data-[placement=top]:slide-in-from-bottom-[4px] data-[placement=bottom]:slide-in-from-top-[4px]'>
+      <TooltipContent className='data-[placement=bottom]:slide-in-from-top-[4px] data-[placement=top]:slide-in-from-bottom-[4px]'>
         {marks.find(mark => mark.value === current)?.label ?? String(current)}
       </TooltipContent>
     </Tooltip>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type FilterField,
   filterCodec,
@@ -9,6 +9,8 @@ import {
   type TriggerDefinition,
   toText,
 } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { X } from '../../../icons';
 // The story is named after the component, so the root comes in under another name.
 import {

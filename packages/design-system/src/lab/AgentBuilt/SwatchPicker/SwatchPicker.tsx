@@ -1,5 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
+
 import { PopoverRoot, useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { swatchPickerClasses } from './classes';
 import { SwatchPickerParts } from './parts';

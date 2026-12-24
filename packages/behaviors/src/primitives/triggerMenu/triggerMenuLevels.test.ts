@@ -1,6 +1,7 @@
 // Ours: upstream covers levels and selection only through the trigger menu primitive, whose
 // suite Task 20 ports. These run the two modules on an in-memory editor.
 import { describe, expect, rstest, test } from '@rstest/core';
+
 import type {
   EditorChange,
   TextEditorAdapter,

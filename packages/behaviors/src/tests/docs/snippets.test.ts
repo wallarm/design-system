@@ -1,11 +1,13 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+
 // The hand-written guides' code compiles against today's API (R319): every fenced `ts`/`tsx`
 // block of `guides/*.md`, unless its first line is `// not checked`, typechecks under `--strict`
 // with `@wallarm-org/behaviors*` mapped to `src`. A block titled ```` ```ts title="rating.ts" ````
 // is that file, so a later block of the same guide imports it (`./rating`).
 import { describe, expect, it } from '@rstest/core';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+
 import { prop } from '../../kernel/narrow';
 
 const ROOT = resolve(__dirname, '../../..');

@@ -1,8 +1,10 @@
 // Every expected value comes from the Ark Slider measurements (Task 1, slider-ark.md). The tests
 // lay the control out 100 px wide from x = 0, with min 0 and max 100, so x is the value.
 import { type ComponentProps, Profiler, type ReactNode } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import type { SliderReason } from '../../../primitives/slider/sliderPrimitive';
 import {
   closestThumb,

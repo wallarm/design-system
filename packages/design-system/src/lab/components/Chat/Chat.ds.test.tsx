@@ -1,10 +1,11 @@
 // components/Chat/Chat.test.tsx on the lab twin: only the import lines change, but one: the
 // trigger's kernel-owned `data-slot` (`button`) is asserted.
 import { createRef } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Drawer, DrawerTrigger } from '../Drawer';
+
 import {
   Chat,
   ChatBody,
@@ -17,6 +18,7 @@ import {
   ChatSuggestions,
   ChatTrigger,
 } from '.';
+import { Drawer, DrawerTrigger } from '../Drawer';
 
 const renderChat = () =>
   render(

@@ -1,10 +1,12 @@
 // Every primitive's `agent` key (§17 of the lab's API conventions): one is declared on each, and
 // each adapter calls an api method the primitive has. Ours, not a port.
 
-import { afterEach, describe, expect, it } from '@rstest/core';
-import { act, cleanup, render } from '@testing-library/react';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from '@rstest/core';
+import { act, cleanup, render } from '@testing-library/react';
+
 import * as behaviors from '../index';
 import { isRecord, prop } from '../kernel/narrow';
 import type { AgentSurface } from '../kernel/types';

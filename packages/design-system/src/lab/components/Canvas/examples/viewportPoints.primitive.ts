@@ -9,6 +9,7 @@ import {
   type ViewportReason,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { place, surfaceHolder } from './surface';
 
 export interface Point {
@@ -78,7 +79,7 @@ export const dots = definePrimitive({
       labelAt(state: DotsState) {
         const el = surface.get();
         const dot = state.dots.at(-1);
-        if (!el || !dot) return undefined;
+        if (!el || !dot) return;
         const box = el.getBoundingClientRect();
         const at = viewport.toScreen(dot);
         return { x: at.x - box.left, y: at.y - box.top };

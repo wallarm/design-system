@@ -1,6 +1,8 @@
-import { ts } from 'ts-morph';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { ts } from 'ts-morph';
+
 import { dsFolder } from './dsFolder';
 
 const COMPONENTS = path.resolve(import.meta.dirname, '../src/components');
@@ -16,8 +18,9 @@ const isCallOf = (node: ts.Node, callee: string, title?: string): node is ts.Cal
 function titlesIn(file: ts.SourceFile): string[] {
   const functions = new Map<string, ts.Node>();
   const collect = (node: ts.Node) => {
-    if ((ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) && node.name)
+    if ((ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) && node.name) {
       functions.set(node.name.getText(), node);
+    }
     ts.forEachChild(node, collect);
   };
   collect(file);

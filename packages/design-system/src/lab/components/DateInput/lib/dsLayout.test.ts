@@ -9,6 +9,7 @@ import {
   type EditableType,
   type HourCycle,
 } from '@wallarm-org/behaviors';
+
 import { dsLayout, dsLayouts, dsSegmentText, resolveHourCycle } from './dsLayout';
 
 const typesFor = (granularity: DateInputGranularity, hourCycle: HourCycle): EditableType[] => {

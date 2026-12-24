@@ -6,6 +6,7 @@
 // `expandOnPress`, `pendingAnnouncement`, the `announcement` option (ours says English) and the
 // expand/collapse announcements.
 import { DEV, devWarn } from '#dev';
+
 import { announcePending, isPromise, runAction } from '../../behaviors/core/action';
 import { createRovingFocus, type RovingDatum } from '../../behaviors/focus-and-keys/rovingFocus';
 import { createListPaging, type ListPagingOptions } from '../../behaviors/lists/listPaging';
@@ -338,8 +339,9 @@ export const tree = definePrimitive({
         const row = rows.get(key);
         return row ? [[key, row]] : [];
       });
-      if (list.length < rows.size)
+      if (list.length < rows.size) {
         for (const entry of rows) if (!entry[1].el.isConnected) all.push(entry);
+      }
       return all;
     };
     // Flat mode's data: its collection and items by value, rebuilt when `items` changes.
@@ -382,10 +384,10 @@ export const tree = definePrimitive({
     // The rows that show as roving data, rebuilt when they or the Root's `disabled` change.
     let datums: { rows: TreeRow[]; off: boolean; to: RovingDatum[] } | undefined;
     const rovingData = () => {
-      if (!store.get().items) return undefined;
+      if (!store.get().items) return;
       const list = visible().rows;
       const off = store.get().disabled;
-      if (datums?.rows !== list || datums.off !== off)
+      if (datums?.rows !== list || datums.off !== off) {
         datums = {
           rows: list,
           off,
@@ -395,6 +397,7 @@ export const tree = definePrimitive({
             disabled: off || Boolean(row.item.disabled),
           })),
         };
+      }
       return datums.to;
     };
     const expanded = createDisclosure(ctx, {
@@ -506,8 +509,9 @@ export const tree = definePrimitive({
         opening.delete(key);
         if (status === 'ready') {
           const next = [...store.get().expanded, key];
-          if (beforeExpand(next, why.reason, why.event))
+          if (beforeExpand(next, why.reason, why.event)) {
             change('expanded', next, { reason: why.reason, event: why.event });
+          }
         }
       },
     });
@@ -531,8 +535,9 @@ export const tree = definePrimitive({
       if (!lazyKeys.length) return true;
       // The other keys first: a load that settles at once opens its key on top of them.
       const rest = value.filter(key => !lazyKeys.includes(key));
-      if (rest.length !== open.length || rest.some(key => !open.includes(key)))
+      if (rest.length !== open.length || rest.some(key => !open.includes(key))) {
         change('expanded', rest, { reason, event });
+      }
       for (const key of lazyKeys) {
         if (lazy.status(key) === 'loading') {
           lazy.abort(key);
@@ -549,8 +554,9 @@ export const tree = definePrimitive({
     function pressBranch(key: string, event?: Event) {
       const open = store.get().expanded;
       const next = open.includes(key) ? without(open, key) : [...open, key];
-      if (beforeExpand(next, 'item-press', event))
+      if (beforeExpand(next, 'item-press', event)) {
         change('expanded', next, { reason: 'item-press', event });
+      }
     }
 
     // `current`: its ancestors expand at first (the nested mode once its row mounts) and on change.
@@ -566,8 +572,9 @@ export const tree = definePrimitive({
           waiting = key;
           return;
         }
-        for (let parent = rows.get(key)?.parent; parent; parent = rows.get(parent)?.parent)
+        for (let parent = rows.get(key)?.parent; parent; parent = rows.get(parent)?.parent) {
           path.unshift(parent);
+        }
       }
       waiting = null;
       const hidden = path.filter(ancestor => !open.includes(ancestor));
@@ -661,11 +668,12 @@ export const tree = definePrimitive({
         last.shape !== state.shape ||
         last.strategy !== state.strategy ||
         last.items !== state.items
-      )
+      ) {
         cached = {
           state,
           read: treeCheckedStates(collection(state.items), state.checked, state.strategy),
         };
+      }
       return cached.read(key);
     };
 
@@ -725,8 +733,9 @@ export const tree = definePrimitive({
         const flat = store.get().items;
         if (flat) roving.update(key, rovingItem(flat, key, data));
         else {
-          if (store.get().navigation === 'apg')
+          if (store.get().navigation === 'apg') {
             roving.update(key, { disabled: row.disabled, fallback: row.parent ?? undefined });
+          }
           if (moved) reshape();
         }
       },
@@ -869,8 +878,9 @@ export const tree = definePrimitive({
             target instanceof viewOf(ctx.el).Element ? target.closest('[data-slot$="-row"]') : null;
           if (row?.closest('[role="treeitem"]') !== ctx.el) return;
           const state = ctx.store.get();
-          if (isActive(state, ctx.api.flags(state, String(ctx.key), ctx.props)))
+          if (isActive(state, ctx.api.flags(state, String(ctx.key), ctx.props))) {
             ctx.api.activate(String(ctx.key), event);
+          }
         },
         keydown: (event, ctx) => {
           if (ctx.store.get().items) {
@@ -883,8 +893,9 @@ export const tree = definePrimitive({
             if (
               target instanceof viewOf(ctx.el).Element &&
               target.closest('[role="treeitem"]') === ctx.el
-            )
+            ) {
               ctx.api.keydownFlat(String(ctx.key), event);
+            }
             return;
           }
           // As components/TreeView: a row that doesn't take the key (a leaf, a disabled row, Right on

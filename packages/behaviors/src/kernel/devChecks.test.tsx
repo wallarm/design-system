@@ -1,15 +1,17 @@
 import { type ComponentProps, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { registerShortcut } from '../behaviors/focus-and-keys/shortcuts';
 import { accordion } from '../primitives/accordion/accordionPrimitive';
 import { createParts } from '../react/createParts';
-import { Portal } from '../react/Portal';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Dialog from '../react/parts/dialog/Dialog';
 import * as Menu from '../react/parts/menu/Menu';
 import * as Popover from '../react/parts/popover/Popover';
 import * as Select from '../react/parts/select/Select';
+import { Portal } from '../react/Portal';
 import { closest } from './closest';
 import { definePrimitive } from './definePrimitive';
 import { type DevChange, devWarn } from './dev';
@@ -51,7 +53,7 @@ function Box(props: ComponentProps<typeof Checkbox.Root>) {
 const noItems = () => [];
 
 function ignore() {
-  return undefined;
+  return;
 }
 
 function Owned() {

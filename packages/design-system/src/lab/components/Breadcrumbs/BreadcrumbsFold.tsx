@@ -1,5 +1,7 @@
 import type { FC, ReactElement } from 'react';
+
 import { MenuItem, mergeRefs } from '@wallarm-org/behaviors/react';
+
 import type { BreadcrumbsItemProps } from '../../../components/Breadcrumbs/BreadcrumbsItem';
 import { breadcrumbsEllipsisClasses } from '../../../components/Breadcrumbs/classes';
 import { dropdownMenuItemVariants } from '../../../components/DropdownMenu/classes';

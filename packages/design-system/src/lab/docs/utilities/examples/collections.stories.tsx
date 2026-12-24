@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { groupChecked, paginationRange, toggleAll } from '@wallarm-org/behaviors';
 import {
   CheckboxControl,
@@ -8,6 +8,8 @@ import {
   CheckboxLabel,
   CheckboxRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, Minus } from '../../../../icons';
 import { buttonBaseRecipe, buttonRecipe, checkboxClasses, cn } from '../../../../recipes';
 

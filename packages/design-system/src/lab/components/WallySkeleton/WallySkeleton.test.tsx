@@ -2,8 +2,10 @@
 // markup and look, the same public API. The DS unit suite runs on the twin in WallySkeleton.ds.test.
 
 import type { ReactElement } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/WallySkeleton';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';

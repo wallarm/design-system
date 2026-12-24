@@ -4,20 +4,9 @@
     "outDir": "dist",
     "rootDir": ".",
     "noEmit": true,
-    "customConditions": [
-      "development"
-    ],
-    "types": [
-      "node"
-    ]
+    "customConditions": ["development"],
+    "types": ["node"]
   },
-  "include": [
-    "src",
-    "stories",
-    ".storybook"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "include": ["src", "stories", ".storybook"],
+  "exclude": ["node_modules", "dist"]
 }

@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC, FocusEvent } from 'react';
+
 import { TabsTrigger as TriggerPart } from '@wallarm-org/behaviors/react';
+
 import { tabsTriggerVariants } from '../../../components/Tabs/classes';
 import { TABS_SCROLL_BUTTON_WIDTH } from '../../../components/Tabs/constants';
 import { cn } from '../../../utils/cn';
@@ -7,8 +9,7 @@ import type { TestableProps } from '../../../utils/testId';
 import { useTabsContext } from './TabsContext';
 
 export interface TabsTriggerProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'value'>, TestableProps {
   value: string;
   disabled?: boolean;
   asChild?: boolean;

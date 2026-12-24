@@ -1,6 +1,7 @@
 // The DS oracle: components/CodeEditor/engine/minimalChange.test.ts, run on the lab twin; only imports change.
 import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from '@rstest/core';
+
 import { minimalChange } from './index';
 
 const apply = (from: string, to: string): string => {

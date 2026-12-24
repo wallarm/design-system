@@ -1,6 +1,8 @@
 import { type ReactNode, StrictMode } from 'react';
+
 import { afterEach, beforeEach, expect, it, rs } from '@rstest/core';
 import { render } from '@testing-library/react';
+
 import { Root as AccordionRoot, Heading, Item, Trigger } from '../react/parts/accordion/Accordion';
 import { Root as FieldRoot, Label } from '../react/parts/field/Field';
 import { Input, Root as NumberInputRoot } from '../react/parts/numberInput/NumberInput';

@@ -1,4 +1,5 @@
 import { type FC, type MouseEvent, useId } from 'react';
+
 import type { ResizableHandleProps } from '../../../components/Resizable';
 import { resizableHandleVariants } from '../../../components/Resizable/classes';
 import { cn } from '../../../utils/cn';

@@ -3,10 +3,12 @@
 // asChild merge order (D3), the type pins (R132), and look parity with `hidden` compared (R130).
 
 import { createRef, type FC, type ReactNode, StrictMode, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ChangeSource } from '@wallarm-org/behaviors';
+
 import { AgentAvatar } from '../../../components/AgentAvatar';
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import * as DsIndex from '../../../components/Avatar';
@@ -752,8 +754,9 @@ describe('Avatar id', () => {
         <AvatarFallback />
       </Avatar>,
     );
-    for (const id of ['av', 'av--image', 'av--fallback'])
+    for (const id of ['av', 'av--image', 'av--fallback']) {
       expect(screen.getByTestId(id)).not.toHaveAttribute('id');
+    }
   });
 
   // The DS case pins Zag's `tooltip:…:trigger` id on the button. The lab Tooltip trigger has no id

@@ -2,6 +2,7 @@
 // @rstest-environment node
 // On the server there's no window, so a color scheme answers with what it assumes.
 import { expect, test } from '@rstest/core';
+
 import { colorSchemeOf, createColorScheme } from './colorScheme';
 import { createCookieStorage } from './storage';
 

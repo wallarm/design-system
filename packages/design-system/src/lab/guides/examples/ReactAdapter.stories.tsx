@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { announce, type ListData } from '@wallarm-org/behaviors';
 import {
   ListboxGroup,
@@ -11,6 +11,8 @@ import {
   useShortcut,
   useShortcutHint,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,

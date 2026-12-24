@@ -3,10 +3,12 @@
 // packages/react/test/toggle-ssr.test.tsx, on React parts; the tooltip composition, the icon and
 // the rest are ours.
 import type { FormEvent } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import { createAgent } from '../../../agent';
 import { offPage } from '../../../agent/registry';
 import { createToggleController, toggle } from '../../../primitives/toggle/togglePrimitive';

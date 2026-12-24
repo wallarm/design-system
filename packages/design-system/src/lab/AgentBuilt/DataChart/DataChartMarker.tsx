@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartMarker } from '@wallarm-org/behaviors/react';
+
 import { chartMarkerClasses, cn } from '../../../recipes';
 
 export type DataChartMarkerProps = ComponentProps<typeof ChartMarker>;

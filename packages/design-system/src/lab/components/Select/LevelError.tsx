@@ -1,5 +1,7 @@
 import type { FC, MouseEvent } from 'react';
+
 import { SelectRetryTrigger, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { Button } from '../../../components/Button';
 import { LevelErrorRow } from '../../lib/listStatus';
 
@@ -27,8 +29,9 @@ export const LevelError: FC<LevelErrorProps> = ({
   // The Retry button unmounts as the level loads again: keep the focus in the list (FilterCascade
   // drops it to the body, E2).
   const keepFocus = (event: MouseEvent<HTMLButtonElement>) => {
-    if (list)
+    if (list) {
       event.currentTarget.ownerDocument.getElementById(list)?.focus({ preventScroll: true });
+    }
   };
   return (
     <LevelErrorRow slot={slot} data-testid={testId}>

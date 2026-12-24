@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { StepperSeparator as StepperSeparatorPart } from '@wallarm-org/behaviors/react';
+
 import {
   stepperSeparatorLineClassNames,
   stepperSeparatorVariants,
@@ -9,8 +11,7 @@ import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useStepperItemContext, useStepperRootContext } from './StepperContext';
 
 export interface StepperSeparatorProps
-  extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLSpanElement>;
 }
 

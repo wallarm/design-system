@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, ReactElement } from 'react';
+
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
 import { ScrollAreaContent } from '../../ScrollArea/ScrollAreaContent';
@@ -27,11 +28,11 @@ export function PanelBody({
       {...props}
       slot='drawer-body'
       data-testid={testId}
-      className={cn('flex-1 min-h-0', className)}
+      className={cn('min-h-0 flex-1', className)}
     >
       <ScrollAreaViewport ref={ref}>
         {/* Zag's `min-width: fit-content` stays off: a long line truncates, as DS's `min-w-0!`. */}
-        <ScrollAreaContent className='flex flex-col px-24 min-h-full h-auto min-w-0!'>
+        <ScrollAreaContent className='flex h-auto min-h-full min-w-0! flex-col px-24'>
           {children}
         </ScrollAreaContent>
       </ScrollAreaViewport>

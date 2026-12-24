@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { cn } from '../../../utils/cn';
@@ -46,154 +48,148 @@ export default meta;
 type Story = StoryFn<AlertProps>;
 const label = 'text-xs text-text-secondary mb-8';
 /** The five colours with the icon each implies. */
-export const AllColors: Story = () => {
+export const AllColors: Story = () => (
   // DS: AllColors (from components/Alert/Alert.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
-          <Alert color='primary' data-testid='alert-primary'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Primary Alert</AlertTitle>
-              <AlertDescription>This is a neutral alert for general information.</AlertDescription>
-            </AlertContent>
-          </Alert>
-          <Alert color='destructive' data-testid='alert-destructive'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Destructive Alert</AlertTitle>
-              <AlertDescription>
-                This alert indicates an error or dangerous action.
-              </AlertDescription>
-            </AlertContent>
-          </Alert>
-          <Alert color='info' data-testid='alert-info'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Info Alert</AlertTitle>
-              <AlertDescription>
-                This alert provides informational content to the user.
-              </AlertDescription>
-            </AlertContent>
-          </Alert>
-          <Alert color='warning' data-testid='alert-warning'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Warning Alert</AlertTitle>
-              <AlertDescription>This alert warns the user about potential issues.</AlertDescription>
-            </AlertContent>
-          </Alert>
-          <Alert color='success' data-testid='alert-success'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Success Alert</AlertTitle>
-              <AlertDescription>
-                This alert confirms a successful action or operation.
-              </AlertDescription>
-            </AlertContent>
-          </Alert>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[600px] flex-col gap-16'>
+        <Alert color='primary' data-testid='alert-primary'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Primary Alert</AlertTitle>
+            <AlertDescription>This is a neutral alert for general information.</AlertDescription>
+          </AlertContent>
+        </Alert>
+        <Alert color='destructive' data-testid='alert-destructive'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Destructive Alert</AlertTitle>
+            <AlertDescription>This alert indicates an error or dangerous action.</AlertDescription>
+          </AlertContent>
+        </Alert>
+        <Alert color='info' data-testid='alert-info'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Info Alert</AlertTitle>
+            <AlertDescription>
+              This alert provides informational content to the user.
+            </AlertDescription>
+          </AlertContent>
+        </Alert>
+        <Alert color='warning' data-testid='alert-warning'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Warning Alert</AlertTitle>
+            <AlertDescription>This alert warns the user about potential issues.</AlertDescription>
+          </AlertContent>
+        </Alert>
+        <Alert color='success' data-testid='alert-success'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Success Alert</AlertTitle>
+            <AlertDescription>
+              This alert confirms a successful action or operation.
+            </AlertDescription>
+          </AlertContent>
+        </Alert>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
-          <DS.Alert color='primary'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Primary Alert</DS.AlertTitle>
-              <DS.AlertDescription>
-                This is a neutral alert for general information.
-              </DS.AlertDescription>
-            </DS.AlertContent>
-          </DS.Alert>
-          <DS.Alert color='destructive'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Destructive Alert</DS.AlertTitle>
-              <DS.AlertDescription>
-                This alert indicates an error or dangerous action.
-              </DS.AlertDescription>
-            </DS.AlertContent>
-          </DS.Alert>
-          <DS.Alert color='info'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Info Alert</DS.AlertTitle>
-              <DS.AlertDescription>
-                This alert provides informational content to the user.
-              </DS.AlertDescription>
-            </DS.AlertContent>
-          </DS.Alert>
-          <DS.Alert color='warning'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Warning Alert</DS.AlertTitle>
-              <DS.AlertDescription>
-                This alert warns the user about potential issues.
-              </DS.AlertDescription>
-            </DS.AlertContent>
-          </DS.Alert>
-          <DS.Alert color='success'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Success Alert</DS.AlertTitle>
-              <DS.AlertDescription>
-                This alert confirms a successful action or operation.
-              </DS.AlertDescription>
-            </DS.AlertContent>
-          </DS.Alert>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[600px] flex-col gap-16'>
+        <DS.Alert color='primary'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Primary Alert</DS.AlertTitle>
+            <DS.AlertDescription>
+              This is a neutral alert for general information.
+            </DS.AlertDescription>
+          </DS.AlertContent>
+        </DS.Alert>
+        <DS.Alert color='destructive'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Destructive Alert</DS.AlertTitle>
+            <DS.AlertDescription>
+              This alert indicates an error or dangerous action.
+            </DS.AlertDescription>
+          </DS.AlertContent>
+        </DS.Alert>
+        <DS.Alert color='info'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Info Alert</DS.AlertTitle>
+            <DS.AlertDescription>
+              This alert provides informational content to the user.
+            </DS.AlertDescription>
+          </DS.AlertContent>
+        </DS.Alert>
+        <DS.Alert color='warning'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Warning Alert</DS.AlertTitle>
+            <DS.AlertDescription>
+              This alert warns the user about potential issues.
+            </DS.AlertDescription>
+          </DS.AlertContent>
+        </DS.Alert>
+        <DS.Alert color='success'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Success Alert</DS.AlertTitle>
+            <DS.AlertDescription>
+              This alert confirms a successful action or operation.
+            </DS.AlertDescription>
+          </DS.AlertContent>
+        </DS.Alert>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
 /** A title on its own is a complete alert. */
-export const TitleOnly: Story = () => {
+export const TitleOnly: Story = () => (
   // DS: TitleOnly (from components/Alert/Alert.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
-          <Alert color='primary' data-testid='alert-primary'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Alert with title only</AlertTitle>
-            </AlertContent>
-          </Alert>
-          <Alert color='info' data-testid='alert-info'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Information message without description</AlertTitle>
-            </AlertContent>
-          </Alert>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[600px] flex-col gap-16'>
+        <Alert color='primary' data-testid='alert-primary'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Alert with title only</AlertTitle>
+          </AlertContent>
+        </Alert>
+        <Alert color='info' data-testid='alert-info'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Information message without description</AlertTitle>
+          </AlertContent>
+        </Alert>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
-          <DS.Alert color='primary'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Alert with title only</DS.AlertTitle>
-            </DS.AlertContent>
-          </DS.Alert>
-          <DS.Alert color='info'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Information message without description</DS.AlertTitle>
-            </DS.AlertContent>
-          </DS.Alert>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[600px] flex-col gap-16'>
+        <DS.Alert color='primary'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Alert with title only</DS.AlertTitle>
+          </DS.AlertContent>
+        </DS.Alert>
+        <DS.Alert color='info'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Information message without description</DS.AlertTitle>
+          </DS.AlertContent>
+        </DS.Alert>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
 /** `AlertClose` dismisses: each alert here unmounts when its X is pressed. */
 export const WithCloseButton: Story = () => {
@@ -211,7 +207,7 @@ export const WithCloseButton: Story = () => {
     <VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
+        <div className='flex w-[600px] flex-col gap-16'>
           {showInfo && (
             <Alert color='info' data-testid='alert-info'>
               <AlertIcon />
@@ -237,7 +233,7 @@ export const WithCloseButton: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
+        <div className='flex w-[600px] flex-col gap-16'>
           {dsShowInfo && (
             <DS.Alert color='info'>
               <DS.AlertIcon />
@@ -266,214 +262,200 @@ export const WithCloseButton: Story = () => {
 };
 
 /** `AlertControls` as a direct child of `Alert` puts the actions top-right. */
-export const WithControls: Story = () => {
+export const WithControls: Story = () => (
   // DS: WithControls (from components/Alert/Alert.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
-          <Alert color='info' data-testid='alert-two-actions'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Alert with Two Action Buttons</AlertTitle>
-              <AlertDescription>
-                This alert has two action buttons on the right side without a close button.
-              </AlertDescription>
-            </AlertContent>
-            <AlertControls>
-              <Button variant='secondary' color='neutral' size='small' data-testid='learn-more'>
-                Learn more
-              </Button>
-              <Button variant='secondary' color='neutral' size='small'>
-                Dismiss
-              </Button>
-            </AlertControls>
-          </Alert>
-          <Alert color='info' data-testid='alert-actions-close'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Alert with Actions and Close</AlertTitle>
-              <AlertDescription>This alert has action buttons and a close button.</AlertDescription>
-            </AlertContent>
-            <AlertControls>
-              <Button
-                variant='secondary'
-                color='neutral'
-                size='small'
-                data-testid='learn-more-close'
-              >
-                Learn more
-              </Button>
-            </AlertControls>
-            <AlertClose />
-          </Alert>
-          <Alert color='destructive' data-testid='alert-critical'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Critical Error</AlertTitle>
-              <AlertDescription>An error occurred that requires your attention.</AlertDescription>
-            </AlertContent>
-            <AlertControls>
-              <Button variant='secondary' color='destructive' size='small'>
-                Fix now
-              </Button>
-            </AlertControls>
-            <AlertClose />
-          </Alert>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[600px] flex-col gap-16'>
+        <Alert color='info' data-testid='alert-two-actions'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Alert with Two Action Buttons</AlertTitle>
+            <AlertDescription>
+              This alert has two action buttons on the right side without a close button.
+            </AlertDescription>
+          </AlertContent>
+          <AlertControls>
+            <Button variant='secondary' color='neutral' size='small' data-testid='learn-more'>
+              Learn more
+            </Button>
+            <Button variant='secondary' color='neutral' size='small'>
+              Dismiss
+            </Button>
+          </AlertControls>
+        </Alert>
+        <Alert color='info' data-testid='alert-actions-close'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Alert with Actions and Close</AlertTitle>
+            <AlertDescription>This alert has action buttons and a close button.</AlertDescription>
+          </AlertContent>
+          <AlertControls>
+            <Button variant='secondary' color='neutral' size='small' data-testid='learn-more-close'>
+              Learn more
+            </Button>
+          </AlertControls>
+          <AlertClose />
+        </Alert>
+        <Alert color='destructive' data-testid='alert-critical'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Critical Error</AlertTitle>
+            <AlertDescription>An error occurred that requires your attention.</AlertDescription>
+          </AlertContent>
+          <AlertControls>
+            <Button variant='secondary' color='destructive' size='small'>
+              Fix now
+            </Button>
+          </AlertControls>
+          <AlertClose />
+        </Alert>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
-          <DS.Alert color='info'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Alert with Two Action Buttons</DS.AlertTitle>
-              <DS.AlertDescription>
-                This alert has two action buttons on the right side without a close button.
-              </DS.AlertDescription>
-            </DS.AlertContent>
-            <DS.AlertControls>
-              <DS.Button variant='secondary' color='neutral' size='small'>
-                Learn more
-              </DS.Button>
-              <DS.Button variant='secondary' color='neutral' size='small'>
-                Dismiss
-              </DS.Button>
-            </DS.AlertControls>
-          </DS.Alert>
-          <DS.Alert color='info'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Alert with Actions and Close</DS.AlertTitle>
-              <DS.AlertDescription>
-                This alert has action buttons and a close button.
-              </DS.AlertDescription>
-            </DS.AlertContent>
-            <DS.AlertControls>
-              <DS.Button variant='secondary' color='neutral' size='small'>
-                Learn more
-              </DS.Button>
-            </DS.AlertControls>
-            <DS.AlertClose />
-          </DS.Alert>
-          <DS.Alert color='destructive'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Critical Error</DS.AlertTitle>
-              <DS.AlertDescription>
-                An error occurred that requires your attention.
-              </DS.AlertDescription>
-            </DS.AlertContent>
-            <DS.AlertControls>
-              <DS.Button variant='secondary' color='destructive' size='small'>
-                Fix now
-              </DS.Button>
-            </DS.AlertControls>
-            <DS.AlertClose />
-          </DS.Alert>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[600px] flex-col gap-16'>
+        <DS.Alert color='info'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Alert with Two Action Buttons</DS.AlertTitle>
+            <DS.AlertDescription>
+              This alert has two action buttons on the right side without a close button.
+            </DS.AlertDescription>
+          </DS.AlertContent>
+          <DS.AlertControls>
+            <DS.Button variant='secondary' color='neutral' size='small'>
+              Learn more
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral' size='small'>
+              Dismiss
+            </DS.Button>
+          </DS.AlertControls>
+        </DS.Alert>
+        <DS.Alert color='info'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Alert with Actions and Close</DS.AlertTitle>
+            <DS.AlertDescription>
+              This alert has action buttons and a close button.
+            </DS.AlertDescription>
+          </DS.AlertContent>
+          <DS.AlertControls>
+            <DS.Button variant='secondary' color='neutral' size='small'>
+              Learn more
+            </DS.Button>
+          </DS.AlertControls>
+          <DS.AlertClose />
+        </DS.Alert>
+        <DS.Alert color='destructive'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Critical Error</DS.AlertTitle>
+            <DS.AlertDescription>
+              An error occurred that requires your attention.
+            </DS.AlertDescription>
+          </DS.AlertContent>
+          <DS.AlertControls>
+            <DS.Button variant='secondary' color='destructive' size='small'>
+              Fix now
+            </DS.Button>
+          </DS.AlertControls>
+          <DS.AlertClose />
+        </DS.Alert>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
 /** The same controls nested inside `AlertContent` drop below the text. */
-export const WithBottomActions: Story = () => {
+export const WithBottomActions: Story = () => (
   // DS: WithBottomActions (from components/Alert/Alert.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
-          <Alert color='info' data-testid='alert-bottom'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Alert with Bottom Actions</AlertTitle>
-              <AlertDescription>
-                This alert has action buttons at the bottom of the content area.
-              </AlertDescription>
-              <AlertControls>
-                <Button
-                  variant='secondary'
-                  color='neutral'
-                  size='small'
-                  data-testid='primary-action'
-                >
-                  Primary Action
-                </Button>
-                <Button variant='secondary' color='neutral' size='small'>
-                  Secondary
-                </Button>
-              </AlertControls>
-            </AlertContent>
-            <AlertClose />
-          </Alert>
-          <Alert color='destructive' data-testid='alert-bottom-destructive'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Destructive Alert with Actions</AlertTitle>
-              <AlertDescription>
-                This error requires immediate action. Please review and take necessary steps.
-              </AlertDescription>
-              <AlertControls>
-                <Button variant='secondary' color='destructive' size='small'>
-                  Delete
-                </Button>
-                <Button variant='secondary' color='neutral' size='small'>
-                  Cancel
-                </Button>
-              </AlertControls>
-            </AlertContent>
-          </Alert>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[600px] flex-col gap-16'>
+        <Alert color='info' data-testid='alert-bottom'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Alert with Bottom Actions</AlertTitle>
+            <AlertDescription>
+              This alert has action buttons at the bottom of the content area.
+            </AlertDescription>
+            <AlertControls>
+              <Button variant='secondary' color='neutral' size='small' data-testid='primary-action'>
+                Primary Action
+              </Button>
+              <Button variant='secondary' color='neutral' size='small'>
+                Secondary
+              </Button>
+            </AlertControls>
+          </AlertContent>
+          <AlertClose />
+        </Alert>
+        <Alert color='destructive' data-testid='alert-bottom-destructive'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Destructive Alert with Actions</AlertTitle>
+            <AlertDescription>
+              This error requires immediate action. Please review and take necessary steps.
+            </AlertDescription>
+            <AlertControls>
+              <Button variant='secondary' color='destructive' size='small'>
+                Delete
+              </Button>
+              <Button variant='secondary' color='neutral' size='small'>
+                Cancel
+              </Button>
+            </AlertControls>
+          </AlertContent>
+        </Alert>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='flex flex-col gap-16 w-[600px]'>
-          <DS.Alert color='info'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Alert with Bottom Actions</DS.AlertTitle>
-              <DS.AlertDescription>
-                This alert has action buttons at the bottom of the content area.
-              </DS.AlertDescription>
-              <DS.AlertControls>
-                <DS.Button variant='secondary' color='neutral' size='small'>
-                  Primary Action
-                </DS.Button>
-                <DS.Button variant='secondary' color='neutral' size='small'>
-                  Secondary
-                </DS.Button>
-              </DS.AlertControls>
-            </DS.AlertContent>
-            <DS.AlertClose />
-          </DS.Alert>
-          <DS.Alert color='destructive'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Destructive Alert with Actions</DS.AlertTitle>
-              <DS.AlertDescription>
-                This error requires immediate action. Please review and take necessary steps.
-              </DS.AlertDescription>
-              <DS.AlertControls>
-                <DS.Button variant='secondary' color='destructive' size='small'>
-                  Delete
-                </DS.Button>
-                <DS.Button variant='secondary' color='neutral' size='small'>
-                  Cancel
-                </DS.Button>
-              </DS.AlertControls>
-            </DS.AlertContent>
-          </DS.Alert>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[600px] flex-col gap-16'>
+        <DS.Alert color='info'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Alert with Bottom Actions</DS.AlertTitle>
+            <DS.AlertDescription>
+              This alert has action buttons at the bottom of the content area.
+            </DS.AlertDescription>
+            <DS.AlertControls>
+              <DS.Button variant='secondary' color='neutral' size='small'>
+                Primary Action
+              </DS.Button>
+              <DS.Button variant='secondary' color='neutral' size='small'>
+                Secondary
+              </DS.Button>
+            </DS.AlertControls>
+          </DS.AlertContent>
+          <DS.AlertClose />
+        </DS.Alert>
+        <DS.Alert color='destructive'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Destructive Alert with Actions</DS.AlertTitle>
+            <DS.AlertDescription>
+              This error requires immediate action. Please review and take necessary steps.
+            </DS.AlertDescription>
+            <DS.AlertControls>
+              <DS.Button variant='secondary' color='destructive' size='small'>
+                Delete
+              </DS.Button>
+              <DS.Button variant='secondary' color='neutral' size='small'>
+                Cancel
+              </DS.Button>
+            </DS.AlertControls>
+          </DS.AlertContent>
+        </DS.Alert>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
 const edge = 'border border-dashed border-border-primary';
 
@@ -656,7 +638,7 @@ export const MaxLines: Story = () => {
     <VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='flex flex-col gap-16 w-600'>
+        <div className='flex w-600 flex-col gap-16'>
           <div>
             <p className='sb-annotation mb-8'>lineClamp 4</p>
             <Alert color='info' data-testid='alert-clamp-4'>
@@ -691,7 +673,7 @@ export const MaxLines: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='flex flex-col gap-16 w-600'>
+        <div className='flex w-600 flex-col gap-16'>
           <div>
             <p className='sb-annotation mb-8'>lineClamp 4</p>
             <DS.Alert color='info'>
@@ -729,75 +711,73 @@ export const MaxLines: Story = () => {
 };
 
 /** An inline `Code` line inside the content. */
-export const WithCode: Story = () => {
+export const WithCode: Story = () => (
   // DS: WithCode (from components/Alert/Alert.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='flex flex-col gap-16 w-700'>
-          <Alert color='destructive'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Message goes here</AlertTitle>
-              <AlertDescription>Description goes here</AlertDescription>
-              <div className='pt-8'>
-                <Code size='s' color='destructive'>
-                  Optional code output
-                </Code>
-              </div>
-            </AlertContent>
-          </Alert>
-          <Alert color='destructive'>
-            <AlertIcon />
-            <AlertContent>
-              <AlertTitle>Syntax Error in Configuration</AlertTitle>
-              <AlertDescription>
-                An error occurred while parsing the configuration file.
-              </AlertDescription>
-              <div className='pt-8'>
-                <Code size='s' color='destructive'>
-                  Error: Unexpected token at line 42, column 15
-                </Code>
-              </div>
-            </AlertContent>
-            <AlertClose />
-          </Alert>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-700 flex-col gap-16'>
+        <Alert color='destructive'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Message goes here</AlertTitle>
+            <AlertDescription>Description goes here</AlertDescription>
+            <div className='pt-8'>
+              <Code size='s' color='destructive'>
+                Optional code output
+              </Code>
+            </div>
+          </AlertContent>
+        </Alert>
+        <Alert color='destructive'>
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>Syntax Error in Configuration</AlertTitle>
+            <AlertDescription>
+              An error occurred while parsing the configuration file.
+            </AlertDescription>
+            <div className='pt-8'>
+              <Code size='s' color='destructive'>
+                Error: Unexpected token at line 42, column 15
+              </Code>
+            </div>
+          </AlertContent>
+          <AlertClose />
+        </Alert>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='flex flex-col gap-16 w-700'>
-          <DS.Alert color='destructive'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Message goes here</DS.AlertTitle>
-              <DS.AlertDescription>Description goes here</DS.AlertDescription>
-              <div className='pt-8'>
-                <DS.Code size='s' color='destructive'>
-                  Optional code output
-                </DS.Code>
-              </div>
-            </DS.AlertContent>
-          </DS.Alert>
-          <DS.Alert color='destructive'>
-            <DS.AlertIcon />
-            <DS.AlertContent>
-              <DS.AlertTitle>Syntax Error in Configuration</DS.AlertTitle>
-              <DS.AlertDescription>
-                An error occurred while parsing the configuration file.
-              </DS.AlertDescription>
-              <div className='pt-8'>
-                <DS.Code size='s' color='destructive'>
-                  Error: Unexpected token at line 42, column 15
-                </DS.Code>
-              </div>
-            </DS.AlertContent>
-            <DS.AlertClose />
-          </DS.Alert>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-700 flex-col gap-16'>
+        <DS.Alert color='destructive'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Message goes here</DS.AlertTitle>
+            <DS.AlertDescription>Description goes here</DS.AlertDescription>
+            <div className='pt-8'>
+              <DS.Code size='s' color='destructive'>
+                Optional code output
+              </DS.Code>
+            </div>
+          </DS.AlertContent>
+        </DS.Alert>
+        <DS.Alert color='destructive'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Syntax Error in Configuration</DS.AlertTitle>
+            <DS.AlertDescription>
+              An error occurred while parsing the configuration file.
+            </DS.AlertDescription>
+            <div className='pt-8'>
+              <DS.Code size='s' color='destructive'>
+                Error: Unexpected token at line 42, column 15
+              </DS.Code>
+            </div>
+          </DS.AlertContent>
+          <DS.AlertClose />
+        </DS.Alert>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);

@@ -4,9 +4,11 @@
 // `createTokenInputController` is our `createController`. Ours: the test-id cascade, the editor's
 // role and name, the analytics attributes and an agent's insert.
 import { Activity, type ReactNode } from 'react';
+
 import { afterEach, beforeAll, describe, expect, rs, test } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
+
 import { createAgent } from '../../../agent';
 import { offPage } from '../../../agent/registry';
 import { setAnnouncer } from '../../../behaviors/platform/announce';

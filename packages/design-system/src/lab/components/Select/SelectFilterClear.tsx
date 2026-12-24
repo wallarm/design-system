@@ -1,7 +1,9 @@
 import { type ButtonHTMLAttributes, type FC, type MouseEvent, type Ref, useContext } from 'react';
-import { flushSync } from 'react-dom';
+
 import type { SelectApi } from '@wallarm-org/behaviors';
 import { useSelectState } from '@wallarm-org/behaviors/react';
+import { flushSync } from 'react-dom';
+
 import { filterDropdownClearClassName } from '../../../components/FilterDropdown/classes';
 import { X } from '../../../icons';
 import { cn } from '../../../utils/cn';
@@ -9,8 +11,7 @@ import { type TestableProps, useTestId } from '../../../utils/testId';
 import { SelectFilterContext } from './SelectContext';
 
 export interface SelectFilterClearProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    TestableProps {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Default `select-filter-clear`. */
   'data-slot'?: string;

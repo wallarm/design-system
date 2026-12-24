@@ -45,13 +45,13 @@ async function reopen(
   source: string,
 ) {
   if (context.doc.activeElement !== trigger) {
-    return undefined;
+    return;
   }
   await context.press(key);
   const popup = popupOf(trigger, roles);
   if (!popup || !isShown(popup)) {
     context.problem(trigger, `${key} should open its ${roles[0]} (APG ${source}).`);
-    return undefined;
+    return;
   }
   context.watch(popup);
   if (!popup.contains(context.doc.activeElement)) {
@@ -591,7 +591,7 @@ async function goToOpener(context: PatternContext, root: Composite, dialog: bool
         !isDisabledElement(el),
     );
   if (!item) {
-    return undefined;
+    return;
   }
   if (!currentItem(context, root)) {
     await context.press('ArrowDown');

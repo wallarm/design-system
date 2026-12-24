@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartArea, ChartRows } from '@wallarm-org/behaviors/react';
+
 import { chartAreaClasses, chartSeriesColor, cn } from '../../../recipes';
 import { useDataChartMark } from './useDataChartMark';
 

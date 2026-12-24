@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Logo';
 import { renderStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
@@ -16,7 +17,7 @@ const colors = ['default', 'white', 'full-white'] as const;
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl', '2xl'] as const;
 
 describe('look parity with components/Logo', () => {
-  for (const type of types)
+  for (const type of types) {
     for (const color of colors)
       it(`${type}, ${color}`, async () => {
         expect(
@@ -26,6 +27,7 @@ describe('look parity with components/Logo', () => {
           ),
         ).toBe('');
       });
+  }
 
   it.each(sizes)('size %s', async size => {
     expect(await lookParity(<Logo size={size} />, <DsIndex.Logo size={size} />)).toBe('');

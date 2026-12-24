@@ -5,10 +5,12 @@
 // interaction scenarios of Stepper.e2e.ts:102-181 on the lab stories, Review Focus 1 (cancel) and
 // 5 (Q1), Q2, the root `id` seed, look parity with the DS, and the type and export pins.
 import { createRef, type FC, type HTMLAttributes, type ReactNode, type Ref, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
+
 import { Button } from '../../../components/Button';
 import * as DsIndex from '../../../components/Stepper';
 import {

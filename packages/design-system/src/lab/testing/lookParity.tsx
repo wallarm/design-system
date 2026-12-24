@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
+
 import { act, render } from '@testing-library/react';
+
 import { cn } from '../../utils/cn';
 
 /** Attributes DS CSS selects on; everything else (ids, data-part, data-scope) is Ark/Zag markup and ignored. */
@@ -68,8 +70,9 @@ const resolvePartClasses = (container: Element) => {
       const [, part, utility] = token.match(PART_CLASS) ?? [];
       if (!part || !utility) continue;
       el.classList.remove(token);
-      for (const target of el.querySelectorAll(`[data-part="${part}"]`))
+      for (const target of el.querySelectorAll(`[data-part="${part}"]`)) {
         target.setAttribute('class', cn(target.getAttribute('class'), utility));
+      }
     }
   }
 };
@@ -145,8 +148,9 @@ const collect = async (
   const counts = new Map<string, number>();
   for (const el of elements) {
     const slot = named(el) ?? '';
-    for (const key of [slot, `${slot}|${el.getAttribute('data-testid') ?? ''}`])
+    for (const key of [slot, `${slot}|${el.getAttribute('data-testid') ?? ''}`]) {
       counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
   }
   const seen = new Map<string, number>();
   const looks = new Map<string, Look>();
@@ -248,10 +252,12 @@ export const lookParity = async (
   for (const [key, { label, look }] of labLooks) {
     const ark = arkLooks.get(key);
     if (!ark) lines.push(`${label}: missing in ark`);
-    else if (look.join(' ') !== ark.look.join(' '))
+    else if (look.join(' ') !== ark.look.join(' ')) {
       lines.push(`${label}:\n  lab: ${look.join(' ')}\n  ark: ${ark.look.join(' ')}`);
+    }
   }
-  for (const [key, { label }] of arkLooks)
+  for (const [key, { label }] of arkLooks) {
     if (!labLooks.has(key)) lines.push(`${label}: missing in lab`);
+  }
   return lines.join('\n');
 };

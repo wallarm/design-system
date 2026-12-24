@@ -3,6 +3,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import {
   Alert,
@@ -38,8 +39,9 @@ describe('Alert — analytics', () => {
       ['description', 'DESCRIPTION'],
       ['controls', 'CONTROLS'],
       ['close', 'CLOSE'],
-    ])
+    ]) {
       expect(screen.getByTestId(`a--${part}`)).toHaveAttribute('data-analytics-id', id);
+    }
   });
 
   it('resolves a close click to the close button', async () => {

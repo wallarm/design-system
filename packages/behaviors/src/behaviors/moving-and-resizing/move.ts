@@ -263,7 +263,7 @@ function createMove<
     /** The dragged item's offset, as a `style` attribute value, or `undefined`. */
     style(state: State, key: string) {
       const draft = draftOf(state);
-      if (!draft?.keys.includes(key)) return undefined;
+      if (!draft?.keys.includes(key)) return;
       return `translate:${draft.dx}px ${draft.dy}px;--move-x:${draft.dx}px;--move-y:${draft.dy}px`;
     },
     /**

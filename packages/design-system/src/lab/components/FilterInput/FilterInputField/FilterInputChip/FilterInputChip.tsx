@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes, MouseEvent as ReactMouseEvent, Ref } from 'react';
 import { useRef } from 'react';
+
 import type {
   ChipErrorSegment,
   FilterInputChipData,
@@ -21,8 +22,7 @@ export type ChipSegment = SegmentVariant;
 export type PairSegment = Extract<SegmentVariant, 'operator' | 'value'>;
 
 export interface FilterInputChipProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   chipId?: string;
   attribute: string;
@@ -148,7 +148,7 @@ export const FilterInputChip: FC<FilterInputChipProps> = ({
   const attributeSegment = (
     <Segment
       variant={SEGMENT_VARIANT.attribute}
-      className='min-w-0 max-w-[180px] shrink'
+      className='max-w-[180px] min-w-0 shrink'
       invalid={effectiveError === true || effectiveError === SEGMENT_VARIANT.attribute}
       onClick={interactive ? e => handleSegmentClick(SEGMENT_VARIANT.attribute, e) : undefined}
       onMouseDown={interactive && building ? handleSegmentMouseDown : undefined}
@@ -241,7 +241,7 @@ export const FilterInputChip: FC<FilterInputChipProps> = ({
               is the affordance — routing to the first missing segment (AS-1179/AS-1192). */}
             <Segment
               variant={SEGMENT_VARIANT.attribute}
-              className='min-w-0 max-w-[120px] shrink'
+              className='max-w-[120px] min-w-0 shrink'
               onClick={
                 interactive && pair.error
                   ? e =>

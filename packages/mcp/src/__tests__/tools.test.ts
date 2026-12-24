@@ -4,8 +4,8 @@ import { fileURLToPath } from 'url';
 
 import { describe, expect, it } from '@rstest/core';
 import type { DesignSystemMetadata } from '@wallarm-org/mcp-core';
-import { contrastText } from '../tools/check-contrast';
 
+import { contrastText } from '../tools/check-contrast';
 import { formatPropsTable, formatType, paginate } from '../tools/format';
 import {
   exampleEntries,
@@ -562,8 +562,9 @@ describe('check_contrast', () => {
     expect(contrastText(metadata, '#777777', '#ffffff')).toContain('fails AA for text (4.5)');
     expect(contrastText(metadata, '#000', '#fff')).toBe('21.00:1 (light) passes AA for text (4.5)');
     const warning = contrastText(metadata, 'text-text-warning', 'bg-bg-surface-2');
-    for (const name of ['--color-text-warning', 'text-warning', 'var(--color-text-warning)'])
+    for (const name of ['--color-text-warning', 'text-warning', 'var(--color-text-warning)']) {
       expect(contrastText(metadata, name, 'white')).toBe(warning);
+    }
   });
 
   it('takes the dark values of a theme', () => {

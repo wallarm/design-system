@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { createFolder, matchRanges, matchSegments, setMatchLocale } from './match';
 
 afterEach(() => setMatchLocale());

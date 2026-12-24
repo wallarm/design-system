@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Kbd, KbdGroup } from '../../../components/Kbd';
@@ -376,7 +378,7 @@ export const Placement: Story = () => {
       <div data-testid='lab' className='w-600 p-32'>
         <p className={label}>Lab</p>
         <VStack gap={24} align='stretch'>
-          <div className='grid grid-cols-3 gap-8 max-w-[50vw] mx-auto'>
+          <div className='mx-auto grid max-w-[50vw] grid-cols-3 gap-8'>
             {PLACEMENTS.map(placement => (
               <Button
                 key={placement}
@@ -412,7 +414,7 @@ export const Placement: Story = () => {
         {ark ? (
           <div className='w-600 p-32'>
             <DS.VStack gap={24} align='stretch'>
-              <div className='grid grid-cols-3 gap-8 max-w-[50vw] mx-auto'>
+              <div className='mx-auto grid max-w-[50vw] grid-cols-3 gap-8'>
                 {PLACEMENTS.map(p => (
                   <DS.Button key={p} ref={refs[p]} variant='outline' color='neutral' size='medium'>
                     {p}

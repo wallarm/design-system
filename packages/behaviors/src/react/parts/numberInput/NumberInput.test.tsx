@@ -1,7 +1,9 @@
 import { type ComponentProps, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { checkPattern } from '../../../testing';
 import { byTestId, defined, ofType } from '../../../tests/dom';
 import {
@@ -644,8 +646,9 @@ describe('NumberInput primitive', () => {
       ['spellcheck', 'false'],
       ['name', 'qty'],
       ['value', '0'],
-    ] as const)
+    ] as const) {
       expect([name, el.getAttribute(name)]).toEqual([name, value]);
+    }
     expect(el).toBeRequired();
     expect(el).not.toHaveAttribute('aria-invalid');
     expect(increment()).toHaveAttribute('tabindex', '-1');

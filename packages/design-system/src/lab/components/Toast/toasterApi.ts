@@ -1,4 +1,5 @@
 import { defaultToastDuration, sharedToastStore, type ToastStore } from '@wallarm-org/behaviors';
+
 import { toastContent } from './toastContent';
 import type { ToasterApi, ToastOptions, ToastUpdateOptions, ToastVariant } from './types';
 

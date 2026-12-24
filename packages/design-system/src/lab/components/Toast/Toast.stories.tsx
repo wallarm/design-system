@@ -1,7 +1,9 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { useRef } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import { Button } from '../../../components/Button';
 import * as DSDialog from '../../../components/Dialog';
 import { HStack, VStack } from '../../../components/Stack';
@@ -859,11 +861,10 @@ export const ExtendedWithActions: Story = () => {
 const LONG_TITLE =
   'This is a very very very long title that will be truncated after a certain number of lines';
 const LONG_DESCRIPTION =
-  'This is a very long description that will be truncated after a certain number of lines. ' +
-  'Hover over the description to see the full text in a tooltip. ' +
-  'This allows for better space management while still providing access to all the information.'.repeat(
+  `This is a very long description that will be truncated after a certain number of lines. ` +
+  `Hover over the description to see the full text in a tooltip. ${'This allows for better space management while still providing access to all the information.'.repeat(
     2,
-  );
+  )}`;
 
 export const LongText: Story = () => {
   const toast = useToast();
@@ -890,11 +891,10 @@ export const LongText: Story = () => {
     'This is a very very very long title that will be truncated after a certain number of lines';
   const veryLongTitle = longTitle.repeat(4);
   const longDescription =
-    'This is a very long description that will be truncated after a certain number of lines. ' +
-    'Hover over the description to see the full text in a tooltip. ' +
-    'This allows for better space management while still providing access to all the information.'.repeat(
+    `This is a very long description that will be truncated after a certain number of lines. ` +
+    `Hover over the description to see the full text in a tooltip. ${'This allows for better space management while still providing access to all the information.'.repeat(
       2,
-    );
+    )}`;
   const dsSimpleLong = (duration?: number) =>
     dsToast.create({ title: longTitle, variant: 'simple', type: 'info', duration });
   const dsExtendedLong = (duration?: number) =>

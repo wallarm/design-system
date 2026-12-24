@@ -2,6 +2,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { CodeSnippetActions } from '../../../components/CodeSnippet/CodeSnippetActions';
 import { CodeSnippetCode } from '../../../components/CodeSnippet/CodeSnippetCode';
 import { CodeSnippetHeader } from '../../../components/CodeSnippet/CodeSnippetHeader';

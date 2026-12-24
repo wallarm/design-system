@@ -2,6 +2,7 @@
 // The first sixteen cases are UI SDK's find in page tests (packages/core/test/virtualizer-find.test.ts),
 // with its `onbeforematch` stub and `scroller()` helper; the rest are ours.
 import { afterEach, beforeAll, describe, expect, test } from '@rstest/core';
+
 import { defined, queryAll } from '../../tests/dom';
 import { createVirtualizer, type Virtualizer } from './virtualizer';
 

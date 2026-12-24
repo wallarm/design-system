@@ -304,8 +304,9 @@ const unavailableDate = (state: CalendarState, date: ISODate) =>
 const matcherIds = new WeakMap<object, number>();
 let lastMatcherId = 0;
 function matcherId(matchers: DateMatchers | null) {
-  if (matchers === null || (typeof matchers !== 'object' && typeof matchers !== 'function'))
+  if (matchers === null || (typeof matchers !== 'object' && typeof matchers !== 'function')) {
     return String(matchers);
+  }
   let id = matcherIds.get(matchers);
   if (id === undefined) {
     id = ++lastMatcherId;
@@ -581,10 +582,10 @@ export const calendar = definePrimitive({
       // Unavailable days stay focusable; moves stop at min and max (Zag), past which no day takes focus.
       skipDisabled: false,
       move: (event, { from, rtl }) => {
-        if (event.ctrlKey || event.metaKey) return undefined;
+        if (event.ctrlKey || event.metaKey) return;
         const state = read();
         const first = viewOf(state).visible;
-        if (first === null) return undefined;
+        if (first === null) return;
         return moveDate(event, from.key, {
           rtl,
           weekStartsOn: state.weekStartsOn,
@@ -615,7 +616,7 @@ export const calendar = definePrimitive({
     let lastTime: TimeParts = { hour: 0, minute: 0 };
     const timedValue = (value: CalendarValue | null) =>
       typeof value === 'string' ? timedDate(value) : value;
-    const timedDate = (value: ISODate | ISODateTime): ISODate | ISODateTime => {
+    const timedDate = (value: ISODate): ISODate => {
       if (!options().timed) return value;
       const current = view().value;
       if (typeof current === 'string') lastTime = timeParts(current) ?? lastTime;
@@ -646,7 +647,7 @@ export const calendar = definePrimitive({
     const clampValue = (value: CalendarValue | null): CalendarValue | null => {
       if (value === null) return null;
       const { min, max } = read();
-      const clamp = (item: ISODate | ISODateTime) => {
+      const clamp = (item: ISODate) => {
         const date = dateOf(item);
         const to = clampDate(date, min, max);
         if (to === date) return item;
@@ -837,8 +838,9 @@ export const calendar = definePrimitive({
         const state = read();
         const first = viewOf(state).visible;
         store.set({ focused: to, ...(viewOf(state).anchor !== null && { hover: to }) });
-        if (first !== null)
+        if (first !== null) {
           showMonth(monthToShow(to, first, state.months), 'list-navigation', event);
+        }
       },
       press(date, event) {
         pick(date, event, false);

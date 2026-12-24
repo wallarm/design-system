@@ -3,6 +3,7 @@
 // defined with our `definePrimitive`, and its row slot's `bind` runs the way an adapter does, in
 // place of UI SDK's `bind(instance.part(...))`.
 import { afterEach, expect, test } from '@rstest/core';
+
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { SlotEventContext } from '../../kernel/types';

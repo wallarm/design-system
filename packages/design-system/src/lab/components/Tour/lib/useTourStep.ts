@@ -1,5 +1,6 @@
 import type { TourApi, TourState } from '@wallarm-org/behaviors';
 import { useTourState } from '@wallarm-org/behaviors/react';
+
 import type { TourStep } from '../types';
 
 /**

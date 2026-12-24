@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // UI SDK's `packages/core/test/scroll-picker.test.ts`.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { defined, query, queryAll } from '../../tests/dom';
 import { bindScrollPicker, nearestEnabled, pickerPosition } from './scrollPicker';
 

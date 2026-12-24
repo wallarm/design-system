@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
 import { type BehaviorsMetadata, behaviorsMetadataSchema } from '@wallarm-org/mcp-core';
+
 import {
   findMetadataInNodeModules,
   findMetadataInWorkspaces,
@@ -52,8 +54,9 @@ async function resolveViaImportMeta(): Promise<string | undefined> {
   try {
     const resolved = import.meta.resolve('@wallarm-org/behaviors');
     let dir = path.dirname(resolved.startsWith('file://') ? fileURLToPath(resolved) : resolved);
-    while (!fs.existsSync(path.join(dir, 'package.json')) && dir !== path.dirname(dir))
+    while (!fs.existsSync(path.join(dir, 'package.json')) && dir !== path.dirname(dir)) {
       dir = path.dirname(dir);
+    }
     const candidate = path.join(dir, 'dist', 'metadata', 'behaviors.json');
     if (fs.existsSync(candidate)) return candidate;
   } catch {

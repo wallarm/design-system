@@ -33,7 +33,7 @@ const supportsHiddenUntilFound = () =>
 
 /** Adds the layers that keep `host`'s unrendered rows findable, at the start and end of `parent`. */
 export function attachFindable(host: FindableHost, parent: HTMLElement) {
-  if (!supportsHiddenUntilFound()) return undefined;
+  if (!supportsHiddenUntilFound()) return;
   const doc = parent.ownerDocument;
   const group = () => {
     const el = doc.createElement('div');

@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { separator, separatorAttrs } from '@wallarm-org/behaviors';
+
 import type { SeparatorProps } from '../../../components/Separator';
 import { separatorVariants } from '../../../components/Separator/classes';
 import { cn } from '../../../utils/cn';

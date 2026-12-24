@@ -1,4 +1,5 @@
 import type { FC, Ref } from 'react';
+
 import { ButtonBase, type ButtonBaseProps } from '../../../components/ButtonBase';
 import { tabsTriggerVariants } from '../../../components/Tabs/classes';
 import { useTestId } from '../../../utils/testId';

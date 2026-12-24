@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The `data menu renderers` cases are UI SDK's (packages/core/test/menu-data.test.ts): the fields
 // come from MENU_DATA_SCHEMA instead of the TS checker (TypeScript 7 has no JS API), and only the
 // React renderer exists. The rest are ours.
 import { describe, expect, it } from '@rstest/core';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+
 import { isRecord, prop } from '../kernel/narrow';
 import {
   LIST_DATA_SCHEMA,

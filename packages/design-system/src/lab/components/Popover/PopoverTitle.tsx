@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { PopoverTitle as TitlePart } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, useTestId } from '../../../utils/testId';
 
 /** `id` is the kernel's: the content's `aria-labelledby` names it while the title renders. */

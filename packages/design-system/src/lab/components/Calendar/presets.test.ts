@@ -2,6 +2,7 @@
 // resolved on two fixed days, and read again across a midnight (OB-D2 fix).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { todayDate } from '@wallarm-org/behaviors';
+
 import { DEFAULT_RANGE_PRESETS, DEFAULT_SINGLE_PRESETS, resolvePreset } from './presets';
 
 const resolveAll = (presets: typeof DEFAULT_SINGLE_PRESETS, today: string) =>

@@ -4,10 +4,12 @@
 // (DS Calendar.test.tsx:69-158 on Apply / Reset, P10), the inline mode and lookParity against the
 // DS stories. Presets and the input header are Task 14.
 import type { FC, MouseEventHandler, ReactNode, RefObject } from 'react';
+
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ChangeDetails, weekday } from '@wallarm-org/behaviors';
+
 import { Button } from '../../../components/Button';
 import type { CalendarProps as DsCalendarProps } from '../../../components/Calendar/Calendar';
 import * as DsStories from '../../../components/Calendar/Calendar.stories';
@@ -1157,8 +1159,9 @@ describe('Recon calendar.md §6 P9 (presets and shortcuts)', () => {
       />,
     );
     await open();
-    for (const item of screen.getAllByTestId('cal--preset-item'))
+    for (const item of screen.getAllByTestId('cal--preset-item')) {
       expect(item.children).toHaveLength(1);
+    }
     await user().keyboard('w');
     expect(onValueChange).toHaveBeenCalledTimes(1);
   });

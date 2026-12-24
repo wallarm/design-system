@@ -1,4 +1,5 @@
 import { type FC, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
 import {
   activeLayers,
   type Countdown,
@@ -7,6 +8,7 @@ import {
   pushLayer,
 } from '@wallarm-org/behaviors';
 import { Portal, RatingRadio, RatingRoot, useRatingStar } from '@wallarm-org/behaviors/react';
+
 import type {
   FeedbackPulseCloseReason,
   FeedbackPulseProps,

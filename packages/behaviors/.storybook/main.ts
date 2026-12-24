@@ -1,7 +1,8 @@
-import { pluginReact } from '@rsbuild/plugin-react';
-import type { StorybookConfig } from 'storybook-react-rsbuild';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { pluginReact } from '@rsbuild/plugin-react';
+import type { StorybookConfig } from 'storybook-react-rsbuild';
 
 // The primitives' own Storybook: plain parts on a docs-only theme (`theme/index.css`), no design
 // system. `blocks.tsx` reads `dist/metadata/behaviors.json`, so build the package first.

@@ -45,8 +45,15 @@ export const useValueFlow = ({
     value: string | number | boolean | null | Array<string | number | boolean>,
   ): boolean => {
     const pairedField = selectedField?.pairedField;
-    if (buildingSide !== 0 || !pairedField || editingChipId || !selectedField || !selectedOperator)
+    if (
+      buildingSide !== 0 ||
+      !pairedField ||
+      editingChipId ||
+      !selectedField ||
+      !selectedOperator
+    ) {
       return false;
+    }
     setBuildingBase({ field: selectedField, operator: selectedOperator, value });
     setSelectedField(pairedField);
     setSelectedOperator(null);

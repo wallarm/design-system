@@ -57,8 +57,9 @@ function createDragPreview(options: DragPreviewOptions = {}) {
     if (!cursor) return;
     cursor.el.style.cursor = cursor.value;
     const doc = cursor.el.ownerDocument;
-    if (cursor.sheet)
+    if (cursor.sheet) {
       doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(s => s !== cursor?.sheet);
+    }
     cursor = null;
   };
 

@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { createController, type DialogApi, isControllerAttached } from '@wallarm-org/behaviors';
 import {
   DialogBackdrop,
@@ -11,6 +11,8 @@ import {
   DialogTitle,
   Portal,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   backdropClasses,
   buttonBaseRecipe,

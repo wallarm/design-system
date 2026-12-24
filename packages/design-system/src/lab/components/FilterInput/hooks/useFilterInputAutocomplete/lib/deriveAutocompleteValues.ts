@@ -92,8 +92,9 @@ export const deriveAutocompleteValues = ({
       : rawEditingCondition;
 
   const editingMultiValues = (() => {
-    if (!editingCondition || !selectedOperator || !isMultiSelectOperator(selectedOperator))
+    if (!editingCondition || !selectedOperator || !isMultiSelectOperator(selectedOperator)) {
       return [];
+    }
 
     // Once the user has typed in the value segment the text owns the selection:
     // the menu's checked set follows it, so a value erased from the text is
@@ -122,11 +123,13 @@ export const deriveAutocompleteValues = ({
   })();
 
   const editingSingleValue = (() => {
-    if (!editingCondition || !selectedOperator || isMultiSelectOperator(selectedOperator))
+    if (!editingCondition || !selectedOperator || isMultiSelectOperator(selectedOperator)) {
       return undefined;
-    if (editingCondition.value != null && !Array.isArray(editingCondition.value))
+    }
+    if (editingCondition.value != null && !Array.isArray(editingCondition.value)) {
       return editingCondition.value;
-    return undefined;
+    }
+    return;
   })();
 
   const editingDateRange: [string, string] | undefined = (() => {
@@ -136,8 +139,9 @@ export const deriveAutocompleteValues = ({
       selectedField?.type !== 'date' ||
       !Array.isArray(editingCondition.value) ||
       editingCondition.value.length < 2
-    )
+    ) {
       return undefined;
+    }
     return [String(editingCondition.value[0]), String(editingCondition.value[1])];
   })();
 
@@ -148,7 +152,7 @@ export const deriveAutocompleteValues = ({
     }
     // Placeholder makes no-value chip look complete before auto-commit.
     if (selectedOperator && isNoValueOperator(selectedOperator)) return NO_VALUE_PLACEHOLDER;
-    return undefined;
+    return;
   })();
 
   // While building the paired second value, the base triplet is stashed and the

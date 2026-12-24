@@ -4,6 +4,7 @@
 // (its files aren't parts), and a keyed stand-in reaches the listed-items path.
 import { afterEach, expect, it } from '@rstest/core';
 import { cleanup, render } from '@testing-library/react';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import { HiddenInput, Root, Trigger } from '../react/parts/fileInput/FileInput';

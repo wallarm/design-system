@@ -2,8 +2,10 @@
 // the narrowing helpers (no casts).
 // The twin is the DS AgentAvatar, so these pin what it draws.
 import { type ComponentProps, createRef } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render } from '@testing-library/react';
+
 import { charTree } from '../../../lib/agent-characters/char';
 import { type AgentLook, CAST } from '../../../lib/agent-characters/data.gen';
 import { toSvgString } from '../../../lib/agent-characters/svg';
@@ -39,7 +41,7 @@ const svgOf = (el: HTMLElement) => query(el, 'svg', SVGSVGElement);
 
 describe('AgentAvatar (static)', () => {
   it('renders the core static frame for every preset and state', () => {
-    for (const p of CAST)
+    for (const p of CAST) {
       for (const state of [
         'idle',
         'needs',
@@ -62,6 +64,7 @@ describe('AgentAvatar (static)', () => {
         expect(root.hasAttribute('data-veiled')).toBe(tree.veiled);
         unmount();
       }
+    }
   });
 
   it('keeps the crown in every state but Deactivated (04 §4.11)', () => {

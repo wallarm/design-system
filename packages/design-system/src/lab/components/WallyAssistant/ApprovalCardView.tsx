@@ -1,5 +1,6 @@
 // components/WallyAssistant/views/ApprovalCardView.tsx on the lab twins: only the import lines change.
 import type { FC, ReactNode } from 'react';
+
 import type { ChatLabels } from '../../../components/WallyAssistant/model/labels';
 import type {
   ChatApprovalOption,
@@ -25,11 +26,10 @@ import {
 import { SplitButton } from '../SplitButton';
 import { MarkdownView, useChatView } from './ChatViewContext';
 
-export interface ApprovalCardViewProps
-  extends Omit<
-    ApprovalCardProps,
-    'status' | 'children' | 'caption' | 'approvedLabel' | 'rejectedLabel'
-  > {
+export interface ApprovalCardViewProps extends Omit<
+  ApprovalCardProps,
+  'status' | 'children' | 'caption' | 'approvedLabel' | 'rejectedLabel'
+> {
   approval: ChatApprovalPart;
   message?: ChatMessage;
   /** Default: the provider's onApprovalRespond. Absent → buttons disabled. */

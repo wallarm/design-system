@@ -1,11 +1,12 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { SwitchDescription as DescriptionPart } from '@wallarm-org/behaviors/react';
+
 import { Text } from '../../../components/Text';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 
 export interface SwitchDescriptionProps
-  extends Omit<ComponentPropsWithRef<'p'>, 'color'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'p'>, 'color'>, TestableProps {
   asChild?: boolean;
 }
 

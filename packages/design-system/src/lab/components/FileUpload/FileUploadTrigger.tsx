@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { FileInputTrigger, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import { Button, type ButtonProps } from '../../../components/Button';
 import { Share } from '../../../icons';
 import { useTestId } from '../../../utils/testId';

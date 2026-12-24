@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { DialogTitle, useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { captionClasses } from './classes';
 import { currentItem } from './lightboxPrimitive';

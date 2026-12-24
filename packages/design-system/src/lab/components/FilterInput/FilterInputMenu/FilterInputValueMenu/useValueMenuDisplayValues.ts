@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import type { ValueOption } from './FilterInputValueMenu';
 
 type ConditionValue = string | number | boolean;

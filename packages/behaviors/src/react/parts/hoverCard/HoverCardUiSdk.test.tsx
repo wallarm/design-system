@@ -2,8 +2,10 @@
 // The hover card rows of `tooltip.test.ts` (disabled, payload) on the React parts; plus ours for
 // Tab `flow` (UI SDK's preset, ours only by option) and `window-blur`.
 import type { ComponentProps, ReactNode } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createController } from '../../../kernel/controller';
 import type { HoverCardApi } from '../../../primitives/hoverCard/hoverCardPrimitive';
 import { keys } from '../../../testing/input';

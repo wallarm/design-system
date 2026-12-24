@@ -1,6 +1,7 @@
 // The lab messages are the DS ones, string for string: each kernel reason against the DS code it
 // replaced (R208). The DS `lib/formatRejection.ts` is Ark-free, imported by file path.
 import { describe, expect, it } from '@rstest/core';
+
 import { formatRejection as dsFormatRejection } from '../../../../components/FileUpload/lib/formatRejection';
 import type { FileUploadLimits } from '../../../../components/FileUpload/types';
 import { formatRejection } from './formatRejection';

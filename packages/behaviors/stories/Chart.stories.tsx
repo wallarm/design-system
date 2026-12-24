@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   type ChartGeometryBuilder,
   cartesianLayout,
@@ -22,6 +21,7 @@ import {
   ChartSurface,
   ChartTooltip,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Chart',

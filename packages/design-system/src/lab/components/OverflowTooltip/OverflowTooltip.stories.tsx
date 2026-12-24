@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Button } from '../../../components/Button';
 import * as DSOverflowTooltip from '../../../components/OverflowTooltip';
 import { VStack } from '../../../components/Stack';
@@ -28,76 +30,74 @@ type Story = StoryFn<typeof meta>;
 
 const label = 'text-xs text-text-secondary mb-8';
 
-export const AutoDetection: Story = () => {
-  return (
-    <DS.VStack gap={32}>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
-          <div>
-            <p className='sb-annotation mb-8'>short — no tooltip</p>
-            <OverflowTooltip>
-              <OverflowTooltipTrigger>
-                <div className='truncate'>Short text</div>
-              </OverflowTooltipTrigger>
-              <OverflowTooltipContent>
-                This won't show because text isn't overflowing
-              </OverflowTooltipContent>
-            </OverflowTooltip>
-          </div>
+export const AutoDetection: Story = () => (
+  <DS.VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-300 flex-col gap-16 font-sans'>
+        <div>
+          <p className='sb-annotation mb-8'>short — no tooltip</p>
+          <OverflowTooltip>
+            <OverflowTooltipTrigger>
+              <div className='truncate'>Short text</div>
+            </OverflowTooltipTrigger>
+            <OverflowTooltipContent>
+              This won't show because text isn't overflowing
+            </OverflowTooltipContent>
+          </OverflowTooltip>
+        </div>
 
-          <div>
-            <p className='sb-annotation mb-8'>long — tooltip</p>
-            <OverflowTooltip>
-              <OverflowTooltipTrigger>
-                <div className='truncate'>
-                  This is a very long text that will be truncated and automatically show a tooltip
-                  when hovered
-                </div>
-              </OverflowTooltipTrigger>
-              <OverflowTooltipContent>
+        <div>
+          <p className='sb-annotation mb-8'>long — tooltip</p>
+          <OverflowTooltip>
+            <OverflowTooltipTrigger>
+              <div className='truncate'>
                 This is a very long text that will be truncated and automatically show a tooltip
                 when hovered
-              </OverflowTooltipContent>
-            </OverflowTooltip>
-          </div>
+              </div>
+            </OverflowTooltipTrigger>
+            <OverflowTooltipContent>
+              This is a very long text that will be truncated and automatically show a tooltip when
+              hovered
+            </OverflowTooltipContent>
+          </OverflowTooltip>
         </div>
       </div>
-      {/* DS: AutoDetection (from components/OverflowTooltip/OverflowTooltip.stories.tsx) */}
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
-          <div>
-            <p className='sb-annotation mb-8'>short — no tooltip</p>
-            <DS.OverflowTooltip>
-              <DSOverflowTooltip.OverflowTooltipTrigger>
-                <div className='truncate'>Short text</div>
-              </DSOverflowTooltip.OverflowTooltipTrigger>
-              <DS.OverflowTooltipContent>
-                This won't show because text isn't overflowing
-              </DS.OverflowTooltipContent>
-            </DS.OverflowTooltip>
-          </div>
-          <div>
-            <p className='sb-annotation mb-8'>long — tooltip</p>
-            <DS.OverflowTooltip>
-              <DSOverflowTooltip.OverflowTooltipTrigger>
-                <div className='truncate'>
-                  This is a very long text that will be truncated and automatically show a tooltip
-                  when hovered
-                </div>
-              </DSOverflowTooltip.OverflowTooltipTrigger>
-              <DS.OverflowTooltipContent>
+    </div>
+    {/* DS: AutoDetection (from components/OverflowTooltip/OverflowTooltip.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-300 flex-col gap-16 font-sans'>
+        <div>
+          <p className='sb-annotation mb-8'>short — no tooltip</p>
+          <DS.OverflowTooltip>
+            <DSOverflowTooltip.OverflowTooltipTrigger>
+              <div className='truncate'>Short text</div>
+            </DSOverflowTooltip.OverflowTooltipTrigger>
+            <DS.OverflowTooltipContent>
+              This won't show because text isn't overflowing
+            </DS.OverflowTooltipContent>
+          </DS.OverflowTooltip>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>long — tooltip</p>
+          <DS.OverflowTooltip>
+            <DSOverflowTooltip.OverflowTooltipTrigger>
+              <div className='truncate'>
                 This is a very long text that will be truncated and automatically show a tooltip
                 when hovered
-              </DS.OverflowTooltipContent>
-            </DS.OverflowTooltip>
-          </div>
+              </div>
+            </DSOverflowTooltip.OverflowTooltipTrigger>
+            <DS.OverflowTooltipContent>
+              This is a very long text that will be truncated and automatically show a tooltip when
+              hovered
+            </DS.OverflowTooltipContent>
+          </DS.OverflowTooltip>
         </div>
       </div>
-    </DS.VStack>
-  );
-};
+    </div>
+  </DS.VStack>
+);
 
 const LONG_TEXT =
   'This is a very long text that demonstrates multi-line truncation. It keeps going and going to show how the component handles text that exceeds multiple lines. The tooltip will appear when you hover over the truncated content. And it continues even more to ensure we have enough content for demonstration purposes.';
@@ -111,7 +111,7 @@ export const MultiLineAutoDetection: Story = () => {
     <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
+        <div className='flex w-300 flex-col gap-16 font-sans'>
           <div>
             <p className='sb-annotation mb-8'>line-clamp-2</p>
             <OverflowTooltip>
@@ -145,7 +145,7 @@ export const MultiLineAutoDetection: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
+        <div className='flex w-300 flex-col gap-16 font-sans'>
           <div>
             <p className='sb-annotation mb-8'>line-clamp-2</p>
             <DS.OverflowTooltip>
@@ -179,294 +179,288 @@ export const MultiLineAutoDetection: Story = () => {
   );
 };
 
-export const NestedElements: Story = () => {
-  return (
-    <DS.VStack gap={32}>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
-          <div>
-            <p className='sb-annotation mb-8'>one level deep</p>
-            <OverflowTooltip>
-              <OverflowTooltipTrigger>
-                <div className='border p-4'>
-                  <h3 className='font-bold mb-2'>Card Title</h3>
-                  <p className='truncate'>
-                    This is a nested element with truncate that will be automatically detected for
-                    overflow
-                  </p>
-                </div>
-              </OverflowTooltipTrigger>
-              <OverflowTooltipContent>
-                This is a nested element with truncate that will be automatically detected for
-                overflow
-              </OverflowTooltipContent>
-            </OverflowTooltip>
-          </div>
+export const NestedElements: Story = () => (
+  <DS.VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-300 flex-col gap-16 font-sans'>
+        <div>
+          <p className='sb-annotation mb-8'>one level deep</p>
+          <OverflowTooltip>
+            <OverflowTooltipTrigger>
+              <div className='border p-4'>
+                <h3 className='mb-2 font-bold'>Card Title</h3>
+                <p className='truncate'>
+                  This is a nested element with truncate that will be automatically detected for
+                  overflow
+                </p>
+              </div>
+            </OverflowTooltipTrigger>
+            <OverflowTooltipContent>
+              This is a nested element with truncate that will be automatically detected for
+              overflow
+            </OverflowTooltipContent>
+          </OverflowTooltip>
+        </div>
 
-          <div>
-            <p className='sb-annotation mb-8'>several, each truncating</p>
-            <OverflowTooltip>
-              <OverflowTooltipTrigger>
-                <div className='border p-4'>
-                  <h3 className='font-bold mb-2 truncate'>
-                    This is a very long title that might be truncated
-                  </h3>
-                  <p className='line-clamp-2'>
-                    And this is a description that can span multiple lines but will be clamped to
-                    just two lines. The component will detect if either of these elements overflow.
-                  </p>
-                </div>
-              </OverflowTooltipTrigger>
-              <OverflowTooltipContent>
-                <div>
-                  <strong>Title:</strong> This is a very long title that might be truncated
-                  <br />
-                  <strong>Description:</strong> And this is a description that can span multiple
-                  lines but will be clamped to just two lines. The component will detect if either
-                  of these elements overflow.
-                </div>
-              </OverflowTooltipContent>
-            </OverflowTooltip>
-          </div>
+        <div>
+          <p className='sb-annotation mb-8'>several, each truncating</p>
+          <OverflowTooltip>
+            <OverflowTooltipTrigger>
+              <div className='border p-4'>
+                <h3 className='mb-2 truncate font-bold'>
+                  This is a very long title that might be truncated
+                </h3>
+                <p className='line-clamp-2'>
+                  And this is a description that can span multiple lines but will be clamped to just
+                  two lines. The component will detect if either of these elements overflow.
+                </p>
+              </div>
+            </OverflowTooltipTrigger>
+            <OverflowTooltipContent>
+              <div>
+                <strong>Title:</strong> This is a very long title that might be truncated
+                <br />
+                <strong>Description:</strong> And this is a description that can span multiple lines
+                but will be clamped to just two lines. The component will detect if either of these
+                elements overflow.
+              </div>
+            </OverflowTooltipContent>
+          </OverflowTooltip>
         </div>
       </div>
-      {/* DS: NestedElements (from components/OverflowTooltip/OverflowTooltip.stories.tsx) */}
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
-          <div>
-            <p className='sb-annotation mb-8'>one level deep</p>
-            <DS.OverflowTooltip>
-              <DSOverflowTooltip.OverflowTooltipTrigger>
-                <div className='border p-4'>
-                  <h3 className='font-bold mb-2'>Card Title</h3>
-                  <p className='truncate'>
-                    This is a nested element with truncate that will be automatically detected for
-                    overflow
-                  </p>
-                </div>
-              </DSOverflowTooltip.OverflowTooltipTrigger>
-              <DS.OverflowTooltipContent>
-                This is a nested element with truncate that will be automatically detected for
-                overflow
-              </DS.OverflowTooltipContent>
-            </DS.OverflowTooltip>
-          </div>
-          <div>
-            <p className='sb-annotation mb-8'>several, each truncating</p>
-            <DS.OverflowTooltip>
-              <DSOverflowTooltip.OverflowTooltipTrigger>
-                <div className='border p-4'>
-                  <h3 className='font-bold mb-2 truncate'>
-                    This is a very long title that might be truncated
-                  </h3>
-                  <p className='line-clamp-2'>
-                    And this is a description that can span multiple lines but will be clamped to
-                    just two lines. The component will detect if either of these elements overflow.
-                  </p>
-                </div>
-              </DSOverflowTooltip.OverflowTooltipTrigger>
-              <DS.OverflowTooltipContent>
-                <div>
-                  <strong>Title:</strong> This is a very long title that might be truncated
-                  <br />
-                  <strong>Description:</strong> And this is a description that can span multiple
-                  lines but will be clamped to just two lines. The component will detect if either
-                  of these elements overflow.
-                </div>
-              </DS.OverflowTooltipContent>
-            </DS.OverflowTooltip>
-          </div>
+    </div>
+    {/* DS: NestedElements (from components/OverflowTooltip/OverflowTooltip.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-300 flex-col gap-16 font-sans'>
+        <div>
+          <p className='sb-annotation mb-8'>one level deep</p>
+          <DS.OverflowTooltip>
+            <DSOverflowTooltip.OverflowTooltipTrigger>
+              <div className='border p-4'>
+                <h3 className='mb-2 font-bold'>Card Title</h3>
+                <p className='truncate'>
+                  This is a nested element with truncate that will be automatically detected for
+                  overflow
+                </p>
+              </div>
+            </DSOverflowTooltip.OverflowTooltipTrigger>
+            <DS.OverflowTooltipContent>
+              This is a nested element with truncate that will be automatically detected for
+              overflow
+            </DS.OverflowTooltipContent>
+          </DS.OverflowTooltip>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>several, each truncating</p>
+          <DS.OverflowTooltip>
+            <DSOverflowTooltip.OverflowTooltipTrigger>
+              <div className='border p-4'>
+                <h3 className='mb-2 truncate font-bold'>
+                  This is a very long title that might be truncated
+                </h3>
+                <p className='line-clamp-2'>
+                  And this is a description that can span multiple lines but will be clamped to just
+                  two lines. The component will detect if either of these elements overflow.
+                </p>
+              </div>
+            </DSOverflowTooltip.OverflowTooltipTrigger>
+            <DS.OverflowTooltipContent>
+              <div>
+                <strong>Title:</strong> This is a very long title that might be truncated
+                <br />
+                <strong>Description:</strong> And this is a description that can span multiple lines
+                but will be clamped to just two lines. The component will detect if either of these
+                elements overflow.
+              </div>
+            </DS.OverflowTooltipContent>
+          </DS.OverflowTooltip>
         </div>
       </div>
-    </DS.VStack>
-  );
-};
+    </div>
+  </DS.VStack>
+);
 
-export const CustomTooltipContent: Story = () => {
-  return (
-    <DS.VStack gap={32}>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
-          <div>
-            <p className='sb-annotation mb-8'>rich content</p>
-            <OverflowTooltip>
-              <OverflowTooltipTrigger>
-                <div className='truncate'>
+export const CustomTooltipContent: Story = () => (
+  <DS.VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-300 flex-col gap-16 font-sans'>
+        <div>
+          <p className='sb-annotation mb-8'>rich content</p>
+          <OverflowTooltip>
+            <OverflowTooltipTrigger>
+              <div className='truncate'>
+                /api/v1/users/1234567890/sessions/abc-def-ghi-jkl-mno/tokens/refresh
+              </div>
+            </OverflowTooltipTrigger>
+            <OverflowTooltipContent>
+              <div className='flex flex-col gap-2'>
+                <div className='text-sm font-medium'>API Endpoint</div>
+                <code className='rounded-6 bg-component-kbi-tooltip-bg px-4 py-2 font-mono text-xs text-text-primary-alt'>
                   /api/v1/users/1234567890/sessions/abc-def-ghi-jkl-mno/tokens/refresh
+                </code>
+                <div className='text-xs text-text-secondary-alt'>
+                  Method: POST
+                  <br />
+                  Auth: Bearer Token
                 </div>
-              </OverflowTooltipTrigger>
-              <OverflowTooltipContent>
-                <div className='flex flex-col gap-2'>
-                  <div className='font-medium text-sm'>API Endpoint</div>
-                  <code className='rounded-6 bg-component-kbi-tooltip-bg px-4 py-2 font-mono text-text-primary-alt text-xs'>
-                    /api/v1/users/1234567890/sessions/abc-def-ghi-jkl-mno/tokens/refresh
-                  </code>
-                  <div className='text-xs text-text-secondary-alt'>
-                    Method: POST
-                    <br />
-                    Auth: Bearer Token
-                  </div>
-                </div>
-              </OverflowTooltipContent>
-            </OverflowTooltip>
-          </div>
+              </div>
+            </OverflowTooltipContent>
+          </OverflowTooltip>
+        </div>
 
-          <div>
-            <p className='sb-annotation mb-8'>table-like content</p>
-            <OverflowTooltip>
-              <OverflowTooltipTrigger>
-                <div className='truncate'>
-                  user@example.com - Administrator - Last login: 2024-01-15
-                </div>
-              </OverflowTooltipTrigger>
-              <OverflowTooltipContent>
-                <div className='grid grid-cols-2 gap-2 text-sm'>
-                  <span className='font-medium'>Email:</span>
-                  <span>user@example.com</span>
-                  <span className='font-medium'>Role:</span>
-                  <span>Administrator</span>
-                  <span className='font-medium'>Last Login:</span>
-                  <span>2024-01-15</span>
-                </div>
-              </OverflowTooltipContent>
-            </OverflowTooltip>
-          </div>
+        <div>
+          <p className='sb-annotation mb-8'>table-like content</p>
+          <OverflowTooltip>
+            <OverflowTooltipTrigger>
+              <div className='truncate'>
+                user@example.com - Administrator - Last login: 2024-01-15
+              </div>
+            </OverflowTooltipTrigger>
+            <OverflowTooltipContent>
+              <div className='grid grid-cols-2 gap-2 text-sm'>
+                <span className='font-medium'>Email:</span>
+                <span>user@example.com</span>
+                <span className='font-medium'>Role:</span>
+                <span>Administrator</span>
+                <span className='font-medium'>Last Login:</span>
+                <span>2024-01-15</span>
+              </div>
+            </OverflowTooltipContent>
+          </OverflowTooltip>
         </div>
       </div>
-      {/* DS: CustomTooltipContent (from components/OverflowTooltip/OverflowTooltip.stories.tsx) */}
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
-          <div>
-            <p className='sb-annotation mb-8'>rich content</p>
-            <DS.OverflowTooltip>
-              <DSOverflowTooltip.OverflowTooltipTrigger>
-                <div className='truncate'>
+    </div>
+    {/* DS: CustomTooltipContent (from components/OverflowTooltip/OverflowTooltip.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-300 flex-col gap-16 font-sans'>
+        <div>
+          <p className='sb-annotation mb-8'>rich content</p>
+          <DS.OverflowTooltip>
+            <DSOverflowTooltip.OverflowTooltipTrigger>
+              <div className='truncate'>
+                /api/v1/users/1234567890/sessions/abc-def-ghi-jkl-mno/tokens/refresh
+              </div>
+            </DSOverflowTooltip.OverflowTooltipTrigger>
+            <DS.OverflowTooltipContent>
+              <div className='flex flex-col gap-2'>
+                <div className='text-sm font-medium'>API Endpoint</div>
+                <code className='rounded-6 bg-component-kbi-tooltip-bg px-4 py-2 font-mono text-xs text-text-primary-alt'>
                   /api/v1/users/1234567890/sessions/abc-def-ghi-jkl-mno/tokens/refresh
+                </code>
+                <div className='text-xs text-text-secondary-alt'>
+                  Method: POST
+                  <br />
+                  Auth: Bearer Token
                 </div>
-              </DSOverflowTooltip.OverflowTooltipTrigger>
-              <DS.OverflowTooltipContent>
-                <div className='flex flex-col gap-2'>
-                  <div className='font-medium text-sm'>API Endpoint</div>
-                  <code className='rounded-6 bg-component-kbi-tooltip-bg px-4 py-2 font-mono text-text-primary-alt text-xs'>
-                    /api/v1/users/1234567890/sessions/abc-def-ghi-jkl-mno/tokens/refresh
-                  </code>
-                  <div className='text-xs text-text-secondary-alt'>
-                    Method: POST
-                    <br />
-                    Auth: Bearer Token
-                  </div>
-                </div>
-              </DS.OverflowTooltipContent>
-            </DS.OverflowTooltip>
-          </div>
-          <div>
-            <p className='sb-annotation mb-8'>table-like content</p>
-            <DS.OverflowTooltip>
-              <DSOverflowTooltip.OverflowTooltipTrigger>
-                <div className='truncate'>
-                  user@example.com - Administrator - Last login: 2024-01-15
-                </div>
-              </DSOverflowTooltip.OverflowTooltipTrigger>
-              <DS.OverflowTooltipContent>
-                <div className='grid grid-cols-2 gap-2 text-sm'>
-                  <span className='font-medium'>Email:</span>
-                  <span>user@example.com</span>
-                  <span className='font-medium'>Role:</span>
-                  <span>Administrator</span>
-                  <span className='font-medium'>Last Login:</span>
-                  <span>2024-01-15</span>
-                </div>
-              </DS.OverflowTooltipContent>
-            </DS.OverflowTooltip>
-          </div>
+              </div>
+            </DS.OverflowTooltipContent>
+          </DS.OverflowTooltip>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>table-like content</p>
+          <DS.OverflowTooltip>
+            <DSOverflowTooltip.OverflowTooltipTrigger>
+              <div className='truncate'>
+                user@example.com - Administrator - Last login: 2024-01-15
+              </div>
+            </DSOverflowTooltip.OverflowTooltipTrigger>
+            <DS.OverflowTooltipContent>
+              <div className='grid grid-cols-2 gap-2 text-sm'>
+                <span className='font-medium'>Email:</span>
+                <span>user@example.com</span>
+                <span className='font-medium'>Role:</span>
+                <span>Administrator</span>
+                <span className='font-medium'>Last Login:</span>
+                <span>2024-01-15</span>
+              </div>
+            </DS.OverflowTooltipContent>
+          </DS.OverflowTooltip>
         </div>
       </div>
-    </DS.VStack>
-  );
-};
+    </div>
+  </DS.VStack>
+);
 
-export const ForceTooltip: Story = () => {
-  return (
-    <DS.VStack gap={32}>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
-          <div>
-            <p className='sb-annotation mb-8'>forced, nothing truncated</p>
-            <OverflowTooltip forceTooltip>
-              <OverflowTooltipTrigger>
-                <div className='truncate w-fit'>Short text</div>
-              </OverflowTooltipTrigger>
-              <OverflowTooltipContent>
-                This tooltip is forced to show even though the text isn't truncated
-              </OverflowTooltipContent>
-            </OverflowTooltip>
-          </div>
+export const ForceTooltip: Story = () => (
+  <DS.VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-300 flex-col gap-16 font-sans'>
+        <div>
+          <p className='sb-annotation mb-8'>forced, nothing truncated</p>
+          <OverflowTooltip forceTooltip>
+            <OverflowTooltipTrigger>
+              <div className='w-fit truncate'>Short text</div>
+            </OverflowTooltipTrigger>
+            <OverflowTooltipContent>
+              This tooltip is forced to show even though the text isn't truncated
+            </OverflowTooltipContent>
+          </OverflowTooltip>
+        </div>
 
-          <div>
-            <p className='sb-annotation mb-8'>forced, with extra detail</p>
-            <OverflowTooltip forceTooltip>
-              <OverflowTooltipTrigger>
-                <Button variant='outline' color='neutral'>
-                  Click for info
-                </Button>
-              </OverflowTooltipTrigger>
-              <OverflowTooltipContent>
-                <div className='flex flex-col gap-2'>
-                  <strong>Additional Information</strong>
-                  <span className='text-sm'>
-                    This tooltip provides extra context even when the trigger element doesn't have
-                    overflow.
-                  </span>
-                </div>
-              </OverflowTooltipContent>
-            </OverflowTooltip>
-          </div>
+        <div>
+          <p className='sb-annotation mb-8'>forced, with extra detail</p>
+          <OverflowTooltip forceTooltip>
+            <OverflowTooltipTrigger>
+              <Button variant='outline' color='neutral'>
+                Click for info
+              </Button>
+            </OverflowTooltipTrigger>
+            <OverflowTooltipContent>
+              <div className='flex flex-col gap-2'>
+                <strong>Additional Information</strong>
+                <span className='text-sm'>
+                  This tooltip provides extra context even when the trigger element doesn't have
+                  overflow.
+                </span>
+              </div>
+            </OverflowTooltipContent>
+          </OverflowTooltip>
         </div>
       </div>
-      {/* DS: ForceTooltip (from components/OverflowTooltip/OverflowTooltip.stories.tsx) */}
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
-          <div>
-            <p className='sb-annotation mb-8'>forced, nothing truncated</p>
-            <DS.OverflowTooltip forceTooltip>
-              <DSOverflowTooltip.OverflowTooltipTrigger>
-                <div className='truncate w-fit'>Short text</div>
-              </DSOverflowTooltip.OverflowTooltipTrigger>
-              <DS.OverflowTooltipContent>
-                This tooltip is forced to show even though the text isn't truncated
-              </DS.OverflowTooltipContent>
-            </DS.OverflowTooltip>
-          </div>
-          <div>
-            <p className='sb-annotation mb-8'>forced, with extra detail</p>
-            <DS.OverflowTooltip forceTooltip>
-              <DSOverflowTooltip.OverflowTooltipTrigger>
-                <DS.Button variant='outline' color='neutral'>
-                  Click for info
-                </DS.Button>
-              </DSOverflowTooltip.OverflowTooltipTrigger>
-              <DS.OverflowTooltipContent>
-                <div className='flex flex-col gap-2'>
-                  <strong>Additional Information</strong>
-                  <span className='text-sm'>
-                    This tooltip provides extra context even when the trigger element doesn't have
-                    overflow.
-                  </span>
-                </div>
-              </DS.OverflowTooltipContent>
-            </DS.OverflowTooltip>
-          </div>
+    </div>
+    {/* DS: ForceTooltip (from components/OverflowTooltip/OverflowTooltip.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-300 flex-col gap-16 font-sans'>
+        <div>
+          <p className='sb-annotation mb-8'>forced, nothing truncated</p>
+          <DS.OverflowTooltip forceTooltip>
+            <DSOverflowTooltip.OverflowTooltipTrigger>
+              <div className='w-fit truncate'>Short text</div>
+            </DSOverflowTooltip.OverflowTooltipTrigger>
+            <DS.OverflowTooltipContent>
+              This tooltip is forced to show even though the text isn't truncated
+            </DS.OverflowTooltipContent>
+          </DS.OverflowTooltip>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>forced, with extra detail</p>
+          <DS.OverflowTooltip forceTooltip>
+            <DSOverflowTooltip.OverflowTooltipTrigger>
+              <DS.Button variant='outline' color='neutral'>
+                Click for info
+              </DS.Button>
+            </DSOverflowTooltip.OverflowTooltipTrigger>
+            <DS.OverflowTooltipContent>
+              <div className='flex flex-col gap-2'>
+                <strong>Additional Information</strong>
+                <span className='text-sm'>
+                  This tooltip provides extra context even when the trigger element doesn't have
+                  overflow.
+                </span>
+              </div>
+            </DS.OverflowTooltipContent>
+          </DS.OverflowTooltip>
         </div>
       </div>
-    </DS.VStack>
-  );
-};
+    </div>
+  </DS.VStack>
+);
 
 const SIDE_TEXT = 'This is a text that will be truncated and show tooltips on different sides';
 
@@ -478,7 +472,7 @@ export const DifferentSides: Story = () => {
     <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='font-sans flex flex-col gap-32 w-300 py-32'>
+        <div className='flex w-300 flex-col gap-32 py-32 font-sans'>
           <div>
             <p className='sb-annotation mb-8'>top — the default</p>
             <OverflowTooltip positioning={{ placement: 'top' }}>
@@ -522,7 +516,7 @@ export const DifferentSides: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='font-sans flex flex-col gap-32 w-300 py-32'>
+        <div className='flex w-300 flex-col gap-32 py-32 font-sans'>
           <div>
             <p className='sb-annotation mb-8'>top — the default</p>
             <DS.OverflowTooltip positioning={{ placement: 'top' }}>
@@ -596,7 +590,7 @@ export const DynamicContent: Story = () => {
     <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
+        <div className='flex w-300 flex-col gap-16 font-sans'>
           <div>
             <OverflowTooltip>
               <OverflowTooltipTrigger>
@@ -613,7 +607,7 @@ export const DynamicContent: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='font-sans flex flex-col gap-16 w-300'>
+        <div className='flex w-300 flex-col gap-16 font-sans'>
           <div>
             <DS.OverflowTooltip>
               <DSOverflowTooltip.OverflowTooltipTrigger>

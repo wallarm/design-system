@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { TestIdProvider } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { rootClasses } from './classes';
 

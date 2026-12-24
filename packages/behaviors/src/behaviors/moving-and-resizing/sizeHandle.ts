@@ -104,8 +104,9 @@ export function bindSizeHandle(
     if (event.key === back) next = options.value() - step * sign();
     else if (event.key === forth) next = options.value() + step * sign();
     else if (event.key === 'Home') next = options.min?.() ?? 0;
-    else if (event.key === 'End' && Number.isFinite(options.max?.() ?? Number.NaN))
+    else if (event.key === 'End' && Number.isFinite(options.max?.() ?? Number.NaN)) {
       next = options.max?.();
+    }
     if (next === undefined) return;
     event.preventDefault();
     set(next, 'handle-key', event);

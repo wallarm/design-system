@@ -9,12 +9,15 @@
 
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { createRef, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern, patternProblems } from '@wallarm-org/behaviors/testing';
+
 import {
   Field,
   FieldDescription,
@@ -898,8 +901,9 @@ describe('in a lab Field (R58, W4)', () => {
     // Named by the FieldLabel (Ark's own label id dangles), with the control id the label's `for` names.
     const group = await screen.findByRole('radiogroup', { name: 'Plan' });
     expect(group).toHaveAttribute('id', 'plan');
-    for (const attr of ['aria-disabled', 'data-disabled', 'data-invalid', 'required', 'disabled'])
+    for (const attr of ['aria-disabled', 'data-disabled', 'data-invalid', 'required', 'disabled']) {
       expect(group).not.toHaveAttribute(attr);
+    }
     for (const input of screen.getAllByRole('radio')) {
       expect(input).toBeEnabled();
       expect(input).not.toHaveAttribute('aria-invalid');

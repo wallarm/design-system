@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type AreaReason,
   type AreaValue,
@@ -10,6 +10,8 @@ import {
   paintStyle,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cardRecipe, cn, focusRingClasses } from '../../../../recipes';
 
 // The primitive of the "createArea" page, as the page writes it: an XY pad whose thumb is painted
@@ -76,7 +78,7 @@ export default meta;
 
 const surface = cn(
   cardRecipe({ color: 'secondary', interactive: false, disabled: false }),
-  'relative block size-200 touch-none select-none gap-0 p-0',
+  'relative block size-200 touch-none gap-0 p-0 select-none',
 );
 // A dot centred on the point; `thumbStyle` places its corner there.
 const thumb = cn(

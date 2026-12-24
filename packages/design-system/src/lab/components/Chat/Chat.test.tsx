@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as DsIndex from '../../../components/Chat';
 import { Drawer as DsDrawer, DrawerTrigger as DsDrawerTrigger } from '../../../components/Drawer';
 import { lookParity } from '../../testing/lookParity';
@@ -86,8 +87,9 @@ describe('Public API', () => {
   it('exports what the DS exports; every part but the trigger is the DS one', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
     const lab = new Map(Object.entries(LabIndex));
-    for (const [name, part] of Object.entries(DsIndex))
+    for (const [name, part] of Object.entries(DsIndex)) {
       if (name !== 'ChatTrigger') expect(lab.get(name)).toBe(part);
+    }
     expect(LabIndex.ChatTrigger).not.toBe(DsIndex.ChatTrigger);
   });
 });

@@ -1,6 +1,8 @@
 import type { FC, InputHTMLAttributes, Ref } from 'react';
-import type { VariantProps } from 'class-variance-authority';
+
 import { InputRoot, useMergedRef } from '@wallarm-org/behaviors/react';
+import type { VariantProps } from 'class-variance-authority';
+
 import { inputVariants } from '../../../components/Input/classes';
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
@@ -15,8 +17,7 @@ const flag = (value: unknown) => (typeof value === 'boolean' ? value : undefined
 export type InputSize = NonNullable<VariantProps<typeof inputVariants>['size']>;
 
 export interface InputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>,
-    TestableProps {
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>, TestableProps {
   size?: InputSize;
   /** The danger look and `aria-invalid`; defaults to the enclosing Field's `invalid` (R56). */
   invalid?: boolean;

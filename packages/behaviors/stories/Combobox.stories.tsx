@@ -1,5 +1,5 @@
 import { type FormEvent, useLayoutEffect, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ListHighlightDetails,
   type ListStatus,
@@ -37,6 +37,8 @@ import {
   ComboboxValueInput,
   useVirtualizer,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, ChevronDown, MapPin, Minus, Plus, X } from './icons';
 
 const meta = {

@@ -139,8 +139,7 @@ export function createServer({
   server.registerTool(
     'get_example',
     {
-      description:
-        `Working code for one usage of a component: copy it instead of guessing composition. Example names come from the \`get_component\` overview; a miss lists them.${behaviors ? COMPOSITIONS_HINT : ''}`,
+      description: `Working code for one usage of a component: copy it instead of guessing composition. Example names come from the \`get_component\` overview; a miss lists them.${behaviors ? COMPOSITIONS_HINT : ''}`,
       inputSchema: z.strictObject({
         component: z.string().describe('Component name, e.g. "Table", "LineChart"'),
         example: z

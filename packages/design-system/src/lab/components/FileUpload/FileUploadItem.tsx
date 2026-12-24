@@ -1,4 +1,5 @@
 import { type ComponentPropsWithoutRef, type FC, type ReactNode, type Ref, useEffect } from 'react';
+
 import {
   fileUploadItemActionsClassNames,
   fileUploadItemDescriptionClassNames,

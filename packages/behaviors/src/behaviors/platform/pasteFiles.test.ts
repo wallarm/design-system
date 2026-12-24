@@ -2,6 +2,7 @@
 // A paste into a text field is the text's when it carries text and HTML beside
 // a picture, like spreadsheet cells, and the file's when it's a copied image.
 import { afterEach, expect, test } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import { pastesText } from './files';
 

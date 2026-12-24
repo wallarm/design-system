@@ -5,8 +5,10 @@
 // for an input's clear, `setOpen(false)` for a popover's close, and test-local primitives with
 // those adapters for the number input's increment and the file input's clear.
 import { type ChangeEvent, useState } from 'react';
+
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { createChange } from '../kernel/createChange';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { ChangeDetails } from '../kernel/types';

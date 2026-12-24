@@ -77,7 +77,7 @@ function createUndoStack<State>(
     undo() {
       open = null;
       if (index === 0) {
-        return undefined;
+        return;
       }
       return entries[--index];
     },
@@ -85,7 +85,7 @@ function createUndoStack<State>(
     redo() {
       open = null;
       if (index === entries.length - 1) {
-        return undefined;
+        return;
       }
       return entries[++index];
     },

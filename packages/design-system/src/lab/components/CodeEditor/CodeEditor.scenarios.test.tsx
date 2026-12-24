@@ -10,6 +10,7 @@ import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it, onTestFinished, rs } from '@rstest/core';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { CODE_EDITOR_KEYBOARD_HINT } from '../../../components/CodeEditor/lib/keyboardHint';
 import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';

@@ -3,8 +3,10 @@
 // twin is built on the behaviors `progress` primitive, which clamps: the out-of-range rows (OB-3,
 // OB-4, OB-7) read the nearest bound now, recorded in API.md and MIGRATION.md.
 import { type CSSProperties, createRef, type MouseEventHandler, type Ref } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Progress';
 import * as DsStories from '../../../components/Progress/Progress.stories';
 import { ofType } from '../../testing/dom';
@@ -199,8 +201,9 @@ describe('indeterminate', () => {
   it('drops the value, names the bar "loading..." and keeps an empty label', () => {
     render(<Progress value={null} showValue data-testid='p' />);
     const { root, track, range, label } = parts();
-    for (const el of [root, track, range])
+    for (const el of [root, track, range]) {
       expect(el.getAttribute('data-state')).toBe('indeterminate');
+    }
     expect(root.hasAttribute('data-value')).toBe(false);
     expect(track.getAttribute('aria-label')).toBe('loading...');
     expect(track.hasAttribute('aria-valuenow')).toBe(false);
@@ -263,8 +266,9 @@ describe('DOM', () => {
     expect(track.title).toBe('Upload');
     expect(track.getAttribute('data-analytics-id')).toBe('upload-progress');
     expect(track.getAttribute('aria-describedby')).toBe('hint');
-    for (const name of ['id', 'title', 'data-analytics-id', 'aria-describedby'])
+    for (const name of ['id', 'title', 'data-analytics-id', 'aria-describedby']) {
       expect(root.hasAttribute(name)).toBe(false);
+    }
     expect(root).toHaveClass('flex-1');
     expect(root.style.marginTop).toBe('4px');
     expect(track.style.marginTop).toBe('');
@@ -337,9 +341,10 @@ describe('accessible name and valuetext', () => {
   it('adds no Zag markup', () => {
     render(<Progress value={70} showValue data-testid='p' />);
     const { root } = parts();
-    for (const el of [root, ...root.querySelectorAll('*')])
+    for (const el of [root, ...root.querySelectorAll('*')]) {
       for (const name of ['id', 'dir', 'data-scope', 'data-part', 'data-max'])
         expect(el.hasAttribute(name)).toBe(false);
+    }
   });
 });
 
@@ -349,7 +354,7 @@ describe('look parity with components/Progress', () => {
     aliases: { 'progress-label': 'progress-value' },
   };
 
-  for (const size of ['xs', 'sm', 'md', 'lg'] as const)
+  for (const size of ['xs', 'sm', 'md', 'lg'] as const) {
     it(`size ${size}`, async () => {
       expect(
         await lookParity(
@@ -359,8 +364,9 @@ describe('look parity with components/Progress', () => {
         ),
       ).toBe('');
     });
+  }
 
-  for (const color of ['brand', 'red', 'stone'] as const)
+  for (const color of ['brand', 'red', 'stone'] as const) {
     it(`color ${color}`, async () => {
       expect(
         await lookParity(
@@ -370,6 +376,7 @@ describe('look parity with components/Progress', () => {
         ),
       ).toBe('');
     });
+  }
 
   it('indeterminate', async () => {
     expect(

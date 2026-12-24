@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
+
 import type { TimeValue } from '@react-aria/datepicker';
+import { dateParts, monthNames, timeParts } from '@wallarm-org/behaviors';
 import { format } from 'date-fns';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { dateParts, monthNames, timeParts } from '@wallarm-org/behaviors';
+
 import { Attribute, AttributeLabel, AttributeValue } from '../../../components/Attribute';
 import { Button } from '../../../components/Button';
 import { DateFormatProvider } from '../../../components/DateFormatProvider';

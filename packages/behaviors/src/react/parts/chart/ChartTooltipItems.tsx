@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
+
 import type { ChartPointInfo } from '../../../primitives/chart/chartReadout';
 import { columnInfo, pointInfo, pointText } from '../../../primitives/chart/chartReadout';
 import { useChartState } from './useChartState';

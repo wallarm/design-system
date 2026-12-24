@@ -5,8 +5,11 @@
 
 import { paintStyle } from '../../behaviors/motion/paintStyle';
 import { announce } from '../../behaviors/platform/announce';
-import type { VirtualReference } from '../../behaviors/popups-and-layers/position';
-import { autoPosition, type PositionOptions } from '../../behaviors/popups-and-layers/position';
+import {
+  type VirtualReference,
+  autoPosition,
+  type PositionOptions,
+} from '../../behaviors/popups-and-layers/position';
 import type { ChartAddress, ChartModel } from '../../collections/chartModel';
 import { chartMove, firstAddress } from '../../collections/chartNav';
 import { createChange } from '../../kernel/createChange';
@@ -325,9 +328,9 @@ export const chart = definePrimitive({
         pointer = { x: Number.NaN, y: Number.NaN };
         const { focused, lastKeyboard, activeSource } = store.get();
         if (activeSource !== 'pointer') return;
-        if (focused && lastKeyboard)
+        if (focused && lastKeyboard) {
           setActive(lastKeyboard, 'keyboard', { reason: 'item-hover', event });
-        else setActive(null, null, { reason: 'item-hover', event });
+        } else setActive(null, null, { reason: 'item-hover', event });
       },
       keydown(event: KeyboardEvent) {
         const state = store.get();
@@ -371,8 +374,9 @@ export const chart = definePrimitive({
       },
       blur(event: FocusEvent) {
         store.set({ focused: false, detail: false });
-        if (store.get().activeSource === 'keyboard')
+        if (store.get().activeSource === 'keyboard') {
           setActive(null, null, { reason: 'focus-out', event });
+        }
       },
       /** Enter, Space or a click: the active point is activated. */
       press(event: MouseEvent | KeyboardEvent) {
@@ -449,8 +453,9 @@ export const chart = definePrimitive({
           typeof ResizeObserver === 'undefined'
             ? null
             : new ResizeObserver(([entry]) => {
-                if (entry)
+                if (entry) {
                   api.setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+                }
               });
         observer?.observe(el);
         return all(

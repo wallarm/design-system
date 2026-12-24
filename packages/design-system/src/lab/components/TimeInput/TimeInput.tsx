@@ -1,4 +1,5 @@
 import type { ChangeDetails } from '@wallarm-org/behaviors';
+
 import type { DateInputProps, DateInputValueChangeReason } from '../DateInput';
 import { DateInputBody } from '../DateInput/lib/DateInputBody';
 

@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ButtonActionDetails } from '@wallarm-org/behaviors';
 import {
   ButtonRoot,
@@ -9,6 +9,8 @@ import {
   TooltipRoot,
   TooltipTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ArrowRight, Trash } from './icons';
 
 const meta = {

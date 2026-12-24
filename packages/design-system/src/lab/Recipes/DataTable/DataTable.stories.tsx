@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ListStatus } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn } from '../../../recipes';
 import {
   DataTableActionBar,

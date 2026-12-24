@@ -1,4 +1,5 @@
 import { DEV, devWarn } from '#dev';
+
 import {
   type ActionDetails,
   actionErrors,
@@ -232,8 +233,9 @@ const state = (open: boolean) => (open ? 'open' : 'closed');
 
 /** Window capture, so it hears a key before the layers' document listener closes the dialog. */
 function listen(win: Window, listeners: Record<string, (event: Event) => void>) {
-  for (const [type, listener] of Object.entries(listeners))
+  for (const [type, listener] of Object.entries(listeners)) {
     win.addEventListener(type, listener, true);
+  }
   return () => {
     for (const [type, listener] of Object.entries(listeners)) {
       win.removeEventListener(type, listener, true);
@@ -758,11 +760,12 @@ export const dialog = definePrimitive({
       on: { keydown: (event, ctx) => escapeLayer(ctx.el, event) },
       bind: (el, ctx) => {
         // After UI SDK cfd026e5: its fields would submit the form around it.
-        if (DEV && el.parentElement?.closest('form'))
+        if (DEV && el.parentElement?.closest('form')) {
           devWarn(
             'WDS-B041',
             '[behaviors] dialog: The content renders inside a form, so its fields belong to that form and Enter in one can submit it. Render it in a Portal to put it elsewhere.',
           );
+        }
         return ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null);
       },
       update: contentUpdate,

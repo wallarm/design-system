@@ -2,10 +2,13 @@
 // and needs a `@wallarm-org/migrator` migration. Adding a name only updates the snapshot.
 
 import { createElement } from 'react';
-import { describe, expect, it } from '@rstest/core';
-import { render } from '@testing-library/react';
+
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+import { render } from '@testing-library/react';
+
 import { accordionTriggerVariants } from '../components/Accordion/classes';
 import { buttonVariants } from '../components/Button/classes';
 import { ButtonBase } from '../components/ButtonBase';
@@ -137,7 +140,7 @@ describe('@wallarm-org/design-system/recipes', () => {
   // DS keeps `toggleButtonVariants` private, so the recipe is a copy; the rendered DS component is
   // its oracle.
   it('toggleButtonRecipe matches ToggleButton for every variant, color and state', () => {
-    for (const variant of ['outline', 'ghost'] as const)
+    for (const variant of ['outline', 'ghost'] as const) {
       for (const color of ['brand', 'neutral'] as const)
         for (const active of [true, false]) {
           const ds = render(
@@ -163,6 +166,7 @@ describe('@wallarm-org/design-system/recipes', () => {
           ds.unmount();
           ours.unmount();
         }
+    }
   });
 
   it('splitButtonRecipe is the SplitButton classes', () => {

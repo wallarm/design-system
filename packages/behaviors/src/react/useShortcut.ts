@@ -2,6 +2,7 @@
 // From `packages/react/src/shortcuts.ts`: the registry and its formatters come from `.`, so only
 // the two hooks live here.
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
 import {
   ariaKeyshortcuts,
   formatShortcut,

@@ -6,9 +6,11 @@ import {
   StrictMode,
   useState,
 } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { SlotEventContext } from '../kernel/types';
 import { defined } from '../tests/dom';
@@ -712,10 +714,12 @@ describe('createParts typeOnButtonHost', () => {
         </Typed.Item>
       </Typed.Root>,
     );
-    for (const name of ['part', 'button', 'component'])
+    for (const name of ['part', 'button', 'component']) {
       expect(screen.getByText(name)).toHaveAttribute('type', 'button');
-    for (const name of ['span', 'link', 'span component'])
+    }
+    for (const name of ['span', 'link', 'span component']) {
       expect(screen.getByText(name)).not.toHaveAttribute('type');
+    }
   });
 });
 

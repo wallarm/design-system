@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+
 import type { TestableProps } from '../../../utils/testId';
 import type { SelectDataItem } from '../Select/collection';
 import { SelectFilterButton } from '../Select/SelectFilterButton';
@@ -16,8 +17,7 @@ import { useFilterCascadeContext } from './FilterCascadeContext';
 export { OPEN_LOOK } from '../Select/SelectFilterButton';
 
 export interface FilterCascadeClearProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    TestableProps {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -38,8 +38,7 @@ export const FilterCascadeClear: FC<FilterCascadeClearProps> = ({ onClick, ...pr
 FilterCascadeClear.displayName = 'FilterCascadeClear';
 
 export interface FilterCascadeTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Only a `<FilterCascadeClear />`, to replace the default ✕ (for example to add attributes). */
   children?: ReactNode;

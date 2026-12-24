@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import { animates, whenExitEnds } from './presence';
 

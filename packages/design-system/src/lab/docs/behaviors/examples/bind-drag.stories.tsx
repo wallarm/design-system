@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   bindDrag,
   type ChangeDetails,
@@ -10,6 +10,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   AudioWaveform,
   ChevronsLeftRight,
@@ -37,7 +39,7 @@ import {
 const sizes = { size: 'small', iconOnly: false, hasNonTextEnd: false, fullWidth: false } as const;
 const surface = cn(
   cardRecipe({ color: 'secondary', interactive: false, disabled: false }),
-  'h-auto w-[520px] max-w-full items-stretch p-0 overflow-hidden',
+  'h-auto w-[520px] max-w-full items-stretch overflow-hidden p-0',
 );
 const hint = 'text-xs text-text-secondary tabular-nums';
 const heading = 'text-sm font-medium text-text-primary';
@@ -45,7 +47,7 @@ const heading = 'text-sm font-medium text-text-primary';
 const divider = cn(
   focusRingClasses,
   'relative w-4 shrink-0 cursor-col-resize bg-border-primary-light',
-  'before:absolute before:inset-y-0 before:-inset-x-6 hover:bg-border-brand data-dragging:bg-border-brand',
+  'before:absolute before:-inset-x-6 before:inset-y-0 hover:bg-border-brand data-dragging:bg-border-brand',
 );
 
 // ---------------------------------------------------------------------------------------------
@@ -430,7 +432,7 @@ const Scrub = createParts(scrub, { root: 'div', label: 'span' });
 
 const scrubRow = 'flex items-center gap-12';
 const scrubLabel = cn(
-  'cursor-ew-resize select-none rounded-4 text-sm font-medium text-text-primary',
+  'cursor-ew-resize rounded-4 text-sm font-medium text-text-primary select-none',
   'underline decoration-dotted underline-offset-4',
   focusRingClasses,
 );
@@ -551,7 +553,7 @@ const compareSlider = cn(
   'before:absolute before:inset-y-0 before:start-(--position) before:w-2 before:-translate-x-1/2 before:bg-bg-surface-1',
 );
 const grip = cn(
-  'absolute top-1/2 start-(--position) flex size-32 -translate-x-1/2 -translate-y-1/2 items-center justify-center',
+  'absolute start-(--position) top-1/2 flex size-32 -translate-x-1/2 -translate-y-1/2 items-center justify-center',
   'rounded-full bg-bg-surface-1 text-icon-primary shadow-md [&_svg]:size-16',
 );
 

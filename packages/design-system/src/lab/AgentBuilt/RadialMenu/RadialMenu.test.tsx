@@ -10,6 +10,7 @@ import {
   keys,
   settle,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import { RadialMenu, RadialMenuContent, RadialMenuItem, RadialMenuTrigger } from './index';
 import { type RadialMenuOptions, radialMenu } from './radialMenuPrimitive';
@@ -58,8 +59,9 @@ describe('RadialMenu', () => {
             </RadialMenu>,
           );
           // Opened as a person opens it, so focus moves in as the menu pattern expects.
-          if (open)
+          if (open) {
             act(() => within(view.container).getByRole('button', { name: 'Actions' }).click());
+          }
           return root(view);
         },
         {

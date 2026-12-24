@@ -1,9 +1,11 @@
 // The DS SelectionBulkBar suite (components/Selection/SelectionBulkBar/SelectionBulkBar.test.tsx)
 // on the lab twin.
 import { useState } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import {
   BulkBarSummary,
   BulkBarSummaryClear,

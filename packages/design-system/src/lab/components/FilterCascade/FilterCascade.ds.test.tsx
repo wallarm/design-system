@@ -3,9 +3,11 @@
 // wrapped in `expect.objectContaining` — the lab details also carry `reason`, `event` and `source`
 // (API_CONVENTIONS §2, MIGRATION.md `filter-cascade-api`, not breaking).
 import { useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import {
   createFilterCascadeCollection,
   FilterCascade,

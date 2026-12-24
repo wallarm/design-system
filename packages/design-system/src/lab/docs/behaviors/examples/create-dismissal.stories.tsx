@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -12,6 +12,8 @@ import {
   trapFocus,
 } from '@wallarm-org/behaviors';
 import { createParts, Portal } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   backdropClasses,
   buttonBaseRecipe,
@@ -145,7 +147,7 @@ const primary = cn(
   buttonRecipe({ variant: 'primary', color: 'brand' }),
 );
 const field = inputRecipe({ error: false, size: 'default' });
-const label = cn(fieldLabelClasses, 'flex-col gap-6 w-full');
+const label = cn(fieldLabelClasses, 'w-full flex-col gap-6');
 const alert = 'text-sm text-text-danger';
 
 /** Click Edit rule, then click the backdrop: the form is clean, so it closes. Open it again, type in Name, then click the backdrop or press Escape: it stays open and asks you to save or discard. Tab stays inside while it is open. Discard and Save always close it, and focus returns to Edit rule. */

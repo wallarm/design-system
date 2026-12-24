@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import {
   SegmentedControlButton as DsSegmentedControlButton,
   type SegmentedControlButtonProps as DsSegmentedControlButtonProps,

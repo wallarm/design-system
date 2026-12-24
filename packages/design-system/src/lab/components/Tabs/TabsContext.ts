@@ -1,4 +1,5 @@
 import { createContext, type RefObject, useContext } from 'react';
+
 import type { TabsSize, TabsVariant } from '../../../components/Tabs/types';
 
 export interface TabsContextValue {

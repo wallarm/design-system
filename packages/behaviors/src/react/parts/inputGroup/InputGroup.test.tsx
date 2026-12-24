@@ -4,6 +4,7 @@
 // Clear part.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { InputRoot as Input } from '../input/Input';
 import { InputClear, InputGroup } from './InputGroup';
 

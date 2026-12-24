@@ -1,11 +1,14 @@
 import type { FC, ReactNode } from 'react';
+
 import { chatPermissionsContentVariants } from '../../../components/ChatPermissions/classes';
 import { dropdownMenuLabelVariants } from '../../../components/DropdownMenu/classes';
 import { cn } from '../../../utils/cn';
 import { PopoverContent, type PopoverContentProps, PopoverTitle } from '../Popover';
 
-export interface ChatPermissionsContentProps
-  extends Omit<PopoverContentProps, 'minWidth' | 'maxWidth'> {
+export interface ChatPermissionsContentProps extends Omit<
+  PopoverContentProps,
+  'minWidth' | 'maxWidth'
+> {
   /** Heading above the tool rows; also names the dialog. Pass `null`, `false` or `''` to hide it. */
   label?: ReactNode;
 }

@@ -5,6 +5,7 @@
 
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/EmptyState';
 import { Shapes } from '../../../icons';
 import { renderStory } from '../../testing/labStory';
@@ -64,10 +65,11 @@ const parity = {
 };
 
 describe('look parity with components/EmptyState', () => {
-  for (const type of ['collection-empty', 'no-results'] as const)
+  for (const type of ['collection-empty', 'no-results'] as const) {
     it(type, async () => {
       expect(await lookParity(full(type), dsFull(type), parity)).toBe('');
     });
+  }
 
   it('a disabled link', async () => {
     expect(
@@ -90,11 +92,12 @@ describe('EmptyState', () => {
     const root = screen.getByTestId('empty');
     expect(root).toHaveAttribute('role', 'status');
     expect(root).toHaveAttribute('data-slot', 'empty-state');
-    for (const slot of ['illustration', 'message', 'title', 'description', 'actions'])
+    for (const slot of ['illustration', 'message', 'title', 'description', 'actions']) {
       expect(screen.getByTestId(`empty--${slot}`)).toHaveAttribute(
         'data-slot',
         `empty-state-${slot}`,
       );
+    }
     // The lab Link's kernel stamps its own slot (empty-state-api #1).
     expect(screen.getByTestId('empty--link')).toHaveAttribute('data-slot', 'button');
     expect(screen.getByTestId('empty--link').tagName).toBe('A');

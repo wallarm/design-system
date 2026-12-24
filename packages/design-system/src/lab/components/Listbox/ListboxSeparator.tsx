@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { Slot } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 
@@ -24,7 +26,7 @@ export const ListboxSeparator: FC<ListboxSeparatorProps> = ({
     ...props,
     'data-slot': 'listbox-separator',
     'data-testid': testId,
-    className: cn('mx-8 my-4 h-px bg-border-primary border-none', className),
+    className: cn('mx-8 my-4 h-px border-none bg-border-primary', className),
   };
 
   return asChild ? <Slot {...separator}>{children}</Slot> : <hr {...separator} />;

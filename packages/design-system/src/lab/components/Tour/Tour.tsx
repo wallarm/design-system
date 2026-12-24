@@ -1,5 +1,7 @@
 import { Children, type FC, isValidElement, type ReactElement, type ReactNode } from 'react';
+
 import { Portal, TourBackdrop, TourRoot, TourSpotlight } from '@wallarm-org/behaviors/react';
+
 import { Overlay } from '../../../components/Overlay';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';

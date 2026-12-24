@@ -2,6 +2,7 @@
 // same public API. The DS unit suite runs on the twin in UserMessage.ds.test.
 
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import * as DsIndex from '../../../components/UserMessage';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';

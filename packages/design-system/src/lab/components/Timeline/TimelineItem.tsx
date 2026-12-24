@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { TimelineItem as TimelineItemPart } from '@wallarm-org/behaviors/react';
+
 import { timelineItemVariants } from '../../../components/Timeline/classes';
 import type { TimelineItemProps } from '../../../components/Timeline/TimelineItem';
 import { cn } from '../../../utils/cn';

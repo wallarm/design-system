@@ -1,4 +1,5 @@
 import { type ReactElement, useState } from 'react';
+
 import type { TimeListApi, TimeListState } from '../../../primitives/timeList/timeListPrimitive';
 import { Slot } from '../../Slot';
 import { useTimeListState } from './TimeList';

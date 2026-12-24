@@ -7,8 +7,10 @@
 // own `onClick` is its action; a file goes by its name only (no `fileKey`); a test-local primitive
 // with keyed triggers stands in for upstream's dialog controller.
 import { type ReactNode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { definePrimitive, slotProps } from '../kernel/definePrimitive';
 import { createToastStore, type ToastStore } from '../primitives/toast/toaster';
 import { createParts } from '../react/createParts';

@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // Selecting a rectangle of cells: UI SDK's `createCellRange` cases.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { defined } from '../../tests/dom';
 import { createGridFocus, type GridCell } from '../focus-and-keys/gridFocus';

@@ -4,6 +4,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { defined } from '../../../testing/dom';
 import { renderStory } from '../../../testing/labStory';
 import meta, * as Stories from '../stories/FilterInputChip.stories';

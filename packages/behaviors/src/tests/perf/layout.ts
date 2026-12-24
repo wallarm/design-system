@@ -99,8 +99,9 @@ export function countLayout(): LayoutCounter {
     });
   };
 
-  for (const name of ['getBoundingClientRect', 'getClientRects'])
+  for (const name of ['getBoundingClientRect', 'getClientRects']) {
     wrap(Element.prototype, name, () => onRead(name));
+  }
   for (const [target, names] of geometry) {
     for (const name of names) {
       const get = Object.getOwnPropertyDescriptor(target, name)?.get;

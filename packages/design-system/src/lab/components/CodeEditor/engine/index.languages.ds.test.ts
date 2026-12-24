@@ -1,6 +1,7 @@
 // The DS oracle: components/CodeEditor/engine/index.languages.test.ts, run on the lab twin; only imports change.
 import { language as languageFacet } from '@codemirror/language';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { loadLanguageExtension } from '../../../../components/CodeEditor/engine/languages';
 import { mountEngine, unmountAllEngines } from './testEngine';
 

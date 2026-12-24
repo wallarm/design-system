@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import type { Equals } from '../testing/typeEquals';
 import { changeDetails } from './changeDetails';
 import type { ChangeDetails } from './types';

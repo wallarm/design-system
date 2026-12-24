@@ -7,8 +7,10 @@ import {
   type Ref,
   useRef,
 } from 'react';
+
 import { type SelectApi, select } from '@wallarm-org/behaviors';
 import { useMergedRef, usePart, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { filterDropdownLabelVariants } from '../../../components/FilterDropdown/classes';
 import { NumericBadge } from '../../../components/NumericBadge';
 import { ChevronRight } from '../../../icons';
@@ -23,8 +25,7 @@ import { SelectFilterText } from './SelectFilterText';
 import { SelectArrow } from './SelectTriggerParts';
 
 export interface SelectFilterButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Attribute name: the pill text, its aria-label and «Clear {label}». */
   label: string;

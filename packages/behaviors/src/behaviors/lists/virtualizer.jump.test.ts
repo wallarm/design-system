@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // packages/core/test/virtualizer-jump.test.ts (0bd6b25e), then virtualizer-resize.test.ts (527002e9).
 import { afterEach, expect, rs, test } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import { createVirtualizer } from './virtualizer';
 

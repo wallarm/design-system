@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { RUNTIME_KEY } from '../../../lib/agent-characters/runtime';
 import { query } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
@@ -61,8 +62,9 @@ describe('Wally Hello', () => {
   // The greeting's own observer: the chat comes into view.
   const enterView = () =>
     act(() => {
-      for (const o of observers.filter(x => x.options?.threshold === 0.6))
+      for (const o of observers.filter(x => x.options?.threshold === 0.6)) {
         o.cb([new FakeEntry(o.el ?? document.body)], o.observer);
+      }
     });
   const advance = (ms: number) =>
     act(() => {

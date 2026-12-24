@@ -84,7 +84,7 @@ export const rating = definePrimitive({
           to = at + arrow.step * (arrow.flips && rtl ? -unit : unit);
           if (to > top) to = unit;
           if (to < unit) to = top;
-        } else return undefined;
+        } else return;
         next = to;
         return String(Math.ceil(to));
       },
@@ -153,8 +153,9 @@ export const rating = definePrimitive({
       },
       on: {
         keydown: (event, ctx) => {
-          if (ctx.api.roving.keydown(event))
+          if (ctx.api.roving.keydown(event)) {
             ctx.api.set(ctx.api.arrowed(), 'list-navigation', event);
+          }
         },
         pointermove: (event, ctx) => {
           const { readOnly, disabled, hover } = ctx.store.get();

@@ -1,6 +1,7 @@
-import { createPortal } from 'react-dom';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act } from '@testing-library/react';
+import { createPortal } from 'react-dom';
+
 import * as Ark from '../../components/DropdownMenu';
 import * as Lab from '../components/DropdownMenu';
 import { lookParity } from './lookParity';
@@ -48,7 +49,7 @@ describe('lookParity', () => {
           type='button'
           data-slot='tabs-trigger'
           data-testid='t--two'
-          className='py-1 px-2'
+          className='px-2 py-1'
           aria-selected='false'
           data-state='inactive'
         >
@@ -63,7 +64,7 @@ describe('lookParity', () => {
     expect(
       await lookParity(
         <div data-slot='box' className='a b' id='lab-1' />,
-        <div data-slot='box' className='b  a' id='ark-1' data-part='root' data-scope='tabs' />,
+        <div data-slot='box' className='b a' id='ark-1' data-part='root' data-scope='tabs' />,
       ),
     ).toBe('');
   });
@@ -197,7 +198,7 @@ describe('lookParity', () => {
       <label
         data-scope='checkbox'
         data-part='root'
-        className='[&:has([data-part=description])]:grid *:data-[part=description]:col-start-2 [&_[data-part=root][data-state=checked]]:border'
+        className='*:data-[part=description]:col-start-2 [&_[data-part=root][data-state=checked]]:border [&:has([data-part=description])]:grid'
       >
         <p data-scope='checkbox' data-part='description' />
       </label>
@@ -289,7 +290,7 @@ describe('lookParity', () => {
   });
 
   it('an empty class alias reads an Ark class as nothing: a state the lab never sets', async () => {
-    const ark = <div data-slot='item' className='px-2 data-highlighted:bg-x' />;
+    const ark = <div data-slot='item' className='data-highlighted:bg-x px-2' />;
     const lab = (cls: string) => <div data-slot='item' className={cls} />;
     const classAliases = { 'data-highlighted:bg-x': '' };
     expect(await lookParity(lab('px-2'), ark)).toMatch(/^item:/);

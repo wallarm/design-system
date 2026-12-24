@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 // The Chat parts by file: the Chat index also exports ChatTrigger, which reaches Ark through the
 // DS Tooltip.
 import { Chat } from '../../../components/Chat/Chat';
@@ -12,8 +13,7 @@ import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 
 export interface WallySkeletonProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
 }
 

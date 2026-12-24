@@ -1,5 +1,5 @@
 import { type FocusEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { tabs } from '@wallarm-org/behaviors';
 import {
   createParts,
@@ -12,6 +12,8 @@ import {
   usePrimitive,
   useSlotState,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   cn,
   focusRingClasses,

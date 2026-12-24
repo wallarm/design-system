@@ -1,5 +1,5 @@
 import { type ChangeEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ListStatus } from '@wallarm-org/behaviors';
 import {
   ListboxGroup,
@@ -10,6 +10,8 @@ import {
   ListboxItemText,
   ListboxRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check } from './icons';
 
 const meta = {

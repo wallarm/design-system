@@ -1,16 +1,17 @@
 import type { ComponentProps } from 'react';
+
 import type { ChangeDetails, SliderReason } from '@wallarm-org/behaviors';
 import { SliderControl, SliderRoot } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { imageCompareClasses, imageCompareControlClasses } from './classes';
 
 type SliderRootProps = ComponentProps<typeof SliderRoot>;
 
-export interface ImageCompareProps
-  extends Omit<
-    SliderRootProps,
-    'value' | 'defaultValue' | 'onValueChange' | 'onValueCommit' | 'min' | 'max' | 'orientation'
-  > {
+export interface ImageCompareProps extends Omit<
+  SliderRootProps,
+  'value' | 'defaultValue' | 'onValueChange' | 'onValueCommit' | 'min' | 'max' | 'orientation'
+> {
   /** How much of the before image shows, 0 to 100. */
   value?: number | undefined;
   /** Defaults to 50. */

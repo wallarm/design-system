@@ -3,8 +3,10 @@
 // FormatDateTime.e2e.ts story fixtures as text and class assertions, the named fixes
 // (format-date-time-api), the public API and lookParity against the DS stories.
 import type { ReactElement } from 'react';
+
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
 import {
   FormatDateTime as DsFormatDateTime,
@@ -208,8 +210,9 @@ describe('Story fixtures (FormatDateTime.e2e.ts visual scenarios as text and cla
       </>,
     );
     expect(times().map(el => el.textContent)).toEqual(['1 Jan', '11 Feb', '15 Jun, 2025']);
-    for (const el of times())
+    for (const el of times()) {
       expect(el).toHaveClass('inline-flex', 'flex-col', 'whitespace-nowrap');
+    }
   });
 
   it('Datetime Format and Datetime Layout', () => {
@@ -235,8 +238,9 @@ describe('Story fixtures (FormatDateTime.e2e.ts visual scenarios as text and cla
         '14:32',
         '23:59',
       ]);
-      for (const el of times())
+      for (const el of times()) {
         expect(el).toHaveClass(layout === 'inline' ? 'items-baseline' : 'flex-col');
+      }
       unmount();
     }
   });

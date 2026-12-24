@@ -3,7 +3,9 @@
 // lib), with the lab parts as defaults (code block and inline code on the lab CodeSnippet, the lab
 // Link) and the lab Separator for `hr`.
 import { type ComponentType, type FC, Fragment, memo, type ReactNode } from 'react';
+
 import type { MarkedToken, Token } from 'marked';
+
 import { AssistantMessageMarkdownTable } from '../../../components/AssistantMessage/AssistantMessageMarkdownTable';
 import {
   assistantMessageMarkdownBlockquoteVariants,

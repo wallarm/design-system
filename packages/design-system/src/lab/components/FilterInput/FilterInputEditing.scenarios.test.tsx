@@ -13,6 +13,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
+
 import { defined, ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './stories/FilterInputComposition.stories';

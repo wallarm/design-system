@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { afterEach, expect, test } from '@rstest/core';
+
 import { ofType } from '../../tests/dom';
 import { bindIndicator } from './indicator';
 

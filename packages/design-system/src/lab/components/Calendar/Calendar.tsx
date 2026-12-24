@@ -1,4 +1,5 @@
 import { type FC, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+
 import {
   type CalendarOptions,
   type CalendarValue,
@@ -9,6 +10,7 @@ import {
   type PopoverReason,
 } from '@wallarm-org/behaviors';
 import { CalendarRoot, useCalendarState } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { CalendarContext, type CalendarContextValue } from './CalendarContext';
 import { PopoverRoot, usePopoverState } from './lib/popoverParts';
@@ -182,7 +184,7 @@ const CalendarFrame: FC<FrameProps> = ({
     if (containerRef.current === null) containerRef.current = el;
   };
   const setContent = (el: HTMLElement | null) => {
-    if (!el) return undefined;
+    if (!el) return;
     containerRef.current = el;
     return () => {
       containerRef.current = rootRef.current;
@@ -193,7 +195,7 @@ const CalendarFrame: FC<FrameProps> = ({
   const check = <T,>(prop: string, given: T, valid: (v: T) => boolean, what: string) => {
     if (given === undefined || given === null || valid(given)) return given;
     problems.push(`${prop} ${JSON.stringify(given)} is not ${what}; it is ignored.`);
-    return undefined;
+    return;
   };
   const valueWhat = mode === 'single' ? 'an ISO date' : 'an ISO date range [start, end | null]';
   const isModeValue = (v: unknown) => isValue(mode, v);

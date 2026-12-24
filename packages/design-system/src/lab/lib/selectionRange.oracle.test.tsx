@@ -3,9 +3,11 @@
 // applies the same rule). A twin of either selects through this mode.
 
 import { useState } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { act, renderHook } from '@testing-library/react';
 import { createKeySelection } from '@wallarm-org/behaviors';
+
 import { useSelectionState } from '../../components/Selection/useSelectionState';
 
 const IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];

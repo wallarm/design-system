@@ -1,5 +1,7 @@
 import type { FC, MouseEvent, Ref } from 'react';
+
 import type { ButtonActionDetails } from '@wallarm-org/behaviors';
+
 import { useCodeSnippetFrame } from '../../../components/CodeSnippet/hooks';
 import { Kbd } from '../../../components/Kbd';
 import { Maximize } from '../../../icons/Maximize';

@@ -1,5 +1,7 @@
 import type { FC, ReactNode } from 'react';
+
 import type { ChangeDetails } from '@wallarm-org/behaviors';
+
 import {
   chatPermissionsItemDescriptionVariants,
   chatPermissionsItemVariants,
@@ -19,8 +21,10 @@ export type ChatPermissionsItemCheckedChangeDetails = ChangeDetails<SwitchChecke
   name: string;
 };
 
-export interface ChatPermissionsItemProps
-  extends Omit<SwitchProps, 'children' | 'title' | 'name' | 'onCheckedChange'> {
+export interface ChatPermissionsItemProps extends Omit<
+  SwitchProps,
+  'children' | 'title' | 'name' | 'onCheckedChange'
+> {
   /** Machine name of the tool, e.g. `propose_add_to_denylist`; echoed back in `onCheckedChange`. */
   name: string;
   /** Visible tool name. */

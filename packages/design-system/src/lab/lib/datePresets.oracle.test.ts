@@ -1,8 +1,9 @@
+import { createRequire } from 'node:module';
+
 // Differential oracle: kernel `dateRangePreset` against Zag `getDateRangePreset`, which the DS
 // Calendar uses today (recon date-core.md §3.3, §9). Zag resolves only through Ark.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { addDays, type DateRangePreset, dateRangePreset } from '@wallarm-org/behaviors';
-import { createRequire } from 'node:module';
 
 const fromHere = createRequire(import.meta.url);
 const zag: unknown = createRequire(fromHere.resolve('@ark-ui/react/package.json'))(

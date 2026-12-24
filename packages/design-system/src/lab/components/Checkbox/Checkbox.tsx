@@ -1,6 +1,8 @@
 import type { ComponentPropsWithRef, FC, ReactNode } from 'react';
+
 import type { ChangeDetails, CheckboxReason, CheckedState } from '@wallarm-org/behaviors';
 import { CheckboxInput, CheckboxRoot, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { definedProps, fieldInputAttrs, useField, useFieldControl } from '../Field/FieldContext';
@@ -12,7 +14,8 @@ export type CheckboxCheckedChangeReason = CheckboxReason;
 export type CheckboxCheckedChangeDetails = ChangeDetails<CheckboxCheckedChangeReason>;
 
 export interface CheckboxProps
-  extends Omit<
+  extends
+    Omit<
       ComponentPropsWithRef<'input'>,
       'type' | 'checked' | 'defaultChecked' | 'value' | 'onChange' | 'children'
     >,

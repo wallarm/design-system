@@ -16,6 +16,7 @@
 // `dir`), `an open dialog is named on the server` (below) and `a dialog with no
 // title…` (no title fallback, as in mount.test).
 import { afterEach, describe, expect, it } from '@rstest/core';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
 import { collapsible } from '../primitives/collapsible/collapsiblePrimitive';

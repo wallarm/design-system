@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import { scrollToItem } from './scrollToItem';
 

@@ -1,5 +1,5 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { SeparatorRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Separator',

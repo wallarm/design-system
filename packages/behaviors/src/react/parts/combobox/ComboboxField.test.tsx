@@ -7,6 +7,7 @@
 // an input beside the trigger (Ark), so the input carries no `aria-labelledby`.
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import { Description, Root as FieldRoot, Label } from '../field/Field';
 import { Content, Input, Item, List, Root, Trigger } from './Combobox';

@@ -1,4 +1,5 @@
 import { type ComponentPropsWithRef, type ReactElement, useContext } from 'react';
+
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 import { ScrollAreaPartsContext } from './ScrollAreaRoot';
@@ -16,7 +17,7 @@ export const ScrollAreaViewport = ({
       {...props}
       className={cn(
         // Zag's inline `overflow: auto`; theme/index.css hides the native bar by data-scope.
-        'overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        '[scrollbar-width:none] overflow-auto [&::-webkit-scrollbar]:hidden',
         'h-full outline-none',
         className,
       )}

@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { cn } from '../../../recipes';
 import { knobClasses } from './classes';
 import { KnobParts } from './parts';

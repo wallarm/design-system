@@ -1,6 +1,7 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { definePrimitive, tabs } from '@wallarm-org/behaviors';
 import { createParts, usePart, usePrimitive } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { X } from '../../../../icons';
 import {
   cn,
@@ -39,8 +40,9 @@ const searchField = definePrimitive({
     input: {
       on: {
         input: (event, ctx) => {
-          if (event.target instanceof HTMLInputElement)
+          if (event.target instanceof HTMLInputElement) {
             ctx.store.set({ value: event.target.value });
+          }
         },
       },
       // A cleared value empties the field.

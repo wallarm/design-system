@@ -4,6 +4,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { renderStory, runFor, withFakeTimers } from '../../testing/labStory';
 import * as Stories from './WallyAssistant.stories';
 

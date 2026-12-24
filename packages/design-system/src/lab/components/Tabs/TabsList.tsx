@@ -1,5 +1,7 @@
 import { type ComponentPropsWithRef, type FC, useLayoutEffect, useRef, useState } from 'react';
+
 import { TabsList as ListPart, TabsIndicator, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import {
   tabsListIndicatorVariants,
   tabsListScrollAreaClassNames,

@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   createController,
   type FilterField,
@@ -20,6 +20,8 @@ import {
   TokenInputToken,
   TokenInputTokenRemove,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { X } from './icons';
 
 const meta = {

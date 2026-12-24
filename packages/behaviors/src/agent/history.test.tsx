@@ -4,8 +4,10 @@
 // `useNativeField`, a person's edit is an input or key event under
 // `withSource`, and state is read back through the agent's `snapshot`.
 import type { ComponentProps, ReactNode } from 'react';
+
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { createController } from '../kernel/controller';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import { InputRoot } from '../react/parts/input/Input';

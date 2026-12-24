@@ -1,13 +1,14 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { AccordionItem as ItemPart } from '@wallarm-org/behaviors/react';
+
 import { accordionItemVariants } from '../../../components/Accordion/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { AccordionItemContext, useAccordionContext } from './AccordionContext';
 
 export interface AccordionItemProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   value: string;
   disabled?: boolean;
   asChild?: boolean;

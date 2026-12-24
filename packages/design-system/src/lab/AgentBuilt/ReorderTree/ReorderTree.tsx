@@ -1,11 +1,14 @@
 import type { ComponentProps, ReactNode } from 'react';
+
 import { cn } from '../../../recipes';
 import { treeClasses } from './classes';
 import { ReorderTreeParts } from './parts';
 import type { ReorderTreeRow } from './treeOps';
 
-export interface ReorderTreeProps
-  extends Omit<ComponentProps<typeof ReorderTreeParts.Root>, 'children'> {
+export interface ReorderTreeProps extends Omit<
+  ComponentProps<typeof ReorderTreeParts.Root>,
+  'children'
+> {
   /** Renders the rows that show, in order: one `ReorderTreeItem` each. */
   children: (rows: ReorderTreeRow[]) => ReactNode;
   /** Read with the tree, how to move a row from the keyboard. */

@@ -3,8 +3,10 @@
 // the DS for every value family, the public API and lookParity against the DS stories. The DS
 // FormatNumber.e2e.ts has only screenshot tests: lookParity stands in for them.
 import type { ReactElement } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import {
   FormatNumber as DsFormatNumber,
   type FormatNumberProps as DsFormatNumberProps,

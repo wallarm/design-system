@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+
 import { whenExitEnds } from '@wallarm-org/behaviors';
 
 /**

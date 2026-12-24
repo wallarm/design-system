@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { describe, expect, it } from '@rstest/core';
+
 import { inputHints } from './inputHints';
 
 describe('inputHints', () => {

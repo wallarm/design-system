@@ -1,5 +1,5 @@
 import { type ChangeEvent, type KeyboardEvent, type MouseEvent, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   createInputHistory,
   fuzzyFilter,
@@ -7,6 +7,8 @@ import {
   matchRanges,
   matchSegments,
 } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   cn,
   inputRecipe,

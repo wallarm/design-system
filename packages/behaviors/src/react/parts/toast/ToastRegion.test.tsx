@@ -1,6 +1,8 @@
 import { StrictMode, useSyncExternalStore } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { restoreFocus } from '../../../kernel/modality';
 import { createToastStore, REMOVE_DELAY, type ToastStore } from '../../../primitives/toast/toaster';
 import type { ToastRegionApi } from '../../../primitives/toast/toastRegionPrimitive';
@@ -134,8 +136,9 @@ describe('toast region', () => {
   it('the toast id keys its title, description and close without reaching the DOM', () => {
     render(<Region store={store} />);
     add('a', { title: 'A', description: 'D' });
-    for (const part of ['a', 'a--title', 'a--description', 'a--close'])
+    for (const part of ['a', 'a--title', 'a--description', 'a--close']) {
       expect(toastEl(part)).not.toHaveAttribute('value');
+    }
   });
 
   it('aria-labelledby and aria-describedby resolve only while the parts are bound (O1)', () => {

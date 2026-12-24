@@ -1,6 +1,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { Button as DsButton } from '../../../components/Button';
 import { EmptyStateMessage, EmptyStateTitle } from '../../../components/EmptyState';
 import * as DsIndex from '../../../components/NotificationCenter';
@@ -178,8 +179,9 @@ describe('Public API', () => {
       'NotificationCenterItem',
       'NotificationCenterItemDescription',
       'NotificationCenterItemActions',
-    ] as const)
+    ] as const) {
       expect(LabIndex[name]).toBe(DsIndex[name]);
+    }
   });
 });
 

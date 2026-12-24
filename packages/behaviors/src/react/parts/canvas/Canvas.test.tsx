@@ -3,8 +3,10 @@
 // oracle (Task 10 report). jsdom lays nothing out, so `layOut` gives the surface the oracle's
 // 1200 × 420 box and every node and port the box its canvas position and the viewport put it at.
 import { Profiler } from 'react';
+
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import type { Viewport, ViewportReason } from '../../../behaviors/canvas/viewport';
 import type { MovePoint } from '../../../behaviors/moving-and-resizing/move';
 import { setAnnouncer } from '../../../behaviors/platform/announce';

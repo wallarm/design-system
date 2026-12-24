@@ -2,6 +2,7 @@
 // titles. The optical-centre one measures layout, so it runs in `lab:a11y`.
 import { describe, expect, it } from '@rstest/core';
 import { screen } from '@testing-library/react';
+
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './AgentGlyph.stories';
 

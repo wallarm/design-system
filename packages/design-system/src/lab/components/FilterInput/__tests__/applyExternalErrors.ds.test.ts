@@ -1,5 +1,6 @@
 // The DS oracle: components/FilterInput/__tests__/applyExternalErrors.test.ts, unchanged but for the import lines and its casts, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
+
 import type { Condition, FieldMetadata } from '../../../../components/FilterInput/types';
 import { defined } from '../../../testing/dom';
 import { applyExternalErrors } from '../hooks/useFilterInputExpression/applyExternalErrors';

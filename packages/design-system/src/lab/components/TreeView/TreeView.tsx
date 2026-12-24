@@ -1,4 +1,5 @@
 import { Children, type ComponentPropsWithRef, type FC, isValidElement, useState } from 'react';
+
 import type {
   ChangeDetails,
   ListHighlightDetails,
@@ -11,6 +12,7 @@ import type {
 } from '@wallarm-org/behaviors';
 import { visibleTreeRows } from '@wallarm-org/behaviors';
 import { TreeRoot, useMergedRef, useTreeState } from '@wallarm-org/behaviors/react';
+
 import { Text } from '../../../components/Text';
 import { TREE_VIEW_INDENT_STEP } from '../../../components/TreeView';
 import { cn } from '../../../utils/cn';

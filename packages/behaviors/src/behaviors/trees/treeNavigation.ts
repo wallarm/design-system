@@ -55,7 +55,7 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
       const key = row.item.value;
       if (roving.focus(key)) return key;
     }
-    return undefined;
+    return;
   }
 
   function handle(event: KeyboardEvent, key: string): string | undefined {
@@ -71,8 +71,9 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
         if (!isBranch(row)) return undefined;
         if (!open) return expanded.open(key, event, 'list-navigation') ? key : undefined;
         // The first child that takes focus (a disabled first child is skipped).
-        for (const child of rows)
+        for (const child of rows) {
           if (child.parent === key && roving.focus(child.item.value)) return child.item.value;
+        }
         return undefined;
       case rtl ? 'ArrowRight' : 'ArrowLeft':
         if (open) return expanded.close(key, event, 'list-navigation') ? key : undefined;

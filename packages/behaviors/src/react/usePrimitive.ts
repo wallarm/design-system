@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+
 import { type AnySlots, type Instance, type Primitive, readState } from '../kernel/definePrimitive';
 
 /** @experimental */

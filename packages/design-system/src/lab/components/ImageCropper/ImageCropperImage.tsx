@@ -1,5 +1,7 @@
 import type { FC, ImgHTMLAttributes, Ref } from 'react';
+
 import { ImageCropperImage as KernelImage } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 
@@ -23,7 +25,7 @@ export const ImageCropperImage: FC<ImageCropperImageProps> = ({
       alt={alt}
       data-testid={testId}
       className={cn(
-        'block size-full select-none data-[state=loading]:invisible data-[state=error]:invisible',
+        'block size-full select-none data-[state=error]:invisible data-[state=loading]:invisible',
         className,
       )}
     />

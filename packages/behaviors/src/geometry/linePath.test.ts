@@ -1,5 +1,6 @@
 // Pinned to d3-shape 3.2.0 `line()` output (d3 rounds to 3 decimals; we don't).
 import { describe, expect, it } from '@rstest/core';
+
 import { linePath } from './linePath';
 
 const numbers = (d: string) => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);

@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The match cases of `packages/core/test/shortcuts.test.ts`, plus the layout cases of SM-B5.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { bindShortcut, isApple, matchesKey, matchesShortcut } from './shortcut';
 
 // The shape of a keydown event that matching reads.

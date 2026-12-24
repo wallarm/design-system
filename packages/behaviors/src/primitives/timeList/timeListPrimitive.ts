@@ -271,8 +271,9 @@ export const timeList = definePrimitive({
           cached.state.step === state.step &&
           cached.state.hourCycle === state.hourCycle &&
           cached.state.value === state.value
-        )
+        ) {
           return cached.options;
+        }
         const selected = valueTime(state.value);
         const list = timeOptions(state.step).map(time => ({
           value: time,
@@ -295,8 +296,9 @@ export const timeList = definePrimitive({
         };
         const onFocusOut = (event: FocusEvent) => {
           const to = event.relatedTarget;
-          if (!(to instanceof Node && el.contains(to)) && store.get().open)
+          if (!(to instanceof Node && el.contains(to)) && store.get().open) {
             setOpen(false, 'focus-out', event);
+          }
         };
         el.addEventListener('focusin', onFocusIn);
         el.addEventListener('focusout', onFocusOut);
@@ -336,13 +338,11 @@ export const timeList = definePrimitive({
       role: 'option',
       focus: 'active-descendant',
       props: slotProps<{ value: string }>({ value: true }),
-      attrs: (state, view) => {
-        return {
-          ...view.api.listbox.attrs(state, view),
-          'aria-selected': valueTime(state.value) === view.props.value,
-          'data-selected': valueTime(state.value) === view.props.value ? '' : undefined,
-        };
-      },
+      attrs: (state, view) => ({
+        ...view.api.listbox.attrs(state, view),
+        'aria-selected': valueTime(state.value) === view.props.value,
+        'data-selected': valueTime(state.value) === view.props.value ? '' : undefined,
+      }),
       on: {
         click: (event, ctx) => ctx.api.pick(ctx.props.value, event),
       },

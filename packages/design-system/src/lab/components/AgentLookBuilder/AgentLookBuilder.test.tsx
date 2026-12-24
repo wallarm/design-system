@@ -2,9 +2,11 @@
 // parity for both DS stories (the AnyLook picker on the lab Select and Button), and the lab picker's
 // behavior by test id.
 import type { ReactElement } from 'react';
+
 import { afterAll, beforeAll, describe, expect, it } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as DsIndex from '../../../components/AgentLookBuilder';
 import * as DsStories from '../../../components/AgentLookBuilder/AgentLookBuilder.stories';
 import { setPropLibrary } from '../../../lib/agent-characters/propOf';

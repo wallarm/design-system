@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { rowsToMatrix } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, formatReport } from '@wallarm-org/behaviors/testing';
+
 import { renderStory } from '../../testing/labStory';
 import * as stories from './IncidentLanes.stories';
 import {

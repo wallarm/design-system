@@ -1,6 +1,7 @@
 import { afterEach, expect } from '@rstest/core';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { cleanup } from '@testing-library/react';
+
 import { collectNameWarnings } from './src/testing/nameWarnings';
 
 expect.extend(matchers);

@@ -296,11 +296,12 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await page.evaluate('window.__name = f => f');
       return page.evaluate(async () => {
         // lab:a11y stills every transition; the slide is what these scenarios measure.
-        for (const style of document.querySelectorAll('style'))
+        for (const style of document.querySelectorAll('style')) {
           style.textContent = (style.textContent ?? '').replace(
             /^\* \{ animation-duration: 0s !important; transition-duration: 0s !important; \}$/m,
             '',
           );
+        }
         const lab = document.querySelector('[data-testid="lab"]') ?? document;
         const find = <T extends HTMLElement>(selector: string) => {
           const element = lab.querySelector<T>(selector);
@@ -400,8 +401,9 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
         expect(between(closing).size).toBeGreaterThanOrEqual(2);
         expect(bigSteps(closing, travel)).toBeLessThanOrEqual(1);
         expect(closing.frames[0]?.asideInert).toBe(true);
-        for (const f of closing.frames)
+        for (const f of closing.frames) {
           if (f.remoteBox.width < end.remoteBox.width) expect(f.asideDisplay).not.toBe('none');
+        }
         const remote = lab(page).getByTestId('app-shell--remote');
         await expect(lab(page).getByTestId('app-shell--aside')).toBeHidden();
         await expect(remote).toHaveCSS('border-right-width', '0px');
@@ -674,12 +676,13 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
           Object.assign(window, { __frames: frames });
           const tick = () => {
             const el = document.querySelector(sel);
-            if (el)
+            if (el) {
               frames.push([
                 el.scrollTop,
                 el.scrollHeight - el.clientHeight,
                 document.querySelector(btn) ? 1 : 0,
               ]);
+            }
             requestAnimationFrame(tick);
           };
           requestAnimationFrame(tick);

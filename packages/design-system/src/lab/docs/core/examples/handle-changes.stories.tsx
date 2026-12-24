@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { type ChangeDetails, createChange, definePrimitive } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn } from '../../../../recipes';
 
 // A quantity picker: two buttons step `value` through createChange. Arrow Up and Arrow Down on

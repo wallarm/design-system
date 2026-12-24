@@ -69,7 +69,7 @@ function weekInfo(tag: Intl.Locale) {
   try {
     return locale.getWeekInfo?.() ?? locale.weekInfo;
   } catch {
-    return undefined;
+    return;
   }
 }
 

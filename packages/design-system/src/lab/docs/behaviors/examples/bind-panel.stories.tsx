@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   bindPanel,
   type ChangeDetails,
@@ -7,6 +6,8 @@ import {
   hiddenAttrs,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ChevronRight } from '../../../../icons';
 import { accordionTriggerRecipe, cn } from '../../../../recipes';
 
@@ -115,7 +116,7 @@ const chevron = cn(
 const panel = cn(
   'h-(--collapsible-height) overflow-hidden',
   'transition-[height] duration-[220ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none',
-  'data-[starting-style]:h-0 data-[ending-style]:h-0',
+  'data-[ending-style]:h-0 data-[starting-style]:h-0',
 );
 // Padding goes on an inner box: the panel's own height goes to 0.
 const body = 'flex flex-col gap-8 px-12 pt-8 pb-12 font-sans-display text-sm text-text-secondary';

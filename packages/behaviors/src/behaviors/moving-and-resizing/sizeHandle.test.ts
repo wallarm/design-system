@@ -1,4 +1,5 @@
 import { describe, expect, it, rs } from '@rstest/core';
+
 import { bindSizeHandle } from './sizeHandle';
 
 const setup = (options: { min?: number; max?: number; fromEnd?: boolean } = {}) => {

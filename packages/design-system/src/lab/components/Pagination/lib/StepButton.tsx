@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { Button, type ButtonProps } from '../../../../components/Button';
 
 /**

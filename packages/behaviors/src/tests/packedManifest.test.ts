@@ -1,7 +1,9 @@
 import { createElement } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { RatingParts, rating } from '../../scripts/fixtures/consumer-primitive';
 import { mount } from '../testing/index';
 import { manifestProblems, type PackedManifest } from './packedManifest';

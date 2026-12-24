@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { type MouseEvent, type ReactElement, useLayoutEffect, useState } from 'react';
+
 import {
   type ButtonActionDetails,
   type ButtonOptions,

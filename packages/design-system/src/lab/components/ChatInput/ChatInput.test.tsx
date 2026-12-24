@@ -6,6 +6,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as DsIndex from '../../../components/ChatInput';
 import { lookParity } from '../../testing/lookParity';
 import { Composer } from './ChatInput.test.helpers';

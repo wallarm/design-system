@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
+
 import { usePart } from '@wallarm-org/behaviors/react';
+
 import { dropdownMenuItemVariants } from '../../../../components/DropdownMenu/classes';
 import { Check } from '../../../../icons';
 import { cn } from '../../../../utils/cn';
@@ -44,7 +46,7 @@ function TimeDropdownOption({ state, value, label, selected, testId }: OptionPro
       children: (
         <>
           <span className='flex-1 text-left whitespace-nowrap'>{label}</span>
-          <div className='size-20 flex items-center justify-center shrink-0 text-icon-primary'>
+          <div className='flex size-20 shrink-0 items-center justify-center text-icon-primary'>
             {selected && <Check className='size-16' />}
           </div>
         </>
@@ -75,7 +77,7 @@ export function TimeDropdown({
       className: cn(
         // dropdownMenuClassNames without its viewport token: the viewport takes `overscroll-none`.
         contentClassNames,
-        'absolute left-1/2 -translate-x-1/2 top-full mt-4 z-50',
+        'absolute top-full left-1/2 z-50 mt-4 -translate-x-1/2',
         'h-240 min-w-full p-0',
       ),
       onMouseMove,

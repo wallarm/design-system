@@ -5,6 +5,7 @@
 // describe (`interactive`, the marker's `decorative`, keys, the controller) is ours.
 import { describe, expect, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createTimelineController, timeline } from '../../../primitives/timeline/timelinePrimitive';
 import { partAttrs, partState } from '../../../testing/parts';
 import { Connector, Description, Item, Marker, Root, Time, Title } from './Timeline';
@@ -139,8 +140,9 @@ describe('timeline, ours', () => {
       </Root>,
     );
     await settle();
-    for (const item of screen.getAllByRole('listitem'))
+    for (const item of screen.getAllByRole('listitem')) {
       expect(item).not.toHaveAttribute('tabindex');
+    }
     expect(screen.getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'step');
   });
 

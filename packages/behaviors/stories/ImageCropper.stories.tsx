@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   cropImage,
@@ -14,6 +14,8 @@ import {
   ImageCropperSelection,
   ImageCropperViewport,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { BROKEN, LANDSCAPE, PORTRAIT } from './fixtures/images';
 import { Minus, Plus } from './icons';
 

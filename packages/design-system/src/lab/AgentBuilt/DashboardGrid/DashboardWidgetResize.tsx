@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { MoveDiagonal2 } from '../../../icons';
 import { cn } from '../../../recipes';
 import { resizeClasses } from './classes';

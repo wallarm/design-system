@@ -8,6 +8,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
 import { noLabProblems } from './noLabProblems';
 
 const DIST = path.resolve(import.meta.dirname, '../dist');

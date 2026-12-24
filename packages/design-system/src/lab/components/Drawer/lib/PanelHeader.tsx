@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
 import { PanelClose } from './PanelClose';
@@ -44,25 +45,25 @@ export function PanelHeader({
       data-testid={testId}
       data-slot='drawer-header'
       className={cn(
-        'relative shrink-0 w-full',
+        'relative w-full shrink-0',
         'bg-bg-surface-2',
         'flex items-start justify-between gap-12',
         // Stacks the description under the title when the type checks above miss them, e.g. on a
         // Claude Design canvas, which wraps every child in a `display: contents` host.
         '[&:has(>[data-slot=drawer-description])]:grid [&:has(>[data-slot=drawer-description])]:grid-cols-[minmax(0,1fr)]',
-        '[&:has(>[data-slot=drawer-description])]:grid-rows-[auto_1fr] [&:has(>[data-slot=drawer-description])]:auto-cols-max',
+        '[&:has(>[data-slot=drawer-description])]:auto-cols-max [&:has(>[data-slot=drawer-description])]:grid-rows-[auto_1fr]',
         '[&:has(>[data-slot=drawer-description])]:gap-y-0',
         '[&:has(>[data-slot=drawer-description])>*:not([data-slot=drawer-title]):not([data-slot=drawer-description])]:row-[1/span_2]',
         // The same miss for an explicit close: hide the automatic one, which renders last.
         '[&>[data-slot=drawer-close]~[data-slot=drawer-close]]:hidden',
-        'pt-16 pb-12 pl-24 pr-16',
+        'pt-16 pr-16 pb-12 pl-24',
         'rounded-t-12',
         'outline-none',
         className,
       )}
     >
       {(title || description) && (
-        <div className='flex flex-1 flex-col gap-0 min-w-0'>
+        <div className='flex min-w-0 flex-1 flex-col gap-0'>
           {title}
           {description}
         </div>

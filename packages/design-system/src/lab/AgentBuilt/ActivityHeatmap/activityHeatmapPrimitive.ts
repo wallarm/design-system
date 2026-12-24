@@ -7,6 +7,7 @@ import {
   type RovingFocusMoveContext,
   slotProps,
 } from '@wallarm-org/behaviors';
+
 import { addDays, weekdayOf } from './days';
 
 export type ActivityHeatmapReason = 'item-press';
@@ -63,7 +64,7 @@ const moveDay = (event: KeyboardEvent, { from, items, rtl }: RovingFocusMoveCont
     Home: corner ? keys[0] : row[0],
     End: corner ? keys.at(-1) : row.at(-1),
   };
-  if (!(event.key in to)) return undefined;
+  if (!(event.key in to)) return;
   const next = to[event.key];
   return next && keys.includes(next) ? next : day;
 };

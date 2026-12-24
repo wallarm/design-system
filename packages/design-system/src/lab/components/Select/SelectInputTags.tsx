@@ -1,7 +1,9 @@
 // SelectInput's chips: components/OverflowList as SelectInput uses it (its "+N" popover is Ark's
 // Popover, so it is drawn here on the lab Popover), with SelectInputItemRenderer's chips.
 import type { FC, MouseEvent } from 'react';
+
 import { SelectClearTrigger, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { OVERFLOW_RESERVE_SPACE } from '../../../components/OverflowList/OverflowList.helpers';
 import {
   type OverflowListContextValue,
@@ -128,7 +130,7 @@ export const SelectInputTags: FC<{ items: SelectDataItem[]; size: SelectInputSiz
         data-slot='overflow-list'
         className={cn(
           'flex w-full min-w-0',
-          'flex items-center gap-4 flex-1 h-full pl-6 overflow-hidden',
+          'flex h-full flex-1 items-center gap-4 overflow-hidden pl-6',
         )}
       >
         {visibleItems.map(renderItem)}
@@ -151,7 +153,7 @@ export const SelectInputClear: FC = () => {
 
   return (
     <SelectClearTrigger
-      className={cn('icon-md text-icon-secondary cursor-pointer')}
+      className={cn('icon-md cursor-pointer text-icon-secondary')}
       onClick={handleClear}
       asChild
     >

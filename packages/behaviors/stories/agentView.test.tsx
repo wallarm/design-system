@@ -4,6 +4,7 @@
 // meanwhile.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { type Agent, createAgent } from '@wallarm-org/behaviors/agent';
+
 import { prop } from '../src/kernel/narrow';
 import { AGENT_VIEW_EXEMPTIONS } from './agentViewExemptions';
 import { renderStory } from './renderStory';

@@ -1,16 +1,19 @@
 import type { ComponentPropsWithRef, FC, ReactNode } from 'react';
-import { cva } from 'class-variance-authority';
+
 import {
   RadioGroupItemInput as InputPart,
   RadioGroupItem as ItemPart,
   TestIdProvider as PartsTestIdProvider,
 } from '@wallarm-org/behaviors/react';
+import { cva } from 'class-variance-authority';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { RadioGroupItemContext, useRadioGroupVariant } from './RadioGroupContext';
 
 export interface RadioGroupItemProps
-  extends Omit<
+  extends
+    Omit<
       ComponentPropsWithRef<'input'>,
       | 'type'
       | 'checked'
@@ -42,14 +45,14 @@ const radioGroupItemVariants = cva(
     // Active
     '[&:not([data-disabled])]:cursor-pointer',
     // Disabled
-    'data-disabled:**:pointer-events-none data-disabled:cursor-not-allowed',
+    'data-disabled:cursor-not-allowed data-disabled:**:pointer-events-none',
   ],
   {
     variants: {
       // The box a card group draws around each item (components/RadioGroup's
       // `[&_[data-part=item]]:…` classes, on the item itself).
       card: {
-        true: 'py-12 pl-12 pr-16 rounded-8 border bg-bg-surface-2 transition-colors overlay',
+        true: 'overlay rounded-8 border bg-bg-surface-2 py-12 pr-16 pl-12 transition-colors',
         false: '',
       },
     },

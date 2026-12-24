@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { afterEach, describe, expect, test } from '@rstest/core';
+
 import { defined, ofType } from '../../tests/dom';
 import { createFocusRecovery } from './focusRecovery';
 

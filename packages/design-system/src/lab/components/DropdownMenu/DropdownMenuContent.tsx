@@ -6,7 +6,9 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+
 import { MenuContent, MenuPositioner, Portal } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';
@@ -72,11 +74,11 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
           {childArray.filter(isInputChild)}
           {/* components/DropdownMenu/DropdownMenuContent.tsx; its inline `position: static` as a
               class. An active-descendant menu: the viewport is never a tab stop. */}
-          <ScrollAreaRoot tabStop={false} className='static flex flex-col min-h-0'>
+          <ScrollAreaRoot tabStop={false} className='static flex min-h-0 flex-col'>
             {/* dropdownMenuClassNames' `[&_[data-part=viewport]]:overscroll-none`, on the viewport. */}
             <ScrollAreaViewport data-no-autofocus='' className='overscroll-none'>
               {/* !min-w-0 overrides the content's fit-content min-width */}
-              <ScrollAreaContent className='flex flex-col gap-1 !min-w-0'>
+              <ScrollAreaContent className='flex !min-w-0 flex-col gap-1'>
                 {childArray.filter(child => !isInputChild(child) && !isFooterChild(child))}
               </ScrollAreaContent>
             </ScrollAreaViewport>

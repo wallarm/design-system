@@ -1,8 +1,10 @@
 // components/CodeEditor/engine/search.ts with the lab SearchPanel; only the imports change.
 import { createElement, type ReactNode } from 'react';
+
 import { getSearchQuery, gotoLine, search, searchKeymap } from '@codemirror/search';
 import { EditorState, type Extension, Facet } from '@codemirror/state';
 import { EditorView, keymap, type Panel, type ViewUpdate } from '@codemirror/view';
+
 import { countMatches } from '../../../../components/CodeEditor/engine/searchMatches';
 import type { PortalRegistry } from '../../../../components/CodeEditor/lib/portalRegistry';
 import { SearchPanel } from './SearchPanel';

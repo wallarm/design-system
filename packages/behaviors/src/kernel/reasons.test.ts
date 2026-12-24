@@ -1,7 +1,9 @@
-import { describe, expect, it, rs } from '@rstest/core';
-import { globSync } from 'glob';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { describe, expect, it, rs } from '@rstest/core';
+import { globSync } from 'glob';
+
 import { checkEvent, REASON_EVENTS } from './reasons';
 import { PROGRAMMATIC_REASONS } from './source';
 

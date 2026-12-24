@@ -3,6 +3,7 @@
 // `pressedState`, the form and page hides, and focus staying in the field on a pointer press.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { createAgent } from '../../../agent/agent';
 import {
   createPasswordInputController,

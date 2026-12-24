@@ -20,7 +20,7 @@ const keyboardless = new Set([
 // from here, so a focused frame counts. Read by its fields, so an element of another window counts.
 function isField(target: unknown) {
   let el = target;
-  for (let inner = prop(prop(el, 'shadowRoot'), 'activeElement'); inner; ) {
+  for (let inner = prop(prop(el, 'shadowRoot'), 'activeElement'); inner;) {
     el = inner;
     inner = prop(prop(el, 'shadowRoot'), 'activeElement');
   }

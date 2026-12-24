@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { type FC, type ReactNode, type Ref, useRef, useState } from 'react';
+
 import type {
   CanvasEdgesReason,
   CanvasSelectionReason,
@@ -25,6 +26,7 @@ import {
   CanvasEdge as EdgePart,
   CanvasNode as NodePart,
 } from '@wallarm-org/behaviors/react';
+
 import { buttonBaseVariants } from '../../../components/ButtonBase/classes';
 import { Maximize, Minus, Plus, X } from '../../../icons';
 import { cn } from '../../../utils/cn';
@@ -115,7 +117,7 @@ const controlClass = cn(
     hasNonTextEnd: false,
     fullWidth: false,
   }),
-  'text-text-primary disabled:opacity-50 focus-visible:ring-focus-primary bg-transparent border-1 border-transparent hover:not-disabled:bg-states-primary-hover active:not-disabled:bg-states-primary-pressed focus-visible:border-border-primary',
+  'border-1 border-transparent bg-transparent text-text-primary hover:not-disabled:bg-states-primary-hover focus-visible:border-border-primary focus-visible:ring-focus-primary active:not-disabled:bg-states-primary-pressed disabled:opacity-50',
 );
 
 /**
@@ -210,7 +212,7 @@ export const Canvas: FC<CanvasProps> = ({
         <CanvasZoomOut className={controlClass}>
           <Minus />
         </CanvasZoomOut>
-        <CanvasZoom className='w-40 text-center text-xs leading-20 tabular-nums text-text-secondary' />
+        <CanvasZoom className='w-40 text-center text-xs leading-20 text-text-secondary tabular-nums' />
         <CanvasZoomIn className={controlClass}>
           <Plus />
         </CanvasZoomIn>

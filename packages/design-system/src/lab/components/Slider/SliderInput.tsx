@@ -7,7 +7,9 @@ import type {
   Ref,
 } from 'react';
 import { useId, useState } from 'react';
+
 import { useSliderState } from '@wallarm-org/behaviors/react';
+
 import { sliderInputBoxClassNames } from '../../../components/Slider/classes';
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
@@ -15,8 +17,10 @@ import { definedProps, FieldControlScope, useFieldControl } from '../Field/Field
 import { Input } from '../Input';
 import { useSliderContext } from './SliderContext';
 
-export interface SliderInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'size'> {
+export interface SliderInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'defaultValue' | 'size'
+> {
   /** Which thumb the box is bound to (0 = single/low, 1 = high). */
   index?: number;
   /** The `<input>`. */

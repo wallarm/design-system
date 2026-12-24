@@ -1,11 +1,11 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useCalendarContext } from './CalendarContext';
 import { PopoverTrigger } from './lib/popoverParts';
 
 export interface CalendarTriggerProps
-  extends Omit<HTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'id'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'id'>, TestableProps {
   /** What opens the calendar, usually a `Button`. */
   children: ReactNode;
   /** Default true: the child is the trigger. */

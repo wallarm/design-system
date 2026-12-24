@@ -5,6 +5,7 @@
 // d01d7852, 89e15f79 key every web part by its element, which React doesn't).
 import { afterEach, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import * as Listbox from '../react/parts/listbox/Listbox';

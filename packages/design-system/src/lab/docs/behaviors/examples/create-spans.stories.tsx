@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -12,6 +12,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cardRecipe, cn, focusRingClasses } from '../../../../recipes';
 
 // The primitive of the "createSpans" page, as the page writes it: three days from 8:00 to 18:00,
@@ -157,7 +159,7 @@ const grid = cn(
 const day = 'h-full border-e border-border-primary last:border-e-0';
 const overlay = 'pointer-events-none absolute inset-0';
 const event = cn(
-  'pointer-events-auto box-border cursor-move touch-none select-none overflow-hidden',
+  'pointer-events-auto box-border cursor-move touch-none overflow-hidden select-none',
   'rounded-4 border border-border-strong-primary bg-bg-surface-1 px-6 py-2 text-xs text-text-primary',
   'data-[dragging]:shadow-md data-[resizing]:shadow-md',
   focusRingClasses,

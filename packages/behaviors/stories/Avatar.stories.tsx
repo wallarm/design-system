@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { AvatarReason, AvatarStatus, ChangeDetails } from '@wallarm-org/behaviors';
 import { AvatarFallback, AvatarImage, AvatarRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { BROKEN, PORTRAIT } from './fixtures/images';
 
 const meta = {

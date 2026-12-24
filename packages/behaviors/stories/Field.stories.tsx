@@ -1,5 +1,5 @@
 import { type FormEvent, type KeyboardEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { PathNode } from '@wallarm-org/behaviors';
 import {
   FieldControl,
@@ -23,6 +23,8 @@ import {
   SelectValueText,
   useNativeField,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, ChevronDown, OctagonAlert } from './icons';
 
 const meta = {

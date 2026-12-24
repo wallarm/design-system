@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { defined, ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as FilterInputStories from './stories/FilterInput.stories';
@@ -28,15 +29,18 @@ const layout = () => {
   rs.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
-    if (this.getAttribute('data-testid') === 'field-menu' && this.role === 'menu')
+    if (this.getAttribute('data-testid') === 'field-menu' && this.role === 'menu') {
       return new DOMRect(MENU.x, MENU.y, MENU.width, MENU.height);
-    if (this.role === 'menuitem' && menu().contains(this))
+    }
+    if (this.role === 'menuitem' && menu().contains(this)) {
       return new DOMRect(MENU.x + PADDING, rowTop(this) - offset, MENU.width - 2 * PADDING, ROW);
+    }
     return native.call(this);
   });
   document.elementFromPoint = (x: number, y: number) => {
-    if (x < MENU.x || x > MENU.x + MENU.width || y < MENU.y || y > MENU.y + MENU.height)
+    if (x < MENU.x || x > MENU.x + MENU.width || y < MENU.y || y > MENU.y + MENU.height) {
       return document.body;
+    }
     return (
       rows().find(row => {
         const top = rowTop(row) - offset;

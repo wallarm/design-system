@@ -1,6 +1,8 @@
 import { type FC, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+
 import type { ChangeDetails, PopoverReason, PositionOptions } from '@wallarm-org/behaviors';
 import { PopoverRoot } from '@wallarm-org/behaviors/react';
+
 import { TableOfContentsContext } from '../../../components/TableOfContents/TableOfContentsContext';
 import { useTestId } from '../../../utils/testId';
 import { PopoverContent } from '../Popover';

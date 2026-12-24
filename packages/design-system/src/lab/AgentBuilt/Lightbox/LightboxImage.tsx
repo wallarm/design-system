@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { imageClasses } from './classes';
 import { LightboxParts } from './parts';

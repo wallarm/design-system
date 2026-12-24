@@ -1,12 +1,13 @@
 import type { ComponentProps, FC } from 'react';
+
 import type { VariantProps } from 'class-variance-authority';
+
 import { inputGroupAddonVariants } from '../../../components/InputGroup/classes';
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 
 export interface InputGroupAddonProps
-  extends ComponentProps<'div'>,
-    VariantProps<typeof inputGroupAddonVariants> {}
+  extends ComponentProps<'div'>, VariantProps<typeof inputGroupAddonVariants> {}
 
 /**
  * DS InputGroupAddon: an icon, text or button beside the field. A press on it focuses the field

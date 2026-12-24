@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+
 import type { FilterOperator } from '../../../../../../components/FilterInput/types';
 import { SEGMENT_VARIANT } from '../../../FilterInputField/FilterInputChip';
 import {

@@ -1,10 +1,12 @@
 // Look parity: every DS FilterInput story against the `lab` half of the lab story of the same name,
 // both with their meta's and their own args (the lab meta's decorators left out).
 import type { FC } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { composeStories } from 'storybook-react-rsbuild';
+
 import * as DsFilterInput from '../../../components/FilterInput/stories/FilterInput.stories';
 import * as DsChip from '../../../components/FilterInput/stories/FilterInputChip.stories';
 import * as DsComposition from '../../../components/FilterInput/stories/FilterInputComposition.stories';
@@ -114,7 +116,7 @@ const CALENDAR_PARITY = {
 // `[&_[data-part=x]]:y`: move `y` onto them (the date menu's presets viewport takes `overscroll-none`).
 const SLOT_CLASS = /^\[&_\[data-slot=([\w-]+)\]\]:(.+)$/;
 const resolveSlotClasses = () => {
-  for (const el of document.body.querySelectorAll('[class*="[data-slot="]'))
+  for (const el of document.body.querySelectorAll('[class*="[data-slot="]')) {
     for (const token of [...el.classList]) {
       const [, slot, utility] = token.match(SLOT_CLASS) ?? [];
       if (!slot || !utility) continue;
@@ -122,6 +124,7 @@ const resolveSlotClasses = () => {
       for (const target of el.querySelectorAll(`[data-slot="${slot}"]`))
         target.classList.add(utility);
     }
+  }
 };
 
 // The stories rest closed; these open each menu of the Default story the way a user walks it.

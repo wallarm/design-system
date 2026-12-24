@@ -1,11 +1,12 @@
 import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
+
 import { StepperPrevious as StepperPreviousPart } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useStepperRootContext } from './StepperContext';
 
 export interface StepperPreviousProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    TestableProps {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, TestableProps {
   /** Render the child (e.g. a `Button`) as the trigger instead of a plain `<button>`. */
   asChild?: boolean;
   children: ReactNode;

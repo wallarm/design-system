@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import type { ComponentProps } from 'react';
+
 import type { CheckedState } from '../../../behaviors/selection/checked';
 import type { ChangeDetails } from '../../../kernel/types';
 import {
@@ -91,8 +92,9 @@ export function Root({ ref, ...props }: ComponentProps<typeof single.Root>) {
       if (reason === 'press') api.pressParent({ reason: 'item-press', event });
       // UI SDK: a mixed parent checks the rest; when only disabled ones are left unchecked, it
       // unchecks instead.
-      else if (reason === 'imperative')
+      else if (reason === 'imperative') {
         api.setAll(checked === true && !api.allEnabledChecked(), { event });
+      }
       return;
     }
     if (reason === 'press') api.press(key, event);

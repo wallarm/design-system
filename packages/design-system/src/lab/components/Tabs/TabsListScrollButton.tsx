@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { Button } from '../../../components/Button';
 import {
   tabsScrollButtonVariants,

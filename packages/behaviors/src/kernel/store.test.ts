@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { createStore } from './store';
 
 describe('createStore', () => {

@@ -1,5 +1,6 @@
 // components/RemoteShell/HeaderActions.tsx on the lab Button and Tooltip; the markup is unchanged.
 import type { FC } from 'react';
+
 import type { NavConfigHeaderAction } from '../../../components/RemoteShell/model';
 import { Button } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';

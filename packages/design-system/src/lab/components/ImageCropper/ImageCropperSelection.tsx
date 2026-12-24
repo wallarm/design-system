@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { ImageCropperSelection as KernelSelection } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useImageCropperPartId } from './ImageCropper';
@@ -24,7 +26,7 @@ export const ImageCropperSelection: FC<ImageCropperSelectionProps> = ({
       ref={ref}
       data-testid={testId}
       className={cn(
-        'outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-focus-primary',
+        'outline-none focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:ring-inset',
         className,
       )}
     />

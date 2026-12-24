@@ -83,8 +83,9 @@ function connectMessage(message: ConnectMessage, label: (key: string) => string)
     return `Connecting from ${label(message.from)}. Arrows choose a port, Enter connects, Escape cancels.`;
   }
   if (message.type === 'target') return `To ${label(message.to)}.`;
-  if (message.type === 'connect')
+  if (message.type === 'connect') {
     return `Connected ${label(message.from)} to ${label(message.to)}.`;
+  }
   return 'Canceled.';
 }
 
@@ -263,7 +264,7 @@ function createConnect<
     /** A port's part in the connection being drawn: `source`, `target`, `candidate`, or `undefined`. */
     role(state: State, key: string) {
       const current = draftOf(state);
-      if (!current) return undefined;
+      if (!current) return;
       if (current.from === key) return 'source';
       if (current.to === key) return 'target';
       return can(current.from, key) ? 'candidate' : undefined;

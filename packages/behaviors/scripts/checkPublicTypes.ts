@@ -6,9 +6,11 @@
  * `.js`/`.d.ts` file does not start with the license `BANNER`.
  */
 
-import { globSync } from 'glob';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { globSync } from 'glob';
+
 import { BANNER } from './banner';
 
 const ROOT = path.resolve(import.meta.dirname, '..');

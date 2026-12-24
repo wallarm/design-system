@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { expect, it, rstest } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { createAgent } from '@wallarm-org/behaviors/agent';
@@ -12,6 +13,7 @@ import {
   mount,
   settle,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import { activityHeatmap } from './activityHeatmapPrimitive';
 import {

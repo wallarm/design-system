@@ -12,13 +12,16 @@
 
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { ToggleButton } from '../../../components/ToggleButton';
 import * as ToggleButtonStories from '../../../components/ToggleButton/ToggleButton.stories';
 import { ChevronLeft, ChevronRight } from '../../../icons';
@@ -390,8 +393,9 @@ describe('Behavior', () => {
   for (const [name, groups] of [...Object.entries(LOOKS), ['Pressed', PRESSED] as const]) {
     it(`${name}: every group passes checkPattern toggle-group`, async () => {
       render(labTree(groups));
-      for (const group of screen.getAllByRole('group'))
+      for (const group of screen.getAllByRole('group')) {
         await checkPattern(group, 'toggle-group', { act });
+      }
     });
   }
 

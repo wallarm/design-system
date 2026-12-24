@@ -2,6 +2,7 @@
 import { undo } from '@codemirror/commands';
 import { searchPanelOpen } from '@codemirror/search';
 import { afterEach, describe, expect, it } from '@rstest/core';
+
 import { mountEngine, typeAt, unmountAllEngines } from './testEngine';
 
 afterEach(() => {

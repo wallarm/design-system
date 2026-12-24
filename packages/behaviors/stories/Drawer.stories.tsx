@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type {
   ChangeDetails,
   DismissAttemptDetails,
@@ -19,6 +19,8 @@ import {
   DrawerTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { X } from './icons';
 
 const meta = {

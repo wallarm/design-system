@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import { Field, FieldDescription, FieldLabel } from '../../../components/Field';
 import { NumericBadge } from '../../../components/NumericBadge';
 import { VStack } from '../../../components/Stack';
@@ -370,7 +372,7 @@ export const Controlled: Story = () => {
     <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab — selected: {value ?? 'none'}</p>
-        <label className='flex gap-8 mb-8 text-sm'>
+        <label className='mb-8 flex gap-8 text-sm'>
           <input
             type='checkbox'
             checked={locked}

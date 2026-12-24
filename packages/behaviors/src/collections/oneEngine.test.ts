@@ -1,6 +1,7 @@
-import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
 
 // L1-18: one collection engine. Each list primitive takes its order, steps and typeahead from it.
 describe('one engine', () => {

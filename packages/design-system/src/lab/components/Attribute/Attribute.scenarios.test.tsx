@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './Attribute.stories';

@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
+
 import { usePaginationState } from '@wallarm-org/behaviors/react';
+
 import { PAGINATION_PAGE_SIZE_LABEL } from '../../../components/Pagination/constants';
 import { Text } from '../../../components/Text';
 import { cn } from '../../../utils/cn';
@@ -18,12 +20,11 @@ import {
 } from '../Select';
 import { Separator } from '../Separator';
 
-export interface PaginationPageSizeProps
-  extends Omit<
-    ButtonHTMLAttributes<HTMLButtonElement>,
-    // `color` too: the legacy HTML attribute clashes with the SelectButton `color` variant.
-    'children' | 'className' | 'color' | 'value' | 'defaultValue' | 'onChange'
-  > {
+export interface PaginationPageSizeProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  // `color` too: the legacy HTML attribute clashes with the SelectButton `color` variant.
+  'children' | 'className' | 'color' | 'value' | 'defaultValue' | 'onChange'
+> {
   /** Selectable items-per-page values. */
   options: number[];
   /** Leading label; the combobox name unless `aria-label` is passed. @default 'Rows per page' */
@@ -66,7 +67,7 @@ export const PaginationPageSize: FC<PaginationPageSizeProps> = ({
           data-testid={testId}
         >
           <SelectButton size='medium' aria-label={label} {...props} />
-          <SelectPositioner className='min-w-0 w-88'>
+          <SelectPositioner className='w-88 min-w-0'>
             <SelectContent>
               {collection.items.map(item => (
                 <SelectOption key={item.value} item={item}>

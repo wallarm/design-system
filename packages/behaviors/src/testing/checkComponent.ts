@@ -158,14 +158,16 @@ function testIds(root: Element, popups: Element[], id: string) {
     }
   }
   for (const el of inner) {
-    if (isControl(el) && !el.hasAttribute('data-testid') && !el.closest(HIDDEN))
+    if (isControl(el) && !el.hasAttribute('data-testid') && !el.closest(HIDDEN)) {
       problems.push(`${tag(el)} has no data-testid; derive it from the root's ("${id}--…")`);
+    }
   }
   for (const [own, count] of seen) {
-    if (count > 1)
+    if (count > 1) {
       problems.push(
         `data-testid="${own}" is on ${count} elements; add the key to each repeated part`,
       );
+    }
   }
   return problems;
 }
@@ -274,15 +276,17 @@ async function partProblems(
       const rootEl = root.classList.contains(rootKey)
         ? root
         : root.ownerDocument.querySelector(`.${rootKey}`);
-      if (!rootEl)
+      if (!rootEl) {
         problems.push("the root: the consumer's className isn't on it; merge it with cn");
-      else {
-        if (rootEl.classList.length < 2)
+      } else {
+        if (rootEl.classList.length < 2) {
           problems.push(
             `the root ${tag(rootEl)} has no classes of its own; style it from the recipes`,
           );
-        if (!refs.includes(rootEl))
+        }
+        if (!refs.includes(rootEl)) {
           problems.push(`the root: ref doesn't reach ${tag(rootEl)}; pass it on`);
+        }
       }
     }
     const selector = `[data-analytics-id="${key}"]`;
@@ -292,16 +296,19 @@ async function partProblems(
       continue;
     }
     const at = `${name}: ${tag(el)}`;
-    if (!el.hasAttribute('data-slot'))
+    if (!el.hasAttribute('data-slot')) {
       problems.push(`${at} has no data-slot; build it with createParts or usePart`);
+    }
     const testId = el.getAttribute('data-testid');
-    if (!testId?.startsWith(`${id}--`))
+    if (!testId?.startsWith(`${id}--`)) {
       problems.push(`${at} has data-testid="${testId ?? ''}"; derive it with useTestId`);
+    }
     const classes = (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean);
-    if (!classes.includes(key))
+    if (!classes.includes(key)) {
       problems.push(`${name}: the consumer's className isn't on ${tag(el)}; merge it with cn`);
-    else if (classes.length < 2)
+    } else if (classes.length < 2) {
       problems.push(`${at} has no classes of its own; style it from the recipes`);
+    }
     if (!refs.includes(el)) problems.push(`${name}: ref doesn't reach ${tag(el)}; pass it on`);
   }
   return problems;

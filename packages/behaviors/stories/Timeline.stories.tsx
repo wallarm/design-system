@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { createTimelineController } from '@wallarm-org/behaviors';
 import {
   TimelineConnector,
@@ -10,6 +10,7 @@ import {
   TimelineTime,
   TimelineTitle,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Timeline',

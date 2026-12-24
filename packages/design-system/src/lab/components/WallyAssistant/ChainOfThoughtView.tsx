@@ -1,5 +1,6 @@
 // components/WallyAssistant/views/ChainOfThoughtView.tsx on the lab twins: only the import lines change.
 import { type FC, useState } from 'react';
+
 import {
   isLiveStep,
   isLiveStepStatus,

@@ -2,6 +2,7 @@
 // Development warnings for parts nobody can name, and labels that name nothing.
 
 import { type DevCode, devWarn } from '#dev';
+
 import { hasAccessibleName, roleOf } from './accessibleName';
 import { byId as byIdIn } from './narrow';
 

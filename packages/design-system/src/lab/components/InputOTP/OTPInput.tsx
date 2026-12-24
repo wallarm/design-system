@@ -1,4 +1,5 @@
 import type { ComponentProps, FC, ReactNode, Ref } from 'react';
+
 import type { ChangeDetails, ChangeSource, OtpInputOptions } from '@wallarm-org/behaviors';
 import {
   OtpInputControl,
@@ -9,6 +10,7 @@ import {
   OtpInputSeparator,
   TestIdProvider,
 } from '@wallarm-org/behaviors/react';
+
 import {
   otpInputCellVariants,
   otpInputControlVariants,
@@ -82,8 +84,7 @@ type OwnKeys =
 
 /** The step 9b API (R142; breaks against DS: `otp-input-api` in `lab/MIGRATION.md`). */
 export interface OTPInputProps
-  extends Omit<ComponentProps<'div'>, OwnKeys | 'dir' | 'ref'>,
-    TestableProps {
+  extends Omit<ComponentProps<'div'>, OwnKeys | 'dir' | 'ref'>, TestableProps {
   /** The joined code, `''` empty. The cells are `value.split('')`, padded / cut to `count`. */
   value?: string;
   /** Default `''`. */
@@ -176,12 +177,13 @@ export const OTPInput: FC<OTPInputProps> = ({
   const perGroup = groupSize > 0 ? groupSize : count;
   const groups: ReactNode[] = [];
   for (let start = 0; start < count; start += perGroup) {
-    if (start > 0)
+    if (start > 0) {
       groups.push(
         <OtpInputSeparator key={`sep-${start}`} asChild>
           <span className={otpInputSeparatorVariants({ size })}>{separator}</span>
         </OtpInputSeparator>,
       );
+    }
     groups.push(
       <OtpInputGroup key={`group-${start}`} className={otpInputGroupVariants({ size })}>
         {Array.from({ length: Math.min(perGroup, count - start) }, (_, i) => start + i).map(

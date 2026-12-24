@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { activityHeatmap } from './activityHeatmapPrimitive';
 
 export const ActivityHeatmapParts = createParts(activityHeatmap, {

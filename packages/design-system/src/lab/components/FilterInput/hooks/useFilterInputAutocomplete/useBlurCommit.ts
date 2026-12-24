@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { useLayoutEffect, useRef } from 'react';
+
 import type {
   ChipErrorSegment,
   FieldMetadata,

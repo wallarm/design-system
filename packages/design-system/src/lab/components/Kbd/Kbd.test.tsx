@@ -2,8 +2,10 @@
 // surface landing on the `<kbd>`, look parity for every DS story, and the tooltip restyle on the
 // lab Tooltip (the one part of the DS stories that moves to a lab twin).
 import type { ComponentProps } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { Button as DsButton } from '../../../components/Button';
 import * as DsIndex from '../../../components/Kbd';
 import {

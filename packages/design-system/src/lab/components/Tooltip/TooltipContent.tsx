@@ -1,9 +1,11 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import {
   TooltipContent as ContentPart,
   Portal,
   TooltipPositioner,
 } from '@wallarm-org/behaviors/react';
+
 import { tooltipContentVariants } from '../../../components/Tooltip/classes';
 import { cn } from '../../../utils/cn';
 import { hasNonTextEnd } from '../../../utils/hasNonTextEnd';
@@ -11,8 +13,7 @@ import { type TestableProps, useTestId } from '../../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';
 
 export interface TooltipContentProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'id'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'id'>, TestableProps {
   asChild?: boolean;
 }
 

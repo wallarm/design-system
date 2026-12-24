@@ -3,12 +3,14 @@
 // screenshots are the lookParity cases below). The rest pins the lab API (spec §3.2, R156): the
 // Zag geometry as classes, the private cascade (#4), the O6 scoping, the internal root slot.
 import { type CSSProperties, createRef, type ReactElement, type ReactNode, type Ref } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import {
   TestIdProvider as KernelTestIdProvider,
   useTestId as useKernelTestId,
 } from '@wallarm-org/behaviors/react';
+
 import * as Ds from '../../../components/ScrollArea';
 import * as DsStories from '../../../components/ScrollArea/ScrollArea.stories';
 import { TestIdProvider, useTestId } from '../../../utils/testId';
@@ -145,8 +147,9 @@ describe('Test id cascading (DS ScrollArea.test.tsx)', () => {
         content
       </Area>,
     );
-    for (const slot of ['viewport', 'content', 'corner'])
+    for (const slot of ['viewport', 'content', 'corner']) {
       expect(byId(`scroll-area--${slot}`)).toBeInTheDocument();
+    }
     expect(screen.getAllByTestId('scroll-area--scrollbar')).toHaveLength(2);
     expect(screen.getAllByTestId('scroll-area--thumb')).toHaveLength(2);
   });
@@ -381,8 +384,9 @@ describe('Nested areas (O6)', () => {
     // The outer overflows, the inner does not, the pointer is over both.
     byId('outer').setAttribute('data-overflow-y', '');
     byId('inner').removeAttribute('data-overflow-y');
-    for (const el of document.querySelectorAll('[data-slot=scroll-area-thumb]'))
+    for (const el of document.querySelectorAll('[data-slot=scroll-area-thumb]')) {
       el.setAttribute('data-hover', '');
+    }
     const matches = (token: string) => [
       ...document.querySelectorAll(selectorOf(token, '[data-testid=outer]')),
     ];
@@ -397,7 +401,7 @@ describe('Nested areas (O6)', () => {
 
 // The DS stories at rest (the e2e screenshots), and both axes.
 const fixture = (bars: ('vertical' | 'horizontal')[]) => (K: K) => (
-  <div className='w-320 h-320 overflow-hidden'>
+  <div className='h-320 w-320 overflow-hidden'>
     <Area K={K} bars={bars}>
       <div className='h-40 w-full'>1</div>
     </Area>

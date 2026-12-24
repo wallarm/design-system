@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { cn } from '../../../recipes';
 import { headClasses } from './classes';
 import { RuleTableParts } from './ruleTable.primitive';

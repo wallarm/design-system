@@ -55,8 +55,9 @@ export const placeWidget = (
     while (
       next.y > 0 &&
       !Object.values(risen).some(other => overlaps({ ...next, y: next.y - 1 }, other))
-    )
+    ) {
       next.y -= 1;
+    }
     risen[key] = next;
   }
   const result: DashboardLayout = {};

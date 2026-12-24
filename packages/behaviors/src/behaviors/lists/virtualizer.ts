@@ -512,8 +512,9 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       const endAim = () => {
         aimed = undefined;
       };
-      for (const type of aimEnds)
+      for (const type of aimEnds) {
         el.addEventListener(type, endAim, { capture: true, passive: true });
+      }
       const onScroll = () => {
         read();
         if (target && Math.abs(offset - target.at) > 1) target = undefined;

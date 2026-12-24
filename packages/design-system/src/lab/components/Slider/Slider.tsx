@@ -1,4 +1,5 @@
 import { type FC, type ReactNode, type Ref, useState } from 'react';
+
 import {
   type ChangeDetails,
   type ChangeSource,
@@ -6,6 +7,7 @@ import {
   type SliderReason,
 } from '@wallarm-org/behaviors';
 import { SliderRoot, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import { sliderVariants } from '../../../components/Slider/classes';
 import type { SliderMark } from '../../../components/Slider/types';
 import { cn } from '../../../utils/cn';

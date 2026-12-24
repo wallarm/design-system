@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   afterReset,
   type ChangeDetails,
@@ -20,6 +20,8 @@ import {
   FieldRoot,
   useFieldState,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,

@@ -1,5 +1,7 @@
 import type { FC, PropsWithChildren } from 'react';
+
 import { SelectTrigger, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { Tag, type TagProps } from '../../../components/Tag';
 import { definedProps } from '../Field/FieldContext';
 import { useSelectContext } from './SelectContext';

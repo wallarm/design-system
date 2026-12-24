@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+
 import { Portal, ToastRegion } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';
@@ -25,11 +27,13 @@ const isRegions = (value: unknown): value is Regions =>
   [...value.listeners].every(listener => typeof listener === 'function');
 const REGIONS_KEY = Symbol.for('wds.toaster.regions@1');
 // Made by the first copy only: one that replaced a record it can't read would fork the registry.
-if (Reflect.get(globalThis, REGIONS_KEY) === undefined)
+if (Reflect.get(globalThis, REGIONS_KEY) === undefined) {
   Reflect.set(globalThis, REGIONS_KEY, { mounted: [], listeners: new Set() });
+}
 const shared: unknown = Reflect.get(globalThis, REGIONS_KEY);
-if (!isRegions(shared))
+if (!isRegions(shared)) {
   throw new Error('wds.toaster.regions@1 holds a record this copy cannot read');
+}
 const regions: Regions = shared;
 const notify = () => {
   for (const listener of regions.listeners) listener();
@@ -58,14 +62,14 @@ function useOwnsRegion() {
 // DS Toaster's class string; only the toast selector changed, `[data-scope=toast][data-part=root]`
 // → `[data-slot=toast]` (R158).
 export const REGION_CLASSES = cn(
-  'fixed bottom-0 right-0 !z-(--toast-z-index) flex flex-col gap-12 p-24 max-w-[560px] mx-auto',
-  '[&_[data-slot=toast]]:[translate:var(--x)_var(--y)] [&_[data-slot=toast]]:scale-[var(--scale)] [&_[data-slot=toast]]:z-[var(--z-index)] [&_[data-slot=toast]]:h-[var(--height)] [&_[data-slot=toast]]:opacity-[var(--opacity)] [&_[data-slot=toast]]:[will-change:translate,opacity,scale]',
-  '[&_[data-slot=toast]]:[transition-property:translate,scale,opacity,height,box-shadow,visibility] [&_[data-slot=toast]]:[transition-timing-function:ease] [&_[data-slot=toast]]:[transition-duration:300ms]',
-  '[&_[data-slot=toast][data-state=closed]]:[transition-property:translate,scale,opacity] [&_[data-slot=toast][data-state=closed]]:[transition-timing-function:ease] [&_[data-slot=toast][data-state=closed]]:[transition-duration:150ms]',
-  '[&_[data-slot=toast]]:after:content-[""] [&_[data-slot=toast]]:after:absolute [&_[data-slot=toast]]:after:inset-0 [&_[data-slot=toast]]:after:rounded-[inherit] [&_[data-slot=toast]]:after:pointer-events-none [&_[data-slot=toast]]:after:z-[1] [&_[data-slot=toast]]:after:opacity-0 [&_[data-slot=toast]]:after:[transition:opacity_300ms_ease]',
+  'fixed right-0 bottom-0 !z-(--toast-z-index) mx-auto flex max-w-[560px] flex-col gap-12 p-24',
+  '[&_[data-slot=toast]]:z-[var(--z-index)] [&_[data-slot=toast]]:h-[var(--height)] [&_[data-slot=toast]]:[translate:var(--x)_var(--y)] [&_[data-slot=toast]]:scale-[var(--scale)] [&_[data-slot=toast]]:opacity-[var(--opacity)] [&_[data-slot=toast]]:[will-change:translate,opacity,scale]',
+  '[&_[data-slot=toast]]:[transition-property:translate,scale,opacity,height,box-shadow,visibility] [&_[data-slot=toast]]:[transition-duration:300ms] [&_[data-slot=toast]]:[transition-timing-function:ease]',
+  '[&_[data-slot=toast][data-state=closed]]:[transition-property:translate,scale,opacity] [&_[data-slot=toast][data-state=closed]]:[transition-duration:150ms] [&_[data-slot=toast][data-state=closed]]:[transition-timing-function:ease]',
+  '[&_[data-slot=toast]]:after:pointer-events-none [&_[data-slot=toast]]:after:absolute [&_[data-slot=toast]]:after:inset-0 [&_[data-slot=toast]]:after:z-[1] [&_[data-slot=toast]]:after:rounded-[inherit] [&_[data-slot=toast]]:after:opacity-0 [&_[data-slot=toast]]:after:content-[""] [&_[data-slot=toast]]:after:[transition:opacity_300ms_ease]',
   '[&_[data-slot=toast][data-state=closed]]:after:[transition:opacity_150ms_ease]',
-  '[&_[data-slot=toast]:not([data-first]):not([data-stack])]:after:[background:--alpha(var(--color-white)/50%)] [&_[data-slot=toast]:not([data-first]):not([data-stack])]:after:opacity-100',
-  '[&_[data-slot=toast]:nth-child(2):not([data-stack])]:after:[background:--alpha(var(--color-white)/20%)] [&_[data-slot=toast]:nth-child(2):not([data-stack])]:after:opacity-100',
+  '[&_[data-slot=toast]:not([data-first]):not([data-stack])]:after:opacity-100 [&_[data-slot=toast]:not([data-first]):not([data-stack])]:after:[background:--alpha(var(--color-white)/50%)]',
+  '[&_[data-slot=toast]:nth-child(2):not([data-stack])]:after:opacity-100 [&_[data-slot=toast]:nth-child(2):not([data-stack])]:after:[background:--alpha(var(--color-white)/20%)]',
 );
 
 /**

@@ -3,6 +3,7 @@
 // listed item is one it takes. Ours: every lab story is the page, and it logs no error meanwhile.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { type Agent, createAgent } from '@wallarm-org/behaviors/agent';
+
 import { renderStory } from '../testing/labStory';
 import { AGENT_VIEW_EXEMPTIONS } from './agentViewExemptions';
 

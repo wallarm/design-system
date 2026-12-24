@@ -5,6 +5,7 @@
 // an adapter does, in place of UI SDK's `bind(instance.part(...))`; `instance.store.get()` reads
 // `instance.store.get()`.
 import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
+
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, SlotEventContext, SlotView } from '../../kernel/types';

@@ -1,5 +1,6 @@
 // components/WallyAssistant/parts/WallyCodeHighlighting.tsx on the lab twins: only the import lines change.
 import type { FC, ReactNode } from 'react';
+
 import {
   AdapterContext,
   type AdapterContextValue,

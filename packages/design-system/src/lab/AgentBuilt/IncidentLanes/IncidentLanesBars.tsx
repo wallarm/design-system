@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartRects, ChartRows } from '@wallarm-org/behaviors/react';
+
 import { chartBarClasses, chartSeriesColor, cn } from '../../../recipes';
 
 export type IncidentLanesBarsProps = Omit<ComponentProps<typeof ChartRects>, 'row' | 'group'>;

@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import * as DsIndex from '../../../components/ChatPermissions';
 import * as DsStories from '../../../components/ChatPermissions/ChatPermissions.stories';
 import { labStory, storyComponent } from '../../testing/labStory';

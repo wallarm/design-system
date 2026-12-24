@@ -1,6 +1,8 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
-import type { VariantProps } from 'class-variance-authority';
+
 import { InputGroup as InputGroupPart } from '@wallarm-org/behaviors/react';
+import type { VariantProps } from 'class-variance-authority';
+
 import { inputGroupVariants } from '../../../components/InputGroup/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';

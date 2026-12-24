@@ -1,7 +1,9 @@
 import { useState } from 'react';
+
 import { afterAll, afterEach, beforeAll, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { createAgent } from '../../../agent/index';
 import { offPage } from '../../../agent/registry';
 import { setAnnouncer } from '../../../behaviors/platform/announce';

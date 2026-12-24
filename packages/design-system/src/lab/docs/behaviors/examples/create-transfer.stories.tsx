@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   type ChangeDetails,
   createChange,
@@ -13,6 +12,8 @@ import {
   transferMessage,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, ChevronLeft, ChevronRight, Lock } from '../../../../icons';
 import {
   avatarRecipe,
@@ -43,12 +44,12 @@ const list = cn(listPanelClasses, 'flex min-h-[120px] flex-col gap-1 p-6');
 const row = cn(
   menuItemRecipe({ variant: 'default', inset: false }),
   focusRingClasses,
-  'relative gap-8 cursor-grab',
+  'relative cursor-grab gap-8',
   'aria-selected:not-data-dragging:outline-1 aria-selected:not-data-dragging:outline-solid',
   'aria-selected:not-data-dragging:-outline-offset-1 aria-selected:not-data-dragging:outline-border-brand',
   'aria-selected:not-data-dragging:bg-bg-light-brand!',
   'data-dragging:bg-bg-light-brand! data-dragging:text-text-secondary data-dragging:outline-1',
-  'data-dragging:outline-dashed data-dragging:-outline-offset-1 data-dragging:outline-border-brand',
+  'data-dragging:-outline-offset-1 data-dragging:outline-border-brand data-dragging:outline-dashed',
   'data-drag-preview:bg-bg-surface-2! data-drag-preview:text-text-primary! data-drag-preview:shadow-lg',
   'data-drag-preview:ring-1 data-drag-preview:ring-border-primary-light',
 );
@@ -568,8 +569,8 @@ const Chooser = createParts(chooser, {
 // In the chooser, the picked column is the selected option, and moving it has the brand outline.
 const chooserRow = cn(
   row,
-  'aria-selected:not-data-dragging:outline-none aria-selected:not-data-dragging:bg-states-primary-default-alt!',
-  'data-moving:not-data-dragging:outline-1 data-moving:not-data-dragging:outline-solid data-moving:not-data-dragging:outline-border-brand',
+  'aria-selected:not-data-dragging:bg-states-primary-default-alt! aria-selected:not-data-dragging:outline-none',
+  'data-moving:not-data-dragging:outline-1 data-moving:not-data-dragging:outline-border-brand data-moving:not-data-dragging:outline-solid',
 );
 
 function ChooserSides() {

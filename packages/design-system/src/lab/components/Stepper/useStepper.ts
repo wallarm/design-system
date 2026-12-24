@@ -1,4 +1,5 @@
 import { clampStep } from '@wallarm-org/behaviors';
+
 import { STEPPER_MAX_STEPS } from '../../../components/Stepper/constants';
 
 const warn = (message: string) =>

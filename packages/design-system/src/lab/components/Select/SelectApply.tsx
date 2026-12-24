@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { SelectApplyTrigger } from '@wallarm-org/behaviors/react';
+
 import { Button, type ButtonProps } from '../../../components/Button';
 import { useTestId } from '../../../utils/testId';
 

@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+
 import type { ChangeDetails, Placement, PositionOptions } from '@wallarm-org/behaviors';
 
 /**

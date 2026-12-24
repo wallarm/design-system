@@ -1,4 +1,5 @@
 import { DEV, devWarn } from '#dev';
+
 import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
 import { createDisclosure, type DisclosureReason } from '../../behaviors/motion/disclosure';
 import { bindFindable, hiddenAttrs } from '../../behaviors/motion/panel';
@@ -233,7 +234,7 @@ export const accordion = definePrimitive({
   api: ctx => {
     const itemOf = (key: string) => {
       for (const part of ctx.parts()) if (part.slot === 'item' && part.key === key) return part;
-      return undefined;
+      return;
     };
     // An item's own prop (`OwnItemProps`); parts hold their props untyped.
     const own = (key: string, name: keyof OwnItemProps) => prop(itemOf(key)?.props, name);

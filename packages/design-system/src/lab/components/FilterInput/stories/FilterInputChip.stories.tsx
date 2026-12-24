@@ -1,6 +1,8 @@
 import * as React from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import * as DSFilterInputFilterInputField from '../../../../components/FilterInput/FilterInputField';
 import { MockFilterInputProvider as DsMockFilterInputProvider } from '../../../../components/FilterInput/stories/mockFilterInputContext';
 import * as DS from '../../../../index';
@@ -273,7 +275,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
       <div data-testid='lab' className='w-full'>
         <p className={label}>Lab</p>
         <MockFilterInputProvider>
-          <div className='flex items-center gap-4 flex-wrap'>
+          <div className='flex flex-wrap items-center gap-4'>
             {chips.map((chip, index) => (
               <React.Fragment key={chip.id}>
                 {index > 0 && (
@@ -293,7 +295,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
               </React.Fragment>
             ))}
             {chips.length === 0 && (
-              <p className='text-text-secondary text-sm'>All filters removed</p>
+              <p className='text-sm text-text-secondary'>All filters removed</p>
             )}
           </div>
         </MockFilterInputProvider>
@@ -301,7 +303,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
       <div data-testid='ds' className='w-full'>
         <p className={label}>DS</p>
         <DsMockFilterInputProvider>
-          <div className='flex items-center gap-4 flex-wrap'>
+          <div className='flex flex-wrap items-center gap-4'>
             {dsChips.map((chip, index) => (
               <React.Fragment key={chip.id}>
                 {index > 0 && (
@@ -321,7 +323,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
               </React.Fragment>
             ))}
             {dsChips.length === 0 && (
-              <p className='text-text-secondary text-sm'>All filters removed</p>
+              <p className='text-sm text-text-secondary'>All filters removed</p>
             )}
           </div>
         </DsMockFilterInputProvider>
@@ -476,7 +478,7 @@ export const AllStatesShowcase: StoryFn = () => {
             {/* Chip variants */}
             <div>
               <p className='sb-annotation mb-2'>default</p>
-              <div className='flex items-center gap-2 flex-wrap'>
+              <div className='flex flex-wrap items-center gap-2'>
                 <FilterInputChip attribute='Attribute' operator='operator' value='Value' />
                 <FilterInputChip
                   attribute='Attribute'
@@ -503,7 +505,7 @@ export const AllStatesShowcase: StoryFn = () => {
             {/* Disabled chip variants */}
             <div>
               <p className='sb-annotation mb-2'>disabled</p>
-              <div className='flex items-center gap-2 flex-wrap'>
+              <div className='flex flex-wrap items-center gap-2'>
                 <FilterInputChip
                   attribute='IP Address'
                   operator='is'
@@ -523,7 +525,7 @@ export const AllStatesShowcase: StoryFn = () => {
             {/* Building chip variants */}
             <div>
               <p className='sb-annotation mb-2'>building</p>
-              <div className='flex items-center gap-2 flex-wrap'>
+              <div className='flex flex-wrap items-center gap-2'>
                 <FilterInputChip building attribute='IP Address' />
                 <FilterInputChip building attribute='IP Address' operator='is' />
                 <FilterInputChip
@@ -538,7 +540,7 @@ export const AllStatesShowcase: StoryFn = () => {
             {/* Connector variants */}
             <div>
               <p className='sb-annotation mb-2'>connectors</p>
-              <div className='flex items-center gap-2 flex-wrap'>
+              <div className='flex flex-wrap items-center gap-2'>
                 <FilterInputConnectorChip variant='and' chipId='c-1' onChange={noop} />
                 <FilterInputConnectorChip variant='or' chipId='c-2' onChange={noop} />
               </div>
@@ -553,7 +555,7 @@ export const AllStatesShowcase: StoryFn = () => {
             {/* Chip variants */}
             <div>
               <p className='sb-annotation mb-2'>default</p>
-              <div className='flex items-center gap-2 flex-wrap'>
+              <div className='flex flex-wrap items-center gap-2'>
                 <DS.FilterInputChip attribute='Attribute' operator='operator' value='Value' />
                 <DS.FilterInputChip attribute='Attribute' operator='operator' value='Value' error />
                 <DS.FilterInputChip
@@ -574,7 +576,7 @@ export const AllStatesShowcase: StoryFn = () => {
             {/* Disabled chip variants */}
             <div>
               <p className='sb-annotation mb-2'>disabled</p>
-              <div className='flex items-center gap-2 flex-wrap'>
+              <div className='flex flex-wrap items-center gap-2'>
                 <DS.FilterInputChip
                   attribute='IP Address'
                   operator='is'
@@ -593,7 +595,7 @@ export const AllStatesShowcase: StoryFn = () => {
             {/* Building chip variants */}
             <div>
               <p className='sb-annotation mb-2'>building</p>
-              <div className='flex items-center gap-2 flex-wrap'>
+              <div className='flex flex-wrap items-center gap-2'>
                 <DS.FilterInputChip building attribute='IP Address' />
                 <DS.FilterInputChip building attribute='IP Address' operator='is' />
                 <DS.FilterInputChip
@@ -607,7 +609,7 @@ export const AllStatesShowcase: StoryFn = () => {
             {/* Connector variants */}
             <div>
               <p className='sb-annotation mb-2'>connectors</p>
-              <div className='flex items-center gap-2 flex-wrap'>
+              <div className='flex flex-wrap items-center gap-2'>
                 <DSFilterInputFilterInputField.FilterInputConnectorChip
                   variant='and'
                   chipId='c-1'

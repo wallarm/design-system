@@ -1,5 +1,6 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { bucketByTime, pivotSeries, rowsToMatrix, rowsToSeries } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   DataChart,
   DataChartArea,

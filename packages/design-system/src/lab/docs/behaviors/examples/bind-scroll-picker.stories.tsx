@@ -1,6 +1,8 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { bindScrollPicker } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cardRecipe, cn, focusRingClasses } from '../../../../recipes';
 
 // The example of the "bindScrollPicker" page: a wheel of hours, one disabled, where the hour at the

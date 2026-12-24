@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   createRovingFocus,
   definePrimitive,
@@ -8,6 +7,8 @@ import {
   spatialMove,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cardRecipe, cn } from '../../../../recipes';
 
 // The primitive of the "spatialMove" page, as the page writes it: a dashboard of cards in rows
@@ -71,12 +72,12 @@ const directions: Record<string, readonly [number, number]> = {
 };
 
 const byGaps: Move = (event, { from, items }) => {
-  if (event.ctrlKey || event.metaKey) return undefined;
+  if (event.ctrlKey || event.metaKey) return;
   if (event.key === 'Home' || event.key === 'End') {
     return items.at(event.key === 'Home' ? 0 : -1)?.key;
   }
   const direction = directions[event.key];
-  if (!direction) return undefined;
+  if (!direction) return;
   const box = from.el.getBoundingClientRect();
   const cards = items
     .filter(item => item.key !== from.key)

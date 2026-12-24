@@ -7,6 +7,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import type { Condition, FieldMetadata } from '../../../../components/FilterInput/types';
 import { ofType } from '../../../testing/dom';
 import { FilterInputFieldMenu } from '../FilterInputMenu';
@@ -33,7 +34,7 @@ const recent = (fields: FieldMetadata[]): Condition[] =>
 describe.skip('FilterInputFieldMenu', () => {
   describe('field list display', () => {
     it('displays all fields by label', () => {
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open />);
 
       for (const field of mockFields) {
         expect(screen.getByText(field.label)).toBeInTheDocument();
@@ -53,7 +54,7 @@ describe.skip('FilterInputFieldMenu', () => {
     it('filters fields by label (case-insensitive)', async () => {
       const user = userEvent.setup();
 
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open />);
 
       const searchInput = screen.getByPlaceholderText('Search fields...');
       await user.type(searchInput, 'count');
@@ -70,7 +71,7 @@ describe.skip('FilterInputFieldMenu', () => {
     it('filters fields by name (case-insensitive)', async () => {
       const user = userEvent.setup();
 
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open />);
 
       const searchInput = screen.getByPlaceholderText('Search fields...');
       await user.type(searchInput, 'ip_add');
@@ -82,7 +83,7 @@ describe.skip('FilterInputFieldMenu', () => {
     it('shows empty state when no matches found', async () => {
       const user = userEvent.setup();
 
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open />);
 
       const searchInput = screen.getByPlaceholderText('Search fields...');
       await user.type(searchInput, 'nonexistent');
@@ -94,7 +95,7 @@ describe.skip('FilterInputFieldMenu', () => {
       const user = userEvent.setup();
       const onSelect = rs.fn();
 
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={onSelect} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={onSelect} open />);
 
       const searchInput = ofType(screen.getByPlaceholderText('Search fields...'), HTMLInputElement);
       await user.type(searchInput, 'country');
@@ -111,7 +112,7 @@ describe.skip('FilterInputFieldMenu', () => {
       const user = userEvent.setup();
       const onSelect = rs.fn();
 
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={onSelect} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={onSelect} open />);
 
       const ipAddressButton = screen.getByText('IP Address');
       await user.click(ipAddressButton);
@@ -130,7 +131,7 @@ describe.skip('FilterInputFieldMenu', () => {
           fields={mockFields}
           onSelect={onSelect}
           onOpenChange={onOpenChange}
-          open={true}
+          open
         />,
       );
 
@@ -149,7 +150,7 @@ describe.skip('FilterInputFieldMenu', () => {
         <FilterInputFieldMenu
           fields={mockFields}
           onSelect={rs.fn()}
-          open={true}
+          open
           recentConditions={recent(recentFields)}
         />,
       );
@@ -166,7 +167,7 @@ describe.skip('FilterInputFieldMenu', () => {
         <FilterInputFieldMenu
           fields={mockFields}
           onSelect={rs.fn()}
-          open={true}
+          open
           recentConditions={recent(manyRecentFields)}
         />,
       );
@@ -184,7 +185,7 @@ describe.skip('FilterInputFieldMenu', () => {
         <FilterInputFieldMenu
           fields={mockFields}
           onSelect={rs.fn()}
-          open={true}
+          open
           recentConditions={recent(recentFields)}
         />,
       );
@@ -206,7 +207,7 @@ describe.skip('FilterInputFieldMenu', () => {
         <FilterInputFieldMenu
           fields={mockFields}
           onSelect={rs.fn()}
-          open={true}
+          open
           recentConditions={recent([ipAddress])} // Only IP Address
         />,
       );
@@ -226,7 +227,7 @@ describe.skip('FilterInputFieldMenu', () => {
         <FilterInputFieldMenu
           fields={mockFields}
           onSelect={rs.fn()}
-          open={true}
+          open
           suggestedFields={suggestedFields}
         />,
       );
@@ -243,7 +244,7 @@ describe.skip('FilterInputFieldMenu', () => {
         <FilterInputFieldMenu
           fields={mockFields}
           onSelect={rs.fn()}
-          open={true}
+          open
           suggestedFields={suggestedFields}
         />,
       );
@@ -259,7 +260,7 @@ describe.skip('FilterInputFieldMenu', () => {
 
   describe('keyboard navigation hints', () => {
     it('displays keyboard navigation hints', () => {
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open />);
 
       expect(screen.getByText('to navigate')).toBeInTheDocument();
       expect(screen.getByText('to select')).toBeInTheDocument();
@@ -271,7 +272,7 @@ describe.skip('FilterInputFieldMenu', () => {
 
   describe('accessibility', () => {
     it('has correct ARIA attributes', () => {
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open />);
 
       const menu = screen.getByRole('menu');
       expect(menu).toHaveAttribute('aria-label', 'Filter fields');
@@ -279,14 +280,14 @@ describe.skip('FilterInputFieldMenu', () => {
     });
 
     it('has correct role attributes for menu items', () => {
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open />);
 
       const menuItems = screen.getAllByRole('menuitem');
       expect(menuItems.length).toBe(mockFields.length);
     });
 
     it('search input is rendered', () => {
-      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open={true} />);
+      render(<FilterInputFieldMenu fields={mockFields} onSelect={rs.fn()} open />);
 
       const searchInput = screen.getByPlaceholderText('Search fields...');
       // Verify search input is in the document
@@ -302,7 +303,7 @@ describe.skip('FilterInputFieldMenu', () => {
           data-testid='field-menu'
           fields={mockFields}
           onSelect={rs.fn()}
-          open={true}
+          open
           className='custom-class'
         />,
       );
@@ -317,7 +318,7 @@ describe.skip('FilterInputFieldMenu', () => {
           data-testid='field-menu'
           fields={mockFields}
           onSelect={rs.fn()}
-          open={true}
+          open
         />,
       );
 

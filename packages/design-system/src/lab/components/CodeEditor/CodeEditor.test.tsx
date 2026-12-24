@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 // Lab-only checks; the DS tests run on the twin as `*.ds.test.tsx`.
 import { describe, expect, it } from '@rstest/core';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+
 import * as DsStories from '../../../components/CodeEditor/CodeEditor.stories';
 import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
@@ -63,8 +65,9 @@ describe('Look parity with components/CodeEditor CodeEditor', () => {
       // name them as the lab ones are (as Button.test.tsx passes `data-slot='button'` to both).
       for (const button of document.querySelectorAll(
         '[data-slot=code-editor-search] button:not([data-slot])',
-      ))
+      )) {
         button.setAttribute('data-slot', 'button');
+      }
     };
     expect(
       await lookParity(labStory(stories.EditingWorkflow), <DsEditingWorkflow />, {

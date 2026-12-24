@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { hydrateRoot, type Root } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   TabsContent,
   TabsIndicator,
@@ -9,6 +7,10 @@ import {
   TabsRoot,
   TabsTrigger,
 } from '@wallarm-org/behaviors/react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,

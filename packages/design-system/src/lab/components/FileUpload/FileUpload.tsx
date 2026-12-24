@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import type {
   ChangeDetails,
   ChangeSource,
@@ -27,6 +28,7 @@ import {
   FileInputRoot,
   useFileInputState,
 } from '@wallarm-org/behaviors/react';
+
 import { fileUploadVariants } from '../../../components/FileUpload/classes';
 import { toAcceptList, toAcceptString } from '../../../components/FileUpload/lib/accept';
 import type { FileUploadLimits } from '../../../components/FileUpload/types';
@@ -70,8 +72,7 @@ export interface FileUploadFileRejectDetails {
 }
 
 export interface FileUploadProps
-  extends Omit<ComponentPropsWithoutRef<'div'>, 'defaultValue' | 'children'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithoutRef<'div'>, 'defaultValue' | 'children'>, TestableProps {
   /** Controlled accepted files. */
   value?: File[];
   /** Uncontrolled initial files. */

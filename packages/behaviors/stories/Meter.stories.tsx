@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   MeterIndicator,
   MeterLabel,
@@ -7,6 +7,7 @@ import {
   MeterTrack,
   MeterValue,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Meter',

@@ -1,7 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails, Viewport, ViewportReason } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn } from '../../../../utils/cn';
 import { surfaceClass } from './classes';
 import {
@@ -52,7 +54,7 @@ export const ViewportPoints: StoryFn<typeof meta> = () => {
         onViewportChange={handleViewportChange}
         dots={dots}
         onDotsChange={handleDotsChange}
-        className={cn(surfaceClass, 'overflow-clip cursor-crosshair active:cursor-crosshair')}
+        className={cn(surfaceClass, 'cursor-crosshair overflow-clip active:cursor-crosshair')}
         data-testid='dots'
       >
         <DotsWorld className='pointer-events-none absolute top-0 left-0'>
@@ -68,13 +70,13 @@ export const ViewportPoints: StoryFn<typeof meta> = () => {
         <DotsView
           className={cn(
             chipClass,
-            'absolute bottom-8 left-8 text-text-secondary ring-1 ring-inset ring-border-primary-light before:content-["In_view:_"] after:content-[attr(data-view)]',
+            'absolute bottom-8 left-8 text-text-secondary ring-1 ring-border-primary-light ring-inset before:content-["In_view:_"] after:content-[attr(data-view)]',
           )}
         />
         <DotsLabel
           className={cn(
             chipClass,
-            'absolute ms-8 -translate-y-1/2 ring-1 ring-inset ring-border-primary after:content-[attr(data-at)]',
+            'absolute ms-8 -translate-y-1/2 ring-1 ring-border-primary ring-inset after:content-[attr(data-at)]',
           )}
         />
       </Dots>

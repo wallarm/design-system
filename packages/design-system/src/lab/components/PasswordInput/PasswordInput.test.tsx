@@ -4,12 +4,13 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
+import { PasswordInput, type PasswordInputProps } from '.';
 import { PasswordInput as DsPasswordInput } from '../../../components/PasswordInput';
 import { defined, query } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Field } from '../Field';
-import { PasswordInput, type PasswordInputProps } from '.';
 
 const inputOf = (testId: string) => query(screen.getByTestId(testId), 'input', HTMLInputElement);
 

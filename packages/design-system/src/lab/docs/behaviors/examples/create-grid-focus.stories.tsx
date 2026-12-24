@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   createGridFocus,
   definePrimitive,
@@ -8,6 +8,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn, focusRingClasses, listPanelClasses } from '../../../../recipes';
 
 // The primitive of the "createGridFocus" page, as the page writes it: a data grid with one tab
@@ -84,7 +86,7 @@ export default meta;
 const frame = cn(listPanelClasses, 'w-fit');
 const table = 'border-separate border-spacing-0 text-start';
 const headCell = cn(
-  'bg-bg-light-primary ps-16 pe-4 py-4 text-start text-xs font-medium text-text-secondary',
+  'bg-bg-light-primary py-4 ps-16 pe-4 text-start text-xs font-medium text-text-secondary',
   'whitespace-nowrap',
 );
 const cell = cn(

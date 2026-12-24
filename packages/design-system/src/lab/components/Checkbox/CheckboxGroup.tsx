@@ -1,7 +1,9 @@
 import type { ComponentPropsWithRef, FC } from 'react';
-import { cva } from 'class-variance-authority';
+
 import type { ChangeDetails, CheckboxGroupReason } from '@wallarm-org/behaviors';
 import { CheckboxGroupRoot } from '@wallarm-org/behaviors/react';
+import { cva } from 'class-variance-authority';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useFieldGroup } from '../Field/FieldContext';
@@ -11,8 +13,7 @@ export type CheckboxGroupValueChangeReason = CheckboxGroupReason;
 export type CheckboxGroupValueChangeDetails = ChangeDetails<CheckboxGroupValueChangeReason>;
 
 export interface CheckboxGroupProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   /** The checked checkboxes' values. */
   value?: string[];
   defaultValue?: string[];

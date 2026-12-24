@@ -2,8 +2,10 @@
 // classes.ds.test.ts) and a screenshot-only e2e, so this pins the twin to the DS: the same markup
 // and look open and closed, the attribute surface on the div, and the same public API.
 import type { ReactElement } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Overlay';
 import { overlayClassNames } from '../../../components/Overlay/classes';
 import { renderStory } from '../../testing/labStory';

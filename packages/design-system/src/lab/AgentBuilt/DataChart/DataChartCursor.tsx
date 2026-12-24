@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartCursor } from '@wallarm-org/behaviors/react';
+
 import { chartCursorClasses, cn } from '../../../recipes';
 
 export type DataChartCursorProps = ComponentProps<typeof ChartCursor>;

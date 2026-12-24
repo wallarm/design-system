@@ -1,5 +1,7 @@
 import type { FC, ImgHTMLAttributes, Ref } from 'react';
+
 import { AvatarImage as AvatarImagePart } from '@wallarm-org/behaviors/react';
+
 import { useAvatarSize } from '../../../components/Avatar/AvatarContext';
 import { avatarImageClassNames, avatarPlateVariants } from '../../../components/Avatar/classes';
 import { cn } from '../../../utils/cn';

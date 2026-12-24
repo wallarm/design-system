@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { bindAvoidKeyboard } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Canvas/ViewportAvoidKeyboard',
@@ -41,7 +42,7 @@ export const ViewportAvoidKeyboard: StoryFn = () => {
         rows={4}
         defaultValue={groceries}
         onChange={handleChange}
-        className='h-96 w-full resize-none rounded-8 border border-border-primary bg-bg-surface-1 px-8 py-4 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary'
+        className='h-96 w-full resize-none rounded-8 border border-border-primary bg-bg-surface-1 px-8 py-4 text-sm text-text-primary focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none'
       />
       <p data-slot='hint' className='m-0 text-xs leading-20 text-text-secondary'>
         On a phone, tap the list, then scroll the page with the keyboard open.

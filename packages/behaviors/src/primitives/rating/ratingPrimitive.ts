@@ -245,12 +245,12 @@ export const rating = definePrimitive({
       remember: false,
       move: (event, { from, items, rtl }) => {
         const arrow = ARROWS[event.key];
-        if (!arrow || event.shiftKey) return undefined;
+        if (!arrow || event.shiftKey) return;
         const step = arrow.flips && rtl ? -arrow.step : arrow.step;
         const at = items.findIndex(item => item.key === from.key);
         let to = at + step;
         if (to < 0 || to >= items.length) {
-          if (!store.get().loop) return undefined;
+          if (!store.get().loop) return;
           to = (to + items.length) % items.length;
         }
         return items[to]?.key;

@@ -1,5 +1,5 @@
 import { type MouseEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ListAnnouncement } from '@wallarm-org/behaviors';
 import {
   CommandEmpty,
@@ -11,6 +11,7 @@ import {
   CommandRoot,
   CommandStatus,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Command',

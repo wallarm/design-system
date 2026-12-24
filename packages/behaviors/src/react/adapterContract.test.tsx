@@ -1,5 +1,7 @@
 import { Activity, type ReactNode, type SyntheticEvent } from 'react';
+
 import { act, render } from '@testing-library/react';
+
 import {
   adapterContract,
   type ContractFixture,

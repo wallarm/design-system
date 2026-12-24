@@ -1,6 +1,8 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { select } from '@wallarm-org/behaviors';
 import { usePart } from '@wallarm-org/behaviors/react';
+
 import {
   editableCellIcon,
   editableCellPlaceholder,
@@ -117,7 +119,7 @@ export const EditableSelectCell: FC<EditableSelectCellProps> = ({
           )}
         </EditableSelectCellTrigger>
       </SelectControl>
-      <SelectPositioner className='w-[calc(var(--reference-width)+16px)] min-w-0 max-w-[none]'>
+      <SelectPositioner className='w-[calc(var(--reference-width)+16px)] max-w-[none] min-w-0'>
         <SelectContent>
           {items.map(item => (
             <SelectOption key={item.value} item={item}>

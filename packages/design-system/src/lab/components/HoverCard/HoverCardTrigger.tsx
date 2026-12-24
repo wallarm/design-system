@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC, ReactElement } from 'react';
+
 import { HoverCardTrigger as TriggerPart } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { OwnSlot } from '../Tooltip/OwnSlot';
 
@@ -14,8 +16,7 @@ import { OwnSlot } from '../Tooltip/OwnSlot';
  * order (the `<Tooltip>` root inside `<HoverCard>`).
  */
 export interface HoverCardTriggerProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'value'>, TestableProps {
   children: ReactElement;
   /** A real `<button>`'s `value` DOM attribute is always a string at runtime. */
   value?: string;

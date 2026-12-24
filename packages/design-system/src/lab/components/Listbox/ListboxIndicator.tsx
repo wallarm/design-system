@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { ListboxItemIndicator, useListboxState } from '@wallarm-org/behaviors/react';
+
 import { Checkmark } from '../../../components/Checkmark';
 import { Check } from '../../../icons';
 import { cn } from '../../../utils/cn';
@@ -27,12 +29,12 @@ export const ListboxIndicator: FC<ListboxIndicatorProps> = ({
 
   return (
     // The wrapper places the mark; the test id stays on it, as SelectOptionIndicator's.
-    <div data-testid={testId} className='flex items-center justify-end h-20 absolute top-6 right-8'>
+    <div data-testid={testId} className='absolute top-6 right-8 flex h-20 items-center justify-end'>
       <ListboxItemIndicator
         {...props}
         value={value}
         disabled={disabled}
-        className={cn('flex items-center pointer-events-none', className)}
+        className={cn('pointer-events-none flex items-center', className)}
       >
         {children ??
           (multiple ? <Checkmark checkedState={selected} /> : <Check className='icon-md' />)}

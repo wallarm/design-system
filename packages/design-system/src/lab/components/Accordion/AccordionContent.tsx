@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { AccordionContent as ContentPart } from '@wallarm-org/behaviors/react';
+
 import {
   accordionContentInnerVariants,
   accordionContentVariants,

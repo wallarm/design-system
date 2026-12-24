@@ -1,6 +1,8 @@
 import { type ComponentProps, use } from 'react';
+
 import { type ChartModel, cartesianLayout, matrixLayout } from '@wallarm-org/behaviors';
 import { ChartPlot, ChartSurface } from '@wallarm-org/behaviors/react';
+
 import { chartPlotClasses, chartSurfaceClasses, cn } from '../../../recipes';
 import { arrangeMarks } from './arrangeMarks';
 import { DataChartContext } from './DataChartContext';

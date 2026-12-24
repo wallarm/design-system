@@ -1,5 +1,7 @@
 import { type ComponentPropsWithoutRef, type FC, type ReactNode, type Ref, useId } from 'react';
+
 import { FileInputDropzone } from '@wallarm-org/behaviors/react';
+
 import { fileUploadDropzoneVariants } from '../../../components/FileUpload/classes';
 import { Share } from '../../../icons';
 import { cn } from '../../../utils/cn';

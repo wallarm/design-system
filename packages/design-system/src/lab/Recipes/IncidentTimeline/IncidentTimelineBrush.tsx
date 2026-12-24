@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import {
   SliderControl,
   SliderRange,
@@ -6,6 +7,7 @@ import {
   SliderTrack,
   useTestId,
 } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { brushClasses, controlClasses, rangeClasses, trackClasses } from './classes';
 

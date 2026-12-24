@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { Check } from '../../../icons';
 import { cn } from '../../../recipes';
 import { swatchClasses, swatchFill } from './classes';

@@ -2,10 +2,12 @@
 // The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases, and the
 // panel and item callback cases are from its packages/core/test/accordion.test.ts; the rest are ours.
 import { type ComponentProps, StrictMode } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import { createAccordionController } from '../../../primitives/accordion/accordionPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
 import type { Assignable } from '../../../testing/typeEquals';
@@ -58,11 +60,12 @@ function captureAnalyticsClicks() {
   const captured = rs.fn();
   const listener = (event: Event) => {
     const target = ofType(event.target, Element).closest('[data-analytics-id]');
-    if (target)
+    if (target) {
       captured(
         target.getAttribute('data-analytics-id'),
         target.getAttribute('data-analytics-props'),
       );
+    }
   };
   document.addEventListener('click', listener, true);
   listeners.push(listener);
@@ -109,8 +112,9 @@ describe('Accordion primitive', () => {
       trigger('b').id.replace('trigger', 'content'),
     );
     expect(trigger('a')).toHaveAttribute('type', 'button');
-    for (const heading of screen.getAllByRole('heading'))
+    for (const heading of screen.getAllByRole('heading')) {
       expect(heading).toHaveAttribute('aria-level', '3');
+    }
   });
 
   it('headingLevel sets aria-level on every heading', () => {
@@ -125,15 +129,18 @@ describe('Accordion primitive', () => {
     const item = screen.getAllByTestId('accordion--item')[0];
     const indicator = screen.getAllByTestId('accordion--indicator')[0];
     const content = screen.getAllByTestId('accordion--content')[0];
-    for (const el of [screen.getByTestId('accordion'), item, trigger('a'), indicator, content])
+    for (const el of [screen.getByTestId('accordion'), item, trigger('a'), indicator, content]) {
       expect(el).toHaveAttribute('data-orientation', 'vertical');
-    for (const el of [item, trigger('a'), indicator, content])
+    }
+    for (const el of [item, trigger('a'), indicator, content]) {
       expect(el).toHaveAttribute('data-state', 'closed');
+    }
     expect(indicator).toHaveAttribute('aria-hidden', 'true');
     expect(content).toHaveAttribute('hidden');
     await userEvent.click(trigger('a'));
-    for (const el of [item, trigger('a'), indicator, content])
+    for (const el of [item, trigger('a'), indicator, content]) {
       expect(el).toHaveAttribute('data-state', 'open');
+    }
     expect(content).not.toHaveAttribute('hidden');
   });
 
@@ -308,8 +315,9 @@ describe('Accordion primitive', () => {
     render(<Fixture off={['b']} focusableWhenDisabled={false} onValueChange={onValueChange} />);
     expect(trigger('b')).toBeDisabled();
     expect(trigger('b')).not.toHaveAttribute('aria-disabled');
-    for (const id of ['item', 'indicator', 'content'])
+    for (const id of ['item', 'indicator', 'content']) {
       expect(screen.getAllByTestId(`accordion--${id}`)[1]).toHaveAttribute('data-disabled', '');
+    }
     expect(screen.getAllByTestId('accordion--item')[0]).not.toHaveAttribute('data-disabled');
     expect(await press('a', '{ArrowDown}')).toBe(trigger('c'));
     await userEvent.click(trigger('b'));
@@ -321,8 +329,9 @@ describe('Accordion primitive', () => {
     const onValueChange = rs.fn();
     render(<Fixture disabled focusableWhenDisabled={false} onValueChange={onValueChange} />);
     for (const key of KEYS) expect(trigger(key)).toBeDisabled();
-    for (const el of screen.getAllByTestId('accordion--item'))
+    for (const el of screen.getAllByTestId('accordion--item')) {
       expect(el).toHaveAttribute('data-disabled', '');
+    }
     await userEvent.click(trigger('a'));
     expect(onValueChange).not.toHaveBeenCalled();
     expect(screen.getByTestId('accordion')).not.toHaveAttribute('disabled');
@@ -544,8 +553,9 @@ describe('Accordion primitive', () => {
       'defaultvalue',
       'value',
       'disabled',
-    ])
+    ]) {
       expect(root).not.toHaveAttribute(attr);
+    }
   });
 
   it('Root ids override the trigger and content ids', () => {

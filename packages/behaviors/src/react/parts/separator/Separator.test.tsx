@@ -2,6 +2,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
+
 import { separator, separatorAttrs } from '../../../primitives/separator/separatorPrimitive';
 import { Root as Separator } from './Separator';
 

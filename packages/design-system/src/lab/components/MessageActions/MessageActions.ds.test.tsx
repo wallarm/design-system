@@ -4,6 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
+import { MessageAction, MessageActions, MessageTimestamp } from '.';
 import { ThumbsUp } from '../../../icons';
 import { TestIdProvider } from '../../../utils/testId';
 import { Copyable, CopyableIcon } from '../Copyable';
@@ -13,7 +15,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../DropdownMenu';
-import { MessageAction, MessageActions, MessageTimestamp } from '.';
 
 const copyText = rs.fn((_text: string) => Promise.resolve());
 

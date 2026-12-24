@@ -2,6 +2,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { ofType } from '../../testing/dom';
 import { renderStory, runFor, withFakeTimers } from '../../testing/labStory';
 import * as Stories from './Tour.stories';

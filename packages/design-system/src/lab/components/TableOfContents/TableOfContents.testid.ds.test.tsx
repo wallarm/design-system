@@ -1,6 +1,7 @@
 // The DS oracle: components/TableOfContents/TableOfContents.testid.test.tsx, unchanged but for the import lines.
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { TableOfContents, TableOfContentsItem } from './index';
 
 describe('TableOfContents — test ids', () => {

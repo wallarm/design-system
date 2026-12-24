@@ -4,8 +4,10 @@
 // late-binding progress case is the back-in-view one (a React bar binds before its toast). Not
 // ported: the `onDismiss` cancel case (our store has no `onDismiss`) and the debug log lines.
 import { useSyncExternalStore } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createToastStore, REMOVE_DELAY, type ToastStore } from '../../../primitives/toast/toaster';
 import {
   ToastAction,

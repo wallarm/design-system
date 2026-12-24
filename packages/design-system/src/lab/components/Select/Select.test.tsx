@@ -6,6 +6,10 @@
 
 import type { ComponentProps, FC, Ref } from 'react';
 import { createRef, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import {
   act,
@@ -23,10 +27,9 @@ import type {
   PathNode,
   PositionOptions,
 } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
 import { checkPattern, patternProblems } from '@wallarm-org/behaviors/testing';
+
 import {
   createFilterCascadeCollection,
   FilterCascade,
@@ -2987,11 +2990,23 @@ describe('FilterCascade parity: composed levels', () => {
         },
         // The triggers differ (R53) and the lab's level group sits inside its panel.
         ignoreSlots: [
-          ...['select', 'select-hidden-select', 'select-control', 'select-trigger'],
-          ...['select-value-text', 'select-indicator', 'select-positioner', 'select-content'],
-          ...['select-levels', 'select-level', 'select-level-chevron', 'select-listbox'],
-          ...['filter-cascade', 'filter-cascade-control', 'filter-dropdown-trigger'],
-          ...['cascade-select-positioner', 'filter-cascade-content'],
+          'select',
+          'select-hidden-select',
+          'select-control',
+          'select-trigger',
+          'select-value-text',
+          'select-indicator',
+          'select-positioner',
+          'select-content',
+          'select-levels',
+          'select-level',
+          'select-level-chevron',
+          'select-listbox',
+          'filter-cascade',
+          'filter-cascade-control',
+          'filter-dropdown-trigger',
+          'cascade-select-positioner',
+          'filter-cascade-content',
         ],
         // Zag's leaves an aria-expanded no leaf has.
         ignoreAttrs: { 'select-item': ['aria-expanded'] },
@@ -3324,9 +3339,9 @@ describe('Content level', () => {
           null,
         );
         await fillRange();
-        if (commit === 'Apply')
+        if (commit === 'Apply') {
           await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
-        else await userEvent.keyboard(commit);
+        } else await userEvent.keyboard(commit);
         await frame();
         const range = { from: '1', to: '7' };
         expect(onValueChange).toHaveBeenLastCalledWith(

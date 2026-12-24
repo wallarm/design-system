@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Badge } from '../../../components/Badge';
 import { Heading } from '../../../components/Heading';
 import { HStack, VStack } from '../../../components/Stack';
@@ -50,7 +51,7 @@ export const Shapes: StoryFn<typeof meta> = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24} align='start'>
-        <div className='flex flex-col items-end gap-24 w-[400px]'>
+        <div className='flex w-[400px] flex-col items-end gap-24'>
           <Skeleton data-testid='skeleton-title' width='256px' height='40px' />
           <Skeleton width='256px' height='24px' />
           <HStack gap={4}>
@@ -69,7 +70,7 @@ export const Shapes: StoryFn<typeof meta> = () => (
           <Skeleton width='284px' height='36px' rounded={12} />
         </div>
 
-        <div className='flex flex-col gap-24 w-[400px]'>
+        <div className='flex w-[400px] flex-col gap-24'>
           <Heading size='4xl'>Advanced API Security</Heading>
           <Text size='md'>Advanced API Security</Text>
           <div className='flex flex-row gap-4'>
@@ -119,7 +120,7 @@ export const Shapes: StoryFn<typeof meta> = () => (
     <div data-testid='ds'>
       <p className={label}>DS</p>
       <DS.HStack gap={24} align='start'>
-        <div className='flex flex-col items-end gap-24 w-[400px]'>
+        <div className='flex w-[400px] flex-col items-end gap-24'>
           {/* Title */}
           <DS.Skeleton width='256px' height='40px' />
           {/* Text */}
@@ -144,7 +145,7 @@ export const Shapes: StoryFn<typeof meta> = () => (
           {/* Segmented tabs */}
           <DS.Skeleton width='284px' height='36px' rounded={12} />
         </div>
-        <div className='flex flex-col gap-24 w-[400px]'>
+        <div className='flex w-[400px] flex-col gap-24'>
           {/* Title */}
           <DS.Heading size='4xl'>Advanced API Security</DS.Heading>
           {/* Text */}
@@ -206,7 +207,7 @@ export const Wrap: StoryFn<typeof meta> = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24} align='start'>
-        <div className='flex flex-col items-end gap-24 w-[400px]'>
+        <div className='flex w-[400px] flex-col items-end gap-24'>
           <Skeleton data-testid='skeleton-heading'>
             <Heading size='4xl'>Advanced API Security</Heading>
           </Skeleton>
@@ -271,7 +272,7 @@ export const Wrap: StoryFn<typeof meta> = () => (
           </Skeleton>
         </div>
 
-        <div className='flex flex-col gap-24 w-[400px]'>
+        <div className='flex w-[400px] flex-col gap-24'>
           <Heading size='4xl'>Advanced API Security</Heading>
           <Text size='md'>Advanced API Security</Text>
           <div className='flex flex-row gap-4'>
@@ -321,7 +322,7 @@ export const Wrap: StoryFn<typeof meta> = () => (
     <div data-testid='ds'>
       <p className={label}>DS</p>
       <DS.HStack gap={24} align='start'>
-        <div className='flex flex-col items-end gap-24 w-[400px]'>
+        <div className='flex w-[400px] flex-col items-end gap-24'>
           {/* Title */}
           <DS.Skeleton>
             <DS.Heading size='4xl'>Advanced API Security</DS.Heading>
@@ -392,7 +393,7 @@ export const Wrap: StoryFn<typeof meta> = () => (
             </DS.SegmentedTabs>
           </DS.Skeleton>
         </div>
-        <div className='flex flex-col gap-24 w-[400px]'>
+        <div className='flex w-[400px] flex-col gap-24'>
           {/* Title */}
           <DS.Heading size='4xl'>Advanced API Security</DS.Heading>
           {/* Text */}
@@ -453,7 +454,7 @@ export const Transparent: StoryFn<typeof meta> = () => (
   <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <div className='flex flex-col gap-8 p-8 rounded-8 bg-orange-100'>
+      <div className='flex flex-col gap-8 rounded-8 bg-orange-100 p-8'>
         <div className='flex items-center justify-end gap-24'>
           <span className='sb-annotation'>transparent</span>
           <Skeleton data-testid='skeleton' width='200px' height='20px' />
@@ -467,7 +468,7 @@ export const Transparent: StoryFn<typeof meta> = () => (
     {/* DS: Transparent (from components/Skeleton/Skeleton.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <div className='flex flex-col gap-8 p-8 rounded-8 bg-orange-100'>
+      <div className='flex flex-col gap-8 rounded-8 bg-orange-100 p-8'>
         <div className='flex items-center justify-end gap-24'>
           <span className='sb-annotation'>transparent</span>
           <DS.Skeleton data-testid='skeleton' width='200px' height='20px' />

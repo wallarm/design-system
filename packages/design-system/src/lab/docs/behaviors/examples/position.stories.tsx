@@ -1,7 +1,9 @@
 import { type MouseEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { autoPosition, definePrimitive, type PositionOptions } from '@wallarm-org/behaviors';
 import { createParts, Portal } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,
@@ -149,7 +151,7 @@ const action = cn(
 );
 const panel = cn(
   surfaceClasses,
-  'flex w-240 flex-col items-start gap-8 outline-none max-h-[var(--available-height)] overflow-auto',
+  'flex max-h-[var(--available-height)] w-240 flex-col items-start gap-8 overflow-auto outline-none',
 );
 const column = 'flex flex-col items-center gap-12';
 const stage = 'flex w-full justify-center py-96';

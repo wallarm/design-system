@@ -1,6 +1,8 @@
 import { type ComponentPropsWithRef, type FC, useRef } from 'react';
+
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { TabsRoot } from '@wallarm-org/behaviors/react';
+
 import type {
   TabsSize as DsTabsSize,
   TabsVariant as DsTabsVariant,
@@ -16,8 +18,7 @@ export type TabsValueChangeReason = 'item-press' | 'list-navigation' | 'imperati
 export type TabsValueChangeDetails = ChangeDetails<TabsValueChangeReason>;
 
 export interface TabsProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   /** The selected tab; `null` selects none. */
   value?: string | null;
   defaultValue?: string | null;
@@ -62,8 +63,9 @@ export const Tabs: FC<TabsProps> = ({
           onValueChange={
             onValueChange &&
             ((next, details) => {
-              if (details.reason !== 'find-in-page' && details.reason !== 'item-removed')
+              if (details.reason !== 'find-in-page' && details.reason !== 'item-removed') {
                 onValueChange(next, details);
+              }
             })
           }
         />

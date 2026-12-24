@@ -3,14 +3,8 @@ export {
   type AgentItemProps,
   type AgentItemSize,
 } from '../../../components/Avatar/AgentItem';
-export {
-  AvatarContent,
-  type AvatarContentProps,
-} from '../../../components/Avatar/AvatarContent';
-export {
-  AvatarOverlay,
-  type AvatarOverlayProps,
-} from '../../../components/Avatar/AvatarOverlay';
+export { AvatarContent, type AvatarContentProps } from '../../../components/Avatar/AvatarContent';
+export { AvatarOverlay, type AvatarOverlayProps } from '../../../components/Avatar/AvatarOverlay';
 export {
   Avatar,
   type AvatarProps,

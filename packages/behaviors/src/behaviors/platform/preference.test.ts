@@ -2,6 +2,7 @@
 // A preference, and the script `Preferences` renders for a list of them, run
 // the way the browser's parser would: with the script as currentScript.
 import { afterEach, expect, test } from '@rstest/core';
+
 import type { Assignable } from '../../testing/typeEquals';
 import { defined, query } from '../../tests/dom';
 import { createColorScheme } from './colorScheme';

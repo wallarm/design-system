@@ -61,11 +61,12 @@ export const avatar = definePrimitive({
     const bound = new Set<HTMLImageElement>();
     const settle = (status: AvatarStatus, event?: Event) => {
       if (status === 'loading') store.set({ status });
-      else
+      else {
         change('status', status, {
           reason: status === 'loaded' ? 'image-load' : 'image-error',
           event,
         });
+      }
     };
     return {
       getStatus: () => store.get().status,

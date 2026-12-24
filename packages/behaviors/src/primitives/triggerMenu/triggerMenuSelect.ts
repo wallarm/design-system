@@ -111,7 +111,7 @@ function createTriggerSelect({
     }
     const entry = find(key);
     if (!entry) {
-      return undefined;
+      return;
     }
     const props = itemProps(key);
     // Only a handler the item was given: web components turn any callback into an event.

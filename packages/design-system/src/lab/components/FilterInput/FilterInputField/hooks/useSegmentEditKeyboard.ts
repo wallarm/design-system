@@ -1,5 +1,7 @@
 import type { FocusEvent, KeyboardEvent, RefObject } from 'react';
+
 import { isComposing } from '@wallarm-org/behaviors';
+
 import type { FilterInputChipData } from '../../../../../components/FilterInput/types';
 import type { BuildingChipData } from '../../FilterInputContext/types';
 import { isMenuRelated } from '../../lib';

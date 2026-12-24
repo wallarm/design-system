@@ -1,5 +1,7 @@
 import type { ComponentProps, MouseEvent } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { useAttackLog } from './AttackLogContext';
 import { latestClasses, latestWrapperClasses } from './classes';

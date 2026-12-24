@@ -3,6 +3,7 @@ import { SearchQuery, setSearchQuery } from '@codemirror/search';
 import type { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import type { EditorHandle } from '../../../../components/CodeEditor/engine/types';
 import { PortalOutlet } from '../../../../components/CodeEditor/lib/PortalOutlet';
 import { createPortalRegistry } from '../../../../components/CodeEditor/lib/portalRegistry';

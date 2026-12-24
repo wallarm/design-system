@@ -4,9 +4,11 @@
 // controlled input's old value back. jsdom and user-event dispatch from script and can't show it.
 
 import { type FormEvent, useState } from 'react';
+
 import { page } from '@rstest/browser';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { cleanup, render } from '@testing-library/react';
+
 import { ofType } from '../../../tests/dom';
 import { InputRoot as Input } from '../input/Input';
 import { InputGroup } from './InputGroup';

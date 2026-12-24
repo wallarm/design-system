@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { useTreeItemContext } from '../../../components/Tree/TreeItemContext';
 import type { TreeItemHeaderProps } from '../../../components/Tree/TreeItemHeader';
 import { TreeItemIcon } from '../../../components/Tree/TreeItemIcon';
@@ -29,15 +30,15 @@ export const TreeItemHeader: FC<TreeItemHeaderProps> = ({
         data-testid={testId}
         data-state={open ? 'open' : 'closed'}
         className={cn(
-          'group/trigger relative pt-2 pb-4 flex min-w-0 w-full items-center',
+          'group/trigger relative flex w-full min-w-0 items-center pt-2 pb-4',
           className,
         )}
         {...props}
       >
         <ItemParts.Trigger
           className={cn(
-            'flex min-w-0 flex-1 items-center text-left cursor-pointer',
-            'before:absolute before:inset-y-0 before:left-0 before:right-0',
+            'flex min-w-0 flex-1 cursor-pointer items-center text-left',
+            'before:absolute before:inset-y-0 before:right-0 before:left-0',
           )}
         >
           <TreeItemIcon icon={icon} />
@@ -61,7 +62,7 @@ export const TreeItemHeader: FC<TreeItemHeaderProps> = ({
       ref={ref}
       data-slot='tree-item-header'
       data-testid={testId}
-      className={cn('group relative pt-2 pb-4 flex w-full items-start justify-between', className)}
+      className={cn('group relative flex w-full items-start justify-between pt-2 pb-4', className)}
       {...props}
     >
       <TreeItemIcon icon={icon} />

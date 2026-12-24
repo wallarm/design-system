@@ -59,7 +59,7 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
       .sort((a, b) => documentOrder(a.el, b.el));
   const propsOf = <P>(entries: Map<HTMLElement, Entry<P>>, key: string) => {
     for (const entry of entries.values()) if (entry.key === key) return entry.props;
-    return undefined;
+    return;
   };
 
   // The sum of the panels' sizes along the axis, whatever handles and gaps take.
@@ -338,7 +338,7 @@ function resizableDom(context: PrimitiveContext<ResizableOptions, State>, group:
     handleElements: () => inOrder(handles).map(entry => entry.el),
     panelElement: (key: string) => {
       for (const entry of panels.values()) if (entry.key === key) return entry.el;
-      return undefined;
+      return;
     },
   };
 }

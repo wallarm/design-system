@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -15,6 +15,8 @@ import {
   spatialMove,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cardRecipe, cn, focusRingClasses } from '../../../../recipes';
 
 // The primitives of the "createMove" page, as the page writes them: cards on a board that a
@@ -191,7 +193,7 @@ const boardClass =
 const cardClass = cn(
   cardRecipe({ color: 'primary', interactive: true, disabled: false }),
   focusRingClasses,
-  'absolute h-[56px] w-[120px] min-w-0 touch-none select-none cursor-grab gap-2 px-12 py-8',
+  'absolute h-[56px] w-[120px] min-w-0 cursor-grab touch-none gap-2 px-12 py-8 select-none',
   'data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:shadow-md',
 );
 const cardTitle = 'text-sm font-medium text-text-primary';

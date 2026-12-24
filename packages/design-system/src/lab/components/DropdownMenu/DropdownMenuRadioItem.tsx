@@ -1,6 +1,8 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
-import type { VariantProps } from 'class-variance-authority';
+
 import { MenuRadioItem } from '@wallarm-org/behaviors/react';
+import type { VariantProps } from 'class-variance-authority';
+
 import { dropdownMenuItemVariants } from '../../../components/DropdownMenu/classes';
 import { Check } from '../../../icons';
 import { cn } from '../../../utils/cn';
@@ -11,7 +13,8 @@ import { DropdownMenuItemIndicator } from './DropdownMenuItemIndicator';
 type DropdownMenuRadioItemVariantsProps = VariantProps<typeof dropdownMenuItemVariants>;
 
 export interface DropdownMenuRadioItemProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'onSelect'>,
+  extends
+    Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'onSelect'>,
     DropdownMenuRadioItemVariantsProps,
     TestableProps {
   /** Required — identifies this radio within the group */

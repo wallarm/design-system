@@ -1,11 +1,13 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createInputController,
   type InputValueChangeReason,
 } from '@wallarm-org/behaviors';
 import { InputClear, InputGroup, InputRoot, TextareaRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Search, X } from './icons';
 
 const meta = {

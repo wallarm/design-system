@@ -3,10 +3,12 @@
 // axe check and the field label are left out (no lab Field joins a rating yet).
 
 import type { ComponentProps } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import {
   createRatingController,
   ratingItemValues,

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { storiesUnder } from './check-axe.mjs';
 
 const story = (id, importPath, type = 'story') => [id, { id, importPath, type }];

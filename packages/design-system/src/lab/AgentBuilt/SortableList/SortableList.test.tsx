@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { expect, it, rstest } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { createAgent } from '@wallarm-org/behaviors/agent';
@@ -11,6 +12,7 @@ import {
   mount,
   settle,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import { SortableList, SortableListHandle, SortableListItem, sortableList } from './index';
 
@@ -20,10 +22,9 @@ const RULES = [
   { id: 'c', label: 'Rule C' },
 ];
 const ORDER = RULES.map(rule => rule.id);
-const markup =
-  '<root aria-label="Rules"><description>Hint</description>' +
-  RULES.map(rule => `<item value="${rule.id}"><handle></handle>${rule.label}</item>`).join('') +
-  '</root>';
+const markup = `<root aria-label="Rules"><description>Hint</description>${RULES.map(
+  rule => `<item value="${rule.id}"><handle></handle>${rule.label}</item>`,
+).join('')}</root>`;
 const root = (element: { container: Element }) =>
   defined(element.container.firstElementChild, 'root');
 const texts = () => screen.getAllByRole('option').map(option => option.textContent);
@@ -242,8 +243,9 @@ it('an agent can move an item', async () => {
   const entries = agent
     .snapshot()
     .filter(entry => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed');
-  for (const entry of entries)
+  for (const entry of entries) {
     expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+  }
   expect(entries.map(entry => entry.label)).toContain('Rules');
   const result = await act(() =>
     agent.act({ steps: [{ ref: 'Rules', action: 'move', args: ['c', 1] }] }),

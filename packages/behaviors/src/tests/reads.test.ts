@@ -2,6 +2,7 @@
 // the same, so one string must never stand for two results. `mount` computes every attribute, so
 // this compares what `reads` promises with what `attrs` and `present` really give.
 import { afterEach, describe, expect, it } from '@rstest/core';
+
 import * as behaviors from '../index';
 import { isRecord, prop } from '../kernel/narrow';
 import { fixture, type PrimitiveFixture } from '../testing/fixture';
@@ -21,9 +22,9 @@ const FOLDERS = [
 // Lists with options placed by index, nested, hidden by a query or loaded late, which the smallest
 // markup in `FIXTURES` leaves out.
 const options = (more = '') =>
-  LETTERS.map(({ value, label }, index) => {
-    return `<item value="${value}" index="${index}"${more}>${label}</item>`;
-  }).join('');
+  LETTERS.map(
+    ({ value, label }, index) => `<item value="${value}" index="${index}"${more}>${label}</item>`,
+  ).join('');
 const MORE: Record<string, PrimitiveFixture> = {
   listbox: fixture(
     behaviors.listbox,
@@ -124,8 +125,9 @@ function watchReads(slots: Record<PropertyKey, unknown>) {
       const seen = parts.get(props) ?? new Map<unknown, string>();
       parts.set(props, seen);
       const before = seen.get(string);
-      if (before !== undefined && before !== result)
+      if (before !== undefined && before !== result) {
         broken.push({ slot, key: prop(view, 'key'), reads: string, before, result });
+      }
       seen.set(string, result);
       if (seen.size > 1) changed.add(slot);
       return given;

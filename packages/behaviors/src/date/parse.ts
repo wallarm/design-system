@@ -124,7 +124,7 @@ function fieldPlaceholder(field: DateField, locale?: string): string {
 function parseDate(text: string, locale?: string, options: { referenceDate?: ISODate } = {}) {
   const normalized = toLatinDigits(text.replace(directionMarks, '').trim(), locale);
   if (!normalized) {
-    return undefined;
+    return;
   }
   const { fields, separator } = datePattern(locale);
   // Kyrgyz writes numeric dates year, day, month with dashes, so there a "yyyy-mm-dd" shape is the
@@ -171,14 +171,14 @@ function parseDate(text: string, locale?: string, options: { referenceDate?: ISO
     if (month !== undefined && namedMonth === undefined) {
       namedMonth = month;
     } else if (!isPatternWord(token, locale)) {
-      return undefined;
+      return;
     }
   }
 
   const values: Partial<Record<DateField, string>> = {};
   if (namedMonth !== undefined) {
     if (numbers.length > 2 || numbers.length === 0) {
-      return undefined;
+      return;
     }
     // With one number beside the name, it's the day: "October 16". Two read in the long date's
     // order, then the numeric one, like Malagasy "2026 Okt 16".
@@ -193,11 +193,11 @@ function parseDate(text: string, locale?: string, options: { referenceDate?: ISO
         return date;
       }
     }
-    return undefined;
+    return;
   } else if (numbers.length === 1) {
     const digits = numbers[0] ?? '';
     if (digits.length !== 8 && digits.length !== 6) {
-      return undefined;
+      return;
     }
     const yearLength = digits.length - 4;
     let offset = 0;
@@ -215,7 +215,7 @@ function parseDate(text: string, locale?: string, options: { referenceDate?: ISO
     const order = numbers.length === 3 ? all : all.filter(field => field !== 'year');
     order.forEach((field, index) => (values[field] = numbers[index]));
   } else {
-    return undefined;
+    return;
   }
 
   return dateOf(values, locale, referenceYear, era);
@@ -229,7 +229,7 @@ function dateOf(
 ) {
   if (era) {
     if (values.year === undefined) {
-      return undefined;
+      return;
     }
     const date = isoDate(Number(values.year) + era[1], Number(values.month), Number(values.day));
     // "平成31年5月1日" names a day after its era ended.
@@ -423,13 +423,13 @@ function monthFromName(word: string, locale: string | undefined) {
     }
   }
   if (word.length < 3) {
-    return undefined;
+    return;
   }
   let found: number | undefined;
   for (const [name, month] of lookup) {
     if (name.startsWith(word)) {
       if (found !== undefined && found !== month) {
-        return undefined;
+        return;
       }
       found = month;
     }

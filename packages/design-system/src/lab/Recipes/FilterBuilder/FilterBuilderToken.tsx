@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { TestIdProvider, TokenInputToken, useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { tokenClasses } from './classes';
 

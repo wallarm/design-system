@@ -135,7 +135,7 @@ export function formatGaugeValue(
 
 // What screen readers announce: the custom label, or the formatted value.
 function gaugeValueText<Value extends number | null>(value: Value, settings: GaugeSettings<Value>) {
-  if (!settings.valueText) return undefined;
+  if (!settings.valueText) return;
   const formatted = formatGaugeValue(value, settings);
   if (!settings.getValueLabel) return formatted || undefined;
   const percent = value === null ? value : percentBetween(value, settings.min, settings.max);

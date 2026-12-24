@@ -3,9 +3,11 @@
 // disabled and loading), and the behaviors the primitive brings.
 
 import type { ReactElement } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { Button as DsButton, type ButtonProps as DsButtonProps } from '../../../components/Button';
 import { ButtonBase as DsButtonBase } from '../../../components/ButtonBase';
 import { lookParity } from '../../testing/lookParity';
@@ -181,16 +183,18 @@ describe('look parity with components/Button', () => {
       Save
     </DsButton>,
   ];
-  for (const variant of variants)
+  for (const variant of variants) {
     for (const color of colors)
       for (const state of states)
         it(`${variant} ${color} ${Object.keys(state)[0] ?? 'rest'}`, async () => {
           expect(await lookParity(...pair({ variant, color, ...state }), opts)).toBe('');
         });
-  for (const size of ['small', 'medium', 'large', 'inline-edit'] as const)
+  }
+  for (const size of ['small', 'medium', 'large', 'inline-edit'] as const) {
     it(`size ${size}, full width`, async () => {
       expect(await lookParity(...pair({ size, fullWidth: true }), opts)).toBe('');
     });
+  }
 
   it('ButtonBase matches the DS ButtonBase', async () => {
     expect(

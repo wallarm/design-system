@@ -270,7 +270,7 @@ function rootOf(el: Element): ParentNode {
 /** The element whose `aria-controls` names a popup, outside the popup itself. */
 function triggerOf(popup: Element) {
   if (!popup.id) {
-    return undefined;
+    return;
   }
   return [...rootOf(popup).querySelectorAll('[aria-controls]')].find(
     el => !popup.contains(el) && ids(el, 'aria-controls').includes(popup.id),

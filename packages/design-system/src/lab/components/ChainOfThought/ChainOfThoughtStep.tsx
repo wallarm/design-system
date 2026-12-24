@@ -1,6 +1,8 @@
 import { type FC, type ReactNode, type TransitionEvent, useState } from 'react';
+
 import { collapsible as collapsiblePrimitive } from '@wallarm-org/behaviors';
 import { createParts, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import type { ChainOfThoughtStepProps } from '../../../components/ChainOfThought/ChainOfThoughtStep';
 import {
   chainOfThoughtBodyVariants,
@@ -27,8 +29,10 @@ export type { ChainOfThoughtStepProps };
 
 const DEFAULT_ICON = <CircleDashed />;
 
-interface StepBodyProps
-  extends Omit<ChainOfThoughtStepProps, 'open' | 'defaultOpen' | 'onOpenChange'> {
+interface StepBodyProps extends Omit<
+  ChainOfThoughtStepProps,
+  'open' | 'defaultOpen' | 'onOpenChange'
+> {
   collapsible: boolean;
   isOpen: boolean;
   entered: boolean;
@@ -58,8 +62,9 @@ const StepBody: FC<StepBodyProps> = ({
       status === 'done' &&
       event.target === event.currentTarget &&
       event.propertyName.endsWith('text-fill-color')
-    )
+    ) {
       setSettled(true);
+    }
   };
   const hasIcon = icon !== null;
   const showTypeIcon = hasIcon && !(collapsible && isOpen);
@@ -196,12 +201,13 @@ export const ChainOfThoughtStep: FC<ChainOfThoughtStepProps> = ({
     'data-state': collapsible && isOpen ? 'open' : 'closed',
     className: chainOfThoughtStepVariants({ simple: icon === null, entered }),
   };
-  if (!collapsible)
+  if (!collapsible) {
     return (
       <li data-slot='chain-of-thought-step' {...itemProps}>
         {body}
       </li>
     );
+  }
   return (
     <Step.Root
       {...itemProps}

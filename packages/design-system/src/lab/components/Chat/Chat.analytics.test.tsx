@@ -1,11 +1,13 @@
 // components/Chat/Chat.analytics.test.tsx on the lab twin: only the import lines change.
 import { createRef } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
+import { Chat, ChatSuggestion, ChatSuggestions, ChatTrigger } from '.';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { Drawer, DrawerTrigger } from '../Drawer';
-import { Chat, ChatSuggestion, ChatSuggestions, ChatTrigger } from '.';
 
 describe('Chat — analytics & test ids (docs/metrics/contract.md)', () => {
   const PROPS = '{"surface":"wally","index":2}';

@@ -4,10 +4,7 @@
 // BannerTitle and BannerDescription (lab OverflowTooltip), BannerLink (lab Link). They read the
 // DS BannerContext and classes, so markup, classes and props stay the same.
 export { Banner, type BannerProps, type BannerVariant } from '../../../components/Banner/Banner';
-export {
-  BannerContent,
-  type BannerContentProps,
-} from '../../../components/Banner/BannerContent';
+export { BannerContent, type BannerContentProps } from '../../../components/Banner/BannerContent';
 export {
   BannerControls,
   type BannerControlsProps,

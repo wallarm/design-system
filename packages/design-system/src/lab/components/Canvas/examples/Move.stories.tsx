@@ -1,7 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails, MovePoint, MoveReason } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn } from '../../../../utils/cn';
 import { moveBoardClass, moveItemClass } from './classes';
 import { Stickers, StickersSticker } from './move.primitive';

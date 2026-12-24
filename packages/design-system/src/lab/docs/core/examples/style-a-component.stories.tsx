@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   type ChangeDetails,
   createChange,
@@ -6,6 +5,8 @@ import {
   paintStyle,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn, listPanelClasses } from '../../../../recipes';
 
 // A pin toggle and a pointer spot, written the way the page shows them: `definePrimitive`, then
@@ -106,11 +107,11 @@ const pinClasses = cn(
 );
 const area = cn(
   listPanelClasses,
-  'relative h-160 w-320 overflow-hidden touch-none ps-12 pt-12 text-sm text-text-secondary',
+  'relative h-160 w-320 touch-none overflow-hidden ps-12 pt-12 text-sm text-text-secondary',
 );
 // `--spot-x` and `--spot-y` are measured from the left edge, so the sides stay physical.
 const dot = cn(
-  'pointer-events-none absolute left-(--spot-x) top-(--spot-y) size-12 -translate-1/2 rounded-full',
+  'pointer-events-none absolute top-(--spot-y) left-(--spot-x) size-12 -translate-1/2 rounded-full',
   'bg-bg-fill-brand opacity-0 transition-opacity duration-150 motion-reduce:transition-none',
   'data-inside:opacity-100',
 );

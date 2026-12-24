@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { useAvatarSize } from '../../../components/Avatar/AvatarContext';
 import { avatarDescriptionVariants } from '../../../components/Avatar/classes';
 import { cn } from '../../../utils/cn';

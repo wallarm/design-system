@@ -1,6 +1,8 @@
 import type { FC, ReactNode } from 'react';
+
 import { Link as RouterLink, useNavigate, useRouterState } from '@tanstack/react-router';
 import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { edgeNavConfig, StoryRouter } from '../../../components/AppShell/story-content';
 import { Text } from '../../../components/Text';
 import * as DS from '../../../index';

@@ -1,14 +1,16 @@
 // The lab InputGroup against DS InputGroup: look parity in each DS state, click-to-focus, the
 // field's state on the group, analytics pass-through and test ids.
 import type { ReactElement } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
+
+import { InputGroup, InputGroupAddon, InputGroupText } from '.';
 import { Input as DsInput } from '../../../components/Input';
 import * as Ds from '../../../components/InputGroup';
 import { Info, Search } from '../../../icons';
 import { lookParity } from '../../testing/lookParity';
 import { Input } from '../Input';
-import { InputGroup, InputGroupAddon, InputGroupText } from '.';
 
 type GroupProps = { disabled?: boolean; invalid?: boolean; size?: 'default' | 'small' };
 

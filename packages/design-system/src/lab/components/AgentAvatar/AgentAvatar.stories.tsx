@@ -1,5 +1,7 @@
 import { createRef, Fragment, useEffect, useRef, useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { FrameMeter } from '../../../components/AgentAvatar/stories/FrameMeter';
 import { HStack, VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';

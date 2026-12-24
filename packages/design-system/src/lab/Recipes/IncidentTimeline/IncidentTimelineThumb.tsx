@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { SliderThumb, useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { thumbClasses } from './classes';
 

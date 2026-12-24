@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { CommitDetails } from '@wallarm-org/behaviors';
 import {
   OtpInputControl,
@@ -9,6 +9,7 @@ import {
   OtpInputRoot,
   OtpInputSeparator,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 // The file is named after the parts (`OtpInput*`); the page keeps its title.
 const meta = {

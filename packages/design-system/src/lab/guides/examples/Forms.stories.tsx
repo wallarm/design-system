@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails, CheckboxReason, CheckedState } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import {
@@ -13,6 +13,8 @@ import {
   FieldRoot,
   useNativeField,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, Minus, OctagonAlert } from '../../../icons';
 import {
   buttonBaseRecipe,

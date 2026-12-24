@@ -1,7 +1,8 @@
-import { createRsbuild, type RsbuildPlugin, rspack } from '@rsbuild/core';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
+import { createRsbuild, type RsbuildPlugin, rspack } from '@rsbuild/core';
 
 const PEERS = [/^react(-dom)?(\/|$)/, /^@floating-ui\/dom$/];
 

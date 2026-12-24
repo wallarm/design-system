@@ -33,9 +33,10 @@ export function alignPanels(row: HTMLElement | null, panels: string = PANELS) {
       continue;
     }
     const opener = above.querySelector('[role=treeitem][aria-expanded=true]');
-    if (opener)
+    if (opener) {
       offset +=
         opener.getBoundingClientRect().top - above.getBoundingClientRect().top - PANEL_INSET;
+    }
     offset = Math.max(0, Math.min(offset, room - panel.offsetHeight));
     panel.style.marginTop = `${offset}px`;
   }

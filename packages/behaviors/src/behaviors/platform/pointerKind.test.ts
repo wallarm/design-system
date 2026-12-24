@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { describe, expect, rs, test } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import { createPointerKind, pointerKindOf } from './pointerKind';
 

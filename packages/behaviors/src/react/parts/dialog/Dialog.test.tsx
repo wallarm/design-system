@@ -1,6 +1,8 @@
 import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import type { ActionDetails } from '../../../behaviors/core/action';
 import { insideActiveTrap } from '../../../behaviors/focus-and-keys/focusTrap';
 import { setAnnouncer } from '../../../behaviors/platform/announce';

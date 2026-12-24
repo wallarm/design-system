@@ -1,9 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
 // The DS oracle: components/AgentGlyph/import-graph.test.ts, run from the lab index (which re-exports
 // the DS one). Only change: the prop-library walk starts from this index alone, since the DS one also
 // walks its sibling AgentAvatar and Chat entries and the root barrel, which DS still covers.
 import { describe, expect, it } from '@rstest/core';
-import { existsSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 
 // WDS-198: a glyph-only import loads no bake, worker, queue or animation code (06 §9).
 const resolve = (from: string, spec: string) => {
@@ -39,7 +40,7 @@ describe('AgentGlyph import graph', () => {
     for (const entry of ['index.ts']) {
       const files = graph(path.resolve(__dirname, entry));
       expect(
-        files.filter(f => /agent-characters\/props\.ts$/.test(f)),
+        files.filter(f => f.endsWith('agent-characters/props.ts')),
         entry,
       ).toEqual([]);
     }

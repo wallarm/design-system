@@ -1,5 +1,7 @@
 import { type ReactElement, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
+
 import { useInlineEdit as useInlineEditBehavior, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import { useControlled } from '../../../hooks/useControlled';
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
@@ -104,13 +106,15 @@ export function InlineEdit({
   // The submit under way: a cancel, a new edit or unmounting clears it, so a late answer finds
   // it changed and does nothing.
   const owner = useRef<symbol | null>(null);
-  useEffect(() => {
-    // StrictMode runs this twice: the cleanup must not leave a remount without its owner check.
-    return () => {
-      owner.current = null;
-      clearTimeout(savedTimer.current);
-    };
-  }, []);
+  useEffect(
+    () =>
+      // StrictMode runs this twice: the cleanup must not leave a remount without its owner check.
+      () => {
+        owner.current = null;
+        clearTimeout(savedTimer.current);
+      },
+    [],
+  );
 
   // Stable, so an editor's layout effect registers once.
   const [registerSubmitModeOverride] = useState(() => (mode: InlineEditSubmitMode) => {
@@ -227,7 +231,7 @@ export function InlineEdit({
   const context: InlineEditContextValue = {
     editing: Boolean(editing),
     value: draft,
-    committedValue: committedValue,
+    committedValue,
     status: resolvedStatus,
     invalid,
     errorMessage: autoError,

@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { cn, fieldLabelClasses } from '../../../recipes';
 import { SwatchPickerParts } from './parts';
 

@@ -3,6 +3,7 @@
 // React checkbox parts stand in for `bind`, and the owner's late take is a rerender.
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { cleanup, render, screen } from '@testing-library/react';
+
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import { ofType } from '../tests/dom';
 import { createAgent } from './index';

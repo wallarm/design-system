@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The `createSwipeActions` cases of UI SDK's `packages/core/test/editor-blocks.test.ts`.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { query } from '../../tests/dom';
 import { createSwipeActions, type SwipeDraft, type SwipeOpen } from './swipeActions';

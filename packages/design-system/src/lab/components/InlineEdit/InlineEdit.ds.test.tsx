@@ -1,8 +1,10 @@
 // The DS oracle: components/InlineEdit/InlineEdit.test.tsx, unchanged but for this line, run on the lab twin.
 import { StrictMode } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { defined } from '../../testing/dom';
 import { InlineEdit } from './InlineEdit';
 import { useInlineEdit } from './InlineEditContext';

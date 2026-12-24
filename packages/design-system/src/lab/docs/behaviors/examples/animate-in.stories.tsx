@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   animateIn,
   animateOut,
@@ -10,6 +10,8 @@ import {
   whenExitEnds,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cardRecipe, cn } from '../../../../recipes';
 
 // The primitives of the "animateIn" page, as the page writes them.
@@ -200,7 +202,7 @@ const notice = cn(
 const panel = cn(
   cardRecipe({ color: 'secondary', interactive: false, disabled: false }),
   'h-auto w-full min-w-0 px-16 text-text-secondary',
-  'animate-in fade-in-0 slide-in-from-top-2 duration-200',
+  'animate-in duration-200 fade-in-0 slide-in-from-top-2',
   'data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
   'data-[state=closed]:slide-out-to-top-2',
   'motion-reduce:animate-none',

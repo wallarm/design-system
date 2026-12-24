@@ -5,8 +5,10 @@
 // 175, 144. The surface sits at 40, 100 on the page, and `point` turns client pixels into surface
 // units, as the example's does.
 import { Profiler } from 'react';
+
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';

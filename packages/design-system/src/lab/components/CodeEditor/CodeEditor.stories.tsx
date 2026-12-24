@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import * as DSCodeEditor from '../../../components/CodeEditor';
 import {
   EDITING_REQUEST,
@@ -477,74 +479,72 @@ export const FloatingActions: Story = () => {
  * `lineNumbers` on `CodeEditorContent` is the equivalent of `CodeSnippetLineNumbers`, and
  * `startingLineNumber` renumbers the gutter for a fragment taken from a longer file.
  */
-export const LineNumbersAndStartingLine: Story = () => {
+export const LineNumbersAndStartingLine: Story = () => (
   // DS: LineNumbersAndStartingLine (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <VStack gap={16}>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>lineNumbers</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                defaultValue={sampleCode}
-                language='text'
-                data-testid='code-editor-line-numbers'
-              >
-                <CodeEditorContent lineNumbers aria-label='Sample code' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>startingLineNumber = 97</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                defaultValue={sampleCode}
-                language='text'
-                startingLineNumber={97}
-                data-testid='code-editor-starting-line'
-              >
-                <CodeEditorContent lineNumbers aria-label='Sample code from line 97' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={16}>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>lineNumbers</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              defaultValue={sampleCode}
+              language='text'
+              data-testid='code-editor-line-numbers'
+            >
+              <CodeEditorContent lineNumbers aria-label='Sample code' />
+            </CodeEditorRoot>
+          </div>
         </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DS.VStack gap={16}>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>lineNumbers</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                defaultValue={sampleCode}
-                language='text'
-                data-testid='code-editor-line-numbers'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Sample code' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>startingLineNumber = 97</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                defaultValue={sampleCode}
-                language='text'
-                startingLineNumber={97}
-                data-testid='code-editor-starting-line'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Sample code from line 97' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>startingLineNumber = 97</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              defaultValue={sampleCode}
+              language='text'
+              startingLineNumber={97}
+              data-testid='code-editor-starting-line'
+            >
+              <CodeEditorContent lineNumbers aria-label='Sample code from line 97' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>lineNumbers</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              defaultValue={sampleCode}
+              language='text'
+              data-testid='code-editor-line-numbers'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Sample code' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>startingLineNumber = 97</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              defaultValue={sampleCode}
+              language='text'
+              startingLineNumber={97}
+              data-testid='code-editor-starting-line'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Sample code from line 97' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
 
 const dsColorLines: Record<number, DSCodeSnippet.LineConfig> = {
   2: { color: 'danger' },
@@ -602,102 +602,100 @@ const dsIconLines: Record<number, DSCodeSnippet.LineConfig> = {
  * `lines` uses the same `LineConfig` as CodeSnippet: seven semantic colours, text prefixes for a
  * hand-made diff, and ReactNode prefixes such as a tooltipped icon (the lab Tooltip here).
  */
-export const LineColorsAndPrefixes: Story = () => {
+export const LineColorsAndPrefixes: Story = () => (
   // DS: LineColorsAndPrefixes (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <VStack gap={16}>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>colours</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                defaultValue={colorsCode}
-                language='text'
-                lines={colorLines}
-                data-testid='code-editor-line-colors'
-              >
-                <CodeEditorContent lineNumbers aria-label='Line colours' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>text prefixes</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                defaultValue={diffCode}
-                language='text'
-                lines={diffLines}
-                data-testid='code-editor-line-diff'
-              >
-                <CodeEditorContent lineNumbers aria-label='Diff prefixes' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>ReactNode prefixes with tooltips</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                defaultValue={annotatedHeadersCode}
-                language='text'
-                lines={iconLines}
-                data-testid='code-editor-line-icons'
-              >
-                <CodeEditorContent lineNumbers aria-label='Annotated headers' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={16}>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>colours</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              defaultValue={colorsCode}
+              language='text'
+              lines={colorLines}
+              data-testid='code-editor-line-colors'
+            >
+              <CodeEditorContent lineNumbers aria-label='Line colours' />
+            </CodeEditorRoot>
+          </div>
         </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DS.VStack gap={16}>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>colours</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                defaultValue={colorsCode}
-                language='text'
-                lines={dsColorLines}
-                data-testid='code-editor-line-colors'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Line colours' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>text prefixes</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                defaultValue={diffCode}
-                language='text'
-                lines={dsDiffLines}
-                data-testid='code-editor-line-diff'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Diff prefixes' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>ReactNode prefixes with tooltips</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                defaultValue={annotatedHeadersCode}
-                language='text'
-                lines={dsIconLines}
-                data-testid='code-editor-line-icons'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Annotated headers' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>text prefixes</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              defaultValue={diffCode}
+              language='text'
+              lines={diffLines}
+              data-testid='code-editor-line-diff'
+            >
+              <CodeEditorContent lineNumbers aria-label='Diff prefixes' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>ReactNode prefixes with tooltips</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              defaultValue={annotatedHeadersCode}
+              language='text'
+              lines={iconLines}
+              data-testid='code-editor-line-icons'
+            >
+              <CodeEditorContent lineNumbers aria-label='Annotated headers' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>colours</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              defaultValue={colorsCode}
+              language='text'
+              lines={dsColorLines}
+              data-testid='code-editor-line-colors'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Line colours' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>text prefixes</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              defaultValue={diffCode}
+              language='text'
+              lines={dsDiffLines}
+              data-testid='code-editor-line-diff'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Diff prefixes' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>ReactNode prefixes with tooltips</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              defaultValue={annotatedHeadersCode}
+              language='text'
+              lines={dsIconLines}
+              data-testid='code-editor-line-icons'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Annotated headers' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
 
 const dsRangeLines: Record<number, DSCodeSnippet.LineConfig> = {
   4: { color: 'danger', ranges: [{ start: 8, end: 24 }] },
@@ -708,40 +706,38 @@ const dsRangeLines: Record<number, DSCodeSnippet.LineConfig> = {
  * `ranges` colours character offsets inside a line (start inclusive, end exclusive). The line
  * keeps its background, and only the range gets the colour.
  */
-export const Ranges: Story = () => {
+export const Ranges: Story = () => (
   // DS: Ranges (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div style={{ width: '600px' }}>
-          <CodeEditorRoot
-            defaultValue={rangesCode}
-            language='text'
-            lines={rangeLines}
-            data-testid='code-editor-ranges'
-          >
-            <CodeEditorContent lineNumbers aria-label='Request with ranges' />
-          </CodeEditorRoot>
-        </div>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div style={{ width: '600px' }}>
+        <CodeEditorRoot
+          defaultValue={rangesCode}
+          language='text'
+          lines={rangeLines}
+          data-testid='code-editor-ranges'
+        >
+          <CodeEditorContent lineNumbers aria-label='Request with ranges' />
+        </CodeEditorRoot>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div style={{ width: '600px' }}>
-          <DSCodeEditor.CodeEditorRoot
-            defaultValue={rangesCode}
-            language='text'
-            lines={dsRangeLines}
-            data-testid='code-editor-ranges'
-          >
-            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Request with ranges' />
-          </DSCodeEditor.CodeEditorRoot>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div style={{ width: '600px' }}>
+        <DSCodeEditor.CodeEditorRoot
+          defaultValue={rangesCode}
+          language='text'
+          lines={dsRangeLines}
+          data-testid='code-editor-ranges'
+        >
+          <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Request with ranges' />
+        </DSCodeEditor.CodeEditorRoot>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
 /**
  * `language='http'` under Prism. The colours come from the adapter and the structure (start
@@ -935,92 +931,90 @@ export const HttpFolds: Story = () => {
  * button appears on its own when at least three lines are hidden. Render
  * `CodeSnippetShowMoreButton` yourself only to pass props to the real button.
  */
-export const ShowMore: Story = () => {
+export const ShowMore: Story = () => (
   // DS: ShowMore (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '500px' }}>
-          <div>
-            <p className='sb-annotation mb-8'>12 lines, clamped at 7 — 5 hidden</p>
-            <CodeEditorRoot
-              defaultValue={showMoreCode}
-              language='text'
-              maxLines={7}
-              data-testid='code-editor-show-more'
-            >
-              <CodeEditorContent aria-label='Request headers' />
-            </CodeEditorRoot>
-          </div>
-          <div>
-            <p className='sb-annotation mb-8'>9 lines, clamped at 7 — 2 hidden, no button</p>
-            <CodeEditorRoot
-              defaultValue={showMoreThresholdCode}
-              language='text'
-              maxLines={7}
-              data-testid='code-editor-show-more-threshold'
-            >
-              <CodeEditorContent aria-label='Request headers' />
-            </CodeEditorRoot>
-          </div>
-          <div>
-            <p className='sb-annotation mb-8'>the button rendered by hand</p>
-            <CodeEditorRoot
-              defaultValue={showMoreCode}
-              language='text'
-              maxLines={7}
-              data-testid='code-editor-show-more-manual'
-            >
-              <CodeEditorContent aria-label='Request headers' />
-              <CodeSnippetShowMoreButton data-analytics-id='CODE_EDITOR_SHOW_MORE' />
-            </CodeEditorRoot>
-          </div>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '500px' }}>
+        <div>
+          <p className='sb-annotation mb-8'>12 lines, clamped at 7 — 5 hidden</p>
+          <CodeEditorRoot
+            defaultValue={showMoreCode}
+            language='text'
+            maxLines={7}
+            data-testid='code-editor-show-more'
+          >
+            <CodeEditorContent aria-label='Request headers' />
+          </CodeEditorRoot>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>9 lines, clamped at 7 — 2 hidden, no button</p>
+          <CodeEditorRoot
+            defaultValue={showMoreThresholdCode}
+            language='text'
+            maxLines={7}
+            data-testid='code-editor-show-more-threshold'
+          >
+            <CodeEditorContent aria-label='Request headers' />
+          </CodeEditorRoot>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>the button rendered by hand</p>
+          <CodeEditorRoot
+            defaultValue={showMoreCode}
+            language='text'
+            maxLines={7}
+            data-testid='code-editor-show-more-manual'
+          >
+            <CodeEditorContent aria-label='Request headers' />
+            <CodeSnippetShowMoreButton data-analytics-id='CODE_EDITOR_SHOW_MORE' />
+          </CodeEditorRoot>
         </div>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '500px' }}>
-          <div>
-            <p className='sb-annotation mb-8'>12 lines, clamped at 7 — 5 hidden</p>
-            <DSCodeEditor.CodeEditorRoot
-              defaultValue={showMoreCode}
-              language='text'
-              maxLines={7}
-              data-testid='code-editor-show-more'
-            >
-              <DSCodeEditor.CodeEditorContent aria-label='Request headers' />
-            </DSCodeEditor.CodeEditorRoot>
-          </div>
-          <div>
-            <p className='sb-annotation mb-8'>9 lines, clamped at 7 — 2 hidden, no button</p>
-            <DSCodeEditor.CodeEditorRoot
-              defaultValue={showMoreThresholdCode}
-              language='text'
-              maxLines={7}
-              data-testid='code-editor-show-more-threshold'
-            >
-              <DSCodeEditor.CodeEditorContent aria-label='Request headers' />
-            </DSCodeEditor.CodeEditorRoot>
-          </div>
-          <div>
-            <p className='sb-annotation mb-8'>the button rendered by hand</p>
-            <DSCodeEditor.CodeEditorRoot
-              defaultValue={showMoreCode}
-              language='text'
-              maxLines={7}
-              data-testid='code-editor-show-more-manual'
-            >
-              <DSCodeEditor.CodeEditorContent aria-label='Request headers' />
-              <DSCodeSnippet.CodeSnippetShowMoreButton data-analytics-id='CODE_EDITOR_SHOW_MORE' />
-            </DSCodeEditor.CodeEditorRoot>
-          </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '500px' }}>
+        <div>
+          <p className='sb-annotation mb-8'>12 lines, clamped at 7 — 5 hidden</p>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={showMoreCode}
+            language='text'
+            maxLines={7}
+            data-testid='code-editor-show-more'
+          >
+            <DSCodeEditor.CodeEditorContent aria-label='Request headers' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>9 lines, clamped at 7 — 2 hidden, no button</p>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={showMoreThresholdCode}
+            language='text'
+            maxLines={7}
+            data-testid='code-editor-show-more-threshold'
+          >
+            <DSCodeEditor.CodeEditorContent aria-label='Request headers' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>the button rendered by hand</p>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={showMoreCode}
+            language='text'
+            maxLines={7}
+            data-testid='code-editor-show-more-manual'
+          >
+            <DSCodeEditor.CodeEditorContent aria-label='Request headers' />
+            <DSCodeSnippet.CodeSnippetShowMoreButton data-analytics-id='CODE_EDITOR_SHOW_MORE' />
+          </DSCodeEditor.CodeEditorRoot>
         </div>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
 const dsWrapDiffLines: Record<number, DSCodeSnippet.LineConfig> = {
   1: { color: 'danger', prefix: '-' },
@@ -1153,153 +1147,149 @@ export const Wrap: Story = () => {
  * The same three sizes as CodeSnippet: `sm` (12px, default), `md` (14px) and `lg` (16px), each
  * on 20px rows.
  */
-export const Sizes: Story = () => {
+export const Sizes: Story = () => (
   // DS: Sizes (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <VStack gap={16}>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>sm (default)</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                defaultValue={bashCode}
-                language='bash'
-                size='sm'
-                data-testid='code-editor-size-sm'
-              >
-                <CodeEditorContent lineNumbers aria-label='Install commands, small' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>md</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                defaultValue={bashCode}
-                language='bash'
-                size='md'
-                data-testid='code-editor-size-md'
-              >
-                <CodeEditorContent lineNumbers aria-label='Install commands, medium' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>lg</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                defaultValue={bashCode}
-                language='bash'
-                size='lg'
-                data-testid='code-editor-size-lg'
-              >
-                <CodeEditorContent lineNumbers aria-label='Install commands, large' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={16}>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>sm (default)</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              defaultValue={bashCode}
+              language='bash'
+              size='sm'
+              data-testid='code-editor-size-sm'
+            >
+              <CodeEditorContent lineNumbers aria-label='Install commands, small' />
+            </CodeEditorRoot>
+          </div>
         </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DS.VStack gap={16}>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>sm (default)</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                defaultValue={bashCode}
-                language='bash'
-                size='sm'
-                data-testid='code-editor-size-sm'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Install commands, small' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>md</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                defaultValue={bashCode}
-                language='bash'
-                size='md'
-                data-testid='code-editor-size-md'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Install commands, medium' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>lg</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                defaultValue={bashCode}
-                language='bash'
-                size='lg'
-                data-testid='code-editor-size-lg'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Install commands, large' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>md</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              defaultValue={bashCode}
+              language='bash'
+              size='md'
+              data-testid='code-editor-size-md'
+            >
+              <CodeEditorContent lineNumbers aria-label='Install commands, medium' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>lg</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              defaultValue={bashCode}
+              language='bash'
+              size='lg'
+              data-testid='code-editor-size-lg'
+            >
+              <CodeEditorContent lineNumbers aria-label='Install commands, large' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>sm (default)</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              defaultValue={bashCode}
+              language='bash'
+              size='sm'
+              data-testid='code-editor-size-sm'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Install commands, small' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>md</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              defaultValue={bashCode}
+              language='bash'
+              size='md'
+              data-testid='code-editor-size-md'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Install commands, medium' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>lg</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              defaultValue={bashCode}
+              language='bash'
+              size='lg'
+              data-testid='code-editor-size-lg'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Install commands, large' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
 
 /**
  * `readOnly` lets you select, search and copy without focusing the code or showing a caret. Use
  * it when the value can change elsewhere but not here. If it never changes, use `CodeSnippet`.
  */
-export const ReadOnly: Story = () => {
+export const ReadOnly: Story = () => (
   // DS: ReadOnly (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div style={{ width: '600px' }}>
-          <CodeEditorRoot
-            value={httpResponseCode}
-            language='http'
-            readOnly
-            data-testid='code-editor-read-only'
-          >
-            <CodeSnippetHeader>
-              <CodeSnippetTitle>Response</CodeSnippetTitle>
-              <CodeSnippetActions>
-                <CodeSnippetCopyButton />
-              </CodeSnippetActions>
-            </CodeSnippetHeader>
-            <CodeEditorContent lineNumbers aria-label='HTTP response, read only' />
-          </CodeEditorRoot>
-        </div>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div style={{ width: '600px' }}>
+        <CodeEditorRoot
+          value={httpResponseCode}
+          language='http'
+          readOnly
+          data-testid='code-editor-read-only'
+        >
+          <CodeSnippetHeader>
+            <CodeSnippetTitle>Response</CodeSnippetTitle>
+            <CodeSnippetActions>
+              <CodeSnippetCopyButton />
+            </CodeSnippetActions>
+          </CodeSnippetHeader>
+          <CodeEditorContent lineNumbers aria-label='HTTP response, read only' />
+        </CodeEditorRoot>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div style={{ width: '600px' }}>
-          <DSCodeEditor.CodeEditorRoot
-            value={httpResponseCode}
-            language='http'
-            readOnly
-            data-testid='code-editor-read-only'
-          >
-            <DSCodeSnippet.CodeSnippetHeader>
-              <DSCodeSnippet.CodeSnippetTitle>Response</DSCodeSnippet.CodeSnippetTitle>
-              <DSCodeSnippet.CodeSnippetActions>
-                <DSCodeSnippet.CodeSnippetCopyButton />
-              </DSCodeSnippet.CodeSnippetActions>
-            </DSCodeSnippet.CodeSnippetHeader>
-            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='HTTP response, read only' />
-          </DSCodeEditor.CodeEditorRoot>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div style={{ width: '600px' }}>
+        <DSCodeEditor.CodeEditorRoot
+          value={httpResponseCode}
+          language='http'
+          readOnly
+          data-testid='code-editor-read-only'
+        >
+          <DSCodeSnippet.CodeSnippetHeader>
+            <DSCodeSnippet.CodeSnippetTitle>Response</DSCodeSnippet.CodeSnippetTitle>
+            <DSCodeSnippet.CodeSnippetActions>
+              <DSCodeSnippet.CodeSnippetCopyButton />
+            </DSCodeSnippet.CodeSnippetActions>
+          </DSCodeSnippet.CodeSnippetHeader>
+          <DSCodeEditor.CodeEditorContent lineNumbers aria-label='HTTP response, read only' />
+        </DSCodeEditor.CodeEditorRoot>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
 /**
  * Tabs swap `value`, and `documentId` swaps the editor's whole state with it, so each tab keeps
@@ -1395,80 +1385,74 @@ export const Tabs: Story = () => {
  * identical. Accepted differences: a native thin scrollbar, and CodeMirror's caret and selection
  * layer (shown only while focused).
  */
-export const ParityDefault: Story = () => {
+export const ParityDefault: Story = () => (
   // DS: ParityDefault (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <VStack gap={16}>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeSnippet</span>
-            <div style={{ width: '600px' }}>
-              <CodeSnippetRoot
-                code={sampleCode}
-                language='text'
-                data-testid='parity-default-snippet'
-              >
-                <CodeSnippetContent>
-                  <CodeSnippetLineNumbers />
-                  <CodeSnippetCode />
-                </CodeSnippetContent>
-              </CodeSnippetRoot>
-            </div>
-          </VStack>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeEditor (readOnly)</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                value={sampleCode}
-                language='text'
-                readOnly
-                data-testid='parity-default-editor'
-              >
-                <CodeEditorContent lineNumbers aria-label='Parity editor' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={16}>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <CodeSnippetRoot code={sampleCode} language='text' data-testid='parity-default-snippet'>
+              <CodeSnippetContent>
+                <CodeSnippetLineNumbers />
+                <CodeSnippetCode />
+              </CodeSnippetContent>
+            </CodeSnippetRoot>
+          </div>
         </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DS.VStack gap={16}>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeSnippet</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeSnippet.CodeSnippetRoot
-                code={sampleCode}
-                language='text'
-                data-testid='parity-default-snippet'
-              >
-                <DSCodeSnippet.CodeSnippetContent>
-                  <DSCodeSnippet.CodeSnippetLineNumbers />
-                  <DSCodeSnippet.CodeSnippetCode />
-                </DSCodeSnippet.CodeSnippetContent>
-              </DSCodeSnippet.CodeSnippetRoot>
-            </div>
-          </DS.VStack>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeEditor (readOnly)</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                value={sampleCode}
-                language='text'
-                readOnly
-                data-testid='parity-default-editor'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              value={sampleCode}
+              language='text'
+              readOnly
+              data-testid='parity-default-editor'
+            >
+              <CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeSnippet.CodeSnippetRoot
+              code={sampleCode}
+              language='text'
+              data-testid='parity-default-snippet'
+            >
+              <DSCodeSnippet.CodeSnippetContent>
+                <DSCodeSnippet.CodeSnippetLineNumbers />
+                <DSCodeSnippet.CodeSnippetCode />
+              </DSCodeSnippet.CodeSnippetContent>
+            </DSCodeSnippet.CodeSnippetRoot>
+          </div>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              value={sampleCode}
+              language='text'
+              readOnly
+              data-testid='parity-default-editor'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
 
 const dsParityColorLines: Record<number, DSCodeSnippet.LineConfig> = {
   ...dsColorLines,
@@ -1490,84 +1474,82 @@ const dsParityColorLines: Record<number, DSCodeSnippet.LineConfig> = {
  * Parity check with line colours, text prefixes and a tooltipped icon prefix: same stick, same
  * tint, same prefix column.
  */
-export const ParityLineColors: Story = () => {
+export const ParityLineColors: Story = () => (
   // DS: ParityLineColors (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <VStack gap={16}>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeSnippet</span>
-            <div style={{ width: '600px' }}>
-              <CodeSnippetRoot
-                code={colorsCode}
-                language='text'
-                lines={parityColorLines}
-                data-testid='parity-line-colors-snippet'
-              >
-                <CodeSnippetContent>
-                  <CodeSnippetLineNumbers />
-                  <CodeSnippetCode />
-                </CodeSnippetContent>
-              </CodeSnippetRoot>
-            </div>
-          </VStack>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeEditor (readOnly)</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                value={colorsCode}
-                language='text'
-                lines={parityColorLines}
-                readOnly
-                data-testid='parity-line-colors-editor'
-              >
-                <CodeEditorContent lineNumbers aria-label='Parity editor' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={16}>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <CodeSnippetRoot
+              code={colorsCode}
+              language='text'
+              lines={parityColorLines}
+              data-testid='parity-line-colors-snippet'
+            >
+              <CodeSnippetContent>
+                <CodeSnippetLineNumbers />
+                <CodeSnippetCode />
+              </CodeSnippetContent>
+            </CodeSnippetRoot>
+          </div>
         </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DS.VStack gap={16}>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeSnippet</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeSnippet.CodeSnippetRoot
-                code={colorsCode}
-                language='text'
-                lines={dsParityColorLines}
-                data-testid='parity-line-colors-snippet'
-              >
-                <DSCodeSnippet.CodeSnippetContent>
-                  <DSCodeSnippet.CodeSnippetLineNumbers />
-                  <DSCodeSnippet.CodeSnippetCode />
-                </DSCodeSnippet.CodeSnippetContent>
-              </DSCodeSnippet.CodeSnippetRoot>
-            </div>
-          </DS.VStack>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeEditor (readOnly)</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                value={colorsCode}
-                language='text'
-                lines={dsParityColorLines}
-                readOnly
-                data-testid='parity-line-colors-editor'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              value={colorsCode}
+              language='text'
+              lines={parityColorLines}
+              readOnly
+              data-testid='parity-line-colors-editor'
+            >
+              <CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeSnippet.CodeSnippetRoot
+              code={colorsCode}
+              language='text'
+              lines={dsParityColorLines}
+              data-testid='parity-line-colors-snippet'
+            >
+              <DSCodeSnippet.CodeSnippetContent>
+                <DSCodeSnippet.CodeSnippetLineNumbers />
+                <DSCodeSnippet.CodeSnippetCode />
+              </DSCodeSnippet.CodeSnippetContent>
+            </DSCodeSnippet.CodeSnippetRoot>
+          </div>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              value={colorsCode}
+              language='text'
+              lines={dsParityColorLines}
+              readOnly
+              data-testid='parity-line-colors-editor'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
 
 const dsParityCollapsedFolds = DSCodeSnippet.getHttpFolds(foldableRequestCode, {
   headers: { defaultCollapsed: true },
@@ -1577,185 +1559,102 @@ const dsParityCollapsedFolds = DSCodeSnippet.getHttpFolds(foldableRequestCode, {
  * Parity check with the headers fold collapsed: same chevrons and the same summary row in place
  * of the hidden lines.
  */
-export const ParityFoldsCollapsed: Story = () => {
+export const ParityFoldsCollapsed: Story = () => (
   // DS: ParityFoldsCollapsed (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <VStack gap={16}>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeSnippet</span>
-            <div style={{ width: '600px' }}>
-              <CodeSnippetRoot
-                code={foldableRequestCode}
-                language='text'
-                folds={parityCollapsedFolds}
-                data-testid='parity-folds-collapsed-snippet'
-              >
-                <CodeSnippetContent>
-                  <CodeSnippetLineNumbers />
-                  <CodeSnippetCode />
-                </CodeSnippetContent>
-              </CodeSnippetRoot>
-            </div>
-          </VStack>
-          <VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeEditor (readOnly)</span>
-            <div style={{ width: '600px' }}>
-              <CodeEditorRoot
-                value={foldableRequestCode}
-                language='text'
-                folds={parityCollapsedFolds}
-                readOnly
-                data-testid='parity-folds-collapsed-editor'
-              >
-                <CodeEditorContent lineNumbers aria-label='Parity editor' />
-              </CodeEditorRoot>
-            </div>
-          </VStack>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={16}>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <CodeSnippetRoot
+              code={foldableRequestCode}
+              language='text'
+              folds={parityCollapsedFolds}
+              data-testid='parity-folds-collapsed-snippet'
+            >
+              <CodeSnippetContent>
+                <CodeSnippetLineNumbers />
+                <CodeSnippetCode />
+              </CodeSnippetContent>
+            </CodeSnippetRoot>
+          </div>
         </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DS.VStack gap={16}>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeSnippet</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeSnippet.CodeSnippetRoot
-                code={foldableRequestCode}
-                language='text'
-                folds={dsParityCollapsedFolds}
-                data-testid='parity-folds-collapsed-snippet'
-              >
-                <DSCodeSnippet.CodeSnippetContent>
-                  <DSCodeSnippet.CodeSnippetLineNumbers />
-                  <DSCodeSnippet.CodeSnippetCode />
-                </DSCodeSnippet.CodeSnippetContent>
-              </DSCodeSnippet.CodeSnippetRoot>
-            </div>
-          </DS.VStack>
-          <DS.VStack align='start' gap={4}>
-            <span className='sb-annotation'>CodeEditor (readOnly)</span>
-            <div style={{ width: '600px' }}>
-              <DSCodeEditor.CodeEditorRoot
-                value={foldableRequestCode}
-                language='text'
-                folds={dsParityCollapsedFolds}
-                readOnly
-                data-testid='parity-folds-collapsed-editor'
-              >
-                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
-              </DSCodeEditor.CodeEditorRoot>
-            </div>
-          </DS.VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              value={foldableRequestCode}
+              language='text'
+              folds={parityCollapsedFolds}
+              readOnly
+              data-testid='parity-folds-collapsed-editor'
+            >
+              <CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeSnippet.CodeSnippetRoot
+              code={foldableRequestCode}
+              language='text'
+              folds={dsParityCollapsedFolds}
+              data-testid='parity-folds-collapsed-snippet'
+            >
+              <DSCodeSnippet.CodeSnippetContent>
+                <DSCodeSnippet.CodeSnippetLineNumbers />
+                <DSCodeSnippet.CodeSnippetCode />
+              </DSCodeSnippet.CodeSnippetContent>
+            </DSCodeSnippet.CodeSnippetRoot>
+          </div>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              value={foldableRequestCode}
+              language='text'
+              folds={dsParityCollapsedFolds}
+              readOnly
+              data-testid='parity-folds-collapsed-editor'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
 
 /**
  * Parity check for an HTTP request with a JSON body, both under the same Prism provider: token
  * colours come from the same adapter.
  */
-export const ParityHttpPrism: Story = () => {
+export const ParityHttpPrism: Story = () => (
   // DS: ParityHttpPrism (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <CodeSnippetAdapterProvider adapter={loadPrismAdapter}>
-          <VStack gap={16}>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <CodeSnippetRoot
-                  code={httpRequestCode}
-                  language='http'
-                  data-testid='parity-http-prism-snippet'
-                >
-                  <CodeSnippetContent>
-                    <CodeSnippetLineNumbers />
-                    <CodeSnippetCode />
-                  </CodeSnippetContent>
-                </CodeSnippetRoot>
-              </div>
-            </VStack>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <CodeEditorRoot
-                  value={httpRequestCode}
-                  language='http'
-                  readOnly
-                  data-testid='parity-http-prism-editor'
-                >
-                  <CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </CodeEditorRoot>
-              </div>
-            </VStack>
-          </VStack>
-        </CodeSnippetAdapterProvider>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadPrismAdapter}>
-          <DS.VStack gap={16}>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeSnippet.CodeSnippetRoot
-                  code={httpRequestCode}
-                  language='http'
-                  data-testid='parity-http-prism-snippet'
-                >
-                  <DSCodeSnippet.CodeSnippetContent>
-                    <DSCodeSnippet.CodeSnippetLineNumbers />
-                    <DSCodeSnippet.CodeSnippetCode />
-                  </DSCodeSnippet.CodeSnippetContent>
-                </DSCodeSnippet.CodeSnippetRoot>
-              </div>
-            </DS.VStack>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeEditor.CodeEditorRoot
-                  value={httpRequestCode}
-                  language='http'
-                  readOnly
-                  data-testid='parity-http-prism-editor'
-                >
-                  <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </DSCodeEditor.CodeEditorRoot>
-              </div>
-            </DS.VStack>
-          </DS.VStack>
-        </DSCodeSnippet.CodeSnippetAdapterProvider>
-      </div>
-    </VStack>
-  );
-};
-
-/** Parity check for `ranges`: the same bold, coloured spans inside the same tinted lines. */
-export const ParityRanges: Story = () => {
-  // DS: ParityRanges (from components/CodeEditor/CodeEditor.stories.tsx)
-
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <CodeSnippetAdapterProvider adapter={loadPrismAdapter}>
         <VStack gap={16}>
           <VStack align='start' gap={4}>
             <span className='sb-annotation'>CodeSnippet</span>
             <div style={{ width: '600px' }}>
               <CodeSnippetRoot
-                code={rangesCode}
-                language='text'
-                lines={rangeLines}
-                data-testid='parity-ranges-snippet'
+                code={httpRequestCode}
+                language='http'
+                data-testid='parity-http-prism-snippet'
               >
                 <CodeSnippetContent>
                   <CodeSnippetLineNumbers />
@@ -1768,29 +1667,29 @@ export const ParityRanges: Story = () => {
             <span className='sb-annotation'>CodeEditor (readOnly)</span>
             <div style={{ width: '600px' }}>
               <CodeEditorRoot
-                value={rangesCode}
-                language='text'
-                lines={rangeLines}
+                value={httpRequestCode}
+                language='http'
                 readOnly
-                data-testid='parity-ranges-editor'
+                data-testid='parity-http-prism-editor'
               >
                 <CodeEditorContent lineNumbers aria-label='Parity editor' />
               </CodeEditorRoot>
             </div>
           </VStack>
         </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
+      </CodeSnippetAdapterProvider>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadPrismAdapter}>
         <DS.VStack gap={16}>
           <DS.VStack align='start' gap={4}>
             <span className='sb-annotation'>CodeSnippet</span>
             <div style={{ width: '600px' }}>
               <DSCodeSnippet.CodeSnippetRoot
-                code={rangesCode}
-                language='text'
-                lines={dsRangeLines}
-                data-testid='parity-ranges-snippet'
+                code={httpRequestCode}
+                language='http'
+                data-testid='parity-http-prism-snippet'
               >
                 <DSCodeSnippet.CodeSnippetContent>
                   <DSCodeSnippet.CodeSnippetLineNumbers />
@@ -1803,42 +1702,197 @@ export const ParityRanges: Story = () => {
             <span className='sb-annotation'>CodeEditor (readOnly)</span>
             <div style={{ width: '600px' }}>
               <DSCodeEditor.CodeEditorRoot
-                value={rangesCode}
-                language='text'
-                lines={dsRangeLines}
+                value={httpRequestCode}
+                language='http'
                 readOnly
-                data-testid='parity-ranges-editor'
+                data-testid='parity-http-prism-editor'
               >
                 <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
               </DSCodeEditor.CodeEditorRoot>
             </div>
           </DS.VStack>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
+      </DSCodeSnippet.CodeSnippetAdapterProvider>
+    </div>
+  </VStack>
+);
+
+/** Parity check for `ranges`: the same bold, coloured spans inside the same tinted lines. */
+export const ParityRanges: Story = () => (
+  // DS: ParityRanges (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={16}>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <CodeSnippetRoot
+              code={rangesCode}
+              language='text'
+              lines={rangeLines}
+              data-testid='parity-ranges-snippet'
+            >
+              <CodeSnippetContent>
+                <CodeSnippetLineNumbers />
+                <CodeSnippetCode />
+              </CodeSnippetContent>
+            </CodeSnippetRoot>
+          </div>
+        </VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              value={rangesCode}
+              language='text'
+              lines={rangeLines}
+              readOnly
+              data-testid='parity-ranges-editor'
+            >
+              <CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeSnippet.CodeSnippetRoot
+              code={rangesCode}
+              language='text'
+              lines={dsRangeLines}
+              data-testid='parity-ranges-snippet'
+            >
+              <DSCodeSnippet.CodeSnippetContent>
+                <DSCodeSnippet.CodeSnippetLineNumbers />
+                <DSCodeSnippet.CodeSnippetCode />
+              </DSCodeSnippet.CodeSnippetContent>
+            </DSCodeSnippet.CodeSnippetRoot>
+          </div>
+        </DS.VStack>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              value={rangesCode}
+              language='text'
+              lines={dsRangeLines}
+              readOnly
+              data-testid='parity-ranges-editor'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
 
 /**
  * Parity check for wrapped lines: long lines break at the same points and line numbers stay on
  * the first row of each wrapped line.
  */
-export const ParityWrap: Story = () => {
+export const ParityWrap: Story = () => (
   // DS: ParityWrap (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={16}>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <CodeSnippetRoot
+              code={longCode}
+              language='text'
+              wrapLines
+              data-testid='parity-wrap-snippet'
+            >
+              <CodeSnippetContent>
+                <CodeSnippetLineNumbers />
+                <CodeSnippetCode />
+              </CodeSnippetContent>
+            </CodeSnippetRoot>
+          </div>
+        </VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              value={longCode}
+              language='text'
+              defaultWrapLines
+              readOnly
+              data-testid='parity-wrap-editor'
+            >
+              <CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeSnippet.CodeSnippetRoot
+              code={longCode}
+              language='text'
+              wrapLines
+              data-testid='parity-wrap-snippet'
+            >
+              <DSCodeSnippet.CodeSnippetContent>
+                <DSCodeSnippet.CodeSnippetLineNumbers />
+                <DSCodeSnippet.CodeSnippetCode />
+              </DSCodeSnippet.CodeSnippetContent>
+            </DSCodeSnippet.CodeSnippetRoot>
+          </div>
+        </DS.VStack>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              value={longCode}
+              language='text'
+              defaultWrapLines
+              readOnly
+              data-testid='parity-wrap-editor'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
+
+/** Parity check for the three sizes: the same font size, line height and gutter padding per size. */
+export const ParitySizes: Story = () => (
+  // DS: ParitySizes (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={24}>
         <VStack gap={16}>
           <VStack align='start' gap={4}>
             <span className='sb-annotation'>CodeSnippet</span>
             <div style={{ width: '600px' }}>
               <CodeSnippetRoot
-                code={longCode}
-                language='text'
-                wrapLines
-                data-testid='parity-wrap-snippet'
+                code={bashCode}
+                language='bash'
+                size='sm'
+                data-testid='parity-size-sm-snippet'
               >
                 <CodeSnippetContent>
                   <CodeSnippetLineNumbers />
@@ -1851,29 +1905,95 @@ export const ParityWrap: Story = () => {
             <span className='sb-annotation'>CodeEditor (readOnly)</span>
             <div style={{ width: '600px' }}>
               <CodeEditorRoot
-                value={longCode}
-                language='text'
-                defaultWrapLines
+                value={bashCode}
+                language='bash'
+                size='sm'
                 readOnly
-                data-testid='parity-wrap-editor'
+                data-testid='parity-size-sm-editor'
               >
                 <CodeEditorContent lineNumbers aria-label='Parity editor' />
               </CodeEditorRoot>
             </div>
           </VStack>
         </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
+        <VStack gap={16}>
+          <VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeSnippet</span>
+            <div style={{ width: '600px' }}>
+              <CodeSnippetRoot
+                code={bashCode}
+                language='bash'
+                size='md'
+                data-testid='parity-size-md-snippet'
+              >
+                <CodeSnippetContent>
+                  <CodeSnippetLineNumbers />
+                  <CodeSnippetCode />
+                </CodeSnippetContent>
+              </CodeSnippetRoot>
+            </div>
+          </VStack>
+          <VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeEditor (readOnly)</span>
+            <div style={{ width: '600px' }}>
+              <CodeEditorRoot
+                value={bashCode}
+                language='bash'
+                size='md'
+                readOnly
+                data-testid='parity-size-md-editor'
+              >
+                <CodeEditorContent lineNumbers aria-label='Parity editor' />
+              </CodeEditorRoot>
+            </div>
+          </VStack>
+        </VStack>
+        <VStack gap={16}>
+          <VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeSnippet</span>
+            <div style={{ width: '600px' }}>
+              <CodeSnippetRoot
+                code={bashCode}
+                language='bash'
+                size='lg'
+                data-testid='parity-size-lg-snippet'
+              >
+                <CodeSnippetContent>
+                  <CodeSnippetLineNumbers />
+                  <CodeSnippetCode />
+                </CodeSnippetContent>
+              </CodeSnippetRoot>
+            </div>
+          </VStack>
+          <VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeEditor (readOnly)</span>
+            <div style={{ width: '600px' }}>
+              <CodeEditorRoot
+                value={bashCode}
+                language='bash'
+                size='lg'
+                readOnly
+                data-testid='parity-size-lg-editor'
+              >
+                <CodeEditorContent lineNumbers aria-label='Parity editor' />
+              </CodeEditorRoot>
+            </div>
+          </VStack>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={24}>
         <DS.VStack gap={16}>
           <DS.VStack align='start' gap={4}>
             <span className='sb-annotation'>CodeSnippet</span>
             <div style={{ width: '600px' }}>
               <DSCodeSnippet.CodeSnippetRoot
-                code={longCode}
-                language='text'
-                wrapLines
-                data-testid='parity-wrap-snippet'
+                code={bashCode}
+                language='bash'
+                size='sm'
+                data-testid='parity-size-sm-snippet'
               >
                 <DSCodeSnippet.CodeSnippetContent>
                   <DSCodeSnippet.CodeSnippetLineNumbers />
@@ -1886,462 +2006,116 @@ export const ParityWrap: Story = () => {
             <span className='sb-annotation'>CodeEditor (readOnly)</span>
             <div style={{ width: '600px' }}>
               <DSCodeEditor.CodeEditorRoot
-                value={longCode}
-                language='text'
-                defaultWrapLines
+                value={bashCode}
+                language='bash'
+                size='sm'
                 readOnly
-                data-testid='parity-wrap-editor'
+                data-testid='parity-size-sm-editor'
               >
                 <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
               </DSCodeEditor.CodeEditorRoot>
             </div>
           </DS.VStack>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
-
-/** Parity check for the three sizes: the same font size, line height and gutter padding per size. */
-export const ParitySizes: Story = () => {
-  // DS: ParitySizes (from components/CodeEditor/CodeEditor.stories.tsx)
-
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <VStack gap={24}>
-          <VStack gap={16}>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <CodeSnippetRoot
-                  code={bashCode}
-                  language='bash'
-                  size='sm'
-                  data-testid='parity-size-sm-snippet'
-                >
-                  <CodeSnippetContent>
-                    <CodeSnippetLineNumbers />
-                    <CodeSnippetCode />
-                  </CodeSnippetContent>
-                </CodeSnippetRoot>
-              </div>
-            </VStack>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <CodeEditorRoot
-                  value={bashCode}
-                  language='bash'
-                  size='sm'
-                  readOnly
-                  data-testid='parity-size-sm-editor'
-                >
-                  <CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </CodeEditorRoot>
-              </div>
-            </VStack>
-          </VStack>
-          <VStack gap={16}>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <CodeSnippetRoot
-                  code={bashCode}
-                  language='bash'
-                  size='md'
-                  data-testid='parity-size-md-snippet'
-                >
-                  <CodeSnippetContent>
-                    <CodeSnippetLineNumbers />
-                    <CodeSnippetCode />
-                  </CodeSnippetContent>
-                </CodeSnippetRoot>
-              </div>
-            </VStack>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <CodeEditorRoot
-                  value={bashCode}
-                  language='bash'
-                  size='md'
-                  readOnly
-                  data-testid='parity-size-md-editor'
-                >
-                  <CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </CodeEditorRoot>
-              </div>
-            </VStack>
-          </VStack>
-          <VStack gap={16}>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <CodeSnippetRoot
-                  code={bashCode}
-                  language='bash'
-                  size='lg'
-                  data-testid='parity-size-lg-snippet'
-                >
-                  <CodeSnippetContent>
-                    <CodeSnippetLineNumbers />
-                    <CodeSnippetCode />
-                  </CodeSnippetContent>
-                </CodeSnippetRoot>
-              </div>
-            </VStack>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <CodeEditorRoot
-                  value={bashCode}
-                  language='bash'
-                  size='lg'
-                  readOnly
-                  data-testid='parity-size-lg-editor'
-                >
-                  <CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </CodeEditorRoot>
-              </div>
-            </VStack>
-          </VStack>
-        </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DS.VStack gap={24}>
-          <DS.VStack gap={16}>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeSnippet.CodeSnippetRoot
-                  code={bashCode}
-                  language='bash'
-                  size='sm'
-                  data-testid='parity-size-sm-snippet'
-                >
-                  <DSCodeSnippet.CodeSnippetContent>
-                    <DSCodeSnippet.CodeSnippetLineNumbers />
-                    <DSCodeSnippet.CodeSnippetCode />
-                  </DSCodeSnippet.CodeSnippetContent>
-                </DSCodeSnippet.CodeSnippetRoot>
-              </div>
-            </DS.VStack>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeEditor.CodeEditorRoot
-                  value={bashCode}
-                  language='bash'
-                  size='sm'
-                  readOnly
-                  data-testid='parity-size-sm-editor'
-                >
-                  <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </DSCodeEditor.CodeEditorRoot>
-              </div>
-            </DS.VStack>
+        <DS.VStack gap={16}>
+          <DS.VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeSnippet</span>
+            <div style={{ width: '600px' }}>
+              <DSCodeSnippet.CodeSnippetRoot
+                code={bashCode}
+                language='bash'
+                size='md'
+                data-testid='parity-size-md-snippet'
+              >
+                <DSCodeSnippet.CodeSnippetContent>
+                  <DSCodeSnippet.CodeSnippetLineNumbers />
+                  <DSCodeSnippet.CodeSnippetCode />
+                </DSCodeSnippet.CodeSnippetContent>
+              </DSCodeSnippet.CodeSnippetRoot>
+            </div>
           </DS.VStack>
-          <DS.VStack gap={16}>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeSnippet.CodeSnippetRoot
-                  code={bashCode}
-                  language='bash'
-                  size='md'
-                  data-testid='parity-size-md-snippet'
-                >
-                  <DSCodeSnippet.CodeSnippetContent>
-                    <DSCodeSnippet.CodeSnippetLineNumbers />
-                    <DSCodeSnippet.CodeSnippetCode />
-                  </DSCodeSnippet.CodeSnippetContent>
-                </DSCodeSnippet.CodeSnippetRoot>
-              </div>
-            </DS.VStack>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeEditor.CodeEditorRoot
-                  value={bashCode}
-                  language='bash'
-                  size='md'
-                  readOnly
-                  data-testid='parity-size-md-editor'
-                >
-                  <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </DSCodeEditor.CodeEditorRoot>
-              </div>
-            </DS.VStack>
-          </DS.VStack>
-          <DS.VStack gap={16}>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeSnippet.CodeSnippetRoot
-                  code={bashCode}
-                  language='bash'
-                  size='lg'
-                  data-testid='parity-size-lg-snippet'
-                >
-                  <DSCodeSnippet.CodeSnippetContent>
-                    <DSCodeSnippet.CodeSnippetLineNumbers />
-                    <DSCodeSnippet.CodeSnippetCode />
-                  </DSCodeSnippet.CodeSnippetContent>
-                </DSCodeSnippet.CodeSnippetRoot>
-              </div>
-            </DS.VStack>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeEditor.CodeEditorRoot
-                  value={bashCode}
-                  language='bash'
-                  size='lg'
-                  readOnly
-                  data-testid='parity-size-lg-editor'
-                >
-                  <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </DSCodeEditor.CodeEditorRoot>
-              </div>
-            </DS.VStack>
+          <DS.VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeEditor (readOnly)</span>
+            <div style={{ width: '600px' }}>
+              <DSCodeEditor.CodeEditorRoot
+                value={bashCode}
+                language='bash'
+                size='md'
+                readOnly
+                data-testid='parity-size-md-editor'
+              >
+                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+              </DSCodeEditor.CodeEditorRoot>
+            </div>
           </DS.VStack>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
+        <DS.VStack gap={16}>
+          <DS.VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeSnippet</span>
+            <div style={{ width: '600px' }}>
+              <DSCodeSnippet.CodeSnippetRoot
+                code={bashCode}
+                language='bash'
+                size='lg'
+                data-testid='parity-size-lg-snippet'
+              >
+                <DSCodeSnippet.CodeSnippetContent>
+                  <DSCodeSnippet.CodeSnippetLineNumbers />
+                  <DSCodeSnippet.CodeSnippetCode />
+                </DSCodeSnippet.CodeSnippetContent>
+              </DSCodeSnippet.CodeSnippetRoot>
+            </div>
+          </DS.VStack>
+          <DS.VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeEditor (readOnly)</span>
+            <div style={{ width: '600px' }}>
+              <DSCodeEditor.CodeEditorRoot
+                value={bashCode}
+                language='bash'
+                size='lg'
+                readOnly
+                data-testid='parity-size-lg-editor'
+              >
+                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+              </DSCodeEditor.CodeEditorRoot>
+            </div>
+          </DS.VStack>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
 /**
  * Parity check for the shared frame: a header with tabs and actions, and floating actions
  * without a header, sit in the same place with the same spacing.
  */
-export const ParityFrame: Story = () => {
+export const ParityFrame: Story = () => (
   // DS: ParityFrame (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <VStack gap={24}>
-          <VStack gap={16}>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <CodeSnippetRoot
-                  code={sampleCode}
-                  language='text'
-                  data-testid='parity-frame-header-snippet'
-                >
-                  <CodeSnippetHeader>
-                    <CodeSnippetTabs defaultValue='request'>
-                      <CodeSnippetTab value='request'>Request</CodeSnippetTab>
-                      <CodeSnippetTab value='response'>Response</CodeSnippetTab>
-                    </CodeSnippetTabs>
-                    <CodeSnippetActions>
-                      <CodeSnippetWrapButton />
-                      <CodeSnippetCopyButton />
-                      <CodeSnippetFullscreenButton />
-                    </CodeSnippetActions>
-                  </CodeSnippetHeader>
-                  <CodeSnippetContent>
-                    <CodeSnippetLineNumbers />
-                    <CodeSnippetCode />
-                  </CodeSnippetContent>
-                </CodeSnippetRoot>
-              </div>
-            </VStack>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <CodeEditorRoot
-                  value={sampleCode}
-                  language='text'
-                  readOnly
-                  data-testid='parity-frame-header-editor'
-                >
-                  <CodeSnippetHeader>
-                    <CodeSnippetTabs defaultValue='request'>
-                      <CodeSnippetTab value='request'>Request</CodeSnippetTab>
-                      <CodeSnippetTab value='response'>Response</CodeSnippetTab>
-                    </CodeSnippetTabs>
-                    <CodeSnippetActions>
-                      <CodeSnippetWrapButton />
-                      <CodeSnippetCopyButton />
-                      <CodeSnippetFullscreenButton />
-                    </CodeSnippetActions>
-                  </CodeSnippetHeader>
-                  <CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </CodeEditorRoot>
-              </div>
-            </VStack>
-          </VStack>
-          <VStack gap={16}>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <CodeSnippetRoot
-                  code={sampleCode}
-                  language='text'
-                  data-testid='parity-frame-floating-snippet'
-                >
-                  <CodeSnippetActions>
-                    <CodeSnippetWrapButton />
-                    <CodeSnippetCopyButton />
-                  </CodeSnippetActions>
-                  <CodeSnippetContent>
-                    <CodeSnippetLineNumbers />
-                    <CodeSnippetCode />
-                  </CodeSnippetContent>
-                </CodeSnippetRoot>
-              </div>
-            </VStack>
-            <VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <CodeEditorRoot
-                  value={sampleCode}
-                  language='text'
-                  readOnly
-                  data-testid='parity-frame-floating-editor'
-                >
-                  <CodeSnippetActions>
-                    <CodeSnippetWrapButton />
-                    <CodeSnippetCopyButton />
-                  </CodeSnippetActions>
-                  <CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </CodeEditorRoot>
-              </div>
-            </VStack>
-          </VStack>
-        </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DS.VStack gap={24}>
-          <DS.VStack gap={16}>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeSnippet.CodeSnippetRoot
-                  code={sampleCode}
-                  language='text'
-                  data-testid='parity-frame-header-snippet'
-                >
-                  <DSCodeSnippet.CodeSnippetHeader>
-                    <DSCodeSnippet.CodeSnippetTabs defaultValue='request'>
-                      <DSCodeSnippet.CodeSnippetTab value='request'>
-                        Request
-                      </DSCodeSnippet.CodeSnippetTab>
-                      <DSCodeSnippet.CodeSnippetTab value='response'>
-                        Response
-                      </DSCodeSnippet.CodeSnippetTab>
-                    </DSCodeSnippet.CodeSnippetTabs>
-                    <DSCodeSnippet.CodeSnippetActions>
-                      <DSCodeSnippet.CodeSnippetWrapButton />
-                      <DSCodeSnippet.CodeSnippetCopyButton />
-                      <DSCodeSnippet.CodeSnippetFullscreenButton />
-                    </DSCodeSnippet.CodeSnippetActions>
-                  </DSCodeSnippet.CodeSnippetHeader>
-                  <DSCodeSnippet.CodeSnippetContent>
-                    <DSCodeSnippet.CodeSnippetLineNumbers />
-                    <DSCodeSnippet.CodeSnippetCode />
-                  </DSCodeSnippet.CodeSnippetContent>
-                </DSCodeSnippet.CodeSnippetRoot>
-              </div>
-            </DS.VStack>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeEditor.CodeEditorRoot
-                  value={sampleCode}
-                  language='text'
-                  readOnly
-                  data-testid='parity-frame-header-editor'
-                >
-                  <DSCodeSnippet.CodeSnippetHeader>
-                    <DSCodeSnippet.CodeSnippetTabs defaultValue='request'>
-                      <DSCodeSnippet.CodeSnippetTab value='request'>
-                        Request
-                      </DSCodeSnippet.CodeSnippetTab>
-                      <DSCodeSnippet.CodeSnippetTab value='response'>
-                        Response
-                      </DSCodeSnippet.CodeSnippetTab>
-                    </DSCodeSnippet.CodeSnippetTabs>
-                    <DSCodeSnippet.CodeSnippetActions>
-                      <DSCodeSnippet.CodeSnippetWrapButton />
-                      <DSCodeSnippet.CodeSnippetCopyButton />
-                      <DSCodeSnippet.CodeSnippetFullscreenButton />
-                    </DSCodeSnippet.CodeSnippetActions>
-                  </DSCodeSnippet.CodeSnippetHeader>
-                  <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </DSCodeEditor.CodeEditorRoot>
-              </div>
-            </DS.VStack>
-          </DS.VStack>
-          <DS.VStack gap={16}>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeSnippet</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeSnippet.CodeSnippetRoot
-                  code={sampleCode}
-                  language='text'
-                  data-testid='parity-frame-floating-snippet'
-                >
-                  <DSCodeSnippet.CodeSnippetActions>
-                    <DSCodeSnippet.CodeSnippetWrapButton />
-                    <DSCodeSnippet.CodeSnippetCopyButton />
-                  </DSCodeSnippet.CodeSnippetActions>
-                  <DSCodeSnippet.CodeSnippetContent>
-                    <DSCodeSnippet.CodeSnippetLineNumbers />
-                    <DSCodeSnippet.CodeSnippetCode />
-                  </DSCodeSnippet.CodeSnippetContent>
-                </DSCodeSnippet.CodeSnippetRoot>
-              </div>
-            </DS.VStack>
-            <DS.VStack align='start' gap={4}>
-              <span className='sb-annotation'>CodeEditor (readOnly)</span>
-              <div style={{ width: '600px' }}>
-                <DSCodeEditor.CodeEditorRoot
-                  value={sampleCode}
-                  language='text'
-                  readOnly
-                  data-testid='parity-frame-floating-editor'
-                >
-                  <DSCodeSnippet.CodeSnippetActions>
-                    <DSCodeSnippet.CodeSnippetWrapButton />
-                    <DSCodeSnippet.CodeSnippetCopyButton />
-                  </DSCodeSnippet.CodeSnippetActions>
-                  <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
-                </DSCodeEditor.CodeEditorRoot>
-              </div>
-            </DS.VStack>
-          </DS.VStack>
-        </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
-
-/** Parity check for `maxLines`: the same clamped height and the same "Show N more lines" button. */
-export const ParityShowMore: Story = () => {
-  // DS: ParityShowMore (from components/CodeEditor/CodeEditor.stories.tsx)
-
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={24}>
         <VStack gap={16}>
           <VStack align='start' gap={4}>
             <span className='sb-annotation'>CodeSnippet</span>
             <div style={{ width: '600px' }}>
               <CodeSnippetRoot
-                code={showMoreCode}
+                code={sampleCode}
                 language='text'
-                maxLines={7}
-                data-testid='parity-show-more-snippet'
+                data-testid='parity-frame-header-snippet'
               >
+                <CodeSnippetHeader>
+                  <CodeSnippetTabs defaultValue='request'>
+                    <CodeSnippetTab value='request'>Request</CodeSnippetTab>
+                    <CodeSnippetTab value='response'>Response</CodeSnippetTab>
+                  </CodeSnippetTabs>
+                  <CodeSnippetActions>
+                    <CodeSnippetWrapButton />
+                    <CodeSnippetCopyButton />
+                    <CodeSnippetFullscreenButton />
+                  </CodeSnippetActions>
+                </CodeSnippetHeader>
                 <CodeSnippetContent>
                   <CodeSnippetLineNumbers />
                   <CodeSnippetCode />
@@ -2353,30 +2127,94 @@ export const ParityShowMore: Story = () => {
             <span className='sb-annotation'>CodeEditor (readOnly)</span>
             <div style={{ width: '600px' }}>
               <CodeEditorRoot
-                value={showMoreCode}
+                value={sampleCode}
                 language='text'
-                maxLines={7}
                 readOnly
-                data-testid='parity-show-more-editor'
+                data-testid='parity-frame-header-editor'
               >
+                <CodeSnippetHeader>
+                  <CodeSnippetTabs defaultValue='request'>
+                    <CodeSnippetTab value='request'>Request</CodeSnippetTab>
+                    <CodeSnippetTab value='response'>Response</CodeSnippetTab>
+                  </CodeSnippetTabs>
+                  <CodeSnippetActions>
+                    <CodeSnippetWrapButton />
+                    <CodeSnippetCopyButton />
+                    <CodeSnippetFullscreenButton />
+                  </CodeSnippetActions>
+                </CodeSnippetHeader>
                 <CodeEditorContent lineNumbers aria-label='Parity editor' />
               </CodeEditorRoot>
             </div>
           </VStack>
         </VStack>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
+        <VStack gap={16}>
+          <VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeSnippet</span>
+            <div style={{ width: '600px' }}>
+              <CodeSnippetRoot
+                code={sampleCode}
+                language='text'
+                data-testid='parity-frame-floating-snippet'
+              >
+                <CodeSnippetActions>
+                  <CodeSnippetWrapButton />
+                  <CodeSnippetCopyButton />
+                </CodeSnippetActions>
+                <CodeSnippetContent>
+                  <CodeSnippetLineNumbers />
+                  <CodeSnippetCode />
+                </CodeSnippetContent>
+              </CodeSnippetRoot>
+            </div>
+          </VStack>
+          <VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeEditor (readOnly)</span>
+            <div style={{ width: '600px' }}>
+              <CodeEditorRoot
+                value={sampleCode}
+                language='text'
+                readOnly
+                data-testid='parity-frame-floating-editor'
+              >
+                <CodeSnippetActions>
+                  <CodeSnippetWrapButton />
+                  <CodeSnippetCopyButton />
+                </CodeSnippetActions>
+                <CodeEditorContent lineNumbers aria-label='Parity editor' />
+              </CodeEditorRoot>
+            </div>
+          </VStack>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={24}>
         <DS.VStack gap={16}>
           <DS.VStack align='start' gap={4}>
             <span className='sb-annotation'>CodeSnippet</span>
             <div style={{ width: '600px' }}>
               <DSCodeSnippet.CodeSnippetRoot
-                code={showMoreCode}
+                code={sampleCode}
                 language='text'
-                maxLines={7}
-                data-testid='parity-show-more-snippet'
+                data-testid='parity-frame-header-snippet'
               >
+                <DSCodeSnippet.CodeSnippetHeader>
+                  <DSCodeSnippet.CodeSnippetTabs defaultValue='request'>
+                    <DSCodeSnippet.CodeSnippetTab value='request'>
+                      Request
+                    </DSCodeSnippet.CodeSnippetTab>
+                    <DSCodeSnippet.CodeSnippetTab value='response'>
+                      Response
+                    </DSCodeSnippet.CodeSnippetTab>
+                  </DSCodeSnippet.CodeSnippetTabs>
+                  <DSCodeSnippet.CodeSnippetActions>
+                    <DSCodeSnippet.CodeSnippetWrapButton />
+                    <DSCodeSnippet.CodeSnippetCopyButton />
+                    <DSCodeSnippet.CodeSnippetFullscreenButton />
+                  </DSCodeSnippet.CodeSnippetActions>
+                </DSCodeSnippet.CodeSnippetHeader>
                 <DSCodeSnippet.CodeSnippetContent>
                   <DSCodeSnippet.CodeSnippetLineNumbers />
                   <DSCodeSnippet.CodeSnippetCode />
@@ -2388,21 +2226,151 @@ export const ParityShowMore: Story = () => {
             <span className='sb-annotation'>CodeEditor (readOnly)</span>
             <div style={{ width: '600px' }}>
               <DSCodeEditor.CodeEditorRoot
-                value={showMoreCode}
+                value={sampleCode}
                 language='text'
-                maxLines={7}
                 readOnly
-                data-testid='parity-show-more-editor'
+                data-testid='parity-frame-header-editor'
               >
+                <DSCodeSnippet.CodeSnippetHeader>
+                  <DSCodeSnippet.CodeSnippetTabs defaultValue='request'>
+                    <DSCodeSnippet.CodeSnippetTab value='request'>
+                      Request
+                    </DSCodeSnippet.CodeSnippetTab>
+                    <DSCodeSnippet.CodeSnippetTab value='response'>
+                      Response
+                    </DSCodeSnippet.CodeSnippetTab>
+                  </DSCodeSnippet.CodeSnippetTabs>
+                  <DSCodeSnippet.CodeSnippetActions>
+                    <DSCodeSnippet.CodeSnippetWrapButton />
+                    <DSCodeSnippet.CodeSnippetCopyButton />
+                    <DSCodeSnippet.CodeSnippetFullscreenButton />
+                  </DSCodeSnippet.CodeSnippetActions>
+                </DSCodeSnippet.CodeSnippetHeader>
                 <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
               </DSCodeEditor.CodeEditorRoot>
             </div>
           </DS.VStack>
         </DS.VStack>
-      </div>
-    </VStack>
-  );
-};
+        <DS.VStack gap={16}>
+          <DS.VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeSnippet</span>
+            <div style={{ width: '600px' }}>
+              <DSCodeSnippet.CodeSnippetRoot
+                code={sampleCode}
+                language='text'
+                data-testid='parity-frame-floating-snippet'
+              >
+                <DSCodeSnippet.CodeSnippetActions>
+                  <DSCodeSnippet.CodeSnippetWrapButton />
+                  <DSCodeSnippet.CodeSnippetCopyButton />
+                </DSCodeSnippet.CodeSnippetActions>
+                <DSCodeSnippet.CodeSnippetContent>
+                  <DSCodeSnippet.CodeSnippetLineNumbers />
+                  <DSCodeSnippet.CodeSnippetCode />
+                </DSCodeSnippet.CodeSnippetContent>
+              </DSCodeSnippet.CodeSnippetRoot>
+            </div>
+          </DS.VStack>
+          <DS.VStack align='start' gap={4}>
+            <span className='sb-annotation'>CodeEditor (readOnly)</span>
+            <div style={{ width: '600px' }}>
+              <DSCodeEditor.CodeEditorRoot
+                value={sampleCode}
+                language='text'
+                readOnly
+                data-testid='parity-frame-floating-editor'
+              >
+                <DSCodeSnippet.CodeSnippetActions>
+                  <DSCodeSnippet.CodeSnippetWrapButton />
+                  <DSCodeSnippet.CodeSnippetCopyButton />
+                </DSCodeSnippet.CodeSnippetActions>
+                <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+              </DSCodeEditor.CodeEditorRoot>
+            </div>
+          </DS.VStack>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
+
+/** Parity check for `maxLines`: the same clamped height and the same "Show N more lines" button. */
+export const ParityShowMore: Story = () => (
+  // DS: ParityShowMore (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <VStack gap={16}>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <CodeSnippetRoot
+              code={showMoreCode}
+              language='text'
+              maxLines={7}
+              data-testid='parity-show-more-snippet'
+            >
+              <CodeSnippetContent>
+                <CodeSnippetLineNumbers />
+                <CodeSnippetCode />
+              </CodeSnippetContent>
+            </CodeSnippetRoot>
+          </div>
+        </VStack>
+        <VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <CodeEditorRoot
+              value={showMoreCode}
+              language='text'
+              maxLines={7}
+              readOnly
+              data-testid='parity-show-more-editor'
+            >
+              <CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </CodeEditorRoot>
+          </div>
+        </VStack>
+      </VStack>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeSnippet</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeSnippet.CodeSnippetRoot
+              code={showMoreCode}
+              language='text'
+              maxLines={7}
+              data-testid='parity-show-more-snippet'
+            >
+              <DSCodeSnippet.CodeSnippetContent>
+                <DSCodeSnippet.CodeSnippetLineNumbers />
+                <DSCodeSnippet.CodeSnippetCode />
+              </DSCodeSnippet.CodeSnippetContent>
+            </DSCodeSnippet.CodeSnippetRoot>
+          </div>
+        </DS.VStack>
+        <DS.VStack align='start' gap={4}>
+          <span className='sb-annotation'>CodeEditor (readOnly)</span>
+          <div style={{ width: '600px' }}>
+            <DSCodeEditor.CodeEditorRoot
+              value={showMoreCode}
+              language='text'
+              maxLines={7}
+              readOnly
+              data-testid='parity-show-more-editor'
+            >
+              <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+            </DSCodeEditor.CodeEditorRoot>
+          </div>
+        </DS.VStack>
+      </DS.VStack>
+    </div>
+  </VStack>
+);
 
 // --- Languages ---
 
@@ -2883,62 +2851,60 @@ const dsAnalyticsFolds: DSCodeSnippet.FoldRegion[] = [
  * them through `toggleProps` / `summaryProps`. Popups drawn by the editor (autocomplete,
  * tooltips, search panel) are not attributable — see `CodeEditor/ANALYTICS_GAPS.md`.
  */
-export const AnalyticsAttributes: Story = () => {
+export const AnalyticsAttributes: Story = () => (
   // DS: AnalyticsAttributes (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <CodeEditorRoot
-          data-testid='analytics-editor'
-          language='http'
-          defaultValue={analyticsRequest}
-          folds={analyticsFolds}
-        >
-          <CodeSnippetHeader>
-            <CodeSnippetTitle>Request</CodeSnippetTitle>
-            <CodeSnippetActions>
-              <CodeSnippetCopyButton data-analytics-id='CODE_EDITOR_COPY' />
-              <CodeSnippetWrapButton data-analytics-id='CODE_EDITOR_WRAP' />
-              <CodeSnippetFullscreenButton data-analytics-id='CODE_EDITOR_FULLSCREEN' />
-            </CodeSnippetActions>
-          </CodeSnippetHeader>
-          <CodeEditorContent
-            aria-label='HTTP request'
-            lineNumbers
-            data-analytics-id='CODE_EDITOR_REQUEST'
-            data-analytics-props='{"surface":"rule-editor"}'
-          />
-        </CodeEditorRoot>
-      </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DSCodeEditor.CodeEditorRoot
-          data-testid='analytics-editor'
-          language='http'
-          defaultValue={analyticsRequest}
-          folds={dsAnalyticsFolds}
-        >
-          <DSCodeSnippet.CodeSnippetHeader>
-            <DSCodeSnippet.CodeSnippetTitle>Request</DSCodeSnippet.CodeSnippetTitle>
-            <DSCodeSnippet.CodeSnippetActions>
-              <DSCodeSnippet.CodeSnippetCopyButton data-analytics-id='CODE_EDITOR_COPY' />
-              <DSCodeSnippet.CodeSnippetWrapButton data-analytics-id='CODE_EDITOR_WRAP' />
-              <DSCodeSnippet.CodeSnippetFullscreenButton data-analytics-id='CODE_EDITOR_FULLSCREEN' />
-            </DSCodeSnippet.CodeSnippetActions>
-          </DSCodeSnippet.CodeSnippetHeader>
-          <DSCodeEditor.CodeEditorContent
-            aria-label='HTTP request'
-            lineNumbers
-            data-analytics-id='CODE_EDITOR_REQUEST'
-            data-analytics-props='{"surface":"rule-editor"}'
-          />
-        </DSCodeEditor.CodeEditorRoot>
-      </div>
-    </VStack>
-  );
-};
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <CodeEditorRoot
+        data-testid='analytics-editor'
+        language='http'
+        defaultValue={analyticsRequest}
+        folds={analyticsFolds}
+      >
+        <CodeSnippetHeader>
+          <CodeSnippetTitle>Request</CodeSnippetTitle>
+          <CodeSnippetActions>
+            <CodeSnippetCopyButton data-analytics-id='CODE_EDITOR_COPY' />
+            <CodeSnippetWrapButton data-analytics-id='CODE_EDITOR_WRAP' />
+            <CodeSnippetFullscreenButton data-analytics-id='CODE_EDITOR_FULLSCREEN' />
+          </CodeSnippetActions>
+        </CodeSnippetHeader>
+        <CodeEditorContent
+          aria-label='HTTP request'
+          lineNumbers
+          data-analytics-id='CODE_EDITOR_REQUEST'
+          data-analytics-props='{"surface":"rule-editor"}'
+        />
+      </CodeEditorRoot>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DSCodeEditor.CodeEditorRoot
+        data-testid='analytics-editor'
+        language='http'
+        defaultValue={analyticsRequest}
+        folds={dsAnalyticsFolds}
+      >
+        <DSCodeSnippet.CodeSnippetHeader>
+          <DSCodeSnippet.CodeSnippetTitle>Request</DSCodeSnippet.CodeSnippetTitle>
+          <DSCodeSnippet.CodeSnippetActions>
+            <DSCodeSnippet.CodeSnippetCopyButton data-analytics-id='CODE_EDITOR_COPY' />
+            <DSCodeSnippet.CodeSnippetWrapButton data-analytics-id='CODE_EDITOR_WRAP' />
+            <DSCodeSnippet.CodeSnippetFullscreenButton data-analytics-id='CODE_EDITOR_FULLSCREEN' />
+          </DSCodeSnippet.CodeSnippetActions>
+        </DSCodeSnippet.CodeSnippetHeader>
+        <DSCodeEditor.CodeEditorContent
+          aria-label='HTTP request'
+          lineNumbers
+          data-analytics-id='CODE_EDITOR_REQUEST'
+          data-analytics-props='{"surface":"rule-editor"}'
+        />
+      </DSCodeEditor.CodeEditorRoot>
+    </div>
+  </VStack>
+);
 
 /** Its own id: the DS half below renders `code-editor-editing-workflow-hint`. */
 const HINT_ID = 'lab-code-editor-editing-workflow-hint';
@@ -3100,42 +3066,40 @@ export const TabsKeepHistory: Story = () => {
  * 2 000 read-only lines clamped by `maxLines` — the top of the envelope the colour painter is
  * built for, where `readOnly` still lets the text be selected, searched and copied.
  */
-export const LongDocument: Story = () => {
+export const LongDocument: Story = () => (
   // DS: LongDocument (from components/CodeEditor/CodeEditor.stories.tsx)
 
-  return (
-    <VStack gap={32} align='stretch'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-640'>
-          <CodeEditorRoot
-            defaultValue={LONG_DOCUMENT}
-            readOnly
-            language='json'
-            maxLines={12}
-            data-testid='long-document'
-          >
-            <CodeEditorContent lineNumbers aria-label='Access log' />
-          </CodeEditorRoot>
-        </div>
+  <VStack gap={32} align='stretch'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='w-640'>
+        <CodeEditorRoot
+          defaultValue={LONG_DOCUMENT}
+          readOnly
+          language='json'
+          maxLines={12}
+          data-testid='long-document'
+        >
+          <CodeEditorContent lineNumbers aria-label='Access log' />
+        </CodeEditorRoot>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-640'>
-          <DSCodeEditor.CodeEditorRoot
-            defaultValue={LONG_DOCUMENT}
-            readOnly
-            language='json'
-            maxLines={12}
-            data-testid='long-document'
-          >
-            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Access log' />
-          </DSCodeEditor.CodeEditorRoot>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-640'>
+        <DSCodeEditor.CodeEditorRoot
+          defaultValue={LONG_DOCUMENT}
+          readOnly
+          language='json'
+          maxLines={12}
+          data-testid='long-document'
+        >
+          <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Access log' />
+        </DSCodeEditor.CodeEditorRoot>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
 /**
  * Fullscreen opened from a modal `Drawer` (the lab one) stacks above it as a nested layer: the

@@ -1,4 +1,5 @@
 import { describe, expect, it, rs } from '@rstest/core';
+
 import { createStore } from '../../kernel/store';
 import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';
 import { createSelection, type SelectionOptions } from './selection';

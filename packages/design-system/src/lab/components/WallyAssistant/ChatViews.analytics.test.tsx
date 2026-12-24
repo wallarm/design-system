@@ -1,9 +1,11 @@
 // components/WallyAssistant/views/ChatViews.analytics.test.tsx on the lab twin: only the import lines change,
 // and the copyText module mock becomes a clipboard stub (as in MessageActions.ds.test.tsx).
 import type { ReactNode } from 'react';
+
 import { beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import type {
   ChatApprovalPart,
   ChatAssistantMessage,

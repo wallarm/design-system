@@ -1,7 +1,9 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { useInlineEdit } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn, focusRingClasses, inputRecipe } from '../../../../recipes';
 
 // The example of the "createInlineEdit" page: playlists renamed in place.

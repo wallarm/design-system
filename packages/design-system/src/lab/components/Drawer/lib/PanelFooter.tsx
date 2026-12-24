@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, ReactElement } from 'react';
+
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
 
@@ -18,7 +19,7 @@ export function PanelFooter({
       data-testid={testId}
       className={cn(
         'rounded-b-12 bg-bg-surface-2',
-        'flex items-center justify-end gap-8 shrink-0 w-full px-24 py-16',
+        'flex w-full shrink-0 items-center justify-end gap-8 px-24 py-16',
         'relative',
         className,
       )}

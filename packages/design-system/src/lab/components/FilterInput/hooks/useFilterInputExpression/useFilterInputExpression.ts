@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+
 import {
   buildExpression,
   expressionToConditions,
@@ -29,7 +30,7 @@ interface ExpressionState {
 }
 
 const EMPTY_STATE: ExpressionState = { conditions: [], connectors: [] };
-const DEFAULT_CONNECTOR: 'and' = 'and';
+const DEFAULT_CONNECTOR = 'and' as const;
 
 /**
  * Re-derive each condition's `value` error from its field's allowlist.

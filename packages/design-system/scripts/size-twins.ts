@@ -8,10 +8,12 @@
  * Usage: pnpm --filter @wallarm-org/behaviors build && pnpm size:twins
  */
 
-import { pluginReact } from '@rsbuild/plugin-react';
 import { appendFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+
+import { pluginReact } from '@rsbuild/plugin-react';
+
 import { bundleFiles, namespacePage } from '../../behaviors/scripts/bundle';
 import { dsFolder, labTwins } from './dsFolder';
 
@@ -47,7 +49,7 @@ const basic = async (folder: string, twin: string) => {
   const names = (BASIC[twin] ?? [name, ...PARTS.map(part => `${name}${part}`)]).filter(n =>
     new RegExp(`(?<!type )\\b${n}\\b(?=\\s*[,}])`).test(index),
   );
-  if (!names.length) return undefined;
+  if (!names.length) return;
   const list = names.join(', ');
   const files = await build(
     `import { ${list} } from './src/${folder}';\nglobalThis.all = [${list}];\n`,

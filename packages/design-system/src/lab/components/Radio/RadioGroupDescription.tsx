@@ -1,12 +1,13 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { RadioGroupDescription as DescriptionPart } from '@wallarm-org/behaviors/react';
+
 import { Text } from '../../../components/Text';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useRadioGroupItemContext } from './RadioGroupContext';
 
 export interface RadioGroupDescriptionProps
-  extends Omit<ComponentPropsWithRef<'p'>, 'color'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'p'>, 'color'>, TestableProps {
   asChild?: boolean;
 }
 

@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Flex } from '../../../components/Flex';
 import * as DS from '../../../index';
 import { HStack, Stack, VStack } from './index';
@@ -356,7 +357,7 @@ export const FlexBehavior: StoryFn<typeof meta> = () => (
 
         <Flex direction='column'>
           <p className='sb-annotation'>flexShrink false</p>
-          <div className='w-48 overflow-hidden border border-gray-300 rounded'>
+          <div className='w-48 overflow-hidden rounded border border-gray-300'>
             <HStack gap={4} flexShrink={false}>
               <div className={box}>A</div>
               <div className={box}>B</div>
@@ -425,7 +426,7 @@ export const FlexBehavior: StoryFn<typeof meta> = () => (
         </DS.Flex>
         <DS.Flex direction='column'>
           <p className='sb-annotation'>flexShrink false</p>
-          <div className='w-48 overflow-hidden border border-gray-300 rounded'>
+          <div className='w-48 overflow-hidden rounded border border-gray-300'>
             <DS.HStack gap={4} flexShrink={false}>
               {['A', 'B', 'C', 'D', 'E'].map(label => (
                 <div

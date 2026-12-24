@@ -5,9 +5,11 @@
 // with a Storybook page, but Charts and Table, has a twin whose story shows the lab above the DS —
 // or a PENDING_TWINS entry.
 
-import { describe, expect, it } from '@rstest/core';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import { labTwins } from '../../../scripts/dsFolder';
 import { dsScenarios } from '../../../scripts/e2eScenarios';
 import { ACCEPTED } from '../../../scripts/lab-a11y/accepted';

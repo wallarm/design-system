@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { SelectItemGroupLabel } from '@wallarm-org/behaviors/react';
+
 import { dropdownMenuLabelVariants } from '../../../components/DropdownMenu/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';

@@ -10,8 +10,11 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+
 import { createPortal } from 'react-dom';
+
 import { devError } from '#dev';
+
 import type { ForwardableOptions } from '../../../kernel/types';
 import {
   type TokenInputApi,

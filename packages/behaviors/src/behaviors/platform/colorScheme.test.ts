@@ -2,6 +2,7 @@
 // A color scheme, read through a frame's window so each test owns its query.
 // A primitive's `onConnect` stands in for a part's `bind`.
 import { afterEach, expect, test } from '@rstest/core';
+
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { defined } from '../../tests/dom';
 import { type ColorSchemeState, type ColorSchemeValue, createColorScheme } from './colorScheme';

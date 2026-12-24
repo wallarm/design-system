@@ -1,10 +1,12 @@
 import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react';
+
 import { type TestableProps, useTestId } from '../../../../utils/testId';
 import { usePanel } from './PanelContext';
 
 /** `id` is the kernel's (the root `id` seeds it); `value` is the native button attribute only. */
 export interface PanelTriggerProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'id' | 'value'>,
+  extends
+    Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'id' | 'value'>,
     TestableProps {
   children: ReactNode;
   asChild?: boolean;

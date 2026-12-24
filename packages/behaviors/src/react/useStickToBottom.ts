@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+
 import {
   createStickToBottom,
   type StickToBottomOptions,

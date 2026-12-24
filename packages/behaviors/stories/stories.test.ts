@@ -1,12 +1,14 @@
 // @rstest-environment node
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { basename, join, relative } from 'node:path';
+
 // Gate: the primitive stories show the parts alone. No classes, recipes, design system or author
 // data attributes: the look is the docs theme's (`.storybook/theme`), which styles parts by
 // `data-slot` and state. And each story file shows every part of its primitive.
 import { beforeAll, describe, expect, it } from '@rstest/core';
-import { readdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { basename, join, relative } from 'node:path';
+
 import { prop } from '../src/kernel/narrow';
 import { type BehaviorsMetadata, buildMetadata } from '../src/tests/docs/model';
 import { importsOf } from '../src/tests/imports';
@@ -277,8 +279,9 @@ const jsxTagOf = (node: object): string | undefined => {
   const opening = node.openingElement;
   if (!opening || typeof opening !== 'object' || !('name' in opening)) return;
   const name = opening.name;
-  if (!name || typeof name !== 'object' || !('type' in name) || name.type !== 'JSXIdentifier')
+  if (!name || typeof name !== 'object' || !('type' in name) || name.type !== 'JSXIdentifier') {
     return;
+  }
   return 'name' in name && typeof name.name === 'string' ? name.name : undefined;
 };
 

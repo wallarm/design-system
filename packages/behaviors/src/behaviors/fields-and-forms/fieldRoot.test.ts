@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // From packages/core/test/field-closed.test.ts (0129097e).
 import { expect, test } from '@rstest/core';
+
 import { ofType } from '../../tests/dom';
 import { closeToFields, fieldOf } from './fieldRoot';
 

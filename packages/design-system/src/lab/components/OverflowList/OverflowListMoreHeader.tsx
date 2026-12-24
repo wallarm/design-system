@@ -1,11 +1,11 @@
 import type { FC, ReactNode } from 'react';
+
 import { Text, type TextProps } from '../../../components/Text';
 import type { TestableProps } from '../../../utils/testId';
 import { useTestId } from '../../../utils/testId';
 
 export interface OverflowListMoreHeaderProps
-  extends Omit<TextProps, 'size' | 'weight' | 'color'>,
-    TestableProps {
+  extends Omit<TextProps, 'size' | 'weight' | 'color'>, TestableProps {
   children: ReactNode;
 }
 

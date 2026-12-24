@@ -1,4 +1,5 @@
 import { describe, expect, test } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import type { Token } from '../../text/textEditor';
 import {

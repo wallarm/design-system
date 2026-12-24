@@ -1,5 +1,5 @@
 import { type ChangeEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails, HoverCardReason } from '@wallarm-org/behaviors';
 import {
   HoverCardContent,
@@ -8,6 +8,7 @@ import {
   HoverCardTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/HoverCard',

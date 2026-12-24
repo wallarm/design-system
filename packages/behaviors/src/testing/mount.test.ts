@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The testing kit, driving real primitives the way its docs show: from markup,
 // with a person's keys and pointer. From upstream's testing-kit (its mount and
@@ -12,8 +15,7 @@
 // dialog with no title is named by its trigger once mounted…` and `a dialog
 // removed along with the row whose menu opened it moves focus to the next row`.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+
 import { AGENT_ACTION_EVENT, createAgent } from '../agent';
 import { offPage } from '../agent/registry';
 import { announce } from '../behaviors/platform/announce';

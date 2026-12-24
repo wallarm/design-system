@@ -2,6 +2,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './Tabs.stories';
 

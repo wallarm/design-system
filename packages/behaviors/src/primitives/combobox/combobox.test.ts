@@ -13,6 +13,7 @@
 // on Apple platforms" is the combobox case of listbox-keyboard.test.ts. "loading more" is the combobox
 // case f7d6fed9 added to listbox-rows.test.ts.
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
+
 import { setPlatform } from '../../behaviors/focus-and-keys/shortcut';
 import { selectAllKey } from '../../collections/listboxKeys';
 import type { ListItemData } from '../../collections/listData';

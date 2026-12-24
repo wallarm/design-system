@@ -2,11 +2,12 @@
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
+import { CodeSnippetActions, CodeSnippetCode } from '.';
 import * as DsStories from '../../../components/CodeSnippet/CodeSnippet.stories';
 import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
-import { CodeSnippetActions, CodeSnippetCode } from '.';
 import * as LabStories from './CodeSnippet.stories';
 import { CodeSnippetContent } from './CodeSnippetContent';
 import { CodeSnippetFullscreenButton } from './CodeSnippetFullscreenButton';

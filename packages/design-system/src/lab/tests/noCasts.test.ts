@@ -3,9 +3,11 @@
 // behaviors' `scripts/castScan.ts`, the scanner both gates share. Babel parses the files:
 // TypeScript 7 has no JS API.
 
+import { resolve } from 'node:path';
+
 import { parse as babelParse } from '@babel/parser';
 import { describe, expect, it } from '@rstest/core';
-import { resolve } from 'node:path';
+
 import {
   type Allowed,
   castsInAst,

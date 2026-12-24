@@ -1,4 +1,5 @@
 import type { BehaviorsMetadata } from '@wallarm-org/mcp-core';
+
 import { oneLine } from './format';
 import { coverage, words } from './search-component';
 

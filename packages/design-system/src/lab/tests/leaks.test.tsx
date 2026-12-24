@@ -1,9 +1,11 @@
 // X-11: an overlay that opened and closed, or unmounted, leaves no listener, frame, observer or
 // layer behind, however often it happens.
 import type { ReactElement } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 import { leaked, trackLeaks } from '@wallarm-org/behaviors/testing';
+
 import { Command, CommandContent, CommandInput, CommandTrigger } from '../components/Command';
 import {
   Dialog,

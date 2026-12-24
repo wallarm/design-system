@@ -17,14 +17,17 @@
 // fades (the lab exit would end early, not hang).
 
 import { type FC, type ReactElement, type ReactNode, useEffect, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeSource } from '@wallarm-org/behaviors';
 import { drawer, holdExiting } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { AgentItem, AvatarContent, AvatarName } from '../../../components/Avatar';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';

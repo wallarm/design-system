@@ -6,6 +6,7 @@
 // `{ checked: boolean | 'mixed', disabled }` (R339), so the select half of the indeterminate case
 // runs on combobox; the item-text, typeahead, filtered select-all and "No results" cases are ours.
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
+
 import { type AnySlots, type Primitive, readState } from '../kernel/definePrimitive';
 import { slotAttrs } from '../kernel/slotAttrs';
 import type { SlotView } from '../kernel/types';

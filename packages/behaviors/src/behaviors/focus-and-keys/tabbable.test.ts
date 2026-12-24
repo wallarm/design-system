@@ -2,6 +2,7 @@
 // The `bindTabStop` cases come from `packages/core/test/tab-stop.test.ts`; the rest pin the
 // kernel's use of the port.
 import { afterEach, describe, expect, it } from '@rstest/core';
+
 import { ofType, query } from '../../tests/dom';
 import { inertOutside } from '../popups-and-layers/modal';
 import {
@@ -163,8 +164,9 @@ describe('tabbables', () => {
       <details><summary id="summary">More</summary><p>Body</p></details>
       <span id="span" tabindex="0"></span>`);
     // jsdom reports tabIndex -1 for a contenteditable element; browsers report 0.
-    for (const id of ['edit', 'not-edit'])
+    for (const id of ['edit', 'not-edit']) {
       Object.defineProperty(byId(id), 'tabIndex', { value: 0 });
+    }
     expect(ids(tabbables(document.body))).toEqual(['edit', 'summary', 'span']);
   });
 

@@ -155,8 +155,9 @@ export function whenExitEnds(el: HTMLElement, done: () => void): () => void {
       event.type === 'animationcancel' &&
       animates(el) &&
       !animationNames(el).split(', ').includes(event.animationName)
-    )
+    ) {
       return;
+    }
     stop();
     done();
   };

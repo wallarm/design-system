@@ -1,8 +1,10 @@
 // The lab Card is the DS Card re-exported, so the checks pin that: the same exports, a story per DS
 // story, the DS look for every color and state, and consumer attributes landing on the real nodes.
 import type { FC, ReactElement, ReactNode } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Card';
 import * as DsStories from '../../../components/Card/Card.stories';
 import { lookParity } from '../../testing/lookParity';

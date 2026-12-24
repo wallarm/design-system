@@ -1,5 +1,7 @@
 import { type ComponentPropsWithRef, type FC, useContext } from 'react';
+
 import { FieldError as ErrorPart, FieldSetError } from '@wallarm-org/behaviors/react';
+
 import { fieldErrorClassNames } from '../../../components/Field/classes';
 import { Text } from '../../../components/Text';
 import { OctagonAlert } from '../../../icons';
@@ -38,7 +40,7 @@ export const FieldError: FC<FieldErrorProps> = ({
     className: fieldErrorClassNames,
     children: (
       <>
-        <OctagonAlert size='md' className='self-start my-2' />
+        <OctagonAlert size='md' className='my-2 self-start' />
 
         <Text size='sm' color='danger'>
           {children}

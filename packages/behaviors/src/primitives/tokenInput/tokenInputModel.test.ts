@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { describe, expect, test } from '@rstest/core';
+
 import { createUndoStack } from '../../kernel/undoStack';
 import { defined } from '../../tests/dom';
 import type { Token } from '../../text/textEditor';

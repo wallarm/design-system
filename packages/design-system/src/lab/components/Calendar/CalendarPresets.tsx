@@ -1,5 +1,7 @@
 import { type FC, type HTMLAttributes, type ReactNode, useEffect } from 'react';
+
 import { matchesKey, todayDate } from '@wallarm-org/behaviors';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import {
@@ -72,7 +74,7 @@ export const CalendarPresets: FC<CalendarPresetsProps> = ({
       data-testid={testId}
       className={cn(
         'flex flex-col',
-        'w-182 py-4 px-4',
+        'w-182 px-4 py-4',
         'border-r border-border-primary-light',
         className,
       )}

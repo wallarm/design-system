@@ -1,6 +1,7 @@
 // components/WallyAssistant/parts/WallyPermissionsMenu.tsx on the lab twins: the import lines change, and
 // the item's onCheckedChange is value-first (chat-permissions-api #2).
 import type { FC, ReactNode } from 'react';
+
 import { withItemAttributes } from '../../../components/WallyAssistant/lib/withItemAttributes';
 import type { ChatLabels } from '../../../components/WallyAssistant/model/labels';
 import type { ChatToolPermission } from '../../../components/WallyAssistant/model/model';

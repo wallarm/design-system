@@ -6,12 +6,15 @@
 // components/Slider stories, the lab Field wiring, the input and value readouts, and the pattern check.
 
 import { type ComponentProps, createRef, type ReactElement, type Ref } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ChangeSource } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { Field, FieldDescription, FieldError, FieldLabel } from '../../../components/Field';
 import * as ArkStories from '../../../components/Slider/Slider.stories';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';

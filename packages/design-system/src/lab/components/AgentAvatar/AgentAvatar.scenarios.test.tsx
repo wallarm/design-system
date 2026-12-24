@@ -3,6 +3,7 @@
 // loop, so they run in `lab:a11y`.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, screen } from '@testing-library/react';
+
 import { RUNTIME_KEY } from '../../../lib/agent-characters/runtime';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './AgentAvatar.stories';

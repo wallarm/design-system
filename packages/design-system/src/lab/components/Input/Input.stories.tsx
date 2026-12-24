@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import { HStack, VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { Input, type InputProps } from './index';

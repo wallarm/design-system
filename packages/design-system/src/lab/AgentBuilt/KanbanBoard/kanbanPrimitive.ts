@@ -75,7 +75,7 @@ export const kanban = definePrimitive({
       move: (event, { from, rtl }) => {
         const { value } = ctx.store.get();
         const at = placeOf(value, from.key);
-        if (!at) return undefined;
+        if (!at) return;
         const columns = Object.keys(value);
         const cards = value[at.column] ?? [];
         // The next column with cards, at about the same height.
@@ -100,7 +100,7 @@ export const kanban = definePrimitive({
           case 'ArrowRight':
             return side(rtl ? -1 : 1);
           default:
-            return undefined;
+            return;
         }
       },
     });

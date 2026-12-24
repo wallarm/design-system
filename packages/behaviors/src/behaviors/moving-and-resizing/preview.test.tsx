@@ -2,6 +2,7 @@
 // Previewing an option before choosing it: UI SDK's `createPreview` cases, then the slide, which it
 // has no unit test for.
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
+
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mount } from '../../testing/mount';

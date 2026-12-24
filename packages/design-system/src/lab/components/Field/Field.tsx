@@ -1,6 +1,8 @@
 import { type FC, type HTMLAttributes, type Ref, useId, useState } from 'react';
-import type { VariantProps } from 'class-variance-authority';
+
 import { FieldRoot, FieldSetRoot, useMergedRef } from '@wallarm-org/behaviors/react';
+import type { VariantProps } from 'class-variance-authority';
+
 import { fieldVariants } from '../../../components/Field/classes';
 import { checkContainCheckboxGroup } from '../../../components/Field/utils';
 import { cn } from '../../../utils/cn';
@@ -14,7 +16,8 @@ import {
 } from './FieldContext';
 
 export interface FieldProps
-  extends Omit<HTMLAttributes<HTMLElement>, 'className'>,
+  extends
+    Omit<HTMLAttributes<HTMLElement>, 'className'>,
     VariantProps<typeof fieldVariants>,
     TestableProps {
   /** The control's id; the parts' ids derive from it (Ark's scheme). Default `useId()`. */

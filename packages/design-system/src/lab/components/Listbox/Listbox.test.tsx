@@ -18,13 +18,16 @@
 
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { Fragment, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails, ListHighlightDetails } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import {
   createListCollection,
@@ -181,8 +184,9 @@ describe('Consumer data-testid on Listbox parts (Select.test)', () => {
       'option-hint',
       'option-indicator',
       'separator',
-    ])
+    ]) {
       expect(screen.getByTestId(`select--${suffix}`)).toBeInTheDocument();
+    }
   });
 });
 

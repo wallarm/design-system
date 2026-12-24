@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c6507be6), Apache-2.0; modified.
 import { expect, test } from '@rstest/core';
+
 import { findControl } from './formControl';
 
 const root = (html: string) => {

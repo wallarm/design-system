@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // `test/gesture/{spring,velocity,rubber-band,projection}.test.ts`, plus `sectorOf`'s doc examples.
 import { describe, expect, it } from '@rstest/core';
+
 import {
   chooseSnapTarget,
   createVelocityTracker,

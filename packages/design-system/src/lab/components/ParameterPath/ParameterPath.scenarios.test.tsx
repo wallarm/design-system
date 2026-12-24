@@ -2,6 +2,7 @@
 // same titles (R364). Widths come from a stand-in ResizeObserver (`fakeResize`): every part 60px.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, screen, within } from '@testing-library/react';
+
 import { query } from '../../testing/dom';
 import { fakeResize } from '../../testing/fakeResize';
 import { renderStory } from '../../testing/labStory';

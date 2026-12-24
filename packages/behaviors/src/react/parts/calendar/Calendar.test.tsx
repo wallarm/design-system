@@ -3,9 +3,11 @@
 // adapter, a `[start, null]` range, Zag's Home / End and paging), then the DS oracle's rows (recon
 // calendar.md §2) and the named fixes (OB-C2, OB-C5, OB-C6, OB-C7, OB-C16, OB-C17).
 import { type ComponentProps, useState } from 'react';
+
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { setAnnouncer } from '../../../behaviors/platform/announce';
 import type { ISODate } from '../../../date/plainDate';
 import { prop } from '../../../kernel/narrow';
@@ -327,8 +329,9 @@ describe('calendar (UI SDK api cases)', () => {
     expect(active()).toBe('2026-07-10');
     // OB-C7 fix: the preview and the stop follow the pointer; DOM focus stays.
     hover('2026-07-06');
-    for (const date of ['2026-07-06', '2026-07-08', '2026-07-10'])
+    for (const date of ['2026-07-06', '2026-07-08', '2026-07-10']) {
       expect(trigger(date)).toHaveAttribute('data-in-range', '');
+    }
     expect(trigger('2026-07-06')).toHaveAttribute('data-hover-range-start', '');
     expect(trigger('2026-07-11')).not.toHaveAttribute('data-in-range');
     expect(stops()).toEqual(['2026-07-06']);
@@ -725,7 +728,7 @@ describe('calendar today (OB-C6 fix)', () => {
   });
 
   it('the today option replaces the clock', () => {
-    render(<Cal today={'2026-01-05'} />);
+    render(<Cal today='2026-01-05' />);
     expect(grids()).toEqual(['January 2026']);
     expect(trigger('2026-01-05')).toHaveAttribute('data-today', '');
   });
@@ -739,12 +742,13 @@ describe('UI SDK 64223f12 calendar fixes', () => {
   // without a tabindex blurs the focused day.
   const chromiumPress = (el: HTMLElement) => {
     fireEvent.pointerDown(el);
-    if (fireEvent.mouseDown(el))
+    if (fireEvent.mouseDown(el)) {
       act(() =>
         el.hasAttribute('tabindex')
           ? el.focus()
           : ofType(document.activeElement, HTMLElement).blur(),
       );
+    }
     fireEvent.pointerUp(el);
     fireEvent.click(el, { detail: 1 });
   };
@@ -805,7 +809,7 @@ describe('UI SDK 64223f12 calendar fixes', () => {
       return accepted;
     };
     const onValueChange = rs.fn();
-    const { unmount } = render(<Cal defaultValue={'2026-10-20'} onValueChange={onValueChange} />);
+    const { unmount } = render(<Cal defaultValue='2026-10-20' onValueChange={onValueChange} />);
     for (const text of ['25/12/2026', '2026-02-30', 'tomorrow']) {
       expect(set(text)).toBe(false);
     }

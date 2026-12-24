@@ -1,5 +1,7 @@
 import { Fragment } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type * as DSBadge from '../../../components/Badge';
 import { BadgeColorEnum, BadgeTypeEnum } from '../../../components/Badge/constants';
 import { badgeColorsMuted } from '../../../components/Badge/generateBadgeVariants';

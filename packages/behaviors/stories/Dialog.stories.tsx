@@ -1,5 +1,5 @@
 import { type ChangeEvent, type KeyboardEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   type CloseOptions,
@@ -29,6 +29,8 @@ import {
   SelectTrigger,
   SelectValueText,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, ChevronDown, X } from './icons';
 
 const meta = {

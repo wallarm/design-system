@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { bindHold } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonRecipe, cn } from '../../../../recipes';
 
 // The examples of the "bindHold" page: a button held to confirm, and a long press on touch.
@@ -16,7 +18,7 @@ const readout = 'mt-8 text-sm text-text-secondary';
 // The fill grows over `--hold-delay` while the button is held (`data-holding`).
 const confirm = cn(
   buttonRecipe({ variant: 'primary', color: 'destructive' }),
-  'relative overflow-hidden select-none touch-none',
+  'relative touch-none overflow-hidden select-none',
   'before:absolute before:inset-0 before:origin-left before:scale-x-0 before:bg-current before:opacity-20 before:content-[""]',
   'data-holding:before:scale-x-100 data-holding:before:transition-transform data-holding:before:duration-(--hold-delay) data-holding:before:ease-linear',
 );

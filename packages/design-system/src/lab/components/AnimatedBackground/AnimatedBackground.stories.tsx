@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/Card';
 import * as DS from '../../../index';
 import { AnimatedBackground } from './index';
@@ -55,7 +56,7 @@ export const PixelWithCard: StoryFn<typeof meta> = () => (
           excludeCardSize={{ width: 300, height: 200 }}
           data-testid='animated-background'
         >
-          <Card className='w-[300px] h-[200px]'>
+          <Card className='h-[200px] w-[300px]'>
             <CardHeader>
               <CardTitle>Sign In</CardTitle>
             </CardHeader>
@@ -77,7 +78,7 @@ export const PixelWithCard: StoryFn<typeof meta> = () => (
           game
           excludeCardSize={{ width: 300, height: 200 }}
         >
-          <DS.Card className='w-[300px] h-[200px]'>
+          <DS.Card className='h-[200px] w-[300px]'>
             <DS.CardHeader>
               <DS.CardTitle>Sign In</DS.CardTitle>
             </DS.CardHeader>
@@ -127,7 +128,7 @@ export const BlurWithCard: StoryFn<typeof meta> = () => (
           className='h-screen w-screen'
           data-testid='animated-background'
         >
-          <Card className='w-[300px] h-[200px]'>
+          <Card className='h-[200px] w-[300px]'>
             <CardHeader>
               <CardTitle>Wally Chat</CardTitle>
             </CardHeader>
@@ -145,7 +146,7 @@ export const BlurWithCard: StoryFn<typeof meta> = () => (
       <div className={half}>
         {/* DS: BlurWithCard (from components/AnimatedBackground/AnimatedBackground.stories.tsx) */}
         <DS.AnimatedBackground variant='blur' className='h-screen w-screen'>
-          <DS.Card className='w-[300px] h-[200px]'>
+          <DS.Card className='h-[200px] w-[300px]'>
             <DS.CardHeader>
               <DS.CardTitle>Wally Chat</DS.CardTitle>
             </DS.CardHeader>

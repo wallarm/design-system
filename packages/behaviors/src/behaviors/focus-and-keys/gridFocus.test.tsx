@@ -3,6 +3,7 @@
 // rendered by React.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
+
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { createParts } from '../../react/createParts';
 import { createGridFocus, type GridCell } from './gridFocus';

@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import type { ChangeDetails, SliderReason } from '@wallarm-org/behaviors';
 import {
   SliderControl,
@@ -7,6 +8,7 @@ import {
   SliderTrack,
   useTestId,
 } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import {
   colorPickerAlphaTrackClasses,

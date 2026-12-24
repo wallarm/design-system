@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as DsChat from '../../../components/Chat';
 import * as DsIndex from '../../../components/Conversation';
 import { lookParity } from '../../testing/lookParity';
@@ -94,8 +95,9 @@ describe('Public API', () => {
   it('exports what the DS exports; every part but the scroll button is the DS one', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
     const lab = new Map<string, unknown>(Object.entries(LabIndex));
-    for (const [name, part] of Object.entries(DsIndex))
+    for (const [name, part] of Object.entries(DsIndex)) {
       if (name !== 'ConversationScrollButton') expect(lab.get(name)).toBe(part);
+    }
     expect(LabIndex.ConversationScrollButton).not.toBe(DsIndex.ConversationScrollButton);
   });
 });

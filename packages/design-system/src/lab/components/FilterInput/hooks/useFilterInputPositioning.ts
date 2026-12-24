@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+
 import { type AnchorBounds, buildAnchoredRect, QUERY_BAR_SELECTOR, toAnchorBounds } from '../lib';
 import { useFloatingRecomputeOn } from './useFloatingRecomputeOn';
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type CellRange,
   type CellRangeReason,
@@ -13,6 +13,8 @@ import {
   textToCells,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,
@@ -128,11 +130,11 @@ const headCell = cn(
 );
 const rowHead = cn(
   'border-t border-border-primary-light bg-bg-surface-2 px-16 py-8 text-start font-medium',
-  'text-text-primary whitespace-nowrap',
+  'whitespace-nowrap text-text-primary',
 );
 const cell = cn(
-  'touch-none select-none border border-transparent border-t-border-primary-light',
-  'bg-bg-surface-2 px-16 py-8 text-end tabular-nums text-text-primary cursor-default',
+  'touch-none border border-transparent border-t-border-primary-light select-none',
+  'cursor-default bg-bg-surface-2 px-16 py-8 text-end text-text-primary tabular-nums',
   'data-selected:bg-states-brand-active',
   'data-[range-edge~=top]:border-t-border-strong-brand',
   'data-[range-edge~=right]:border-e-border-strong-brand',

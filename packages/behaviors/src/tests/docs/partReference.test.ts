@@ -1,7 +1,9 @@
 // @rstest-environment node
 
-import { describe, expect, it } from '@rstest/core';
 import { resolve } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import { partReference } from './partReference';
 
 const primitives = resolve(__dirname, '../../primitives');

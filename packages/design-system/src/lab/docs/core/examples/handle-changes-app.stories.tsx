@@ -1,5 +1,5 @@
 import { type ChangeEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails, PopoverReason } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import {
@@ -15,6 +15,8 @@ import {
   TabsRoot,
   TabsTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,

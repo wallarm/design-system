@@ -1,4 +1,5 @@
 import { type ComponentPropsWithRef, type ReactElement, useContext } from 'react';
+
 import {
   scrollAreaScrollbarThumbVariants,
   scrollAreaScrollbarVariants,
@@ -15,8 +16,7 @@ const placement = {
 const thumbSize = { vertical: 'h-(--thumb-height)', horizontal: 'w-(--thumb-width)' };
 
 export interface ScrollAreaScrollbarProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'children'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'children'>, TestableProps {
   /** Default `'vertical'`. */
   orientation?: 'vertical' | 'horizontal';
 }

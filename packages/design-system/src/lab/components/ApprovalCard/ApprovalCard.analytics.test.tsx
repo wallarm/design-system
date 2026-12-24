@@ -2,9 +2,10 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
+import { ApprovalCard, ApprovalCardActions, ApprovalCardContent } from '.';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { Button } from '../Button';
-import { ApprovalCard, ApprovalCardActions, ApprovalCardContent } from '.';
 
 describe('ApprovalCard — analytics (docs/metrics/contract.md)', () => {
   const PROPS = '{"tool":"denylist","ip":"203.0.113.42"}';

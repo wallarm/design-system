@@ -1,10 +1,12 @@
 // components/WallyAssistant/views/ChatViews.test.tsx on the lab twin: only the import lines change,
 // and the copyText module mock becomes a clipboard stub (as in MessageActions.ds.test.tsx).
 import type { ReactElement, ReactNode } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
+
 import { longThread } from '../../../components/WallyAssistant/mocks';
 import type {
   ChatApprovalPart,
@@ -323,7 +325,7 @@ describe('ChainOfThoughtView', () => {
     const renderStepContent: ChatViewConfig['renderStepContent'] = (s, ctx) => {
       if (s.id === 'none') return null;
       if (s.name === 'search_attacks') return <div data-testid='card'>{ctx.message.id}</div>;
-      return undefined;
+      return;
     };
     withView(<ChainOfThoughtView data-testid='c' part={part} message={msg} />, {
       renderStepContent,
@@ -866,7 +868,7 @@ describe('ChatViewProvider', () => {
     let partRenders = 0;
     const renderPart = () => {
       partRenders++;
-      return undefined;
+      return;
     };
     const message = reply([{ type: 'text', id: 't', text: 'x' }]);
     const view = (onFeedback: () => void) => (
@@ -924,7 +926,7 @@ describe('ChatViewProvider', () => {
     let calls = 0;
     const renderPart = () => {
       calls++;
-      return undefined;
+      return;
     };
     const base = longThread(300).messages;
     const Log = ({ messages }: { messages: readonly ChatMessage[] }) => (

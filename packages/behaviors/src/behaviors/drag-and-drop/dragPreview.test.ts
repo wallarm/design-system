@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mount } from '../../testing/mount';
 import { ofType } from '../../tests/dom';

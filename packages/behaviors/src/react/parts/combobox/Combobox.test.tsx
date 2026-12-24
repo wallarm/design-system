@@ -3,8 +3,10 @@
 // on RTL's render; ours: the pattern check, the test-id cascade, the analytics attributes and the
 // chips, and the item text, icon and select-all parts.
 import { type ComponentProps, StrictMode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
+
 import { offPage } from '../../../agent/registry';
 import { checkPattern } from '../../../testing';
 import { emulateAndroidBack, pressBack } from '../../../tests/androidBack';

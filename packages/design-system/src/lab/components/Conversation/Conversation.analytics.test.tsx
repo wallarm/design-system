@@ -1,10 +1,12 @@
 // components/Conversation/Conversation.analytics.test.tsx on the lab twin: only the import lines change.
 import { createRef, type ReactNode } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+
 import { Conversation, ConversationContent, ConversationScrollButton } from '.';
+import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 
 const PROPS = '{"source":"wally"}';
 

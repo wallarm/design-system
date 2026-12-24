@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import type { Assignable } from '../testing/typeEquals';
 import { definePrimitive } from './definePrimitive';
 import { AUTHOR_OWNED, slotAttrs } from './slotAttrs';

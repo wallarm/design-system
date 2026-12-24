@@ -6,16 +6,18 @@ import type { TourStepAction } from '../types';
  */
 export const defaultActions = (first: boolean, last: boolean, total: number): TourStepAction[] => {
   if (total === 1) return [{ label: 'Got it', action: 'dismiss' }];
-  if (first)
+  if (first) {
     return [
       { label: 'Skip', action: 'skip' },
       { label: 'Start', action: 'next' },
     ];
-  if (last)
+  }
+  if (last) {
     return [
       { label: 'Back', action: 'previous' },
       { label: 'Finish', action: 'dismiss' },
     ];
+  }
   return [
     { label: 'Back', action: 'previous' },
     { label: 'Next', action: 'next' },

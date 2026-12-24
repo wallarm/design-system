@@ -2,6 +2,7 @@
 import { completionStatus, currentCompletions, startCompletion } from '@codemirror/autocomplete';
 import { EditorSelection } from '@codemirror/state';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import type { CodeEditorCompletionSource } from '../../../../components/CodeEditor/types';
 import { mountEngine, unmountAllEngines } from './testEngine';
 

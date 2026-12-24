@@ -1,5 +1,7 @@
 import type { FC, ReactNode } from 'react';
+
 import type { ChangeDetails, DialogReason, DismissOptions } from '@wallarm-org/behaviors';
+
 import { DIALOG_SIZES } from '../../../components/Dialog/constants';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { NestingProvider } from '../Drawer/lib/NestingContext';

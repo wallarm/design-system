@@ -2,7 +2,9 @@
 // where DS has Zag's); only the imports change.
 import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+
 import type { VariantProps } from 'class-variance-authority';
+
 import {
   CodeEditorContext,
   type CodeEditorContextValue,
@@ -18,6 +20,7 @@ import type {
 } from '../../../components/CodeEditor/types';
 import { plainAdapter } from '../../../components/CodeSnippet/adapters/plain';
 import type { SyntaxAdapter } from '../../../components/CodeSnippet/adapters/types';
+import { codeSnippetRootVariants } from '../../../components/CodeSnippet/classes';
 import type {
   CodeSnippetSize,
   LineConfig,
@@ -27,7 +30,6 @@ import {
   type CodeSnippetFrameContextValue,
 } from '../../../components/CodeSnippet/CodeSnippetFrameContext';
 import { CodeSnippetShowMoreButton } from '../../../components/CodeSnippet/CodeSnippetShowMoreButton';
-import { codeSnippetRootVariants } from '../../../components/CodeSnippet/classes';
 import { useAdapter } from '../../../components/CodeSnippet/hooks';
 import {
   getHiddenLineCount,
@@ -45,9 +47,7 @@ type CodeEditorRootNativeProps = Omit<
 >;
 
 export interface CodeEditorRootProps
-  extends CodeEditorRootNativeProps,
-    TestableProps,
-    VariantProps<typeof codeSnippetRootVariants> {
+  extends CodeEditorRootNativeProps, TestableProps, VariantProps<typeof codeSnippetRootVariants> {
   /** Root element, including in fullscreen */
   ref?: Ref<HTMLDivElement>;
   /** Controlled document */
@@ -349,7 +349,7 @@ export const CodeEditorRoot = ({
             data-testid={testId}
             className={cn(
               codeSnippetRootVariants({ size }),
-              'focus-within:ring-focus-primary focus-within:ring-2',
+              'focus-within:ring-2 focus-within:ring-focus-primary',
               className,
             )}
             isFullscreen={isFullscreen}

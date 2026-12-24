@@ -7,8 +7,10 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import type { ListHighlightDetails, VirtualItem } from '@wallarm-org/behaviors';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../utils/cn';
 
 /**

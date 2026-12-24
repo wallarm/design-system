@@ -2,8 +2,10 @@
 // The `button` action cases of `packages/core/test/toggle.test.ts` and `action-source.test.ts`, on
 // our hook (the `button` primitive's cases are in `parts/button/Button.test.tsx`).
 import type { MouseEvent } from 'react';
+
 import { afterEach, beforeEach, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { type ActionDetails, popupResult } from '../behaviors/core/action';
 import { setAnnouncer } from '../behaviors/platform/announce';
 import { withSource } from '../kernel/source';

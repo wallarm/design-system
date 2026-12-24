@@ -1,7 +1,9 @@
 import { Fragment, type ReactNode, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { AsyncOptionsLoad, ListHighlightDetails, PathNode } from '@wallarm-org/behaviors';
 import { useAsyncOptions, useVirtualizer } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import { Button } from '../../../components/Button';
 import * as DSFilterCascade from '../../../components/FilterCascade';

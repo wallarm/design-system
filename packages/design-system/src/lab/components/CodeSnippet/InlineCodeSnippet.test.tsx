@@ -1,5 +1,6 @@
 // Lab-only checks; the DS tests run unchanged on the twin as `*.ds.test.tsx`.
 import { describe, expect, it } from '@rstest/core';
+
 import * as DsStories from '../../../components/CodeSnippet/InlineCodeSnippet.stories';
 import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';

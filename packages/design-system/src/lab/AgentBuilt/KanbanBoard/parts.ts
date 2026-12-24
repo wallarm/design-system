@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { kanban } from './kanbanPrimitive';
 
 export const KanbanParts = createParts(kanban, {

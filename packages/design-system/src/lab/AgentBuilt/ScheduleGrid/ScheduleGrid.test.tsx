@@ -10,6 +10,7 @@ import {
   type PartCheckProps,
   settle,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import {
   ScheduleGrid,

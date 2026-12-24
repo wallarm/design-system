@@ -4,6 +4,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@wallarm-org/behaviors/agent';
+
 import { ChainOfThought as DsChain } from '../../../components/ChainOfThought/ChainOfThought';
 import {
   ChainOfThoughtStep as DsStep,

@@ -3,14 +3,14 @@
 /* A plain box of checkboxes, switches, sliders or radio groups is a column. */
 :where(
     div:not([data-slot]):has(
-        > :is(
+            > :is(
                 [data-slot='checkbox'],
                 [data-slot='switch'],
                 [data-slot='slider'],
                 [data-slot='checkbox-group'],
                 [data-slot='radio-group']
             )
-    )
+        )
 ) {
     display: flex;
     flex-direction: column;
@@ -137,9 +137,9 @@
 
 :where(
     [data-slot='checkbox-control'][data-hover]:not(
-        [data-state='checked'],
-        [data-state='indeterminate']
-    ),
+            [data-state='checked'],
+            [data-state='indeterminate']
+        ),
     [data-slot='radio-group-item-control'][data-hover]:not([data-state='checked'])
 ) {
     border-color: var(--bh-ring);
@@ -214,8 +214,8 @@
 :where(
     [data-slot='toggle'][aria-label]:has(> [data-slot='toggle-icon']:only-child),
     [data-slot='toggle-group-item'][aria-label]:has(
-        > [data-slot='toggle-group-item-icon']:only-child
-    )
+            > [data-slot='toggle-group-item-icon']:only-child
+        )
 ) {
     width: 2.25rem;
     padding: 0;

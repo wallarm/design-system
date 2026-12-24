@@ -1,9 +1,11 @@
 // components/WallyAssistant/WallyAssistant.test.tsx on the lab twin: only the import lines change,
 // and the copyText module mock becomes a clipboard stub (as in MessageActions.ds.test.tsx).
 import { createRef, type HTMLAttributes } from 'react';
+
 import { beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import {
   APPROVAL_PENDING,
   CONVERSATION,

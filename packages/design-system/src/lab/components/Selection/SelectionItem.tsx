@@ -1,4 +1,5 @@
 import { type FC, type MouseEvent, useEffect, useId } from 'react';
+
 import type { SelectionItemProps } from '../../../components/Selection';
 import { selectionItemVariants } from '../../../components/Selection/classes';
 import { useSelectionContext } from '../../../components/Selection/useSelectionContext';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -9,6 +9,8 @@ import {
 } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn } from '../../../../recipes';
 
 // The rating from "Build a component": the page's primitive, classes and parts, as written there.

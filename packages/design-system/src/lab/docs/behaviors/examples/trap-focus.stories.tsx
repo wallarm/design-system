@@ -1,6 +1,7 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { definePrimitive, trapFocus } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,

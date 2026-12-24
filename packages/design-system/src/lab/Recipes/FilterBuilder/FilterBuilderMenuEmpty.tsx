@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { TriggerMenuEmpty } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { menuEmptyClasses } from './classes';
 

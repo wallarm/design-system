@@ -2,8 +2,9 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+
 import type { ChatInputSubmitProps, ChatInputTextareaProps } from '.';
+import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { Composer } from './ChatInput.test.helpers';
 
 const PROPS = '{"surface":"wally","mode":"chat"}';

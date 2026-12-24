@@ -1,7 +1,10 @@
 // Lab copy of components/FileUpload/FileUpload.test.helpers.tsx: the same helpers, with the lab parts.
 import type { ComponentProps } from 'react';
-import { fireEvent, screen } from '@testing-library/react';
+
 import { createRequire } from 'node:module';
+
+import { fireEvent, screen } from '@testing-library/react';
+
 import { defined, query } from '../../testing/dom';
 import { FileUpload } from './FileUpload';
 import { FileUploadDropzone } from './FileUploadDropzone';

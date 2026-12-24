@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartAxis } from '@wallarm-org/behaviors/react';
+
 import { chartAxisClasses, cn } from '../../../recipes';
 
 export type IncidentLanesAxisProps = ComponentProps<typeof ChartAxis>;

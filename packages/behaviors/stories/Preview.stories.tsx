@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -12,6 +12,7 @@ import {
 } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 // UI SDK's `preview` example, built on this page: the package ships `createPreview`, not a picker.
 interface PreviewPickerState {
@@ -82,8 +83,9 @@ const previewPicker = definePrimitive({
           if (
             api.preview.dragging() ||
             (event.relatedTarget instanceof Node && el.contains(event.relatedTarget))
-          )
+          ) {
             return;
+          }
           api.preview.clear({ reason: 'focus-out', event });
         },
       },

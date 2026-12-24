@@ -124,8 +124,9 @@ function bindInput(
   // After UI SDK toggle-control `restore`: the browser put back a checkedness the page rendered
   // otherwise (back navigation, autofill) before this bind. The checkbox takes it
   // (reason `restore`), rather than writing over it.
-  if (el.checked !== el.defaultChecked && el.defaultChecked === (store.get().checked === true))
+  if (el.checked !== el.defaultChecked && el.defaultChecked === (store.get().checked === true)) {
     restore(el.checked);
+  }
   sync();
   const unsubscribe = store.subscribe(sync);
   const { form } = el;
@@ -277,8 +278,9 @@ function bindInput(
             // A canceled or ignored change (read-only too): the click already flipped the DOM.
             const { checked } = ctx.store.get();
             const { el } = ctx;
-            if (el instanceof viewOf(el).HTMLInputElement)
+            if (el instanceof viewOf(el).HTMLInputElement) {
               el.indeterminate = checked === 'indeterminate';
+            }
           },
           focus: (_event, ctx) => ctx.store.set({ focusVisible: ctx.el.matches(':focus-visible') }),
           blur: (_event, ctx) => ctx.store.set({ focusVisible: false }),
@@ -444,8 +446,9 @@ export const checkboxGroup = definePrimitive({
           !same(next.inPage, state.inPage) ||
           !same(next.locked, state.locked) ||
           next.itemIds !== state.itemIds
-        )
+        ) {
           ctx.store.set(next);
+        }
       });
     };
     // An agent presses as a person would, so each checkbox it changes hears first through its own

@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { NavRail as DsNavRail, NavRailItem as DsNavRailItem } from '../../../components/NavRail';
 import { Activity } from '../../../icons';
 import { lookParity } from '../../testing/lookParity';
@@ -115,7 +116,7 @@ describe('NavRail keyboard (the DS useArrowNav)', () => {
 });
 
 describe('look parity with components/NavRail', () => {
-  for (const mode of ['expanded', 'collapsed', 'compact'] as const)
+  for (const mode of ['expanded', 'collapsed', 'compact'] as const) {
     it(mode, async () => {
       expect(
         await lookParity(
@@ -130,4 +131,5 @@ describe('look parity with components/NavRail', () => {
         ),
       ).toBe('');
     });
+  }
 });

@@ -1,6 +1,7 @@
 // Inline editing in React.
 // Ours: `createInlineEdit` for React, with its own state.
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+
 import {
   createInlineEdit,
   type InlineEdit,

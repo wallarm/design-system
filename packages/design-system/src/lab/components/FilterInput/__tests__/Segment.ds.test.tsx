@@ -1,6 +1,7 @@
 // The DS oracle: components/FilterInput/__tests__/Segment.test.tsx, unchanged but for the import lines, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { Segment } from '../FilterInputField';
 
 describe('Segment', () => {

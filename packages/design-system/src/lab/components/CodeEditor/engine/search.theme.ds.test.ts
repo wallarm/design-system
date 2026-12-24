@@ -2,6 +2,7 @@
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it } from '@rstest/core';
+
 import { createPortalRegistry } from '../../../../components/CodeEditor/lib/portalRegistry';
 import { searchExtension } from './search';
 

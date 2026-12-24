@@ -188,8 +188,9 @@ function writeAttrs(el: HTMLElement, next: Attrs, last: Attrs) {
   for (const [name, value] of Object.entries(next)) {
     if (name === 'style' && typeof value === 'object') {
       el.removeAttribute('style');
-      for (const [property, css] of Object.entries(value))
+      for (const [property, css] of Object.entries(value)) {
         el.style.setProperty(kebab(property), css);
+      }
       continue;
     }
     if (el instanceof HTMLInputElement && name === 'checked') {

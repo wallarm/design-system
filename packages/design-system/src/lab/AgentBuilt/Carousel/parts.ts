@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { carousel } from './carouselPrimitive';
 
 export const CarouselParts = createParts(carousel, {

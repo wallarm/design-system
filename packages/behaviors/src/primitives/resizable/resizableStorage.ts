@@ -45,11 +45,11 @@ function entries(storage: ResizableStorage, key: string) {
 /** The layout saved for these panels, if there is one that fits them. */
 function loadLayout(autoSaveId: string, ids: readonly string[], storage = defaultStorage()) {
   if (!storage) {
-    return undefined;
+    return;
   }
   const layout = entries(storage, storageKey(autoSaveId))[ids.join(',')];
   if (!Array.isArray(layout) || layout.length !== ids.length) {
-    return undefined;
+    return;
   }
   const sizes = layout.filter(
     (size): size is number => typeof size === 'number' && Number.isFinite(size),

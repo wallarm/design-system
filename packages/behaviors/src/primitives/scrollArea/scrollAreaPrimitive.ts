@@ -87,8 +87,9 @@ const px = (value: number) => `${value}px`;
 
 // Observers a test DOM or an old browser lacks: a missing one observes nothing.
 function observeResize(callback: () => void) {
-  if (typeof ResizeObserver === 'undefined')
+  if (typeof ResizeObserver === 'undefined') {
     return { observe: (_el: Element) => undefined, stop: () => undefined };
+  }
   const observer = new ResizeObserver(callback);
   return { observe: (el: Element) => observer.observe(el), stop: () => observer.disconnect() };
 }
@@ -102,8 +103,9 @@ function createScrollView(
     threshold: stick().threshold,
     onChange: ({ following, atBottom }) => {
       const { sticking, atEnd } = store.get();
-      if (sticking !== following || atEnd !== atBottom)
+      if (sticking !== following || atEnd !== atBottom) {
         store.set({ sticking: following, atEnd: atBottom });
+      }
     },
   }));
   let viewport: HTMLElement | undefined;
@@ -178,11 +180,12 @@ function createScrollView(
       thumbSize[axis] = size;
       bar.style.setProperty(axis === 'y' ? '--thumb-height' : '--thumb-width', px(size));
       const thumb = thumbs.get(axis);
-      if (thumb)
+      if (thumb) {
         thumb.style.transform =
           axis === 'y'
             ? `translate3d(0,${offset}px,0)`
             : `translate3d(${rtl ? -offset : offset}px,0,0)`;
+      }
     }
     if (corner) {
       corner.setAttribute('data-state', overflowX && overflowY ? 'visible' : 'hidden');

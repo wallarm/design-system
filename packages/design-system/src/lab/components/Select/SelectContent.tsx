@@ -6,8 +6,10 @@ import {
   type Ref,
   useState,
 } from 'react';
+
 import type { PathNode } from '@wallarm-org/behaviors';
 import { useMergedRef, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { LevelLoading } from '../../lib/listStatus';
@@ -139,7 +141,7 @@ export const SelectContent: FC<SelectContentProps> = ({
       slot='select-list'
       tabStop={false}
       data-testid={testId}
-      className='flex flex-col p-8 overflow-hidden outline-none'
+      className='flex flex-col overflow-hidden p-8 outline-none'
     >
       {/* The positioner's `[&_[data-part=viewport]]:overscroll-none`, on the viewport itself. The
           paged list scrolls to `data-load-more` (R103). */}

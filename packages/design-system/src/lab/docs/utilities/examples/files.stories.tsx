@@ -1,5 +1,5 @@
 import { type ChangeEvent, type DragEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   dragStatus,
   type FileRejection,
@@ -13,6 +13,8 @@ import {
   FileInputHiddenInput,
   FileInputRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { File as FileIcon, OctagonAlert, Share } from '../../../../icons';
 import {
   badgeRecipe,
@@ -112,8 +114,9 @@ export const Basic: StoryFn<typeof meta> = () => {
   // A dragleave into the zone's own icon or text is still over the zone.
   const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
     const { relatedTarget } = event;
-    if (!(relatedTarget instanceof Node && event.currentTarget.contains(relatedTarget)))
+    if (!(relatedTarget instanceof Node && event.currentTarget.contains(relatedTarget))) {
       setDrag(undefined);
+    }
   };
   const handleDrop = () => setDrag(undefined);
 

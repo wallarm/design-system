@@ -7,8 +7,10 @@
 // needed for classes and attributes).
 
 import { createRef } from 'react';
+
 import { afterEach, beforeAll, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import type {
   ResizablePanelGroupProps as DsGroupProps,
   ResizableHandleProps as DsHandleProps,
@@ -321,7 +323,7 @@ describe('look parity with components/Resizable', () => {
       </Panel>
     </Group>
   );
-  for (const orientation of ['horizontal', 'vertical'] as const)
+  for (const orientation of ['horizontal', 'vertical'] as const) {
     it(orientation, async () => {
       expect(
         await lookParity(
@@ -348,6 +350,7 @@ describe('look parity with components/Resizable', () => {
         ),
       ).toBe('');
     });
+  }
 
   // rrp renders these attributes in jsdom (it lays nothing out, so no keys there).
   it('data-separator and the panel’s data-disabled match rrp for a disabled group, handle and panel', async () => {

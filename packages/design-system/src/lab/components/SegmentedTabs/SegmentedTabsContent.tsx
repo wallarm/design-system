@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { TabsContent, type TabsContentProps } from '../Tabs/TabsContent';
 
 export type SegmentedTabsContentProps = TabsContentProps;

@@ -10,7 +10,7 @@ const isTransformed = (style: CSSStyleDeclaration) =>
 // Elements up to the offset parent can move the rects without touching the
 // offsets, by a transform, or by scrolling when they aren't the offset parent.
 function movesRects(node: HTMLElement, parent: HTMLElement) {
-  for (let el: Element | null = node; el && el !== parent; ) {
+  for (let el: Element | null = node; el && el !== parent;) {
     const scrolled = el !== node && (el.scrollLeft || el.scrollTop);
     if (scrolled || isTransformed(getComputedStyle(el))) {
       return true;

@@ -5,6 +5,7 @@ import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { composeStories } from 'storybook-react-rsbuild';
+
 import * as DsIndex from '../../../components/AppShell';
 import * as DsStories from '../../../components/AppShell/AppShell.stories';
 import { labStory, renderStory } from '../../testing/labStory';

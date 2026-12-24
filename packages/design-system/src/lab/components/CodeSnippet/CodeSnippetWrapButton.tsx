@@ -1,4 +1,5 @@
 import type { FC, MouseEvent, Ref } from 'react';
+
 import { useCodeSnippetFrame } from '../../../components/CodeSnippet/hooks';
 import { WrapText } from '../../../icons/WrapText';
 import { useTestId } from '../../../utils/testId';

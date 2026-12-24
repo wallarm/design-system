@@ -228,8 +228,9 @@ export const otpInput = definePrimitive({
       if (changed) store.set({ focusedIndex: index });
       if (index === -1 || !(changed || force)) return;
       queueMicrotask(() => cells.get(index)?.focus({ preventScroll: true }));
-      if (changed && options().selectOnFocus)
+      if (changed && options().selectOnFocus) {
         requestAnimationFrame(() => cells.get(index)?.select());
+      }
     };
     /** The last committed change's cause, for `onValueCommit`; none when the parent's value moved. */
     // ponytail: a refused controlled change leaves `last` set, so a later programmatic fill reports

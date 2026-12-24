@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Indicator';
 import { lookParity } from '../../testing/lookParity';
 import * as LabIndex from './index';
@@ -12,7 +13,7 @@ const sizes = ['sm', 'md'] as const;
 const colors = ['info', 'brand', 'danger', 'warning', 'success', 'ai'] as const;
 
 describe('look parity with components/Indicator', () => {
-  for (const size of sizes)
+  for (const size of sizes) {
     for (const color of colors)
       it(`${size}, ${color}`, async () => {
         expect(
@@ -22,6 +23,7 @@ describe('look parity with components/Indicator', () => {
           ),
         ).toBe('');
       });
+  }
 });
 
 describe('Indicator', () => {

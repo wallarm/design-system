@@ -5,6 +5,7 @@ import {
   isValidElement,
   type ReactNode,
 } from 'react';
+
 import {
   TreeGroup as GroupPart,
   TreeItem as ItemPart,
@@ -12,11 +13,12 @@ import {
   TreeToggle as TogglePart,
   useTreeState,
 } from '@wallarm-org/behaviors/react';
+
 import { TREE_VIEW_INDENT_STEP } from '../../../components/TreeView';
 import { treeViewRowVariants } from '../../../components/TreeView/classes';
 import { SquareMinus, SquarePlus } from '../../../icons';
-import { Collapse } from '../../../utils/Collapse';
 import { cn } from '../../../utils/cn';
+import { Collapse } from '../../../utils/Collapse';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { TreeDepthProvider, useTreeDepth } from '../../../utils/treeDepth';
 import { useDevWarning } from '../../lib/virtual';
@@ -25,8 +27,7 @@ import { useDevWarning } from '../../lib/virtual';
 const RAIL_BASE_LEFT = 14;
 
 export interface TreeViewItemProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   /** Its key in the tree's value, expanded and checked. */
   value: string;
   disabled?: boolean;

@@ -1,8 +1,10 @@
 import { type ComponentPropsWithRef, type FC, useContext } from 'react';
+
 import {
   FieldDescription as DescriptionPart,
   FieldSetDescription,
 } from '@wallarm-org/behaviors/react';
+
 import { fieldDescriptionClassNames } from '../../../components/Field/classes';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import {

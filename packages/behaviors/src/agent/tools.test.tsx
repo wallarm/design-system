@@ -5,6 +5,7 @@
 // read back through `snapshot`.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { cleanup, render } from '@testing-library/react';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import { isRecord } from '../kernel/narrow';
 import { createParts } from '../react/createParts';

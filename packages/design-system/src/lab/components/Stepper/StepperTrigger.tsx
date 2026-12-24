@@ -1,13 +1,14 @@
 import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
+
 import { StepperTrigger as StepperTriggerPart } from '@wallarm-org/behaviors/react';
+
 import { stepperTriggerVariants } from '../../../components/Stepper/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useStepperItemContext, useStepperRootContext } from './StepperContext';
 
 export interface StepperTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'>, TestableProps {
   /** `StepperIndicator`, `StepperTitle` and an optional `StepperDescription`. */
   children: ReactNode;
   ref?: Ref<HTMLButtonElement>;

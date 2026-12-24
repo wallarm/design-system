@@ -4,6 +4,10 @@
 // (Review Focus 4) and a lab Tooltip nesting in an item.
 
 import type { ComponentProps, ReactElement, Ref } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -15,10 +19,9 @@ import {
   type PositionOptions,
   topLayer,
 } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { MenuItems } from '@wallarm-org/behaviors/react';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { Button } from '../../../components/Button';
 import * as Ark from '../../../components/DropdownMenu';
 import {
@@ -493,8 +496,9 @@ describe('Keyboard focus', () => {
       ['scrollWidth', 100],
       ['clientWidth', 100],
     ] as const;
-    for (const [key, value] of sizes)
+    for (const [key, value] of sizes) {
       rs.spyOn(Element.prototype, key, 'get').mockReturnValue(value);
+    }
   };
   const openAndTab = async () => {
     const user = userEvent.setup();
@@ -894,7 +898,7 @@ const stories: Record<string, (K: Kit) => ReactElement> = {
   Context: K => (
     <K.DropdownMenu open>
       <K.DropdownMenuContextTrigger asChild>
-        <div className='flex items-center justify-center w-300 h-192 border'>Right click here</div>
+        <div className='flex h-192 w-300 items-center justify-center border'>Right click here</div>
       </K.DropdownMenuContextTrigger>
       {account(K)}
     </K.DropdownMenu>

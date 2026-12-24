@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   accessibleName,
   announce,
@@ -12,6 +12,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cardRecipe, cn, focusRingClasses, listPanelClasses } from '../../../../recipes';
 
 // The primitive of the "createDragPreview" page, as the page writes it: cards that move between
@@ -153,7 +155,7 @@ export default meta;
 const board = 'flex flex-wrap items-start gap-16';
 const lane = cn(
   listPanelClasses,
-  'flex w-240 min-h-160 flex-col gap-8 p-8 transition-colors',
+  'flex min-h-160 w-240 flex-col gap-8 p-8 transition-colors',
   // The lane a drop would land in.
   'data-over:border-border-strong-brand data-over:bg-bg-light-primary',
 );

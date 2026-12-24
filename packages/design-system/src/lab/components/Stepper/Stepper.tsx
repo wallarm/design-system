@@ -1,6 +1,8 @@
 import { type ComponentPropsWithoutRef, type FC, type ReactNode, type Ref, useId } from 'react';
+
 import type { ChangeDetails, StepperReason } from '@wallarm-org/behaviors';
 import { StepperRoot } from '@wallarm-org/behaviors/react';
+
 import { stepperVariants } from '../../../components/Stepper/classes';
 import type { StepperStatusLabels } from '../../../components/Stepper/types';
 import { cn } from '../../../utils/cn';
@@ -17,8 +19,7 @@ export type StepperStepChangeReason = StepperReason;
 export type StepperStepChangeDetails = ChangeDetails<StepperStepChangeReason>;
 
 export interface StepperProps
-  extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>, TestableProps {
   /** Number of steps, 1–6. Required: each `StepperItem` and `StepperContent` takes its `index`. */
   count: number;
   /** Controlled current step, 0-based. Clamped to `[0, count - 1]`. */

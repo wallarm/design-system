@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import type { OTPInputProps as DsOTPInputProps } from '../../../components/InputOTP/OTPInput';
 import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';

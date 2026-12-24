@@ -1,4 +1,5 @@
 import type { DesignSystemMetadata, TokenMetadata } from '@wallarm-org/mcp-core';
+
 import { levenshtein } from './guidelines';
 import { tokenUtilities } from './search-token';
 

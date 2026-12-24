@@ -1,5 +1,5 @@
 import { type ChangeEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   bindPersistentLayer,
   type ChangeDetails,
@@ -23,6 +23,8 @@ import {
   PopoverTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   backdropClasses,
   buttonBaseRecipe,
@@ -63,7 +65,7 @@ const secondary = cn(
 // The DS Popover panel: at least 256px wide, never past the room the positioner measured.
 const content = cn(
   surfaceClasses,
-  'flex min-w-256 max-w-(--available-width) max-h-(--available-height) flex-col gap-12 overflow-auto',
+  'flex max-h-(--available-height) max-w-(--available-width) min-w-256 flex-col gap-12 overflow-auto',
 );
 const backdrop = backdropClasses;
 const dialogPositioner = cn(drawerPositionerRecipe({ isResizing: false }), dialogPositionerClasses);
@@ -238,7 +240,7 @@ export const FocusReturn: StoryFn<typeof meta> = () => {
 // Shows the wrapper in the browser's top layer and keeps it live over modal layers. React 19 runs
 // the cleanup it returns when the element leaves.
 const keepAboveModals = (wrapper: HTMLDivElement | null) => {
-  if (!wrapper) return undefined;
+  if (!wrapper) return;
   wrapper.showPopover();
   const release = bindPersistentLayer(wrapper);
   return () => {

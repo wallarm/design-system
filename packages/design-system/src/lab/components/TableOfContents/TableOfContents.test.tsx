@@ -3,6 +3,7 @@
 // behaviors popover.
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/TableOfContents';
 import * as DsStories from '../../../components/TableOfContents/TableOfContents.stories';
 import { labStory } from '../../testing/labStory';

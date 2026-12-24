@@ -4,8 +4,10 @@
 // nothing out. Ours: the handle, swipe, resize handle, agent and pattern cases; the `modalAbove`
 // and option hand-over (`relays`) cases are left out, as our drawer has no `modalAbove`.
 import { type ComponentProps, useState } from 'react';
+
 import { afterAll, beforeAll, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createAgent } from '../../../agent';
 import type { DrawerApi } from '../../../primitives/drawer/drawerPrimitive';
 import { patternProblems } from '../../../testing';

@@ -4,6 +4,7 @@
 // stub primitive built from `bindFieldName` and `listName`; the list control cases drive
 // `createListControl` through a stub primitive.
 import { afterEach, describe, expect, it, onTestFinished } from '@rstest/core';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import { autocomplete } from '../primitives/autocomplete/autocompletePrimitive';
 import { combobox } from '../primitives/combobox/comboboxPrimitive';

@@ -21,10 +21,10 @@ export const TourMedia = ({ media, type }: TourMediaProps) => {
           loop
           muted
           playsInline
-          className='block w-full h-auto rounded-12'
+          className='block h-auto w-full rounded-12'
         />
       ) : (
-        <img src={media.src} alt={media.alt ?? ''} className='block w-full h-auto' />
+        <img src={media.src} alt={media.alt ?? ''} className='block h-auto w-full' />
       )}
     </div>
   );

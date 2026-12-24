@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { chartParts } from './chartParts';
 import { useChartState } from './useChartState';
 

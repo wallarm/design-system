@@ -1,5 +1,7 @@
 import { createContext, type RefObject, useContext } from 'react';
+
 import type { CalendarApi } from '@wallarm-org/behaviors';
+
 import type { CalendarMode, CalendarOpenChangeReason } from './Calendar';
 
 /** Lab-internal: what the parts of one Calendar share. Not the removed DS `CalendarContextValue`. */

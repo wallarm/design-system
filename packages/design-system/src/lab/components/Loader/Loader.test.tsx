@@ -4,8 +4,10 @@
 // The svg has no data-slot for lookParity to pair by, so the markup is compared whole too.
 
 import type { ReactElement } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Loader';
 import { renderStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';

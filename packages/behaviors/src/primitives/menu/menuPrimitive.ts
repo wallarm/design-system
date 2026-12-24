@@ -774,8 +774,9 @@ export const menu = definePrimitive({
       if (
         target !== el &&
         !(target instanceof viewOf(el).Element && target.closest('[role="menu"]') === el)
-      )
+      ) {
         return;
+      }
       if (event.key === 'Tab') {
         // UI SDK `tab: 'close'`: the whole menu closes and focus moves on from the root's trigger,
         // whose Tab the browser then takes. A modal one always traps.
@@ -1092,8 +1093,16 @@ export const menu = definePrimitive({
           const reference = point
             ? {
                 getBoundingClientRect: () => ({
-                  ...{ x: point.x, y: point.y, left: point.x, top: point.y },
-                  ...{ right: point.x, bottom: point.y, width: 0, height: 0 },
+                  x: point.x,
+                  y: point.y,
+                  left: point.x,
+                  top: point.y,
+                  ...{
+                    right: point.x,
+                    bottom: point.y,
+                    width: 0,
+                    height: 0,
+                  },
                 }),
                 contextElement: contextTrigger ?? trigger() ?? undefined,
               }
@@ -1144,8 +1153,9 @@ export const menu = definePrimitive({
                 event &&
                 isContextPress(event) &&
                 within(contextTrigger, event)
-              )
+              ) {
                 return;
+              }
               setOpen(false, reason, event);
             },
           });
@@ -1273,8 +1283,9 @@ export const menu = definePrimitive({
         // Enter, Space and ArrowDown open on the first item, ArrowUp on the last, as in Ark.
         keydown: (event, ctx) => {
           const at = event.key === 'ArrowUp' ? 'last' : 'first';
-          if (isComposing(event) || !['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key))
+          if (isComposing(event) || !['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) {
             return;
+          }
           event.preventDefault();
           ctx.api.openOn(at, event, triggerFrom(ctx));
         },

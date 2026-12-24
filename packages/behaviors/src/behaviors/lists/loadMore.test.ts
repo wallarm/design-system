@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The first case is UI SDK's "loading more" test (packages/core/test/listbox-rows.test.ts); the rest are ours.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { createLoadMore, type ListStatus } from './loadMore';
 
 afterEach(() => {

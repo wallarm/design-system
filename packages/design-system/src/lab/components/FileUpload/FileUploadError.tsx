@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef, FC, ReactNode, Ref } from 'react';
+
 import { fileUploadErrorClassNames } from '../../../components/FileUpload/classes';
 import { Text } from '../../../components/Text';
 import { OctagonAlert } from '../../../icons';
@@ -9,8 +10,7 @@ import { useRequiredFileUploadRootContext } from './FileUploadContext';
 import { formatRejection } from './lib/formatRejection';
 
 export interface FileUploadErrorProps
-  extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>, TestableProps {
   /** Override a message: called once per (file, reason) pair. */
   children?: (rejection: FileUploadRejection, reason: FileUploadRejectionReason) => ReactNode;
   ref?: Ref<HTMLDivElement>;

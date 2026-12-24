@@ -1,11 +1,13 @@
 import { type PointerEvent, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   createVelocityTracker,
   projectDistance,
   rubberBand,
   solveSpring,
 } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cardRecipe, cn, focusRingClasses } from '../../../../recipes';
 
 // A puck you throw along a track: it follows the pointer, stretches past the ends on a rubber band,

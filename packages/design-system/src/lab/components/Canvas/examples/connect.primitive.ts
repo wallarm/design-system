@@ -10,6 +10,7 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { place } from './surface';
 
 export interface FlowNode {

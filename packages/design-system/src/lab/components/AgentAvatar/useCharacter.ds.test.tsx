@@ -2,8 +2,10 @@
 // and the casts, replaced by narrowing helpers and typed fakes.
 // The engine side of the twin: live, beats, activation, invite, coverage and reduced motion.
 import { createRef, Profiler, StrictMode } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render } from '@testing-library/react';
+
 import { getRuntime, type LiveChar, RUNTIME_KEY } from '../../../lib/agent-characters/runtime';
 import { defined, ofType, query } from '../../testing/dom';
 import { AgentAvatar, AgentAvatarGroup, type AgentAvatarHandle, setAgentMotion } from './index';
@@ -26,10 +28,10 @@ class FakeMql extends EventTarget implements MediaQueryList {
   }
   // The deprecated listener API: the runtime uses addEventListener.
   addListener() {
-    return undefined;
+    return;
   }
   removeListener() {
-    return undefined;
+    return;
   }
 }
 
@@ -219,7 +221,7 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
     let most = 0;
     rt.onFrame = () => {
       let running = 0;
-      for (const cs of clipsOf())
+      for (const cs of clipsOf()) {
         for (const k of cs)
           if (k.act && !k.rel) {
             running++;
@@ -228,6 +230,7 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
               starts.push(t0Of(k));
             }
           }
+      }
       most = Math.max(most, running);
     };
     advance(120_000);
@@ -235,8 +238,9 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
     expect(starts.length).toBeGreaterThan(20);
     expect(most).toBe(2);
     starts.sort((a, b) => a - b);
-    for (const [i, start] of starts.entries())
+    for (const [i, start] of starts.entries()) {
       if (i > 0) expect(start - defined(starts[i - 1])).toBeGreaterThanOrEqual(700);
+    }
   });
 
   it('lets one agent invite at a time, glancing at the cue', () => {
@@ -258,13 +262,14 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
     let invites = 0;
     const seen = new Set<Clip>();
     rt.onFrame = () => {
-      for (const c of rt.live)
+      for (const c of rt.live) {
         for (const k of c.clips)
           if (k.inv && !seen.has(k)) {
             seen.add(k);
             inviters.add(c);
             invites++;
           }
+      }
     };
     advance(40_000);
     rt.onFrame = undefined;
@@ -359,8 +364,9 @@ describe('AgentAvatar live engine review fixes', () => {
       listener: EventListenerOrEventListenerObject | null,
       options?: AddEventListenerOptions | boolean,
     ) {
-      if (this === window || this === document || this === document.documentElement)
+      if (this === window || this === document || this === document.documentElement) {
         added.push(type);
+      }
       add.call(this, type, listener, options);
     };
     try {

@@ -1,5 +1,7 @@
 import { Fragment } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { NumericBadge } from '../../../components/NumericBadge';
 import { HStack, VStack } from '../../../components/Stack';
 import { ChevronDown, CircleDashed } from '../../../icons';

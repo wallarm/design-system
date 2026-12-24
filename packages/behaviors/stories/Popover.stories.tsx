@@ -1,5 +1,5 @@
 import { type ChangeEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type {
   ChangeDetails,
   CloseOptions,
@@ -17,6 +17,8 @@ import {
   PopoverTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { X } from './icons';
 
 const meta = {
@@ -239,8 +241,9 @@ export const ShortcutAndForm: StoryFn<typeof meta> = () => {
     open: boolean,
     details: ChangeDetails<PopoverReason> & CloseOptions,
   ) => {
-    if (!open)
+    if (!open) {
       setResult(`${details.reason}${details.returnValue ? `, ${details.returnValue}` : ''}`);
+    }
   };
 
   return (

@@ -10,7 +10,9 @@ import {
   useId,
   useRef,
 } from 'react';
+
 import { useMergedRef, useShortcut } from '@wallarm-org/behaviors/react';
+
 import { Kbd } from '../../../components/Kbd';
 import {
   navRailItemCompactLabelClassName,
@@ -89,7 +91,7 @@ export const NavRailItem: FC<NavRailItemProps> = ({
         )}
       </span>
       {mode === 'expanded' && (
-        <span className='truncate whitespace-nowrap transition-[opacity,width] duration-200 pl-8'>
+        <span className='truncate pl-8 whitespace-nowrap transition-[opacity,width] duration-200'>
           {label}
         </span>
       )}

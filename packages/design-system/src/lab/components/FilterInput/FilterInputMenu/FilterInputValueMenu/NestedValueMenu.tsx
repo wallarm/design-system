@@ -1,4 +1,5 @@
 import { type FC, Fragment, useLayoutEffect, useRef } from 'react';
+
 import {
   buildValueMenuSections,
   type ValueMenuRow,

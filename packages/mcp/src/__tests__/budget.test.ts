@@ -4,10 +4,10 @@ import { fileURLToPath } from 'url';
 
 import { describe, expect, it } from '@rstest/core';
 import { designSystemMetadataSchema, guidelinesMetadataSchema } from '@wallarm-org/mcp-core';
+
 import { behaviorsIndex, loadBehaviors } from '../behaviors';
 import { getBehaviorsGuideText } from '../tools/behaviors-guide';
 import { checkComponentText } from '../tools/check-component';
-
 import { paginate, RESPONSE_LIMIT } from '../tools/format';
 import { getBehaviorText } from '../tools/get-behavior';
 import {
@@ -83,16 +83,18 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
   });
 
   it('every list of guarantees and every composition stays under the limit', () => {
-    for (const c of metadata.components)
+    for (const c of metadata.components) {
       for (const text of allPages(
         page => getGuaranteesText(metadata, undefined, c.name, page) ?? '',
       ))
         expect(text.length).toBeLessThanOrEqual(RESPONSE_LIMIT);
+    }
     const compositions = { name: 'compositions', examples: metadata.compositions ?? [] };
     expect(compositions.examples.length).toBeGreaterThan(0);
-    for (const { name } of compositions.examples)
+    for (const { name } of compositions.examples) {
       for (const text of allPages(page => getExampleText(compositions, name, page)))
         expect(text.length).toBeLessThanOrEqual(RESPONSE_LIMIT);
+    }
   });
 
   it('every token category stays under the limit', () => {
@@ -231,19 +233,22 @@ describe.skipIf(!hasRealBehaviors)('response budget (real behaviors metadata)', 
     if (!loaded) return;
     const { metadata, skill } = loaded;
     expect(skill.map(s => s.topic)).toContain('skill/create-component');
-    for (const p of metadata.primitives)
+    for (const p of metadata.primitives) {
       for (const section of [undefined, ...PRIMITIVE_SECTIONS])
         under(page => getPrimitiveText(metadata, p.name, section, page));
-    for (const p of metadata.primitives)
+    }
+    for (const p of metadata.primitives) {
       under(page => getGuaranteesText(noComponents, metadata, p.name, page) ?? '');
+    }
     for (const b of metadata.behaviors) under(page => getBehaviorText(metadata, b.name, page));
     for (const name of ['list-data', 'menu-data']) {
       under(page => getPrimitiveText(metadata, name, 'schema', page));
       expect(getPrimitiveText(metadata, name, 'schema')).not.toContain('Page 1/');
     }
     under(() => getBehaviorsGuideText(metadata.guides, skill));
-    for (const g of [...metadata.guides, ...skill])
+    for (const g of [...metadata.guides, ...skill]) {
       under(page => getBehaviorsGuideText(metadata.guides, skill, g.topic, page));
+    }
     expect(searchPrimitives(metadata, 'tab list')[0]?.name).toBe('tabs');
     expect(behaviorsIndex(loaded).length).toBeLessThanOrEqual(RESPONSE_LIMIT);
   });
@@ -256,11 +261,13 @@ describe.skipIf(!hasRealMetadata)('response budget (real recipes)', () => {
       : {};
     expect(recipes.length).toBeGreaterThan(0);
     expect(getRecipeText(recipes).length).toBeLessThanOrEqual(RESPONSE_LIMIT);
-    for (const r of recipes)
+    for (const r of recipes) {
       expect(getRecipeText(recipes, r.name).length).toBeLessThanOrEqual(RESPONSE_LIMIT);
-    for (const repo of ['consumer', 'design-system'] as const)
+    }
+    for (const repo of ['consumer', 'design-system'] as const) {
       expect(
         checkComponentText('src/components/Rating/Rating.tsx', repo).length,
       ).toBeLessThanOrEqual(RESPONSE_LIMIT);
+    }
   });
 });

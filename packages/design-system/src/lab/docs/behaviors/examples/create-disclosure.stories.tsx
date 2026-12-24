@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   bindPanel,
   type ChangeDetails,
@@ -10,6 +10,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ChevronDown } from '../../../../icons';
 import { accordionTriggerRecipe, buttonBaseRecipe, buttonRecipe, cn } from '../../../../recipes';
 
@@ -194,7 +196,7 @@ const chevron = cn(
 // bindPanel writes --panel-height; the panel animates it from 0 on enter and to 0 on exit.
 const panel = cn(
   'h-(--panel-height) overflow-hidden transition-[height] duration-200 ease-out',
-  'motion-reduce:transition-none data-starting-style:h-0 data-ending-style:h-0',
+  'data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none',
 );
 // Padding goes on an inner box: the panel's own height animates from 0.
 const body = 'px-12 pb-12 pt-4 text-sm text-text-secondary';

@@ -7,9 +7,11 @@
 // - AvatarName "no data-scope=tooltip" (`:263`) → no tooltip trigger state on the name and no
 //   tooltip on hover (the lab Tooltip sets no data-scope).
 import { type FC, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, type Mock, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { AgentAvatar } from '../../../components/AgentAvatar';
 import { Attribute, AttributeLabel, AttributeValue } from '../../../components/Attribute';
 import * as DsAvatar from '../../../components/Avatar';
@@ -1034,7 +1036,7 @@ describe('E2E scenarios in jsdom (HoverCard.e2e.ts:99-243)', () => {
 // The same fixtures on both kits: the lab parts, lab Avatar and lab OverflowTooltip, or the DS ones.
 type LabKit = typeof LabIndex & typeof LabAvatar & typeof LabOverflowTooltip;
 type DsKit = typeof DsIndex & typeof DsAvatar & typeof DsOverflowTooltip;
-type Kit = { [N in keyof LabKit & keyof DsKit]: LabKit[N] | DsKit[N] };
+type Kit = { [N in keyof LabKit]: LabKit[N] | DsKit[N] };
 const LAB: Kit = { ...LabIndex, ...LabAvatar, ...LabOverflowTooltip };
 const DS: Kit = { ...DsIndex, ...DsAvatar, ...DsOverflowTooltip };
 
@@ -1143,10 +1145,12 @@ const hoverOpen = async () => {
   expect(screen.getByTestId('card--content')).toHaveAttribute('data-state', 'open');
   const unslotted = (selector: string) =>
     document.querySelectorAll(`${selector}:not([data-scope]):not([data-slot])`);
-  for (const el of unslotted('[data-testid="card--trigger"]'))
+  for (const el of unslotted('[data-testid="card--trigger"]')) {
     el.setAttribute('data-slot', 'hover-card-trigger');
-  for (const el of unslotted('[data-testid="card--team"] .truncate'))
+  }
+  for (const el of unslotted('[data-testid="card--team"] .truncate')) {
     el.setAttribute('data-slot', 'tooltip-trigger');
+  }
 };
 
 describe('Look parity with components/HoverCard', () => {

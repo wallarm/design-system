@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from '@rstest/core';
+
 import { timeScale, timeTicks } from './timeScale';
 
 const HOUR = 3_600_000;

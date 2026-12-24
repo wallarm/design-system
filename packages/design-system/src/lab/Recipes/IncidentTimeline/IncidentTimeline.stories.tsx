@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { announce } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 // The story is named after the component, so the root comes in under another name.
 import {
   IncidentTimelineBar,

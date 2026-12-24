@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { bindFindable, bindPanel } from './panel';
 import { animateIn, animateOut, animateOutTogether } from './presence';
 

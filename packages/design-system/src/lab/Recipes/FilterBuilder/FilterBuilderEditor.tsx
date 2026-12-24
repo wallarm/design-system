@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
+
 import { inputHints } from '@wallarm-org/behaviors';
 import { TokenInputEditor } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { editorClasses } from './classes';
 

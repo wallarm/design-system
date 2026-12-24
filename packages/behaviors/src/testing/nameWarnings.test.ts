@@ -1,4 +1,5 @@
 import { expect, it, rs } from '@rstest/core';
+
 import { collectNameWarnings } from './nameWarnings';
 
 const NAME =

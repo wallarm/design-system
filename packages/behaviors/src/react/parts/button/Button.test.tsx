@@ -3,10 +3,12 @@
 // packages/react/test/button.test.tsx and packages/core/test/svg-button-keys.test.ts. Ours: the
 // `pending` option, the type default, fieldsets, no data-state, and the tooltip trigger composition.
 import type { ComponentProps, MouseEvent } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import { setAnnouncer } from '../../../behaviors/platform/announce';
 import { withSource } from '../../../kernel/source';
 import { Root as TooltipRoot, Trigger as TooltipTrigger } from '../tooltip/Tooltip';

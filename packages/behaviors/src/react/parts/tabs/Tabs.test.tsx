@@ -12,10 +12,12 @@ import {
   StrictMode,
   useState,
 } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import { checkPattern, patternProblems } from '../../../testing';
 import type { Assignable } from '../../../testing/typeEquals';
 import { Content, Indicator, List, Root, Trigger } from './Tabs';
@@ -138,11 +140,12 @@ function captureAnalyticsClicks() {
   const listener = (event: Event) => {
     const target =
       event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
-    if (target)
+    if (target) {
       captured(
         target.getAttribute('data-analytics-id'),
         target.getAttribute('data-analytics-props'),
       );
+    }
   };
   document.addEventListener('click', listener, true);
   listeners.push(listener);
@@ -929,8 +932,9 @@ describe('Tabs indicator', () => {
     const seen: (string | null)[] = [];
     const write = indicator.style.setProperty.bind(indicator.style);
     indicator.style.setProperty = (...args) => {
-      if (args[0] === '--left' && indicator.style.getPropertyValue('--left') !== args[1])
+      if (args[0] === '--left' && indicator.style.getPropertyValue('--left') !== args[1]) {
         seen.push(indicator.getAttribute('data-activation-direction'));
+      }
       write(...args);
     };
     await user.click(screen.getByRole('tab', { name: 'Tab b' }));
@@ -1032,8 +1036,9 @@ describe('Tabs panels (UI SDK c0159a7b keepMounted, exit and direction)', () => 
       screen.getByRole('tablist'),
       tab('a'),
       ...screen.getAllByTestId('tabs--content'),
-    ])
+    ]) {
       expect(el).toHaveAttribute('data-activation-direction', 'left');
+    }
     await user.click(tab('c'));
     expect(screen.getByRole('tablist')).toHaveAttribute('data-activation-direction', 'right');
   });

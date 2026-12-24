@@ -16,10 +16,7 @@ export { CalendarApplyButton, type CalendarApplyButtonProps } from './CalendarAp
 export { CalendarBody, type CalendarBodyProps } from './CalendarBody';
 export { CalendarContent, type CalendarContentProps } from './CalendarContent';
 export { CalendarFooter, type CalendarFooterProps } from './CalendarFooter';
-export {
-  CalendarFooterControls,
-  type CalendarFooterControlsProps,
-} from './CalendarFooterControls';
+export { CalendarFooterControls, type CalendarFooterControlsProps } from './CalendarFooterControls';
 export { CalendarGrids, type CalendarGridsProps } from './CalendarGrids';
 export { CalendarInputHeader, type CalendarInputHeaderProps } from './CalendarInputHeader';
 export { CalendarKeyboardHints, type CalendarKeyboardHintsProps } from './CalendarKeyboardHints';

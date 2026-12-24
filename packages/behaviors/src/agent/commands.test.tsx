@@ -1,8 +1,10 @@
 // Agent commands for a trigger menu (L2-05, ours): the page's components and their actions as
 // trigger menu items, filtered by a sync `permits` and never by `allow`.
 import { useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
+
 import type { TriggerMenuDataItem } from '../primitives/triggerMenu/triggerMenuPrimitive';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Dialog from '../react/parts/dialog/Dialog';

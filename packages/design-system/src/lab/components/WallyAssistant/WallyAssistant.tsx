@@ -1,5 +1,6 @@
 // components/WallyAssistant/WallyAssistant.tsx on the lab twins: only the import lines change.
 import type { FC, ReactNode, Ref } from 'react';
+
 import {
   useApprovalDockFocus,
   useChatLabels,
@@ -98,8 +99,7 @@ export interface WallyAssistantOwnProps extends Omit<ChatViewConfig, 'status'> {
 }
 
 export interface WallyAssistantProps
-  extends Omit<ChatProps, WallyAssistantReservedProps>,
-    WallyAssistantOwnProps {}
+  extends Omit<ChatProps, WallyAssistantReservedProps>, WallyAssistantOwnProps {}
 
 /**
  * The closed Wally panel (Figma 2:42): data and callbacks in, the whole chat out. A composition of

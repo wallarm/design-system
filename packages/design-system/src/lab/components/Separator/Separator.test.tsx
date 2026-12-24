@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsField from '../../../components/Field';
 import * as DsIndex from '../../../components/Separator';
 import type { SeparatorProps as DsSeparatorProps } from '../../../components/Separator/Separator';
@@ -95,7 +96,7 @@ describe('DS oracle', () => {
 });
 
 describe('look parity with components/Separator', () => {
-  for (const orientation of ['horizontal', 'vertical'] as const)
+  for (const orientation of ['horizontal', 'vertical'] as const) {
     for (const decorative of [true, false])
       it(`${orientation}, decorative ${decorative}`, async () => {
         // The DS root has no data-slot of its own; lookParity pairs elements by it.
@@ -116,6 +117,7 @@ describe('look parity with components/Separator', () => {
           ),
         ).toBe('');
       });
+  }
 });
 
 describe('Public API', () => {

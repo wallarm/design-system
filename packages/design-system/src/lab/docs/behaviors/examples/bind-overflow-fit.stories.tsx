@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { bindOverflowFit } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn, tagRecipe } from '../../../../recipes';
 
 // The example of the "bindOverflowFit" page: a row of tags that folds into "+N".

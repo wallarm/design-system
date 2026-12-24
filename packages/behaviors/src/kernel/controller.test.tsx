@@ -2,8 +2,10 @@
 // A controller swapped for another lets go of the instance, so it never
 // drives a component it was taken from (`controller-swap.test.ts`, on a test primitive in React).
 import { Activity } from 'react';
+
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import type { DialogApi } from '../primitives/dialog/dialogPrimitive';
 import { createParts } from '../react/createParts';
 import * as Dialog from '../react/parts/dialog/Dialog';

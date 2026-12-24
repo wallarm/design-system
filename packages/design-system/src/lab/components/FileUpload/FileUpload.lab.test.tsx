@@ -1,5 +1,8 @@
 // The lab FileUpload beyond the DS ports: look parity with the DS stories, the lab Field wiring.
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type {
@@ -8,13 +11,12 @@ import type {
   FileInputReason,
   FileRejectionReason,
 } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+
+import * as Lab from '.';
 import * as Ds from '../../../components/FileUpload';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Field, FieldDescription, FieldLabel } from '../Field';
-import * as Lab from '.';
 import { drop, hiddenInput, makeFile, pick } from './FileUpload.test.helpers';
 
 type Kit = typeof Lab | typeof Ds;

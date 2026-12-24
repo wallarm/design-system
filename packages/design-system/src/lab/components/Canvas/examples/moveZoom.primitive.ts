@@ -8,6 +8,7 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { bindMoveItem } from './surface';
 
 export interface CanvasState {

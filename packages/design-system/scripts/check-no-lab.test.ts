@@ -1,8 +1,10 @@
-// @rstest-environment node
-import { afterEach, describe, expect, it } from '@rstest/core';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
+// @rstest-environment node
+import { afterEach, describe, expect, it } from '@rstest/core';
+
 import { noLabProblems } from './noLabProblems';
 
 const dirs: string[] = [];

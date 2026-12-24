@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { defined } from '../../testing/dom';
 import { createListCollection, type SelectDataItem } from './collection';
 

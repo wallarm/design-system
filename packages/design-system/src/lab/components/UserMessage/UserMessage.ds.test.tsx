@@ -2,8 +2,9 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { TestIdProvider } from '../../../utils/testId';
+
 import { UserMessage, UserMessageBubble, UserMessageShowMore } from '.';
+import { TestIdProvider } from '../../../utils/testId';
 
 /**
  * jsdom has no layout: fake text whose content is 400px tall. Clamped, its box is

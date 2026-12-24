@@ -98,17 +98,17 @@ function toPercent(
   units?: number | Partial<SizeUnits>,
 ) {
   if (size === undefined) {
-    return undefined;
+    return;
   }
   const value = typeof size === 'number' ? size : parseFloat(size);
   if (Number.isNaN(value)) {
-    return undefined;
+    return;
   }
   if (typeof size === 'number' || !isAbsolute(size)) {
     return value;
   }
   if (space <= 0) {
-    return undefined;
+    return;
   }
   const unit = unitOf(size);
   return ((unit ? value * unitsOf(units)[unit] : value) / space) * 100;

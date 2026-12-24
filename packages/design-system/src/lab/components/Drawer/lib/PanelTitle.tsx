@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, ReactElement } from 'react';
+
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
 import { usePanel } from './PanelContext';
@@ -19,8 +20,8 @@ export function PanelTitle({
       {...props}
       data-testid={testId}
       className={cn(
-        'flex-1 min-w-0 col-start-1 row-start-1',
-        'font-sans-display font-medium text-lg leading-28',
+        'col-start-1 row-start-1 min-w-0 flex-1',
+        'font-sans-display text-lg leading-28 font-medium',
         'text-text-primary',
         className,
       )}

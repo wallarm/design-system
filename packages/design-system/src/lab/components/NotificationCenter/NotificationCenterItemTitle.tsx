@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, FC, MouseEvent, Ref } from 'react';
+
 import { Slot, Slottable } from '@radix-ui/react-slot';
+
 // The DS file: an `li` and its unread context, no Ark.
 import { useNotificationCenterItemUnread } from '../../../components/NotificationCenter/NotificationCenterItem';
 import { cn } from '../../../utils/cn';
@@ -7,8 +9,7 @@ import { type TestableProps, useTestId } from '../../../utils/testId';
 import { usePopoverOpen } from '../Popover';
 
 export interface NotificationCenterItemTitleProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    TestableProps {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Render your own element, e.g. a router link or `<a href>`. */
   asChild?: boolean;

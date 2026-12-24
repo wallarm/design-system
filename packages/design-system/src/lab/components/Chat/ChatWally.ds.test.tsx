@@ -1,10 +1,11 @@
 // components/Chat/ChatWally.test.tsx on the lab twin: only the import lines change.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
+import { ChatGreeting, ChatHeaderTitle } from '.';
 import { RUNTIME_KEY } from '../../../lib/agent-characters/runtime';
 import { setAgentMotion } from '../AgentAvatar';
 import { WallySkeleton } from '../WallySkeleton';
-import { ChatGreeting, ChatHeaderTitle } from '.';
 
 // WDS-203: Wally as its character in the chat (07 §8 step 4, 05 §3.2).
 const fresh = () => {
@@ -50,8 +51,9 @@ class FakeIO implements IntersectionObserver {
 /** The greeting's own observer (the runtime has one for live characters too). */
 const enterView = () =>
   act(() => {
-    for (const o of observers.filter(x => x.options?.threshold === 0.6))
+    for (const o of observers.filter(x => x.options?.threshold === 0.6)) {
       o.cb([new FakeEntry(o.el ?? document.body)], o.observer);
+    }
   });
 const advance = (ms: number) =>
   act(() => {

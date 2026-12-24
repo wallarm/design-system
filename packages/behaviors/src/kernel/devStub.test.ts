@@ -1,5 +1,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
+
 import { DEV } from '#dev';
+
 import * as dev from './dev';
 import * as stub from './devStub';
 

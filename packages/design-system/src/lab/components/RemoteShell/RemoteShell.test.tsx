@@ -4,6 +4,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { edgeNavConfig, StoryRouter } from '../../../components/AppShell/story-content';
 import * as DsIndex from '../../../components/RemoteShell';
 import * as DsStories from '../../../components/RemoteShell/RemoteShell.stories';
@@ -33,8 +34,9 @@ describe('Public API', () => {
       'pushPathname',
       'useLocationPathname',
       'useRemoteShellContext',
-    ] as const)
+    ] as const) {
       expect(LabIndex[name]).toBe(DsIndex[name]);
+    }
     expect(LabIndex.RemoteShellBreadcrumb).not.toBe(DsIndex.RemoteShellBreadcrumb);
     expect(LabIndex.RemoteShellPanel).not.toBe(DsIndex.RemoteShellPanel);
   });
@@ -57,8 +59,9 @@ describe('Look parity with components/RemoteShell stories', () => {
   // their ButtonRoot writes (the DS Link has none); Link.test.tsx compares them, so drop it here.
   const mounted = async () => {
     await screen.findByRole('navigation');
-    for (const link of document.querySelectorAll('a[data-slot=button]'))
+    for (const link of document.querySelectorAll('a[data-slot=button]')) {
       link.removeAttribute('data-slot');
+    }
   };
   it('Basic', async () => {
     expect(await lookParity(labStory(Stories.Basic), ds, { ...opts, prepare: mounted })).toBe('');

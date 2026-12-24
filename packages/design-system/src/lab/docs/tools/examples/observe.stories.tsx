@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   createAgent,
   createHistory,
@@ -26,6 +26,8 @@ import {
   SwitchRoot,
   SwitchThumb,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check } from '../../../../icons';
 import {
   buttonBaseRecipe,
@@ -53,7 +55,7 @@ const checkIcon = 'group-not-data-[state=checked]:hidden';
 // The DS Switch look, as on the Switch page: there is no switch recipe yet.
 const switchRoot = 'flex items-center gap-x-8 font-sans not-data-disabled:cursor-pointer';
 const switchControl = cn(
-  'relative my-2 flex h-20 w-34 items-center self-start overflow-hidden rounded-8 overlay transition-all',
+  'overlay relative my-2 flex h-20 w-34 items-center self-start overflow-hidden rounded-8 transition-all',
   'bg-component-switcher-bg data-[state=checked]:bg-bg-fill-brand',
   'data-hover:not-data-active:data-[state=unchecked]:overlay-states-primary-hover',
   'data-active:data-[state=unchecked]:overlay-states-primary-pressed',
@@ -69,12 +71,12 @@ const switchThumb = cn(
 // The DS Slider look, as on the Slider page.
 const sliderRoot = 'relative flex w-300 touch-none select-none items-center gap-8';
 const sliderControl = cn(
-  'relative flex w-full grow items-center py-8 cursor-pointer',
+  'relative flex w-full grow cursor-pointer items-center py-8',
   'data-dragging:cursor-grabbing',
 );
 const sliderRange = cn(
   sliderRangeClasses,
-  'absolute left-(--slider-range-start) right-[calc(100%-var(--slider-range-end))]',
+  'absolute right-[calc(100%-var(--slider-range-end))] left-(--slider-range-start)',
 );
 const sliderBox = 'absolute inset-y-0 inset-x-6 flex items-center';
 const sliderThumb = cn(

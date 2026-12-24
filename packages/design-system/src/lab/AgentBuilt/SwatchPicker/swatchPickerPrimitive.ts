@@ -8,6 +8,7 @@ import {
   type RovingFocusMoveContext,
   slotProps,
 } from '@wallarm-org/behaviors';
+
 import type { badgeRecipe } from '../../../recipes';
 
 /** The DS categorical colors (`Badge`'s `color`). */
@@ -78,7 +79,7 @@ const gridMove = (event: KeyboardEvent, { from, items, rtl }: RovingFocusMoveCon
   }
   const row = rows.findIndex(r => r.some(item => item.key === from.key));
   const column = rows[row]?.findIndex(item => item.key === from.key) ?? -1;
-  if (row < 0 || column < 0) return undefined;
+  if (row < 0 || column < 0) return;
   const corner = event.ctrlKey || event.metaKey;
   const last = rows.length - 1;
   const targets: Record<string, [number, number]> = {
@@ -90,12 +91,13 @@ const gridMove = (event: KeyboardEvent, { from, items, rtl }: RovingFocusMoveCon
     End: corner ? [last, Infinity] : [row, Infinity],
   };
   const to = targets[event.key];
-  if (!to) return undefined;
+  if (!to) return;
   const target = rows[to[0]];
   if (!target || to[1] < 0) return from.key;
   // A short last row: down from a column it lacks lands on its last swatch.
-  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
     return target[to[1]]?.key ?? from.key;
+  }
   return target[Math.min(to[1], target.length - 1)]?.key ?? from.key;
 };
 

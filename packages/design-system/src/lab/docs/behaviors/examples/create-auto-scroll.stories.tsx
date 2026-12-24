@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   announce,
   bindDrag,
@@ -20,6 +19,8 @@ import {
   type TransferLists,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Book, GripVertical } from '../../../../icons';
 import {
   badgeRecipe,
@@ -48,7 +49,7 @@ const row = cn(
   'aria-selected:not-data-dragging:-outline-offset-1 aria-selected:not-data-dragging:outline-border-brand',
   'aria-selected:not-data-dragging:bg-bg-light-brand!',
   'data-dragging:bg-bg-light-brand! data-dragging:text-text-secondary data-dragging:outline-1',
-  'data-dragging:outline-dashed data-dragging:-outline-offset-1 data-dragging:outline-border-brand',
+  'data-dragging:-outline-offset-1 data-dragging:outline-border-brand data-dragging:outline-dashed',
   'data-drag-preview:bg-bg-surface-2! data-drag-preview:text-text-primary! data-drag-preview:shadow-lg',
   'data-drag-preview:ring-1 data-drag-preview:ring-border-primary-light',
 );
@@ -154,13 +155,13 @@ const CHAPTERS = Array.from({ length: 24 }, (_, index) => `Chapter ${index + 1}`
 const bookmarkButton = cn(
   buttonBaseRecipe(sizes),
   buttonRecipe({ variant: 'outline', color: 'neutral' }),
-  'cursor-grab self-start data-drag-preview:shadow-lg data-drag-preview:-rotate-2',
+  'cursor-grab self-start data-drag-preview:-rotate-2 data-drag-preview:shadow-lg',
 );
 const chapterList = cn(listPanelClasses, 'flex h-[220px] flex-col gap-1 overflow-y-auto p-6');
 const chapterRow = cn(
   menuItemRecipe({ variant: 'default', inset: false }),
   'shrink-0 cursor-default',
-  'data-over:bg-bg-light-brand! data-over:outline-1 data-over:outline-dashed data-over:outline-border-brand',
+  'data-over:bg-bg-light-brand! data-over:outline-1 data-over:outline-border-brand data-over:outline-dashed',
   "data-bookmarked:after:ms-auto data-bookmarked:after:text-xs data-bookmarked:after:text-text-brand data-bookmarked:after:content-['Bookmarked']",
 );
 
@@ -260,7 +261,7 @@ const UpNext = createParts(upNext, { root: 'div', list: 'div', episode: 'div', h
 
 const queueList = cn(
   listPanelClasses,
-  'flex h-[260px] flex-col gap-1 overflow-y-auto scroll-py-8 p-6',
+  'flex h-[260px] scroll-py-8 flex-col gap-1 overflow-y-auto p-6',
 );
 const grip = 'flex shrink-0 cursor-grab text-icon-secondary [&_svg]:icon-xs';
 
@@ -589,7 +590,7 @@ const dayPlan = definePrimitive({
 
 const Day = createParts(dayPlan, { root: 'div', hours: 'div', hour: 'div', event: 'div' });
 
-const hourList = cn(listPanelClasses, 'flex h-[240px] flex-col overflow-y-auto scroll-py-8');
+const hourList = cn(listPanelClasses, 'flex h-[240px] scroll-py-8 flex-col overflow-y-auto');
 const hourRow = cn(
   'flex min-h-40 shrink-0 items-center gap-8 border-b border-border-primary-light px-8',
   'data-over:bg-bg-light-brand',
@@ -598,7 +599,7 @@ const time = 'w-40 shrink-0 text-xs text-text-secondary tabular-nums';
 const eventChip = cn(
   focusRingClasses,
   'flex-1 cursor-grab rounded-6 bg-bg-light-info px-8 py-4 text-sm text-text-primary',
-  'data-dragging:opacity-40 data-drag-preview:shadow-lg data-drag-preview:opacity-100',
+  'data-drag-preview:opacity-100 data-drag-preview:shadow-lg data-dragging:opacity-40',
 );
 
 function DayHours() {

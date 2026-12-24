@@ -1,8 +1,10 @@
 import { useRef } from 'react';
+
 import { useVirtualizer as useDsVirtualizer } from '@tanstack/react-virtual';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { VirtualItem } from '@wallarm-org/behaviors';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { HStack, VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { cn } from '../../../utils/cn';
@@ -47,7 +49,7 @@ export const Vertical: StoryFn<typeof meta> = () => (
   <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <div className='w-320 h-320 overflow-hidden'>
+      <div className='h-320 w-320 overflow-hidden'>
         <ScrollArea data-testid='scroll-area'>
           <ScrollAreaViewport>
             <ScrollAreaContent>
@@ -68,7 +70,7 @@ export const Vertical: StoryFn<typeof meta> = () => (
     {/* DS: Vertical (from components/ScrollArea/ScrollArea.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <div className='w-320 h-320 overflow-hidden'>
+      <div className='h-320 w-320 overflow-hidden'>
         <DS.ScrollArea>
           <DS.ScrollAreaViewport>
             <DS.ScrollAreaContent>
@@ -78,7 +80,7 @@ export const Vertical: StoryFn<typeof meta> = () => (
                   return (
                     <div
                       key={value}
-                      className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info h-40 w-full'
+                      className='flex h-40 w-full items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'
                     >
                       {value}
                     </div>
@@ -100,7 +102,7 @@ export const Horizontal: StoryFn<typeof meta> = () => (
   <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <div className='w-320 h-320 overflow-hidden'>
+      <div className='h-320 w-320 overflow-hidden'>
         <ScrollArea data-testid='scroll-area'>
           <ScrollAreaViewport>
             <ScrollAreaContent>
@@ -121,7 +123,7 @@ export const Horizontal: StoryFn<typeof meta> = () => (
     {/* DS: Horizontal (from components/ScrollArea/ScrollArea.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <div className='w-320 h-320 overflow-hidden'>
+      <div className='h-320 w-320 overflow-hidden'>
         <DS.ScrollArea>
           <DS.ScrollAreaViewport>
             <DS.ScrollAreaContent>
@@ -131,7 +133,7 @@ export const Horizontal: StoryFn<typeof meta> = () => (
                   return (
                     <div
                       key={value}
-                      className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info h-320 w-40'
+                      className='flex h-320 w-40 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'
                     >
                       {value}
                     </div>
@@ -170,7 +172,7 @@ export const Virtualized: StoryFn<typeof meta> = () => {
     <DS.VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='w-320 h-320 overflow-hidden'>
+        <div className='h-320 w-320 overflow-hidden'>
           <ScrollArea data-testid='scroll-area'>
             <ScrollAreaViewport ref={virtualizer.connect}>
               <ScrollAreaContent className='h-auto min-h-full'>
@@ -195,7 +197,7 @@ export const Virtualized: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='w-320 h-320 overflow-hidden'>
+        <div className='h-320 w-320 overflow-hidden'>
           <DS.ScrollArea>
             <DS.ScrollAreaViewport ref={scrollRef}>
               <DS.ScrollAreaContent className='h-auto min-h-full'>
@@ -206,7 +208,7 @@ export const Virtualized: StoryFn<typeof meta> = () => {
                       className='absolute top-0 left-0 w-full pb-4'
                       style={{ height: item.size, transform: `translateY(${item.start}px)` }}
                     >
-                      <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info h-full w-full'>
+                      <div className='flex h-full w-full items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
                         {item.index + 1}
                       </div>
                     </div>
@@ -225,7 +227,7 @@ export const Virtualized: StoryFn<typeof meta> = () => {
 
 /** Lab only: both bars and the corner, sized while both axes overflow. */
 export const Both: StoryFn<typeof meta> = () => (
-  <div className='w-320 h-320 overflow-hidden'>
+  <div className='h-320 w-320 overflow-hidden'>
     <ScrollArea data-testid='scroll-area'>
       <ScrollAreaViewport>
         <ScrollAreaContent>
@@ -251,7 +253,7 @@ export const Both: StoryFn<typeof meta> = () => (
 
 /** Lab only: an area inside an area; each shows its own thumb only (O6). */
 export const Nested: StoryFn<typeof meta> = () => (
-  <div className='w-320 h-320 overflow-hidden'>
+  <div className='h-320 w-320 overflow-hidden'>
     <ScrollArea data-testid='outer'>
       <ScrollAreaViewport>
         {/* !min-w-0: the content's fit-content min-width (O3) would grow to the inner row. */}
@@ -300,7 +302,7 @@ export const RTL: StoryFn<typeof meta> = () => (
     <VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='w-320 h-320 overflow-hidden'>
+        <div className='h-320 w-320 overflow-hidden'>
           <ScrollArea data-testid='scroll-area'>
             <ScrollAreaViewport>
               <ScrollAreaContent>
@@ -321,7 +323,7 @@ export const RTL: StoryFn<typeof meta> = () => (
       {/* DS: Vertical (from components/ScrollArea/ScrollArea.stories.tsx) */}
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='w-320 h-320 overflow-hidden'>
+        <div className='h-320 w-320 overflow-hidden'>
           <DS.ScrollArea>
             <DS.ScrollAreaViewport>
               <DS.ScrollAreaContent>
@@ -331,7 +333,7 @@ export const RTL: StoryFn<typeof meta> = () => (
                     return (
                       <div
                         key={value}
-                        className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info h-40 w-full'
+                        className='flex h-40 w-full items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'
                       >
                         {value}
                       </div>

@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { dashboardGrid } from './dashboardGridPrimitive';
 
 export const DashboardGridParts = createParts(dashboardGrid, {

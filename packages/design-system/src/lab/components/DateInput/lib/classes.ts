@@ -1,9 +1,10 @@
 import { cva } from 'class-variance-authority';
+
 import { cn } from '../../../../utils/cn';
 
 // Copied verbatim from DS `TemporalCore/TemporalSegment.tsx:18-45` (that file reaches react-aria).
 export const segmentVariants = cva(
-  cn('relative outline-none text-left', 'font-sans text-sm transition-all', 'focus:outline-none'),
+  cn('relative text-left outline-none', 'font-sans text-sm transition-all', 'focus:outline-none'),
   {
     variants: {
       isPlaceholder: {
@@ -12,11 +13,11 @@ export const segmentVariants = cva(
       },
       disabled: {
         true: 'cursor-not-allowed',
-        false: 'hover:bg-states-primary-default-alt cursor-text',
+        false: 'cursor-text hover:bg-states-primary-default-alt',
       },
       type: {
         literal:
-          'text-text-primary select-none hover:bg-transparent focus:bg-transparent rounded-2',
+          'rounded-2 text-text-primary select-none hover:bg-transparent focus:bg-transparent',
         editable: 'px-1 focus:bg-bg-fill-brand focus:text-text-primary-alt',
       },
     },
@@ -30,7 +31,7 @@ export const segmentVariants = cva(
 
 // Copied verbatim from DS `TemporalCore/TemporalSegmentGroup.tsx:19-31`: the literals DS inserts.
 export const literalVariants = cva(
-  'relative outline-none text-left font-sans text-sm text-text-primary select-none',
+  'relative text-left font-sans text-sm text-text-primary outline-none select-none',
   {
     variants: {
       disabled: {
@@ -71,8 +72,8 @@ export const literalClass = (origin: 'ds' | 'locale', disabled: boolean) =>
 export const clearClass = cn(
   'inline-flex items-center justify-center',
   'icon-md text-icon-primary',
-  'bg-transparent p-0 border-0',
+  'border-0 bg-transparent p-0',
   'cursor-pointer',
-  'disabled:opacity-50 disabled:cursor-not-allowed',
-  'outline-none focus-visible:ring-3 focus-visible:ring-focus-primary rounded-4',
+  'disabled:cursor-not-allowed disabled:opacity-50',
+  'rounded-4 outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
 );

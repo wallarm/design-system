@@ -1,5 +1,6 @@
 // The DS oracle: components/CodeEditor/engine/linesGutters.integration.test.ts, run on the lab twin; only imports change.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import {
   PREFIX_GUTTER_CLASS,
   STICK_GUTTER_CLASS,

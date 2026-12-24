@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+
 import { collapsible } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
 

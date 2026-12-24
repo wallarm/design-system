@@ -3,6 +3,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { setAnnouncer } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, drag, fixture, formatReport, keys } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import {
   ReorderTree,

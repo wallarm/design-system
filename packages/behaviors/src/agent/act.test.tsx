@@ -4,8 +4,10 @@
 // `useNativeField`, a component's state is read back through `snapshot`, and
 // popups are a Dialog (a popover's `agent` key lands later, Task 14).
 import type { ChangeEvent, ComponentProps } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
 import { setAnnouncer } from '../behaviors/platform/announce';
 import { createController } from '../kernel/controller';
 import { createChange } from '../kernel/createChange';

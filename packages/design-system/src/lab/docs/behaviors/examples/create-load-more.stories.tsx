@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   createLoadMore,
   definePrimitive,
@@ -7,6 +7,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts, ListboxItem, ListboxRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn, focusRingClasses, menuItemRecipe, menuPanelClasses } from '../../../../recipes';
 
 // The primitives of the "createLoadMore" page, as the page writes them: an event feed that keeps
@@ -96,7 +98,7 @@ const meta = {
 export default meta;
 
 // The DS Select list, in the page: its panel without the shadow of a floating layer, and its rows.
-const list = cn(menuPanelClasses, 'w-240 h-200 overflow-y-auto shadow-none');
+const list = cn(menuPanelClasses, 'h-200 w-240 overflow-y-auto shadow-none');
 const feedList = cn(list, focusRingClasses);
 const item = cn(
   menuItemRecipe({ variant: 'default', inset: false }),

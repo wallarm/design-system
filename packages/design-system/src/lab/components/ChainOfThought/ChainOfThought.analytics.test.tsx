@@ -1,8 +1,10 @@
 // The DS ChainOfThought analytics suite on the lab twin.
 import { createRef } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { query } from '../../testing/dom';
 import { ChainOfThought, ChainOfThoughtStep } from './index';

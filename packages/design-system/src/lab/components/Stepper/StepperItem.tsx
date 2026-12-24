@@ -1,5 +1,7 @@
 import { type FC, type LiHTMLAttributes, type ReactNode, type Ref, useContext } from 'react';
+
 import { StepperItem as StepperItemPart } from '@wallarm-org/behaviors/react';
+
 import { stepperItemVariants } from '../../../components/Stepper/classes';
 import { DEFAULT_STEPPER_STATUS_LABELS } from '../../../components/Stepper/constants';
 import type { StepperItemStatus, StepperVisualStatus } from '../../../components/Stepper/types';

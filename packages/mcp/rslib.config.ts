@@ -1,5 +1,6 @@
-import { defineConfig } from '@rslib/core';
 import { readFileSync } from 'node:fs';
+
+import { defineConfig } from '@rslib/core';
 
 // Behaviors is private (unpublished) until its first release. A released MCP must not send
 // consumers to a package they can't install, nor ship its Apache-2.0 text under MCP's MIT, so the

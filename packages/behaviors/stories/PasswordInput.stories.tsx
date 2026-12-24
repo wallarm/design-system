@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createPasswordInputController,
@@ -10,6 +10,8 @@ import {
   PasswordInputRoot,
   PasswordInputToggle,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Eye, EyeOff } from './icons';
 
 const meta = {

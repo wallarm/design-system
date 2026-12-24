@@ -23,11 +23,11 @@ const isShared = (value: unknown): value is Shared =>
   value.inert instanceof WeakMap;
 
 // The record is the protocol between package copies: change its shape only with a new key.
-const shared = realmRecord(
-  'wds.modal@1',
-  isShared,
-  (): Shared => ({ holders: new WeakMap(), thaw: new WeakMap(), inert: new WeakMap() }),
-);
+const shared = realmRecord('wds.modal@1', isShared, (): Shared => ({
+  holders: new WeakMap(),
+  thaw: new WeakMap(),
+  inert: new WeakMap(),
+}));
 // A copy of this module from before the watch shares counts without it.
 const watches = (shared.watches ??= new WeakMap());
 
@@ -112,8 +112,9 @@ export function writeStyle(doc: Document, id: string, css: string): void {
       sheet.replaceSync(css);
       sheets.set(id, sheet);
     }
-    if (!doc.adoptedStyleSheets.includes(sheet))
+    if (!doc.adoptedStyleSheets.includes(sheet)) {
       doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+    }
     return;
   }
   const existing = doc.getElementById(id);

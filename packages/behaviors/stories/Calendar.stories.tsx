@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { CalendarValue, ISOMonth } from '@wallarm-org/behaviors';
 import {
   CalendarClear,
@@ -17,6 +17,8 @@ import {
   CalendarWeekdays,
   CalendarWeeks,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ChevronLeft, ChevronRight } from './icons';
 
 const meta = {

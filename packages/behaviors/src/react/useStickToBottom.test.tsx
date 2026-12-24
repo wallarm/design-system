@@ -1,5 +1,6 @@
 import { expect, test } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import { useStickToBottom } from './useStickToBottom';
 
 function scrollable(el: HTMLElement, height: number, content: number) {

@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { StepperIndicator as StepperIndicatorPart } from '@wallarm-org/behaviors/react';
+
 import { NumericBadge } from '../../../components/NumericBadge';
 import { stepperIndicatorVariants } from '../../../components/Stepper/classes';
 import type { StepperVisualStatus } from '../../../components/Stepper/types';

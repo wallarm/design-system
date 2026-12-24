@@ -23,11 +23,12 @@ export const checkEntry = (
     prop,
     message: `No prop may be named "${prop}": A2UI puts its own next to the props.`,
   }));
-  if (!entry.description.trim())
+  if (!entry.description.trim()) {
     issues.push({
       ...at,
       message: 'It has no description; the model reads it to know when to use it.',
     });
+  }
   return issues.concat(
     samples.flatMap((props, index) => {
       const id = `sample-${index + 1}`;

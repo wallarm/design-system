@@ -1,6 +1,7 @@
-import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
 
 const read = (path: string): unknown => JSON.parse(readFileSync(resolve(__dirname, path), 'utf8'));
 

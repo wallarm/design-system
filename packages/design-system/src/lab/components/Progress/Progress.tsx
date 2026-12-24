@@ -1,6 +1,8 @@
 import type { ComponentProps, CSSProperties, FC, Ref } from 'react';
+
 import { formatGaugeValue, progress } from '@wallarm-org/behaviors';
 import { usePart, usePrimitive, useSlotState } from '@wallarm-org/behaviors/react';
+
 import { progressRangeVariants, progressTrackVariants } from '../../../components/Progress/classes';
 import type { ProgressColor, ProgressSize } from '../../../components/Progress/types';
 import { cn } from '../../../utils/cn';
@@ -21,7 +23,8 @@ const DS_STATE = { indeterminate: 'indeterminate', progressing: 'loading', compl
  * progressbar, the element with the role (API_CONVENTIONS §11).
  */
 export interface ProgressProps
-  extends Omit<
+  extends
+    Omit<
       ComponentProps<'div'>,
       'children' | 'role' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuenow'
     >,
@@ -135,7 +138,7 @@ export const Progress: FC<ProgressProps> = ({
       {...shared}
       // OB-7 not copied: no data-value="NaN".
       data-value={value === null || Number.isNaN(value) ? undefined : value}
-      className={cn('flex items-center gap-8 min-w-118 w-full', className)}
+      className={cn('flex w-full min-w-118 items-center gap-8', className)}
     >
       {track}
       {showValue && label}

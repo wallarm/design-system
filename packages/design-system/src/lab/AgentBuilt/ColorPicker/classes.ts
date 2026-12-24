@@ -20,7 +20,7 @@ export const colorPickerAreaClasses = cn(
 export const colorPickerAreaThumbClasses = cn(
   'absolute top-(--color-picker-y) left-(--color-picker-x) size-16 -translate-x-1/2 -translate-y-1/2 rounded-full',
   'border-2 border-bg-surface-1 bg-(--color-picker-solid) shadow-md ring-1 ring-border-primary',
-  'cursor-grab data-dragging:cursor-grabbing data-disabled:cursor-not-allowed',
+  'cursor-grab data-disabled:cursor-not-allowed data-dragging:cursor-grabbing',
   focusRingClasses,
 );
 

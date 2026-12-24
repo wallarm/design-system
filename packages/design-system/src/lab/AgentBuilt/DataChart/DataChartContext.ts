@@ -1,4 +1,5 @@
 import { createContext, type Dispatch, type SetStateAction } from 'react';
+
 import type { CartesianOptions } from '@wallarm-org/behaviors';
 
 /** A bar or area mark inside the plot: the series it draws (null: every series). */

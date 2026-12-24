@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { cn } from '../../../utils/cn';
 import { TooltipContent } from '../Tooltip';
 
@@ -15,7 +16,7 @@ export const OverflowTooltipContent = ({
   maxWidth = 400,
 }: OverflowTooltipContentProps) => (
   <TooltipContent
-    className={cn('whitespace-normal wrap-break-word', className)}
+    className={cn('wrap-break-word whitespace-normal', className)}
     // The DS prop is a number of pixels, so it stays an inline style, as in the DS.
     style={{ maxWidth }}
   >

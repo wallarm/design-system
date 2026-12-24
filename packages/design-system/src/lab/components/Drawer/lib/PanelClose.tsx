@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FocusEvent, ReactElement, ReactNode } from 'react';
+
 import type { ActionDetails } from '@wallarm-org/behaviors';
+
 import { Button } from '../../../../components/Button';
 import { Kbd } from '../../../../components/Kbd';
 import { X } from '../../../../icons';
@@ -8,8 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../Tooltip';
 import { usePanel } from './PanelContext';
 
 export interface PanelCloseProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'value'>, TestableProps {
   /** The default close's icon; with `asChild`, the element that closes. */
   children?: ReactNode;
   asChild?: boolean;

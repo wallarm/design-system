@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+
 import type {
   ChangeDetails,
   DismissOptions,
@@ -6,6 +7,7 @@ import type {
   PositionOptions,
 } from '@wallarm-org/behaviors';
 import { PopoverRoot } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 
 /**

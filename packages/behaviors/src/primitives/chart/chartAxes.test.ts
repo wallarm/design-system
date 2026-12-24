@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { chartGutters, fitTicks, formatTimeTicks, thinTicks } from './chartAxes';
 
 describe('chartGutters', () => {

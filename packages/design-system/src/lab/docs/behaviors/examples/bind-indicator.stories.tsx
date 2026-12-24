@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   bindIndicator,
   createRovingFocus,
@@ -6,6 +5,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   cn,
   segmentedControlIndicatorClasses,
@@ -128,7 +129,7 @@ const pill = cn(
 );
 const option = cn(
   segmentedControlItemClasses,
-  'hover:data-[state=unchecked]:text-text-primary data-[state=checked]:text-text-primary',
+  'data-[state=checked]:text-text-primary hover:data-[state=unchecked]:text-text-primary',
 );
 
 // The DS Tabs look: a line under the option, on the list's bottom border.

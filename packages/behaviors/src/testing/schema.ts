@@ -26,7 +26,7 @@ const kindOf = (spec: SlotPropSpec): PropKind | undefined =>
 // `"group.id"` names the parent slot and its prop; `"item"` leaves the prop to the prop's own name.
 function fromOf(spec: SlotPropSpec, key: string) {
   if (typeof spec !== 'object') {
-    return undefined;
+    return;
   }
   const [slot = '', prop = key] = spec.from.split('.');
   return { slot, prop };

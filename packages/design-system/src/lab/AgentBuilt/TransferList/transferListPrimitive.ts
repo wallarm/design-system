@@ -67,9 +67,10 @@ const nearest = spatialMove();
  * in the other list mid-move keeps focus (two would each recover focus to a neighbour of their own).
  */
 const moveFocus = (event: KeyboardEvent, group: RovingFocusMoveContext) => {
-  if (event.altKey || event.ctrlKey || event.metaKey) return undefined;
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     return nearest(event, group) ?? group.from.key;
+  }
   const box = group.from.el.closest('[role="listbox"]');
   const keys = group.items
     .filter(item => item.el.closest('[role="listbox"]') === box)

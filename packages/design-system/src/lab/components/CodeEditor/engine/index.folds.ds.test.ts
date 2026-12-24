@@ -1,6 +1,7 @@
 // The DS oracle: components/CodeEditor/engine/index.folds.test.ts, run on the lab twin; only imports change.
 import { runScopeHandlers } from '@codemirror/view';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { getCollapsedFoldIds } from '../../../../components/CodeEditor/engine/folds';
 import type {
   EditorHandle,

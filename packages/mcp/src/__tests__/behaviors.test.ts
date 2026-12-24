@@ -1,16 +1,18 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { describe, expect, it } from '@rstest/core';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { describe, expect, it } from '@rstest/core';
 import {
   type BehaviorsMetadata,
   behaviorsMetadataSchema,
   type DesignSystemMetadata,
   type RecipeMetadata,
 } from '@wallarm-org/mcp-core';
+
 import { behaviorsIndex, loadBehaviors } from '../behaviors';
 import { createServer } from '../server';
 import { getBehaviorsGuideText } from '../tools/behaviors-guide';
@@ -70,8 +72,9 @@ describe('get_primitive', () => {
     const text = getPrimitiveText(metadata, 'Listbox');
     expect(text).toContain("import { listbox } from '@wallarm-org/behaviors';");
     expect(text).toContain("from '@wallarm-org/behaviors/react';");
-    for (const heading of ['## Parts', '## Options', '## API', '## Agent'])
+    for (const heading of ['## Parts', '## Options', '## API', '## Agent']) {
       expect(text).toContain(heading);
+    }
   });
 
   it('agent and options sections', () => {
@@ -344,7 +347,9 @@ describe('server', () => {
     expect(await ask('get_example', { component: 'Compositions', example: 'x' })).toContain(
       '`AttackLog`, `RuleTable`',
     );
-    expect(await ask('get_component_guarantees', { component: 'tokenInput' })).toContain('Enter calls');
+    expect(await ask('get_component_guarantees', { component: 'tokenInput' })).toContain(
+      'Enter calls',
+    );
     expect(await ask('search_primitive', { query: 'layers' })).toContain(
       '**layers** (get_behavior)',
     );
@@ -385,8 +390,9 @@ describe('server', () => {
       'get_behavior',
       'get_behaviors_guide',
       'check_component',
-    ])
+    ]) {
       expect(tools).not.toContain(tool);
+    }
     expect(client.getInstructions()).not.toContain('@wallarm-org/behaviors');
     const example = await client.callTool({
       name: 'get_example',

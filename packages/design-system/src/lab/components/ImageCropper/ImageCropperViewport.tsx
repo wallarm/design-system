@@ -1,8 +1,10 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import {
   ImageCropperFrame,
   ImageCropperViewport as KernelViewport,
 } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useImageCropperPartId } from './ImageCropper';

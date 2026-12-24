@@ -2,8 +2,10 @@
 // `menu-pending.test.ts` and the menu rows of `popup-payload.test.ts` and `popup-presets.test.ts`,
 // on the React parts; plus ours for `modal`, `tab` and `window-blur`.
 import type { ComponentProps, ReactNode } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createController } from '../../../kernel/controller';
 import type { MenuInternals } from '../../../primitives/menu/menuPrimitive';
 import { keys, settle } from '../../../testing/input';

@@ -257,10 +257,10 @@ function createListControl<
     activeDescendant(state: State) {
       const { highlighted } = state;
       if (!state.open || state.focusInList || highlighted === null) {
-        return undefined;
+        return;
       }
       if (!listbox.element(highlighted)?.isConnected) {
-        return undefined;
+        return;
       }
       return optionId(id, highlighted);
     },

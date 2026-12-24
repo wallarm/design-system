@@ -1,7 +1,8 @@
 import type { ComponentProps } from 'react';
+
 import { ChartLegendItem } from './ChartLegendItem';
-import { ChartRows } from './ChartRows';
 import { chartParts } from './chartParts';
+import { ChartRows } from './ChartRows';
 
 /** @experimental */
 export type ChartLegendProps = ComponentProps<typeof chartParts.Legend>;

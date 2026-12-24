@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 import { Tabs, TabsList, type TabsListProps, type TabsProps } from '../Tabs';
@@ -21,7 +22,7 @@ export const NotificationCenterTabs: FC<NotificationCenterTabsProps> = ({
     data-testid={useTestId('tabs', testIdProp)}
     className={cn(
       'flex min-h-0 flex-1 flex-col',
-      '[&>[data-slot=tabs-content]:not([hidden])]:flex [&>[data-slot=tabs-content]]:min-h-0 [&>[data-slot=tabs-content]]:flex-1 [&>[data-slot=tabs-content]]:flex-col',
+      '[&>[data-slot=tabs-content]]:min-h-0 [&>[data-slot=tabs-content]]:flex-1 [&>[data-slot=tabs-content]]:flex-col [&>[data-slot=tabs-content]:not([hidden])]:flex',
       className,
     )}
   />

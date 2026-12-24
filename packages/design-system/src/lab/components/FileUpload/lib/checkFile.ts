@@ -18,10 +18,12 @@ export const checkFile = (file: File, rules: FileCheckRules): FileRejectionReaso
   // Zag's type check (`files.ts` `acceptsFile`): an empty `file.type` falls back to the MIME type
   // guessed from the extension, and `application/x-moz-file` passes, so Replace agrees with pick and drop.
   if (!acceptsFile(file, rules.acceptList)) reasons.push('file-type');
-  if (rules.maxFileSize !== undefined && file.size > rules.maxFileSize)
+  if (rules.maxFileSize !== undefined && file.size > rules.maxFileSize) {
     reasons.push('file-too-large');
-  if (rules.minFileSize !== undefined && file.size < rules.minFileSize)
+  }
+  if (rules.minFileSize !== undefined && file.size < rules.minFileSize) {
     reasons.push('file-too-small');
+  }
   const custom = rules.validate?.(file);
   if (custom) reasons.push(...custom);
   return reasons;

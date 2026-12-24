@@ -12,6 +12,7 @@
 // icons in its data, like the DS twin, renders them itself).
 
 import { DEV, devWarn } from '#dev';
+
 import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
 import { VISUALLY_HIDDEN } from '../../behaviors/fields-and-forms/formControl';
 import { createReturnFocus } from '../../behaviors/focus-and-keys/returnFocus';
@@ -757,7 +758,7 @@ export const select = definePrimitive({
       for (const [key, el] of contentLevels) {
         if (target instanceof Node && el.contains(target)) return key;
       }
-      return undefined;
+      return;
     };
     // R79: a level holding the focus or a pointer press stays open on hover-out.
     const holds = () =>
@@ -874,7 +875,7 @@ export const select = definePrimitive({
     let found: { tree: PathNode[]; query: string; list: PathMatch[]; rows: PathNode[] } | undefined;
     const search = () => {
       const own = options().search?.();
-      if (!own?.query) return undefined;
+      if (!own?.query) return;
       const { tree, map } = merge();
       if (found?.tree !== tree || found.query !== own.query) {
         const list = pathSearch(tree, own.query, { branches: true, match: own.match });
@@ -1240,8 +1241,9 @@ export const select = definePrimitive({
       // Chromium makes such a scroller keyboard-focusable, as Ark's ScrollArea viewport (measured
       // in Chromium only; Firefox and Safari not checked). Where it refuses focus, `tab` skips it.
       let scroller: HTMLElement | null = first?.parentElement ?? null;
-      while (scroller && scroller !== el && !isScroller(scroller))
+      while (scroller && scroller !== el && !isScroller(scroller)) {
         scroller = scroller.parentElement;
+      }
       // Not a scroller around the List part: holding a stop, it isn't one of its own.
       const own =
         scroller &&
@@ -1733,8 +1735,9 @@ export const select = definePrimitive({
           store.set({ draft: path, draftCustom: custom });
           return;
         }
-        if (setValue(path, 'content-commit', event, custom))
+        if (setValue(path, 'content-commit', event, custom)) {
           setOpen(false, 'content-commit', event);
+        }
       },
       bindContentLevel: (el, key) => {
         contentLevels.set(key, el);
@@ -1905,8 +1908,9 @@ export const select = definePrimitive({
         store.set({ listed: true });
         syncOwns();
         // The content held the focus as the listbox (a first render opened): the List takes it.
-        if (content && el.ownerDocument.activeElement === content)
+        if (content && el.ownerDocument.activeElement === content) {
           el.focus({ preventScroll: true });
+        }
         return () => {
           // A List that leaves on the close (its levels gone) with the focus in it gives the
           // trigger the focus the close owes now, as `leaving` does for the content.
@@ -2306,8 +2310,9 @@ export const select = definePrimitive({
       },
       on: {
         pointermove: (event, ctx) => {
-          if (event.pointerType === 'mouse')
+          if (event.pointerType === 'mouse') {
             ctx.api.highlight(allKey(ctx.props.level), 'item-hover');
+          }
         },
         mousedown: (event, ctx) => ctx.api.keepListFocus(event, ctx.el),
         click: (event, ctx) => ctx.api.select(allKey(ctx.props.level), event),

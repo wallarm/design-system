@@ -383,8 +383,9 @@ export const radioGroup = definePrimitive({
             // In a scope, Enter checks, as Space does, and the arrows move without checking.
             if (event.key === 'Enter') {
               event.preventDefault();
-              if (!isInert(ctx.store.get(), ctx.props))
+              if (!isInert(ctx.store.get(), ctx.props)) {
                 ctx.api.selection.press(String(ctx.key), event);
+              }
               return;
             }
             scope.keydown(event);
@@ -396,8 +397,9 @@ export const radioGroup = definePrimitive({
           if (event.key === 'Home' || event.key === 'End') return;
           const moved = ctx.api.roving.keydown(event);
           // An arrow at an end with `loop: false`: keep the native radio from wrapping.
-          if (moved === undefined && !ctx.store.get().loop && event.key.startsWith('Arrow'))
+          if (moved === undefined && !ctx.store.get().loop && event.key.startsWith('Arrow')) {
             event.preventDefault();
+          }
           if (moved === undefined) return;
           // Focus moved by the keyboard is visible (jsdom can't tell for a radio still at tabindex -1).
           ctx.store.set({ focusVisible: moved });

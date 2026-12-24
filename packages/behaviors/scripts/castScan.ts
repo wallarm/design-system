@@ -36,8 +36,9 @@ const isAsConst = (node: Node) => {
 
 const isBivariance = (node: Node) => {
   const object = node.objectType;
-  if (!isNode(object) || object.type !== 'TSTypeLiteral' || !Array.isArray(object.members))
+  if (!isNode(object) || object.type !== 'TSTypeLiteral' || !Array.isArray(object.members)) {
     return false;
+  }
   const [only, ...rest] = object.members;
   return rest.length === 0 && isNode(only) && only.type === 'TSMethodSignature';
 };
@@ -79,8 +80,9 @@ const isFreeGeneric = (node: Node) => {
       isNode(param) && typeof param.name === 'string' && !used.has(param.name) ? [param.name] : [],
     ),
   );
-  if (returned.type === 'TSTypePredicate')
+  if (returned.type === 'TSTypePredicate') {
     return [...namesIn(returned.typeAnnotation)].some(name => free.has(name));
+  }
   const name = isNode(returned.typeName) ? returned.typeName.name : undefined;
   return returned.type === 'TSTypeReference' && typeof name === 'string' && free.has(name);
 };
@@ -92,8 +94,9 @@ function castKind(node: Node): string | undefined {
   if (node.type === 'TSNonNullExpression') return 'non-null';
   if (node.type === 'TSAnyKeyword') return 'any';
   if (node.type === 'TSIndexedAccessType' && isBivariance(node)) return 'bivariance';
-  if (typeof node.type === 'string' && FUNCTIONS.has(node.type) && isFreeGeneric(node))
+  if (typeof node.type === 'string' && FUNCTIONS.has(node.type) && isFreeGeneric(node)) {
     return 'free-generic';
+  }
   if (node.definite === true) return 'definite';
   return undefined;
 }
@@ -116,8 +119,9 @@ export function castsInAst(ast: unknown): Cast[] {
   visit(isNode(ast) ? ast.program : undefined);
   const comments = isNode(ast) && Array.isArray(ast.comments) ? ast.comments : [];
   for (const comment of comments) {
-    if (isNode(comment) && typeof comment.value === 'string' && SUPPRESSION.test(comment.value))
+    if (isNode(comment) && typeof comment.value === 'string' && SUPPRESSION.test(comment.value)) {
       found.push({ line: lineOf(comment), kind: 'ts-comment' });
+    }
   }
   return found.sort((a, b) => a.line - b.line);
 }
@@ -137,12 +141,13 @@ export function fences(markdown: string): { code: string; line: number; tsx: boo
       open.body.push(text);
       return;
     }
-    if (/^(ts|tsx|typescript|jsx)$/.test(open.lang))
+    if (/^(ts|tsx|typescript|jsx)$/.test(open.lang)) {
       found.push({
         code: open.body.join('\n'),
         line: open.line,
         tsx: open.lang !== 'ts' && open.lang !== 'typescript',
       });
+    }
     open = undefined;
   });
   return found;

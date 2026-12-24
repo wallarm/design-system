@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { query } from '../../../testing/dom';
 import { renderStory } from '../../../testing/labStory';
 import * as Stories from '../stories/FilterInput.stories';

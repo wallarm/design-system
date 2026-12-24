@@ -1,8 +1,10 @@
 // The part reference against what a part shows (R318): every primitive rendered with `mount`,
 // driven by its keys, shows only the `data-*` attributes and CSS variables its reference names.
 
-import { beforeAll, describe, expect, it } from '@rstest/core';
 import { resolve } from 'node:path';
+
+import { beforeAll, describe, expect, it } from '@rstest/core';
+
 import { FIXTURES } from '../fixtures';
 import { type BehaviorsMetadata, buildMetadata } from './model';
 
@@ -20,8 +22,9 @@ function shown(container: HTMLElement, name: string, seen: Set<string>) {
   for (const el of container.ownerDocument.querySelectorAll<HTMLElement>('[data-slot]')) {
     const dataSlot = el.getAttribute('data-slot') ?? '';
     const slot = dataSlot === name ? 'root' : dataSlot.replace(`${name}-`, '');
-    for (const attr of el.getAttributeNames())
+    for (const attr of el.getAttributeNames()) {
       if (attr.startsWith('data-') && !OWNED.test(attr)) seen.add(`${slot}: ${attr}`);
+    }
     for (let i = 0; i < el.style.length; i++) {
       const property = el.style.item(i);
       if (property.startsWith('--')) seen.add(`${slot}: ${property}`);

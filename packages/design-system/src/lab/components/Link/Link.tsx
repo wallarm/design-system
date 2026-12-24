@@ -1,5 +1,7 @@
 import type { FC, MouseEvent, MouseEventHandler } from 'react';
+
 import { ButtonRoot, type ButtonRootProps, Slot } from '@wallarm-org/behaviors/react';
+
 import type { LinkProps as DsLinkProps } from '../../../components/Link';
 import { linkVariants } from '../../../components/Link/classes';
 import { cn } from '../../../utils/cn';

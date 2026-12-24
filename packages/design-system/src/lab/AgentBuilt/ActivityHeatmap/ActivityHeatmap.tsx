@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { cn } from '../../../recipes';
 import { heatmapClasses } from './classes';
 import { ActivityHeatmapParts } from './parts';

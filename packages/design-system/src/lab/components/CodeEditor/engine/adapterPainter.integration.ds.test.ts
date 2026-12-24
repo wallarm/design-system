@@ -1,5 +1,6 @@
 // The DS oracle: components/CodeEditor/engine/adapterPainter.integration.test.ts, run on the lab twin; only imports change.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+
 import { getPaintedDecorations } from '../../../../components/CodeEditor/engine/adapterPainter';
 import type {
   EditorHandle,

@@ -5,6 +5,7 @@
 // follow with `act` (Task 12).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import { prop } from '../kernel/narrow';
 import type { AgentSurface } from '../kernel/types';

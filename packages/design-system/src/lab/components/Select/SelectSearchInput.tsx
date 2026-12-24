@@ -1,9 +1,11 @@
 import type { ChangeEvent, FC, InputHTMLAttributes, KeyboardEvent, MouseEvent, Ref } from 'react';
+
 import {
   type ChangeDetails,
   changeDetails,
   type InputValueChangeReason,
 } from '@wallarm-org/behaviors';
+
 import { InputGroup } from '../../../components/InputGroup/InputGroup';
 import { InputGroupAddon } from '../../../components/InputGroup/InputGroupAddon';
 import { Search, X } from '../../../icons';
@@ -21,7 +23,8 @@ export type SelectSearchInputValueChangeReason = Extract<
 export type SelectSearchInputValueChangeDetails = ChangeDetails<SelectSearchInputValueChangeReason>;
 
 export interface SelectSearchInputProps
-  extends Omit<
+  extends
+    Omit<
       InputHTMLAttributes<HTMLInputElement>,
       'children' | 'onChange' | 'color' | 'size' | 'type' | 'value' | 'defaultValue'
     >,

@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import type { TriggerDefinition } from '@wallarm-org/behaviors';
 import {
   TriggerMenuContent,
@@ -6,6 +7,7 @@ import {
   TriggerMenuStatus,
   useTestId,
 } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { menuClasses } from './classes';
 

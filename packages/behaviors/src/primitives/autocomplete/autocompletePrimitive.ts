@@ -343,7 +343,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
   function completionFor(text: string, listbox: Listbox) {
     const needle = normalize(text);
     if (!needle) {
-      return undefined;
+      return;
     }
     return listbox
       .entries()

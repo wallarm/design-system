@@ -1,8 +1,9 @@
 import type { ComponentProps, CSSProperties, ReactElement } from 'react';
+
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
+
 import { listbox } from '../primitives/listbox/listboxPrimitive';
-import { Portal } from '../react/Portal';
 import {
   Content as DialogContent,
   Positioner as DialogPositioner,
@@ -17,6 +18,7 @@ import {
 } from '../react/parts/fileInput/FileInput';
 import { Item as ListboxItem, Root as ListboxRoot } from '../react/parts/listbox/Listbox';
 import { Item, ItemInput, Root } from '../react/parts/radioGroup/RadioGroup';
+import { Portal } from '../react/Portal';
 import { useTestId } from '../react/testId';
 import { defined } from '../tests/dom';
 import { FIXTURES } from '../tests/fixtures';

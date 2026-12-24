@@ -1,6 +1,8 @@
 import type { ComponentProps, FC, ReactNode, Ref } from 'react';
+
 import type { ChangeDetails, PaginationOptions, PaginationReason } from '@wallarm-org/behaviors';
 import { PaginationRoot } from '@wallarm-org/behaviors/react';
+
 import { paginationVariants } from '../../../components/Pagination/classes';
 import { PAGINATION_ROOT_LABEL } from '../../../components/Pagination/constants';
 import { PaginationSizeProvider } from '../../../components/Pagination/PaginationContext';
@@ -26,7 +28,8 @@ export type PaginationAlign = 'left' | 'center' | 'right';
 export type PaginationPage = { type: 'page'; value: number } | { type: 'ellipsis' };
 
 export interface PaginationProps
-  extends Omit<ComponentProps<'nav'>, 'aria-label' | 'children' | 'className' | 'ref'>,
+  extends
+    Omit<ComponentProps<'nav'>, 'aria-label' | 'children' | 'className' | 'ref'>,
     TestableProps {
   /** Number of items (not pages); at least one page (O4). @default 1 */
   total?: number;
@@ -74,8 +77,9 @@ export const Pagination: FC<PaginationProps> = ({
   const handlePageSizeChange: PaginationOptions['onPageSizeChange'] =
     onPageSizeChange &&
     ((pageSize, details) => {
-      if (details.reason === 'item-press' || details.reason === 'imperative')
+      if (details.reason === 'item-press' || details.reason === 'imperative') {
         onPageSizeChange(pageSize, details);
+      }
     });
   return (
     <PaginationSizeProvider size={size}>

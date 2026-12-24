@@ -1,5 +1,6 @@
 // Pinned to d3-shape 3.2.0 `stack().offset(stackOffsetDiverging)`.
 import { describe, expect, it } from '@rstest/core';
+
 import { stack } from './stack';
 
 const DATA = [

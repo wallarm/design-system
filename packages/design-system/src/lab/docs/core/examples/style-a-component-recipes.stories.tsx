@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { PositionOptions } from '@wallarm-org/behaviors';
 import {
   CheckboxControl,
@@ -27,6 +27,8 @@ import {
   ToolbarItem,
   ToolbarRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check } from '../../../../icons';
 import {
   buttonBasePartRecipe,
@@ -143,7 +145,7 @@ const sliderRoot = 'relative flex w-320 touch-none select-none items-center';
 const sliderControl = 'relative flex w-full grow cursor-pointer items-center py-8';
 const range = cn(
   sliderRangeClasses,
-  'absolute left-(--slider-range-start) right-[calc(100%-var(--slider-range-end))]',
+  'absolute right-[calc(100%-var(--slider-range-end))] left-(--slider-range-start)',
 );
 const thumbBox = 'absolute inset-y-0 inset-x-6 flex items-center';
 const thumb = cn(

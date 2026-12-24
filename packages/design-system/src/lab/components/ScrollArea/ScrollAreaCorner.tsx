@@ -1,4 +1,5 @@
 import { type ComponentPropsWithRef, type ReactElement, useContext } from 'react';
+
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 import { ScrollAreaPartsContext } from './ScrollAreaRoot';
@@ -12,7 +13,7 @@ export const ScrollAreaCorner = ({ className, ...props }: ScrollAreaCornerProps)
     <Corner
       {...props}
       // Zag's inline placement and size.
-      className={cn('absolute bottom-0 end-0 w-(--corner-width) h-(--corner-height)', className)}
+      className={cn('absolute end-0 bottom-0 h-(--corner-height) w-(--corner-width)', className)}
     />
   );
 };

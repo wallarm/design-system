@@ -1,5 +1,6 @@
 // components/WallyAssistant/parts/WallySuggestions.tsx on the lab twins: only the import lines change.
 import type { FC } from 'react';
+
 import { withItemAttributes } from '../../../components/WallyAssistant/lib/withItemAttributes';
 import type { ChatSuggestionItem } from '../../../components/WallyAssistant/model/model';
 import { TestIdProvider, useTestId } from '../../../utils/testId';

@@ -3,7 +3,7 @@ import { cn, focusRingClasses, listPanelClasses } from '../../../recipes';
 // `items-start`: each day runs the whole height, so its sticky heading stays in view all the way down a scheduler that scrolls.
 export const schedulerClasses = cn(
   listPanelClasses,
-  'flex w-full items-start select-none bg-bg-surface-2',
+  'flex w-full items-start bg-bg-surface-2 select-none',
 );
 export const axisClasses = 'flex w-56 shrink-0 flex-col pt-32';
 export const hourClasses =

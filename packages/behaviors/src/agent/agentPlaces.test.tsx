@@ -6,8 +6,10 @@
 // one-item Accordion stands in for upstream's collapsible, which we don't have (R292); the
 // web half (`agent-marked-places.test.ts`) runs on our Tabs, Accordion and Menu.
 import { type ReactNode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
+
 import { setAnnouncer } from '../behaviors/platform/announce';
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';

@@ -1,4 +1,5 @@
 import { type ChangeEvent, useState } from 'react';
+
 import {
   createMemoryHistory,
   createRootRoute,
@@ -8,7 +9,6 @@ import {
   RouterProvider,
   useRouterState,
 } from '@tanstack/react-router';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { PaginationChangeDetails, PaginationRangeItem } from '@wallarm-org/behaviors';
 import {
   PaginationEllipsis,
@@ -22,6 +22,8 @@ import {
   PaginationRoot,
   SeparatorRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   ArrowLeft,
   ArrowRight,

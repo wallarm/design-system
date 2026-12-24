@@ -2,6 +2,7 @@
 // Ranges on tracks: UI SDK's `stackSpans`, `isSpanFree` and `createSpans` cases from
 // `editor-blocks.test.ts`.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { defined } from '../../tests/dom';
 import { setAnnouncer } from '../platform/announce';

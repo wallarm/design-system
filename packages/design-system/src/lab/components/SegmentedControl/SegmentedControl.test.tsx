@@ -9,12 +9,15 @@
 
 import type { ReactElement, Ref } from 'react';
 import { createRef, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern, patternProblems } from '@wallarm-org/behaviors/testing';
+
 import { Field, FieldDescription, FieldLabel } from '../../../components/Field';
 import { NumericBadge } from '../../../components/NumericBadge';
 import {
@@ -590,8 +593,9 @@ describe('Behavior', () => {
       </SegmentedControl>,
     );
     const segment = (name: string) => ofType(screen.getByText(name).closest('label'), HTMLElement);
-    for (const name of ['Active', 'Disabled', 'Normal'])
+    for (const name of ['Active', 'Disabled', 'Normal']) {
       expect(radio(name)).toHaveAttribute('tabindex', '-1');
+    }
     await userEvent.tab();
     expect(segment('Active')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}{ArrowDown}');

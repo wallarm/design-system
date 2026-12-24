@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { type ComponentProps, useId } from 'react';
+
 import { timeline } from '../../../primitives/timeline/timelinePrimitive';
 import { createParts } from '../../createParts';
 

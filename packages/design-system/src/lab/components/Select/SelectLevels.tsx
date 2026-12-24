@@ -6,8 +6,10 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import { PATH_SEPARATOR, type PathMatch, type PathNode } from '@wallarm-org/behaviors';
 import { SelectLevel, useSelectLevels, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { filterCascadePanelClassNames } from '../../../components/FilterCascade/classes';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { LevelLoading } from '../../lib/listStatus';

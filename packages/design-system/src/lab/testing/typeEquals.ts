@@ -13,11 +13,7 @@ export type Assignable<From, To> = [From] extends [To] ? true : false;
  * `true` when any member has it (`keyof` alone sees only the keys every member shares).
  */
 export type HasKey<T, K extends PropertyKey> = true extends (
-  T extends unknown
-    ? K extends keyof T
-      ? true
-      : false
-    : never
+  T extends unknown ? (K extends keyof T ? true : false) : never
 )
   ? true
   : false;

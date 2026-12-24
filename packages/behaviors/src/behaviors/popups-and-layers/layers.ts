@@ -139,11 +139,11 @@ const isRealm = (value: unknown): value is Realm =>
   isRecord(value) && Array.isArray(value.layers) && isRecord(value.shared);
 
 // The record is the protocol between package copies: change its shape only with a new key.
-const realm = shared(
-  'wds.layers@1',
-  isRealm,
-  (): Realm => ({ layers: [], shared: { openTooltip: null }, stop: null }),
-);
+const realm = shared('wds.layers@1', isRealm, (): Realm => ({
+  layers: [],
+  shared: { openTooltip: null },
+  stop: null,
+}));
 
 const persistent = () => (realm.persistent ??= new Set());
 const exiting = () => (realm.exiting ??= new Set());
@@ -333,7 +333,7 @@ function escapeTarget(doc: Document) {
     if (!(entry.options.dismissOnEscape?.() ?? true) && entry.preset === 'tooltip') continue;
     return entry;
   }
-  return undefined;
+  return;
 }
 
 // UI SDK `escapeTop`: with `from`, only when the key goes to that layer, as its own content hears
@@ -587,8 +587,9 @@ export function pushLayer(options: LayerOptions): Layer {
       const parent = parentOf(entry);
       realm.layers.splice(realm.layers.indexOf(entry), 1);
       // A survivor (vetoed or controlled) moves up to the removed layer's parent.
-      for (const other of realm.layers)
+      for (const other of realm.layers) {
         if (parentOf(other) === entry) other.reparented = { to: parent };
+      }
       for (const release of kept.splice(0)) release();
       unlisten();
       if (unwatch) unwatch();

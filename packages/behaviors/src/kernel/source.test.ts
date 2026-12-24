@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { describe, expect, it, rs } from '@rstest/core';
+
 import { type MenuInternals, menu } from '../primitives/menu/menuPrimitive';
 import { trustedEvent } from '../testing/input';
 import { defined } from '../tests/dom';

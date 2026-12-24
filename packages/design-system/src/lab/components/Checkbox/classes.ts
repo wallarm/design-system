@@ -22,7 +22,7 @@ export const checkboxVariants = cva(
       // The box a card group draws around each checkbox (components/CheckboxGroup's
       // `[&_[data-part=root]]:…` classes, on the checkbox itself).
       card: {
-        true: 'py-12 pl-12 pr-16 rounded-8 border bg-bg-surface-2 transition-colors overlay',
+        true: 'overlay rounded-8 border bg-bg-surface-2 py-12 pr-16 pl-12 transition-colors',
         false: '',
       },
     },

@@ -1,10 +1,12 @@
 // Gate: lab and behaviors code must never reach Ark, Zag or @tanstack/react-virtual (R99), or a
 // date library (R167, type-only imports included), directly or through a DS module.
 
-import { describe, expect, it } from '@rstest/core';
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import { arkReach, DATE_LIBS } from '../testing/arkReach';
 
 const SRC = resolve(__dirname, '../..');

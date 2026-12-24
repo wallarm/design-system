@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { CalendarNext, CalendarPrevious, useCalendarState } from '@wallarm-org/behaviors/react';
+
 import { Button } from '../../../../components/Button/Button';
 import { ArrowLeft } from '../../../../icons/ArrowLeft';
 import { ArrowRight } from '../../../../icons/ArrowRight';
@@ -80,7 +82,7 @@ export const CalendarHeader: FC<CalendarHeaderProps> = ({
                   <TooltipContent>Jump to today</TooltipContent>
                 </Tooltip>
                 {arrows && (
-                  <div className='h-16 flex items-center'>
+                  <div className='flex h-16 items-center'>
                     <Separator orientation='vertical' />
                   </div>
                 )}

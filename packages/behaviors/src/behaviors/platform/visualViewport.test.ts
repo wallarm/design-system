@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // UI SDK's packages/core/test/viewport.test.ts: the visual viewport and the on-screen keyboard.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { bindAvoidKeyboard, bindViewport } from './visualViewport';
 
 type FakeViewport = EventTarget & {

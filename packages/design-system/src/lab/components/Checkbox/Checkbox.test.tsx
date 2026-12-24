@@ -9,13 +9,16 @@
 
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { createRef, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import {
   Checkbox as ArkCheckbox,
   CheckboxGroup as ArkCheckboxGroup,
@@ -479,8 +482,9 @@ describe('Behavior', () => {
       const groups = [...container.querySelectorAll('[data-slot="checkbox-group"]')];
       for (const root of name === 'FormField'
         ? groups
-        : [defined(container.firstElementChild, 'the root')])
+        : [defined(container.firstElementChild, 'the root')]) {
         await checkPattern(root, 'checkbox', { act });
+      }
     });
   }
 
@@ -575,8 +579,9 @@ describe('Behavior', () => {
       expect.objectContaining({ reason: 'item-press' }),
     );
     expect(checkedValues()).toEqual(['react', 'vue']);
-    for (const el of screen.getAllByRole('checkbox'))
+    for (const el of screen.getAllByRole('checkbox')) {
       expect(el).toHaveAttribute('name', 'framework');
+    }
   });
 
   it('group: details.cancel() vetoes; disabled disables every item', async () => {
@@ -857,8 +862,9 @@ describe('in a lab Field (R66)', () => {
     expect(group).toHaveAttribute('id', 'fw');
     const input = box('React');
     expect(input).toBeEnabled();
-    for (const attr of ['id', 'aria-invalid', 'required', 'aria-describedby'])
+    for (const attr of ['id', 'aria-invalid', 'required', 'aria-describedby']) {
       expect(input).not.toHaveAttribute(attr);
+    }
     expect(screen.getByTestId('react')).not.toHaveAttribute('data-invalid');
   });
 });
@@ -955,10 +961,11 @@ describe('select all: DS Selection oracle (parentCounts enabled)', () => {
       </>,
     );
     await act(async () => undefined);
-    for (const side of ['ds', 'lab'])
+    for (const side of ['ds', 'lab']) {
       await userEvent.click(
         query(screen.getByTestId(side), 'input[type=checkbox]', HTMLInputElement),
       );
+    }
     expect(states('ds').at(-1)).toBe('unchecked:off');
     expect(states('lab').at(-1)).toBe('checked:off');
   });

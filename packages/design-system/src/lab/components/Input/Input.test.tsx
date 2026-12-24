@@ -1,16 +1,18 @@
 // The lab Input against DS Input on Ark: every components/Input/Input.test.tsx scenario, the R56
 // precedence, the label click (Task 1 row I4), the Inputs story's references and look parity.
 import type { ReactElement } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
+import { Input, type InputProps, type InputSize } from '.';
 import * as DsField from '../../../components/Field';
 import { Input as DsInput } from '../../../components/Input';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals, HasKey } from '../../testing/typeEquals';
 import { watchAdd } from '../../testing/watchAdd';
 import * as LabField from '../Field';
-import { Input, type InputProps, type InputSize } from '.';
 
 const { Field, FieldDescription, FieldError, FieldLabel } = LabField;
 

@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { ButtonRoot, type ButtonRootProps, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import type { ButtonBaseProps as DsButtonBaseProps } from '../../../components/ButtonBase';
 import { Loader } from '../../../components/Loader';
 import { buttonBasePartRecipe } from '../../../recipes';
@@ -64,7 +66,7 @@ export const ButtonBase: FC<ButtonBaseProps> = ({
         <>
           <span className='items-center justify-center opacity-0'>{children}</span>
 
-          <span className='flex items-center justify-center w-full h-full absolute top-0 right-0 bottom-0 left-0'>
+          <span className='absolute top-0 right-0 bottom-0 left-0 flex h-full w-full items-center justify-center'>
             <Loader size='md' />
           </span>
         </>

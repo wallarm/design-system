@@ -4,6 +4,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { CodeSnippetActions } from '../../../components/CodeSnippet/CodeSnippetActions';
 import { CodeSnippetCode } from '../../../components/CodeSnippet/CodeSnippetCode';
 import { ofType } from '../../testing/dom';

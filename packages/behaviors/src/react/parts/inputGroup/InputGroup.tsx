@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // Upstream `react/src/input.tsx`'s group and clear. Ours: `dataSlot` instead of `render`.
 import type { ReactElement, ReactNode } from 'react';
+
 import {
   type InputGroupOptions,
   type InputGroupState,

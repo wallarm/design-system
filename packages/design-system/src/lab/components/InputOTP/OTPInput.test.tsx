@@ -4,11 +4,13 @@
 // the exports and types, and look parity with the DS.
 // The keys, paste and focus model are pinned on the primitive (behaviors otpInput, R128).
 import { createRef, useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { trustedEvent } from '@wallarm-org/behaviors/testing';
+
 import * as DsIndex from '../../../components/InputOTP';
 import * as DsStories from '../../../components/InputOTP/OTPInput.stories';
 import { defined, ofType, query, queryAll } from '../../testing/dom';
@@ -188,8 +190,9 @@ describe('DOM per story fixture (recon §5 check 1)', () => {
       expect(span.textContent).toBe('—');
       expect(span.getAttribute('class')).toBe('text-text-secondary select-none shrink-0 text-sm');
     }
-    for (const group of control.querySelectorAll('div'))
+    for (const group of control.querySelectorAll('div')) {
       expect(group.querySelectorAll('input')).toHaveLength(2);
+    }
     expect(el.lastElementChild).toBe(hidden());
 
     expect(cells()).toHaveLength(6);
@@ -211,8 +214,9 @@ describe('DOM per story fixture (recon §5 check 1)', () => {
         'data-disabled',
         'data-filled',
         'data-complete',
-      ])
+      ]) {
         expect(c.hasAttribute(name)).toBe(false);
+      }
     });
     expect(screen.getAllByRole('textbox')).toEqual(cells());
 
@@ -271,8 +275,9 @@ describe('DOM per story fixture (recon §5 check 1)', () => {
   it('adds no Zag markup (ids, dir, data-scope/part)', () => {
     renderOtp();
     for (const el of [root(), ...root().querySelectorAll('*')]) {
-      for (const name of ['dir', 'data-scope', 'data-part', 'data-ownedby'])
+      for (const name of ['dir', 'data-scope', 'data-part', 'data-ownedby']) {
         expect(el.hasAttribute(name)).toBe(false);
+      }
       expect(el.id.startsWith('pin-input:')).toBe(false);
     }
   });
@@ -352,8 +357,9 @@ describe('props', () => {
     expect(root()).toHaveAttribute('data-analytics-id', 'login-code');
     expect(root()).toHaveAttribute('aria-describedby', 'hint');
     expect(root()).toHaveAttribute('title', 'Code');
-    for (const el of root().querySelectorAll('*'))
+    for (const el of root().querySelectorAll('*')) {
       expect(el.hasAttribute('data-testid')).toBe(false);
+    }
     act(() => cell(0).click());
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -656,11 +662,12 @@ describe('look parity with components/InputOTP', () => {
     'DisplayWithError',
     'DisplayDisabled',
     'DisplayMasked',
-  ] as const)
+  ] as const) {
     it(name, async () => {
       const lab = <OTPInput {...FIXTURES[name]} />;
       expect(await lookParity(lab, <DsIndex.OTPInput {...DS_FIXTURES[name]} />, opts)).toBe('');
     });
+  }
 });
 
 describe('Public API (otp-input-api)', () => {

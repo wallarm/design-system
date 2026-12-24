@@ -1,7 +1,9 @@
 import { type ChangeEvent, type ReactNode, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { AsyncOptionsLoad } from '@wallarm-org/behaviors';
 import { useAsyncOptions } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Input } from '../../../components/Input';

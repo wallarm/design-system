@@ -1,4 +1,5 @@
 import type { ChangeEvent, KeyboardEvent, Ref, RefObject } from 'react';
+
 import type { FilterInputChipData } from '../../../../components/FilterInput/types';
 import type { ChipSegment } from '../FilterInputField/FilterInputChip';
 

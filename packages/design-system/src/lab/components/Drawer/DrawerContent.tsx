@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+
 import { drawerPositionerVariants } from '../../../components/Drawer/classes';
 import { cn } from '../../../utils/cn';
 import { PanelContent, type PanelContentProps } from './lib/PanelContent';
@@ -32,8 +33,8 @@ export const DrawerContent = (props: DrawerContentProps): ReactElement | null =>
       data-resizing={resizing || undefined}
       positionerClassName={cn(
         drawerPositionerVariants({ isResizing: resizing }),
-        'fixed right-0 left-0 top-0 bottom-0',
-        'justify-end  p-8',
+        'fixed top-0 right-0 bottom-0 left-0',
+        'justify-end p-8',
         !modal && 'pointer-events-none [&>*]:pointer-events-auto',
       )}
       contentClassName={cn(resizing && 'transition-none', CONTENT)}

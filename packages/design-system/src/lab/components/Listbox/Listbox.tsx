@@ -1,5 +1,5 @@
 import { type ComponentPropsWithRef, type FC, type ReactNode, useState } from 'react';
-import { cva } from 'class-variance-authority';
+
 import type {
   ChangeDetails,
   ListboxItemData as ListboxItemDataPart,
@@ -8,6 +8,8 @@ import type {
   ListStatus,
 } from '@wallarm-org/behaviors';
 import { ListboxRoot, useListboxState, useMergedRef } from '@wallarm-org/behaviors/react';
+import { cva } from 'class-variance-authority';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import { ListStatusRows } from '../../lib/listStatus';

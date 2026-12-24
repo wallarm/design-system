@@ -19,16 +19,7 @@ export {
 } from './checkPattern';
 export { checkServer } from './checkServer';
 export { fixture, type PrimitiveFixture } from './fixture';
-export {
-  click,
-  drag,
-  hover,
-  keys,
-  nativeKey,
-  settle,
-  trustedEvent,
-  typeText,
-} from './input';
+export { click, drag, hover, keys, nativeKey, settle, trustedEvent, typeText } from './input';
 export { type LeakCounts, leaked, trackLeaks } from './leaks';
 export { type Mounted, mount } from './mount';
 export { collectNameWarnings } from './nameWarnings';

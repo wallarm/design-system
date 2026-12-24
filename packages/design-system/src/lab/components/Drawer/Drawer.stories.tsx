@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Attribute, AttributeLabel, AttributeValue } from '../../../components/Attribute';
 import { AgentItem, AvatarContent, AvatarName } from '../../../components/Avatar';
 import { Badge } from '../../../components/Badge';
@@ -126,7 +128,7 @@ const ContentPlaceholder = ({
   height?: number;
 }) => (
   <div
-    className={`w-full rounded-12 bg-bg-surface-5 ${fillHeight ? 'flex-1 min-h-0' : ''}`}
+    className={`w-full rounded-12 bg-bg-surface-5 ${fillHeight ? 'min-h-0 flex-1' : ''}`}
     style={height ? { height: `${height}px` } : fillHeight ? undefined : { height: '200px' }}
   />
 );
@@ -1745,15 +1747,15 @@ export const WithTabs: Story = () => {
               <DrawerBody>
                 <div className='pt-12'>
                   <TabsContent value='tab1'>
-                    <h3 className='text-lg font-medium mb-8'>General Settings</h3>
+                    <h3 className='mb-8 text-lg font-medium'>General Settings</h3>
                     <div className={placeholder300} />
                   </TabsContent>
                   <TabsContent value='tab2'>
-                    <h3 className='text-lg font-medium mb-8'>Configuration</h3>
+                    <h3 className='mb-8 text-lg font-medium'>Configuration</h3>
                     <div className={placeholder300} />
                   </TabsContent>
                   <TabsContent value='tab3'>
-                    <h3 className='text-lg font-medium mb-8'>Advanced Options</h3>
+                    <h3 className='mb-8 text-lg font-medium'>Advanced Options</h3>
                     <div className={placeholder300} />
                   </TabsContent>
                 </div>
@@ -1793,15 +1795,15 @@ export const WithTabs: Story = () => {
               <DS.DrawerBody>
                 <div className='pt-12'>
                   <DS.TabsContent value='tab1'>
-                    <h3 className='text-lg font-medium mb-8'>General Settings</h3>
+                    <h3 className='mb-8 text-lg font-medium'>General Settings</h3>
                     <ContentPlaceholder height={300} />
                   </DS.TabsContent>
                   <DS.TabsContent value='tab2'>
-                    <h3 className='text-lg font-medium mb-8'>Configuration</h3>
+                    <h3 className='mb-8 text-lg font-medium'>Configuration</h3>
                     <ContentPlaceholder height={300} />
                   </DS.TabsContent>
                   <DS.TabsContent value='tab3'>
-                    <h3 className='text-lg font-medium mb-8'>Advanced Options</h3>
+                    <h3 className='mb-8 text-lg font-medium'>Advanced Options</h3>
                     <ContentPlaceholder height={300} />
                   </DS.TabsContent>
                 </div>

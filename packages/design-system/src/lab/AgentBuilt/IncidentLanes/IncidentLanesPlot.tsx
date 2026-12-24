@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartPlot, ChartSurface } from '@wallarm-org/behaviors/react';
+
 import { chartPlotClasses, chartSurfaceClasses, cn } from '../../../recipes';
 import { rangeLayout } from './rangeLayout';
 

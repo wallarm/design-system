@@ -10,6 +10,7 @@ import {
   mount,
   settle,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined, ofType } from '../../testing/dom';
 import {
   EventScheduler,

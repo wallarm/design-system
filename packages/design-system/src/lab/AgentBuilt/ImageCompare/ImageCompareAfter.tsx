@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { SliderTrack } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { imageCompareAfterClasses } from './classes';
 

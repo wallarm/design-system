@@ -1,7 +1,9 @@
 // @rstest-environment node
 
-import { beforeAll, describe, expect, it } from '@rstest/core';
 import { resolve } from 'node:path';
+
+import { beforeAll, describe, expect, it } from '@rstest/core';
+
 import * as core from '../../index';
 import * as react from '../../react/index';
 import { type BehaviorsMetadata, buildMetadata, missingDocs } from './model';
@@ -82,8 +84,9 @@ describe('docs model', () => {
       kind: 'function',
       entry: '.',
     });
-    for (const b of meta.behaviors)
+    for (const b of meta.behaviors) {
       for (const e of b.exports) expect(['stable', 'experimental']).toContain(e.stability);
+    }
   });
 
   it('a union type keeps every member, not a clipped one', () => {

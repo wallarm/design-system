@@ -1,5 +1,7 @@
 import { type ComponentPropsWithRef, type FC, useContext } from 'react';
+
 import { FieldSetLegend } from '@wallarm-org/behaviors/react';
+
 import { fieldLegendClassNames } from '../../../components/Field/classes';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { FieldSetContext, useConsumerPartId, useFieldSet } from './FieldContext';

@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { mediaScrubber } from './mediaScrubberPrimitive';
 
 export const MediaScrubberParts = createParts(mediaScrubber, {

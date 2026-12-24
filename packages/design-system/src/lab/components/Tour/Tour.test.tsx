@@ -4,12 +4,15 @@
 // R159 status table, `details.cancel()`, focus return (O8), types, exports and stories.
 
 import { type ReactNode, StrictMode, useRef, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import * as DsIndex from '../../../components/Tour';
 import { Tour as DsTour } from '../../../components/Tour/Tour';
 import * as DsStories from '../../../components/Tour/Tour.stories';
@@ -384,8 +387,9 @@ describe('Stacking (OB-M11)', () => {
     expect(byId('tour--overlay')).toHaveClass(
       'z-[calc(var(--drawer-overlay-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]',
     );
-    for (const slot of ['spotlight', 'positioner', 'content'])
+    for (const slot of ['spotlight', 'positioner', 'content']) {
       expect(byId(`tour--${slot}`)).toHaveClass(TOUR_Z);
+    }
     expect(TOUR_Z).toBe(
       'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]',
     );
@@ -1032,8 +1036,9 @@ function LabBasic() {
 // The DS body, media and footer are plain divs: give them the lab's slots to pair them.
 const PAIR = { body: 'tour-body', media: 'tour-media', footer: 'tour-footer' };
 const pairDs = () => {
-  for (const [slot, name] of Object.entries(PAIR))
+  for (const [slot, name] of Object.entries(PAIR)) {
     byId(`tour--${slot}`)?.setAttribute('data-slot', name);
+  }
 };
 
 describe('Look parity with components/Tour, per step of Basic', () => {

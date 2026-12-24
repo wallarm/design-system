@@ -1,5 +1,6 @@
 // Ours: the page as the scroller, a scrollMargin that moves, and `prepend`.
 import { afterEach, describe, expect, test } from '@rstest/core';
+
 import { createVirtualizer } from './virtualizer';
 
 afterEach(() => {
@@ -64,8 +65,9 @@ describe('createVirtualizer, ours', () => {
     window.dispatchEvent(new Event('resize'));
     expect(rows.items().length).toBeGreaterThan(shown);
     disconnect();
-    for (const name of ['clientHeight', 'clientWidth', 'scrollHeight', 'scrollTop'])
+    for (const name of ['clientHeight', 'clientWidth', 'scrollHeight', 'scrollTop']) {
       Reflect.deleteProperty(document.documentElement, name);
+    }
     Reflect.deleteProperty(document, 'scrollingElement');
   });
 

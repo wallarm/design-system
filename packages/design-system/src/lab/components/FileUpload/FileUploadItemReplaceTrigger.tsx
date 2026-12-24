@@ -1,4 +1,5 @@
 import { type ChangeEvent, type FC, type MouseEvent, useRef } from 'react';
+
 import { Button, type ButtonProps } from '../../../components/Button';
 import { isSameFile } from '../../../components/FileUpload/lib/setInputFiles';
 import { RefreshCcw } from '../../../icons';
@@ -62,8 +63,9 @@ export const FileUploadItemReplaceTrigger: FC<FileUploadItemReplaceTriggerProps>
       validate: root.validate,
     });
     // Two equal files in the list: Zag would drop one of them, the DS says "Already added".
-    if (root.files.some(file => file !== current && isSameFile(file, picked)))
+    if (root.files.some(file => file !== current && isSameFile(file, picked))) {
       reasons.push('file-exists');
+    }
     if (reasons.length) {
       root.reportRejections([{ file: picked, reasons }], event.nativeEvent);
       return;

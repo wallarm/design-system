@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { useEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { bindViewport, type ViewportState } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Canvas/ViewportBind',
@@ -45,7 +46,7 @@ export const ViewportBind: StoryFn = () => {
           <input
             data-slot='field-control'
             placeholder='Tap here on a phone'
-            className='h-34 w-full rounded-8 border border-border-primary bg-bg-surface-1 px-8 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary'
+            className='h-34 w-full rounded-8 border border-border-primary bg-bg-surface-1 px-8 text-sm text-text-primary focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none'
           />
         </label>
       </div>

@@ -4,6 +4,7 @@
 // must name only what `@wallarm-org/behaviors` exports, or tsc stops with TS2742.
 
 import type { ComponentProps } from 'react';
+
 import {
   type ChangeDetails,
   type ChangeSource,

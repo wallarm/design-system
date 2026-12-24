@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { registerShortcut, type ShortcutInfo, shortcuts } from '@wallarm-org/behaviors';
 import {
   PopoverClose,
@@ -9,6 +9,8 @@ import {
   PopoverTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn, kbdRecipe, surfaceClasses } from '../../../../recipes';
 
 // The example of the "createShortcuts" page: two shortcuts in the shared registry, a list built

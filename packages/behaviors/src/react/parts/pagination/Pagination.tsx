@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import type { ComponentProps, ReactNode } from 'react';
+
 import { pagination } from '../../../primitives/pagination/paginationPrimitive';
 import type { PaginationRangeItem } from '../../../primitives/pagination/paginationRange';
 import { createParts, type PartProps, usePart } from '../../createParts';

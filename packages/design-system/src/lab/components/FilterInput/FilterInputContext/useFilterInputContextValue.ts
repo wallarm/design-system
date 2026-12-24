@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+
 import type { FilterInputChipData, MenuState } from '../../../../components/FilterInput/types';
 import type { ChipSegment } from '../FilterInputField/FilterInputChip';
 import type { BuildingChipData, FilterInputContextValue } from './types';

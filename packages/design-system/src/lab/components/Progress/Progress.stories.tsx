@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import * as DSProgress from '../../../components/Progress';
 import { ProgressColorEnum } from '../../../components/Progress/constants';
 import type { ProgressProps as DsProgressProps } from '../../../components/Progress/Progress';

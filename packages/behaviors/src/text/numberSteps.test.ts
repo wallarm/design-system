@@ -2,6 +2,7 @@
 // The steps, `@ui-sdk/core/number` and scrubbing cases of `test/number.test.ts` (format and parse
 // cases live in `number.test.ts`).
 import { describe, expect, it } from '@rstest/core';
+
 import { formatNumberRange, formatNumberToParts } from './number';
 import {
   decimalsOf,

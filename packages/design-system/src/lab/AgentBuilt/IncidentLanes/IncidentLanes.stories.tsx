@@ -1,5 +1,6 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { rowsToMatrix } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   IncidentLanes,
   IncidentLanesAxis,

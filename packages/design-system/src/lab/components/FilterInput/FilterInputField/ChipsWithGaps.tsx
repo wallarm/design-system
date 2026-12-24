@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+
 import type { FilterInputChipData } from '../../../../components/FilterInput/types';
 import { useFilterInputContext } from '../FilterInputContext';
 import { CONNECTOR_ID_PATTERN } from '../lib';

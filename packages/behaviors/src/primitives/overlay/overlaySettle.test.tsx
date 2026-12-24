@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { Portal } from '../../react/Portal';
+
 import * as Accordion from '../../react/parts/accordion/Accordion';
 import {
   Content,
@@ -9,6 +9,7 @@ import {
   Trigger,
   usePopoverState,
 } from '../../react/parts/popover/Popover';
+import { Portal } from '../../react/Portal';
 import type { PopoverApi } from '../popover/popoverPrimitive';
 
 // The part of an `Animation` (a `CSSTransition` with `transitionProperty`) presence reads.

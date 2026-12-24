@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // Storage in a browser: jsdom has localStorage, sessionStorage and cookies.
 import { afterEach, expect, test } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import { createCookieStorage, createLocalStorage, createSessionStorage } from './storage';
 

@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartAxis } from '@wallarm-org/behaviors/react';
+
 import { chartAxisClasses, cn } from '../../../recipes';
 
 export type DataChartXAxisProps = Omit<ComponentProps<typeof ChartAxis>, 'side'>;

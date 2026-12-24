@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { TokenInputTokenRemove } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { tokenRemoveClasses } from './classes';
 

@@ -9,6 +9,10 @@
 
 import type { ReactElement, Ref } from 'react';
 import { useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -17,9 +21,8 @@ import type {
   ListHighlightDetails,
   TreeCheckStrategy,
 } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Checkbox as ArkCheckbox } from '../../../components/Checkbox';
@@ -221,8 +224,9 @@ describe('data-testid', () => {
 
     expect(screen.getByTestId('tv--item')).toBe(treeitem('A'));
     expect(screen.getByTestId('own')).toBe(treeitem('B'));
-    for (const slot of ['toggle', 'group', 'checkbox'])
+    for (const slot of ['toggle', 'group', 'checkbox']) {
       expect(screen.getByTestId(`tv--${slot}`)).toBeInTheDocument();
+    }
   });
 });
 

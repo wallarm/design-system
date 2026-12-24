@@ -2,6 +2,7 @@
 // checkFile on the lab copy. formatFileSize is the DS's, imported, not copied; formatRejection is a
 // lab copy keyed by kernel reason (R208, formatRejection.test.ts).
 import { describe, expect, it } from '@rstest/core';
+
 import { toAcceptList, toAcceptString } from '../../../../components/FileUpload/lib/accept';
 import { checkFile } from './checkFile';
 

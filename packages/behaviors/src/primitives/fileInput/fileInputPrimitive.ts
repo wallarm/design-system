@@ -182,8 +182,9 @@ const carriesFiles = (event: DragEvent) =>
  */
 function setInputFiles(input: HTMLInputElement, files: File[]) {
   const current = Array.from(input.files ?? []);
-  if (current.length === files.length && current.every((file, i) => file === files[i]))
+  if (current.length === files.length && current.every((file, i) => file === files[i])) {
     return false;
+  }
   if (typeof DataTransfer !== 'function') return false;
   try {
     const transfer = new DataTransfer();
@@ -271,8 +272,9 @@ export const fileInput = definePrimitive({
     // `input`, so this does not loop). Not at mount, nor when a canceled picker puts files back:
     // nothing changed for the form there.
     const write = (notify = true) => {
-      if (input && setInputFiles(input, store.get().value) && notify)
+      if (input && setInputFiles(input, store.get().value) && notify) {
         input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     };
     const restore = () => write(false);
     const inert = () => isInert(store.get());
@@ -530,8 +532,9 @@ export const fileInput = definePrimitive({
             (target instanceof Node &&
               event.target instanceof Node &&
               target.contains(event.target))
-          )
+          ) {
             ctx.api.paste(event);
+          }
         };
         el.addEventListener('paste', onPaste);
         doc.addEventListener('paste', onDocumentPaste, true);
@@ -578,8 +581,9 @@ export const fileInput = definePrimitive({
           event.stopPropagation();
           ctx.store.set({ dragging: false, drag: null });
           // The files themselves, not `webkitGetAsEntry()` (no folders), so a synthetic drop works.
-          if (carriesFiles(event))
+          if (carriesFiles(event)) {
             ctx.api.addFiles(Array.from(event.dataTransfer?.files ?? []), 'drop', event);
+          }
         },
       },
     },

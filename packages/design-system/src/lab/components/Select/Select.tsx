@@ -1,4 +1,5 @@
 import { type HTMLAttributes, type ReactNode, useRef, useState } from 'react';
+
 import type {
   ChangeDetails,
   ListHighlightDetails,
@@ -9,6 +10,7 @@ import type {
   SelectReason,
 } from '@wallarm-org/behaviors';
 import { SelectHiddenSelect, SelectRoot } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 import {
   resolveVirtual,
@@ -303,11 +305,13 @@ const toKernel = (
     if (!path) return { paths: list.filter(isString).map(key => pathTo(tree, key)) };
     if (list.length === 0) return { paths: [] };
     // The value's own arrays when they are all keys: the kernel compares paths by identity.
-    if (Array.isArray(list[0]))
+    if (Array.isArray(list[0])) {
       return { paths: list.every(isKeyPath) ? list : list.filter(isKeyPath) };
+    }
     const last = list.at(-1);
-    if (typeof last === 'string')
+    if (typeof last === 'string') {
       return { paths: [list.every(isString) ? list : list.filter(isString)] };
+    }
     return { paths: [list.slice(0, -1).filter(isString)], custom: last };
   }
   if (typeof value === 'string') return { paths: [pathTo(tree, value)] };
@@ -456,7 +460,7 @@ export const Select = <
   // The context's widening (`SelectSearch<T>` is a `SelectSearch<SelectDataItem>`), as `itemOf`'s.
   const search: SelectSearch<SelectDataItem> | undefined = collection.search;
   const nestedSearch = () => {
-    if (search?.in !== 'all' || !search.query) return undefined;
+    if (search?.in !== 'all' || !search.query) return;
     const { query, filterFn } = search;
     const match =
       filterFn &&

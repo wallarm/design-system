@@ -5,8 +5,9 @@
 // may write is listed even when a kernel helper writes it. It over-approximates; `partDrift.test.ts`
 // checks that a rendered part shows nothing beyond it.
 
-import { type Node, Project, type SourceFile, SyntaxKind } from 'ts-morph';
 import { dirname, join, resolve } from 'node:path';
+
+import { type Node, Project, type SourceFile, SyntaxKind } from 'ts-morph';
 
 /** One part of a primitive, as the docs and `behaviors.json` describe it. */
 export interface PartRef {
@@ -66,7 +67,7 @@ function configsOf(file: SourceFile): Node[] {
 
 const keyName = (node: Node) => {
   const name = node.asKind(SyntaxKind.PropertyAssignment)?.getNameNode();
-  if (!name) return undefined;
+  if (!name) return;
   return name.asKind(SyntaxKind.StringLiteral)?.getLiteralText() ?? name.getText();
 };
 

@@ -13,6 +13,7 @@ import {
   type TreeReorderReason,
   type TreeReorderRow,
 } from '@wallarm-org/behaviors';
+
 import {
   allNodes,
   isFolder,
@@ -100,12 +101,12 @@ const agentPlace = (rows: TreeReorderRow[], id: string, target: string, position
     return next;
   };
   const from = rows.findIndex(row => row.key === id);
-  if (from < 0) return undefined;
+  if (from < 0) return;
   const block = new Set(rows.slice(from, end(rows, from)).map(row => row.key));
   const rest = rows.filter(row => !block.has(row.key));
   const at = rest.findIndex(row => row.key === target);
   const row = rest[at];
-  if (!row) return undefined;
+  if (!row) return;
   const before = position === 'before' ? target : (rest[end(rest, at)]?.key ?? null);
   return { before, depth: row.depth + (position === 'inside' ? 1 : 0) };
 };
@@ -158,8 +159,9 @@ export const reorderTree = definePrimitive({
         state.moving === seen.moving &&
         state.expanded === seen.expanded &&
         state.nodes === seen.nodes
-      )
+      ) {
         return;
+      }
       seen = state;
       ctx.store.set(shown(state.flat, state.nodes, state.expanded, state.moving));
     });

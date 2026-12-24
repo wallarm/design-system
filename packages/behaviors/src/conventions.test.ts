@@ -1,5 +1,3 @@
-// Gates on source conventions that a type or a lint rule can't see.
-import { describe, expect, it } from '@rstest/core';
 import {
   existsSync,
   mkdirSync,
@@ -11,6 +9,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
+
+// Gates on source conventions that a type or a lint rule can't see.
+import { describe, expect, it } from '@rstest/core';
+
 import { isRecord, prop } from './kernel/narrow';
 import { resolveImport } from './tests/imports';
 
@@ -127,8 +129,9 @@ function noticesProblems(pkgRoot: string): string[] {
     const [base] = bases;
     if (bases.size > 1) problems.push(`conflicting base: ${rel}`);
     else if (!hasHeader(rel, line)) problems.push(`no header: ${rel}`);
-    else if (base && line !== headerFor(rel, base))
+    else if (base && line !== headerFor(rel, base)) {
       problems.push(`wrong header: ${rel} (want ${base})`);
+    }
   }
   for (const root of ROOTS) {
     if (!existsSync(join(pkgRoot, root))) continue;
@@ -221,9 +224,9 @@ function stabilityProblems(pkgRoot: string): string[] {
       for (const [name] of listNames(m[1] ?? '')) {
         const found = declarationOf(entry, name);
         const rel = relative(pkgRoot, found.file).split(sep).join('/');
-        if (found.index === undefined)
+        if (found.index === undefined) {
           problems.push(`${entryKey} ${name}: no declaration (${rel})`);
-        else if (!tagged(readFileSync(found.file, 'utf8'), found.index)) {
+        } else if (!tagged(readFileSync(found.file, 'utf8'), found.index)) {
           problems.push(`${entryKey} ${name}: untagged (${rel})`);
         }
       }

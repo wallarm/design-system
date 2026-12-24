@@ -1,4 +1,5 @@
 import { type FC, type HTMLAttributes, type Ref, useEffect } from 'react';
+
 import {
   type ChangeDetails,
   type DateInputFormat,
@@ -12,6 +13,7 @@ import {
   isISOTime,
 } from '@wallarm-org/behaviors';
 import { createParts, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import type { DateOrder } from '../../../components/DateFormatProvider/context';
 import { useDateFormat } from '../../../components/DateFormatProvider/useDateFormat';
 import { InputGroup } from '../../../components/InputGroup/InputGroup';
@@ -42,8 +44,7 @@ export type DateRangeInputValueChangeDetails = ChangeDetails<DateRangeInputValue
 };
 
 export interface DateRangeInputProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, TestableProps {
   /** `[start, end]`; `null` while there is no complete range. */
   value?: DateRangeInputValue | null;
   defaultValue?: DateRangeInputValue | null;
@@ -120,9 +121,9 @@ const defaultPlaceholder = (granularity: DateRangeInputProps['granularity']) =>
 
 // Copied from DS `DateRangeGroup.tsx:6-12`.
 const groupClass = cn(
-  'relative group/temporal flex-1 h-full flex items-center gap-4',
+  'group/temporal relative flex h-full flex-1 items-center gap-4',
   'focus-within:outline-none',
-  'data-disabled:opacity-50 data-disabled:cursor-not-allowed',
+  'data-disabled:cursor-not-allowed data-disabled:opacity-50',
 );
 
 /** A segment someone types in: `editable`, and never a literal or an era. */

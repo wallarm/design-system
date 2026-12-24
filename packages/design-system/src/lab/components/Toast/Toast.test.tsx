@@ -3,13 +3,16 @@
 // plus the R158 store and timer rules, the O-fixes, types, exports, stories and look parity.
 
 import { type ComponentProps, StrictMode, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { REMOVE_DELAY } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { ToastAction } from '@wallarm-org/behaviors/react';
+
 import { Button } from '../../../components/Button';
 import { Toaster as DsToaster, toaster as dsToaster } from '../../../components/Toast';
 import * as DsStories from '../../../components/Toast/Toast.stories';
@@ -266,8 +269,9 @@ describe('Toast.e2e.ts, by test id', () => {
       duration: STATIC,
       actions: <ToastActions>x</ToastActions>,
     });
-    for (const slot of ['icon', 'title', 'description', 'actions', 'close'])
+    for (const slot of ['icon', 'title', 'description', 'actions', 'close']) {
       expect(byId(`custom-icon-info--${slot}`)).not.toBeNull();
+    }
   });
 });
 
@@ -322,13 +326,14 @@ describe('Toast.e2e.ts Interactions: nested overlays (M4)', () => {
 describe('ToastTheme.e2e.ts, as classes', () => {
   it('a default or loading custom icon gets no color class (follows the toast foreground)', () => {
     render(<Toaster />);
-    for (const type of ['default', 'loading'] as const)
+    for (const type of ['default', 'loading'] as const) {
       create({
         id: `custom-icon-${type}`,
         type,
         duration: STATIC,
         icon: <Activity data-testid={`custom-icon-${type}-svg`} />,
       });
+    }
     for (const type of ['default', 'loading']) {
       expect(byId(`custom-icon-${type}-svg`)?.getAttribute('class')).not.toMatch(/text-/);
       expect(byId(`custom-icon-${type}`)).toHaveClass('text-text-primary-alt');

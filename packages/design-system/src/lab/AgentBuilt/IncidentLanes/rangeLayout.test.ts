@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@rstest/core';
 import { rowsToMatrix } from '@wallarm-org/behaviors';
+
 import { rangeLayout } from './rangeLayout';
 
 const at = (hm: string) => new Date(`2026-03-08T${hm}:00Z`);

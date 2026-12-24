@@ -1,6 +1,8 @@
 import { useId } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import { AgentAvatar } from '../../../components/AgentAvatar';
 import { Attribute, AttributeLabel, AttributeValue } from '../../../components/Attribute';
 import { Badge } from '../../../components/Badge';

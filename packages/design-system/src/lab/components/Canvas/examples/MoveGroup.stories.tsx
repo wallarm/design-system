@@ -1,7 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { MovePoint } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Pin } from '../../../../icons';
 import { cn } from '../../../../utils/cn';
 import { moveBoardClass, moveItemClass } from './classes';
@@ -36,8 +38,9 @@ export const MoveGroup: StoryFn<typeof meta> = () => {
     const lines: string[] = [];
     for (const [key, at] of Object.entries(next)) {
       const was = positions.current[key];
-      if (was?.x !== at.x || was?.y !== at.y)
+      if (was?.x !== at.x || was?.y !== at.y) {
         lines.push(`${titles[key]} moved to ${at.x}, ${at.y}`);
+      }
     }
     positions.current = next;
     setLog(current => [
@@ -60,7 +63,7 @@ export const MoveGroup: StoryFn<typeof meta> = () => {
             value={key}
             className={cn(
               moveItemClass,
-              'flex w-80 items-center justify-between px-12 py-8 text-sm aria-selected:bg-bg-surface-3 aria-selected:ring-2 aria-disabled:cursor-default aria-disabled:text-text-secondary aria-disabled:ring-border-primary-light',
+              'flex w-80 items-center justify-between px-12 py-8 text-sm aria-disabled:cursor-default aria-disabled:text-text-secondary aria-disabled:ring-border-primary-light aria-selected:bg-bg-surface-3 aria-selected:ring-2',
             )}
           >
             {title}

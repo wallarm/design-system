@@ -1,10 +1,12 @@
 // components/UserMessage/UserMessage.analytics.test.tsx on the lab twin: only the import lines change.
 import { createRef } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+
 import { UserMessage, UserMessageBubble, UserMessageShowMore } from '.';
+import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 
 const PROPS = '{"message":"m-1"}';
 

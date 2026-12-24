@@ -1,5 +1,6 @@
 import type { FocusEvent, RefObject } from 'react';
 import { useEffect, useRef } from 'react';
+
 import type {
   FieldMetadata,
   FilterOperator,

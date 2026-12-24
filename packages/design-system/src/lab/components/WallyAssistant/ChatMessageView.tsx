@@ -1,6 +1,7 @@
 // components/WallyAssistant/views/ChatMessageView.tsx on the lab twins: only the import lines change
 // (formatRelativeTime from the date-fns-free lab/lib twin, R178).
 import type { FC } from 'react';
+
 import { useDateFormat } from '../../../components/DateFormatProvider';
 import {
   copyTextOf,

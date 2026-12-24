@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
 import { guarded } from '../../lib/guarded';
 import { type NavItem, useKeyboardNav } from '../hooks/useKeyboardNav';
 import type { ValueOption } from './FilterInputValueMenu';

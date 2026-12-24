@@ -2,6 +2,7 @@
 // A point on a surface: UI SDK's `createArea` cases from `rebuilt-blocks.test.ts` and
 // `drag-session.test.ts`.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { type AreaReason, type AreaValue, createArea } from './area';
 

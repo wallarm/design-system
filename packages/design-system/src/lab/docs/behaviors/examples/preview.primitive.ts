@@ -79,8 +79,9 @@ export const previewPicker = definePrimitive({
           if (
             api.preview.dragging() ||
             (relatedTarget instanceof Node && el.contains(relatedTarget))
-          )
+          ) {
             return;
+          }
           api.preview.clear({ reason: 'focus-out', event });
         },
       },

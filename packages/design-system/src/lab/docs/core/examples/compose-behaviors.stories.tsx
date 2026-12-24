@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -16,6 +16,8 @@ import {
   whenExitEnds,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check } from '../../../../icons';
 import {
   buttonBaseRecipe,
@@ -146,8 +148,9 @@ const rangeTagList = definePrimitive({
         keydown: (event, ctx) => {
           const from = String(ctx.key);
           const moved = ctx.api.roving.keydown(event);
-          if (moved !== undefined && event.shiftKey)
+          if (moved !== undefined && event.shiftKey) {
             ctx.api.selection.press(moved, event, { shift: true, from });
+          }
         },
       },
       bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),

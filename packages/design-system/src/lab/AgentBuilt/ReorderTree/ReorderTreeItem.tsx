@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { TestIdProvider, useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { itemClasses } from './classes';
 import { ReorderTreeParts } from './parts';

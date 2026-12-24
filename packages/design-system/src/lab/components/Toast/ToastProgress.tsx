@@ -1,4 +1,5 @@
 import { ToastProgress as ToastProgressPart } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 
 // DS `ToastProgress`'s bar, grown by a CSS animation instead of DS's rAF loop: tw-animate-css's
@@ -13,7 +14,7 @@ const BAR_CLASSES =
  * closes on its own: a toast that persists keeps DS's empty wrapper (DS's bar never grows there).
  */
 export const ToastProgress = () => (
-  <div className={cn('absolute inset-0 rounded-16 overflow-hidden pointer-events-none')}>
+  <div className={cn('pointer-events-none absolute inset-0 overflow-hidden rounded-16')}>
     <ToastProgressPart className={cn(BAR_CLASSES)} />
   </div>
 );

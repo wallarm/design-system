@@ -75,7 +75,7 @@ function scrollAreaAt(target: Element, sheet: HTMLElement, side: PhysicalSide) {
   const view = sheet.ownerDocument.defaultView;
   if (!view) return null;
   const vertical = isVertical(side);
-  for (let node: Element | null = target; node && node !== sheet.parentElement; ) {
+  for (let node: Element | null = target; node && node !== sheet.parentElement;) {
     const scrollable = vertical
       ? node.scrollHeight > node.clientHeight + 1
       : node.scrollWidth > node.clientWidth + 1;
@@ -166,8 +166,9 @@ export function attachSheet(el: HTMLElement, options: SheetOptions): Sheet {
       content: size,
       rootFontSize,
     });
-    if (!next.length)
+    if (!next.length) {
       next.push({ id: 'content', value: 'content', extent: size, ids: ['content'] });
+    }
     const changed =
       next.length !== resolved.length ||
       next.some(
@@ -274,8 +275,9 @@ export function attachSheet(el: HTMLElement, options: SheetOptions): Sheet {
       el.contains(control) &&
       control !== el &&
       !control.closest('[data-drawer-handle]')
-    )
+    ) {
       return;
+    }
     const side = options.side();
     const area = scrollAreaAt(target, el, side);
     if (area && scrolledAway(area, side)) return;

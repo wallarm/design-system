@@ -3,8 +3,10 @@
 // (packages/core/test/experiment-blocks.test.ts); the rest pin what the UI SDK move examples
 // measured (Task 6 report): values come from the oracle runs.
 import { Profiler } from 'react';
+
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';

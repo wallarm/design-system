@@ -1,4 +1,5 @@
 import type { PositionOptions, VirtualReference } from '@wallarm-org/behaviors';
+
 import type { DropdownMenuOpenChangeDetails } from '../../DropdownMenu';
 
 /**

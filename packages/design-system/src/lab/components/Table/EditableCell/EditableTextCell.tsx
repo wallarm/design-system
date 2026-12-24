@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { useInlineEdit } from '@wallarm-org/behaviors/react';
+
 import {
   editableCellIcon,
   editableCellInput,

@@ -843,10 +843,10 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
   function activeDescendant(state: TriggerMenuState, idOf: typeof ref) {
     const { highlighted } = state;
     if (!state.open || !state.navigated || highlighted === null) {
-      return undefined;
+      return;
     }
     if (!listbox.element(highlighted)?.isConnected) {
-      return undefined;
+      return;
     }
     return idOf('item', highlighted);
   }

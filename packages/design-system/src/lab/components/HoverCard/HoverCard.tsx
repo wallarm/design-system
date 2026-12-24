@@ -6,8 +6,10 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import type { ChangeDetails, PositionOptions } from '@wallarm-org/behaviors';
 import { HoverCardRoot, useHoverCardState } from '@wallarm-org/behaviors/react';
+
 import {
   HoverCardReopenContext,
   HoverCardTriggerSideContext,

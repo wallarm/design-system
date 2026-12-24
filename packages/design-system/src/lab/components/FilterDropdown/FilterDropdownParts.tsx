@@ -11,7 +11,9 @@ import {
   type Ref,
   useContext,
 } from 'react';
+
 import { useMergedRef, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { Button, type ButtonProps } from '../../../components/Button';
 import { filterDropdownContentClassName } from '../../../components/FilterDropdown/classes';
 import { cn } from '../../../utils/cn';
@@ -41,8 +43,7 @@ import {
 // ---------------------------------------------------------------------------------------- Clear
 
 export interface FilterDropdownClearProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    TestableProps {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -59,8 +60,7 @@ FilterDropdownClear.displayName = 'FilterDropdownClear';
 // -------------------------------------------------------------------------------------- Trigger
 
 export interface FilterDropdownTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Only a `<FilterDropdownClear />`, to replace the ✕ rendered in multi mode. */
   children?: ReactNode;
@@ -105,7 +105,8 @@ FilterDropdownTrigger.displayName = 'FilterDropdownTrigger';
 // --------------------------------------------------------------------------------------- Search
 
 export interface FilterDropdownSearchProps
-  extends Omit<SelectSearchInputProps, 'value' | 'onValueChange' | 'onChange' | 'data-testid'>,
+  extends
+    Omit<SelectSearchInputProps, 'value' | 'onValueChange' | 'onChange' | 'data-testid'>,
     TestableProps {
   /** Called after the query changes; the root owns the query itself. */
   onChange?: (query: string) => void;
@@ -238,8 +239,7 @@ FilterDropdownFooter.displayName = 'FilterDropdownFooter';
 // -------------------------------------------------------------------------------------- Content
 
 export interface FilterDropdownContentProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   children?: ReactNode;
 }
@@ -293,8 +293,10 @@ FilterDropdownContent.displayName = 'FilterDropdownContent';
 
 // -------------------------------------------------------------------------------------- Options
 
-export interface FilterDropdownOptionProps<T extends SelectDataItem = SelectDataItem>
-  extends Omit<ComponentProps<typeof SelectOption>, 'item' | 'children'> {
+export interface FilterDropdownOptionProps<T extends SelectDataItem = SelectDataItem> extends Omit<
+  ComponentProps<typeof SelectOption>,
+  'item' | 'children'
+> {
   item: T;
   /** Secondary text at the right end of the row, such as a count. */
   hint?: ReactNode;
@@ -342,8 +344,10 @@ export const FilterDropdownOption = <T extends SelectDataItem>({
 };
 FilterDropdownOption.displayName = 'FilterDropdownOption';
 
-export interface FilterDropdownAllOptionProps
-  extends Omit<ComponentProps<typeof SelectOption>, 'item' | 'children'> {
+export interface FilterDropdownAllOptionProps extends Omit<
+  ComponentProps<typeof SelectOption>,
+  'item' | 'children'
+> {
   /** Default: the root's `allLabel`. */
   children?: ReactNode;
 }
@@ -373,8 +377,9 @@ FilterDropdownAllOption.displayName = 'FilterDropdownAllOption';
  * `T` stays only so `FilterDropdownSelected<Item>` still compiles: the rows come as
  * `SelectDataItem`s, which the context carries.
  */
-export interface FilterDropdownSelectedProps<_T extends SelectDataItem = SelectDataItem>
-  extends Omit<ComponentProps<typeof SelectGroup>, 'children'> {
+export interface FilterDropdownSelectedProps<
+  _T extends SelectDataItem = SelectDataItem,
+> extends Omit<ComponentProps<typeof SelectGroup>, 'children'> {
   /** Default 'Selected'. */
   label?: ReactNode;
   /** Renders one row; return the same `FilterDropdownOption` as in the list. */
@@ -412,8 +417,7 @@ export const FilterDropdownSelected = <T extends SelectDataItem>({
 FilterDropdownSelected.displayName = 'FilterDropdownSelected';
 
 export interface FilterDropdownEmptyProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** Default 'Nothing matches'. */
   children?: ReactNode;

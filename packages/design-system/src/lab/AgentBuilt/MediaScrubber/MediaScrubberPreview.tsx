@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { cn } from '../../../recipes';
 import { mediaScrubberPreviewClasses } from './classes';
 import { chapterAt, formatTime } from './mediaScrubberPrimitive';

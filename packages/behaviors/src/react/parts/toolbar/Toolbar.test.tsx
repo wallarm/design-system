@@ -1,9 +1,11 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases; the rest are ours.
 import { type ComponentProps, StrictMode } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { checkPattern, patternProblems } from '../../../testing';
 import { queryAll } from '../../../tests/dom';
 import { Item as ToggleItem, Root as ToggleRoot } from '../toggleGroup/ToggleGroup';
@@ -76,11 +78,12 @@ function captureAnalyticsClicks() {
   const listener = (event: Event) => {
     const target =
       event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
-    if (target)
+    if (target) {
       captured(
         target.getAttribute('data-analytics-id'),
         target.getAttribute('data-analytics-props'),
       );
+    }
   };
   document.addEventListener('click', listener, true);
   listeners.push(listener);

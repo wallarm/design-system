@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactElement } from 'react';
+
 import { avatar } from '../../../primitives/avatar/avatarPrimitive';
 import { createParts, usePart } from '../../createParts';
 import { usePrimitive } from '../../usePrimitive';

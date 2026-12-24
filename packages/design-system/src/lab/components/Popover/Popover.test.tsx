@@ -13,14 +13,17 @@ import {
   useRef,
   useState,
 } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { PositionOptions } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import {
@@ -449,8 +452,9 @@ describe('Look parity with components/Popover', () => {
       'max-height: unset',
       'min-width: auto',
       'max-width: 320px',
-    ])
+    ]) {
       expect([lab?.includes(variable), ark.includes(variable)]).toEqual([true, true]);
+    }
   });
 });
 

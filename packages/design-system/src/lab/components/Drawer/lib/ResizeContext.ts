@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+
 import type { ChangeSource } from '@wallarm-org/behaviors';
 
 export type DrawerWidthCommitReason = 'drag';

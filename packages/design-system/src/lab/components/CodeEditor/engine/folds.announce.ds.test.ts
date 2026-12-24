@@ -1,6 +1,7 @@
 // The DS oracle: components/CodeEditor/engine/folds.announce.test.ts, run on the lab twin; only imports change.
 import type { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it } from '@rstest/core';
+
 import { toggleFoldRegion } from '../../../../components/CodeEditor/engine/folds';
 import { mountEngine, unmountAllEngines } from './testEngine';
 

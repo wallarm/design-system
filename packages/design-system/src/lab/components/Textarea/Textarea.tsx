@@ -1,6 +1,8 @@
 import type { FC, InputEvent, Ref, TextareaHTMLAttributes } from 'react';
-import type { VariantProps } from 'class-variance-authority';
+
 import { TextareaRoot, useMergedRef } from '@wallarm-org/behaviors/react';
+import type { VariantProps } from 'class-variance-authority';
+
 import { inputVariants } from '../../../components/Input/classes';
 import {
   textareaHeightVariants,
@@ -23,7 +25,8 @@ export type TextareaSize = NonNullable<VariantProps<typeof textareaPaddingVarian
 
 // DS drops `className` and `children` too: the box's classes are fixed and the value is a prop.
 export interface TextareaProps
-  extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'children'>,
+  extends
+    Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'children'>,
     TestableProps {
   size?: TextareaSize;
   /** The danger look and `aria-invalid`; defaults to the enclosing Field's `invalid` (R56). */
@@ -111,7 +114,7 @@ export const Textarea: FC<TextareaProps> = ({
 
       {!autoResize && (
         <SvgIcon
-          className='w-12 h-12 absolute bottom-0 right-0 text-icon-secondary pointer-events-none'
+          className='pointer-events-none absolute right-0 bottom-0 h-12 w-12 text-icon-secondary'
           viewBox='0 0 12 12'
         >
           <path d='M6 8L8 6M8 3L3 8' stroke='currentColor' strokeLinecap='round' />

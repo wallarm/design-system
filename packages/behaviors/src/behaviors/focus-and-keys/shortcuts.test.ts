@@ -3,6 +3,7 @@
 // (the matching cases live in `shortcut.test.ts`); popups go through our `pushLayer`. The cases
 // after the ported ones are ours.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+
 import { defined, ofType } from '../../tests/dom';
 import { type Layer, pushLayer } from '../popups-and-layers/layers';
 import { ariaKeyshortcuts, formatShortcut, hasCommandModifier, setPlatform } from './shortcut';
@@ -339,9 +340,8 @@ describe('the shared registry', () => {
   it("two copies share one registry, and a page shortcut pauses under the other copy's modal", async () => {
     rs.resetModules();
     const copy: typeof import('./shortcuts') = await import('./shortcuts');
-    const copyLayers: typeof import('../popups-and-layers/layers') = await import(
-      '../popups-and-layers/layers'
-    );
+    const copyLayers: typeof import('../popups-and-layers/layers') =
+      await import('../popups-and-layers/layers');
     expect(copy.shortcuts).toBe(shortcuts);
     expect(copy.createShortcuts).not.toBe(createShortcuts);
 

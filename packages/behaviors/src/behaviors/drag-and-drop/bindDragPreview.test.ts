@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // UI SDK's packages/core/test/rebuilt-blocks.test.ts, its `bindDragPreview` cases.
 import { afterEach, describe, expect, test } from '@rstest/core';
+
 import { ofType, query, queryAll } from '../../tests/dom';
 import { bindDragPreview } from './bindDragPreview';
 

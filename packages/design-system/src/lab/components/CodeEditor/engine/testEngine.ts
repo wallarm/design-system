@@ -2,6 +2,7 @@
 // createEditor), so the DS engine tests that mount through it run on the twin's copied index.ts.
 import type { EditorView } from '@codemirror/view';
 import { type Mock, rs } from '@rstest/core';
+
 import type {
   EditorHandle,
   EngineCallbacks,

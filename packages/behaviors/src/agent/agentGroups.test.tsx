@@ -8,9 +8,11 @@
 // checkbox group, whose items keep their own `onCheckedChange` (our toggle items have none).
 
 import { type ReactNode, useState } from 'react';
-import { flushSync } from 'react-dom';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
+import { flushSync } from 'react-dom';
+
 import type { CheckedState } from '../behaviors/selection/checked';
 import type { ChangeDetails } from '../kernel/types';
 import * as Accordion from '../react/parts/accordion/Accordion';

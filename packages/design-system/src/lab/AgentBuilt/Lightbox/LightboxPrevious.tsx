@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { ChevronLeft } from '../../../icons';
 import { cn } from '../../../recipes';
 import { navClasses } from './classes';

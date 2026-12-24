@@ -1,9 +1,11 @@
 // The lab Selection against DS: the same props, look (lookParity on the DS stories) and Shift
 // ranges that take the pressed item's new state (createKeySelection `toggle`, K7).
 import { useState } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import type * as Ds from '../../../components/Selection';
 import * as DsStories from '../../../components/Selection/Selection.stories';
 import { ofType } from '../../testing/dom';

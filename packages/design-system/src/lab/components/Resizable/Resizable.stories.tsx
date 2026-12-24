@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -31,13 +32,13 @@ export const Horizontal: StoryFn<typeof meta> = () => (
       <p className={label}>Lab</p>
       <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
         <ResizablePanelGroup orientation='horizontal'>
-          <ResizablePanel id='left' defaultSize={'50%'}>
+          <ResizablePanel id='left' defaultSize='50%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Panel A</span>
             </div>
           </ResizablePanel>
           <ResizableHandle />
-          <ResizablePanel id='right' defaultSize={'50%'}>
+          <ResizablePanel id='right' defaultSize='50%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Panel B</span>
             </div>
@@ -72,15 +73,15 @@ export const Vertical: StoryFn<typeof meta> = () => (
   <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <div className='w-[400px] h-[400px] rounded-8 border border-border-primary'>
+      <div className='h-[400px] w-[400px] rounded-8 border border-border-primary'>
         <ResizablePanelGroup orientation='vertical'>
-          <ResizablePanel id='top' defaultSize={'50%'}>
+          <ResizablePanel id='top' defaultSize='50%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Top</span>
             </div>
           </ResizablePanel>
           <ResizableHandle />
-          <ResizablePanel id='bottom' defaultSize={'50%'}>
+          <ResizablePanel id='bottom' defaultSize='50%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Bottom</span>
             </div>
@@ -117,19 +118,19 @@ export const ThreePanels: StoryFn<typeof meta> = () => (
       <p className={label}>Lab</p>
       <div className='h-[320px] w-[800px] rounded-8 border border-border-primary'>
         <ResizablePanelGroup orientation='horizontal'>
-          <ResizablePanel id='left' defaultSize={'25%'}>
+          <ResizablePanel id='left' defaultSize='25%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Sidebar</span>
             </div>
           </ResizablePanel>
           <ResizableHandle />
-          <ResizablePanel id='center' defaultSize={'50%'}>
+          <ResizablePanel id='center' defaultSize='50%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Content</span>
             </div>
           </ResizablePanel>
           <ResizableHandle />
-          <ResizablePanel id='right' defaultSize={'25%'}>
+          <ResizablePanel id='right' defaultSize='25%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Inspector</span>
             </div>
@@ -174,7 +175,7 @@ export const Collapsible: StoryFn<typeof meta> = () => (
         <ResizablePanelGroup orientation='horizontal'>
           <ResizablePanel
             id='sidebar'
-            defaultSize={'30%'}
+            defaultSize='30%'
             collapsible
             minSize='15%'
             collapsedSize='0%'
@@ -184,7 +185,7 @@ export const Collapsible: StoryFn<typeof meta> = () => (
             </div>
           </ResizablePanel>
           <ResizableHandle />
-          <ResizablePanel id='content' defaultSize={'70%'}>
+          <ResizablePanel id='content' defaultSize='70%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Content</span>
             </div>
@@ -227,13 +228,13 @@ export const WithConstraints: StoryFn<typeof meta> = () => (
       <p className={label}>Lab</p>
       <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
         <ResizablePanelGroup orientation='horizontal'>
-          <ResizablePanel id='constrained' defaultSize={'40%'} minSize='20%' maxSize='60%'>
+          <ResizablePanel id='constrained' defaultSize='40%' minSize='20%' maxSize='60%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Min 20% / Max 60%</span>
             </div>
           </ResizablePanel>
           <ResizableHandle />
-          <ResizablePanel id='flexible' defaultSize={'60%'}>
+          <ResizablePanel id='flexible' defaultSize='60%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Flexible</span>
             </div>
@@ -270,21 +271,21 @@ export const Nested: StoryFn<typeof meta> = () => (
       <p className={label}>Lab</p>
       <div className='h-[400px] w-[700px] rounded-8 border border-border-primary'>
         <ResizablePanelGroup orientation='horizontal'>
-          <ResizablePanel id='left' defaultSize={'40%'}>
+          <ResizablePanel id='left' defaultSize='40%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Sidebar</span>
             </div>
           </ResizablePanel>
           <ResizableHandle />
-          <ResizablePanel id='right' defaultSize={'60%'}>
+          <ResizablePanel id='right' defaultSize='60%'>
             <ResizablePanelGroup orientation='vertical'>
-              <ResizablePanel id='top' defaultSize={'60%'}>
+              <ResizablePanel id='top' defaultSize='60%'>
                 <div className='flex h-full items-center justify-center p-24'>
                   <span className='text-text-secondary'>Editor</span>
                 </div>
               </ResizablePanel>
               <ResizableHandle />
-              <ResizablePanel id='bottom' defaultSize={'40%'}>
+              <ResizablePanel id='bottom' defaultSize='40%'>
                 <div className='flex h-full items-center justify-center p-24'>
                   <span className='text-text-secondary'>Terminal</span>
                 </div>
@@ -333,7 +334,7 @@ export const WithTooltip: StoryFn<typeof meta> = () => (
       <p className={label}>Lab</p>
       <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
         <ResizablePanelGroup orientation='horizontal'>
-          <ResizablePanel id='left' defaultSize={'50%'}>
+          <ResizablePanel id='left' defaultSize='50%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Panel A</span>
             </div>
@@ -344,7 +345,7 @@ export const WithTooltip: StoryFn<typeof meta> = () => (
             </TooltipTrigger>
             <TooltipContent>Drag to resize</TooltipContent>
           </Tooltip>
-          <ResizablePanel id='right' defaultSize={'50%'}>
+          <ResizablePanel id='right' defaultSize='50%'>
             <div className='flex h-full items-center justify-center p-24'>
               <span className='text-text-secondary'>Panel B</span>
             </div>

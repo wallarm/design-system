@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import {
   type ColumnDef,
   columnResizingFeature,
@@ -35,6 +36,7 @@ import {
   type VirtualReference,
 } from '@wallarm-org/behaviors';
 import { Portal, useVirtualizer } from '@wallarm-org/behaviors/react';
+
 import { cn, tableBodyCellRecipe, tableHeadCellRecipe } from '../../../recipes';
 
 // A data table on TanStack Table (the data core: columns, sizing, selection state) with the

@@ -1,8 +1,10 @@
 import { type ComponentProps, type MouseEvent, type ReactNode, StrictMode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import { setAnnouncer } from '../../../behaviors/platform/announce';
 import { type ListboxInternals, listbox } from '../../../primitives/listbox/listboxPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
@@ -66,11 +68,12 @@ function captureAnalyticsClicks() {
   const listener = (event: Event) => {
     const target =
       event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
-    if (target)
+    if (target) {
       captured(
         target.getAttribute('data-analytics-id'),
         target.getAttribute('data-analytics-props'),
       );
+    }
   };
   document.addEventListener('click', listener, true);
   listeners.push(listener);
@@ -610,8 +613,9 @@ describe('Listbox primitive', () => {
     render(<Fixture multiple loop defaultValue={['apple']} orientation='vertical' />);
     const root = screen.getByTestId('list');
     expect(root.querySelectorAll('[data-scope], [data-part], [data-highlighted]')).toHaveLength(0);
-    for (const attr of ['multiple', 'loop', 'deselectable', 'orientation', 'value', 'disabled'])
+    for (const attr of ['multiple', 'loop', 'deselectable', 'orientation', 'value', 'disabled']) {
       expect(root).not.toHaveAttribute(attr);
+    }
   });
 
   it('useListboxState reads the selection of the nearest Root', async () => {

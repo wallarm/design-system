@@ -66,11 +66,11 @@ function spatialMove(
 ) {
   const rectOf = options.rect ?? ((el: HTMLElement) => el.getBoundingClientRect());
   return (event: KeyboardEvent, { from, items }: RovingFocusMoveContext) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return undefined;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Home') return items[0]?.key;
     if (event.key === 'End') return items[items.length - 1]?.key;
     const direction = arrows[event.key];
-    if (!direction) return undefined;
+    if (!direction) return;
     const candidates = items
       .filter(item => item.key !== from.key)
       .map(item => ({ key: item.key, rect: rectOf(item.el, item.key) }));

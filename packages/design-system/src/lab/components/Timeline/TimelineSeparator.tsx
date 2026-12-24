@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { timelineSeparatorVariants } from '../../../components/Timeline/classes';
 import type { TimelineSeparatorProps } from '../../../components/Timeline/TimelineSeparator';
 import { cn } from '../../../utils/cn';

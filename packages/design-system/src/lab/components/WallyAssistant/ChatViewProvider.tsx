@@ -1,5 +1,6 @@
 // components/WallyAssistant/views/ChatViewProvider.tsx on the lab twins: only the import lines change.
 import { type FC, type ReactNode, useLayoutEffect, useRef } from 'react';
+
 import { DEFAULT_CHAT_LABELS } from '../../../components/WallyAssistant/model/labels';
 import { AssistantMessageMarkdown } from '../AssistantMessage';
 import {

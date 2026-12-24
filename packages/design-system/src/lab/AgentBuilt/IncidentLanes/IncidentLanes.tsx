@@ -1,11 +1,15 @@
 import type { ComponentProps } from 'react';
+
 import type { ChartModel } from '@wallarm-org/behaviors';
 import { ChartRoot } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { lanesClasses } from './classes';
 
-export interface IncidentLanesProps
-  extends Omit<ComponentProps<typeof ChartRoot>, 'model' | 'label'> {
+export interface IncidentLanesProps extends Omit<
+  ComponentProps<typeof ChartRoot>,
+  'model' | 'label'
+> {
   /** Incidents as cells: `rowsToMatrix(incidents, { x: start, y: service, value: duration })`. */
   data: ChartModel;
   /** The chart's name. */

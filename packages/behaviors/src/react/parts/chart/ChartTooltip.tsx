@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
-import { ChartTooltipItems } from './ChartTooltipItems';
+
 import { chartParts } from './chartParts';
+import { ChartTooltipItems } from './ChartTooltipItems';
 
 /** @experimental */
 export type ChartTooltipProps = ComponentProps<typeof chartParts.Tooltip>;

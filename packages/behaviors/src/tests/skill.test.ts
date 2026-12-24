@@ -1,10 +1,12 @@
 // @rstest-environment node
 
+import { existsSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+
 // The shipped `wallarm-ui` skill (R320): its front matter, its links into the generated docs, and
 // every name its code blocks import, so the skill can't drift from the package and the recipes.
 import { beforeAll, describe, expect, it } from '@rstest/core';
-import { existsSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+
 import * as agentEntry from '../agent/index';
 import * as rootEntry from '../index';
 import * as reactEntry from '../react/index';

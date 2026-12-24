@@ -8,11 +8,13 @@
  * Usage: pnpm lab:a11y [Twin…], with `pnpm storybook:lab` running (`STORYBOOK_URL`)
  */
 
-import { expect, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { expect, type Page } from '@playwright/test';
 import type { Pattern } from '@wallarm-org/behaviors/testing';
+
 import { axeViolations, openStory, openStorybook } from '../../../scripts/check-axe.mjs';
 import { bundle } from '../../behaviors/scripts/bundle';
 import { dsFolder, twinOfPath } from './dsFolder';
@@ -218,11 +220,12 @@ async function main(only: string[]): Promise<number> {
   const openIn = async (page: Page, id: string, hide: string[]) => {
     await openStory(page, url, id);
     // What the DS copy opens at once is in the body (Ark's portal); a lab story starts closed.
-    if (hide.includes(DS_COPY))
+    if (hide.includes(DS_COPY)) {
       await page.evaluate(() => {
         for (const el of document.querySelectorAll('body > [data-scope]'))
           if (el.checkVisibility()) el.setAttribute('data-ds-popup', '');
       });
+    }
     const styles = hide.map(selector => `${selector} { display: none !important; }`);
     await page.addStyleTag({ content: [STILL, ...styles].join('\n') });
   };
@@ -235,7 +238,7 @@ async function main(only: string[]): Promise<number> {
   const keys = async (page: Page, root: string, twin: string) => {
     const { pattern, first } = PATTERNS[twin]!;
     const target = page.locator(first ? `${first}:visible` : root).first();
-    if (!(await target.count())) return undefined;
+    if (!(await target.count())) return;
     await page.addScriptTag({ content: checks });
     return target.evaluate(
       (el, pattern) => (globalThis as PatternPage).patternProblems(el, pattern),
@@ -292,8 +295,9 @@ async function main(only: string[]): Promise<number> {
         row.ds += before.length;
         for (const id of new Set(found.map(violation => violation.id))) {
           const worse = found.filter(violation => violation.id === id);
-          if (worse.length > before.filter(violation => violation.id === id).length)
+          if (worse.length > before.filter(violation => violation.id === id).length) {
             fail(key, worse.map(({ target }) => `${id}: ${target}`).join('\n'));
+          }
         }
       }
 
@@ -374,8 +378,9 @@ async function main(only: string[]): Promise<number> {
     await browser.close();
   }
   for (const key of Object.keys(ACCEPTED)) {
-    if (asked(key.split('/')[0]!) && !used.has(key))
+    if (asked(key.split('/')[0]!) && !used.has(key)) {
       fail(key, 'no difference: remove it from accepted.ts');
+    }
   }
 
   const table = [...rows].map(

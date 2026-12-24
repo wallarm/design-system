@@ -1,5 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { dayClasses, headingClasses, laneClasses } from './classes';
 import type { SchedulerEvent } from './eventSchedulerPrimitive';

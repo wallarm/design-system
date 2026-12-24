@@ -1,5 +1,7 @@
 import { type FC, useLayoutEffect } from 'react';
+
 import type { Decorator, Preview } from 'storybook-react-rsbuild';
+
 // Docs only: a neutral look for the parts, by `data-slot` and state. It is not a styling source.
 import './theme/index.css';
 

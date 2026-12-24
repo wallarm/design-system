@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { useBannerVariant } from '../../../components/Banner/BannerContext';
 import { bannerDescriptionVariants } from '../../../components/Banner/classes';
 import { cn } from '../../../utils/cn';

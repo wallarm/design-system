@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { checkPrevented, DEV, expectControlled } from '#dev';
+
 import { trackInput } from './modality';
 import { prop } from './narrow';
 import { checkEvent } from './reasons';

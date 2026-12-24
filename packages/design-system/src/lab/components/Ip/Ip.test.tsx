@@ -2,11 +2,12 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as DsStories from '../../../components/Ip/Ip.stories';
 import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import * as LabStories from './Ip.stories';
 import { Ip, IpAddress, IpCountry, IpList, IpProvider } from './index';
+import * as LabStories from './Ip.stories';
 
 describe('Ip (lab)', () => {
   it('cascades the test id and keeps the consumer attributes on the row and the list', () => {

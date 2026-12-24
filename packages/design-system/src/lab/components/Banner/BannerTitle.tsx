@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { useBannerVariant } from '../../../components/Banner/BannerContext';
 import { bannerTitleVariants } from '../../../components/Banner/classes';
 import { cn } from '../../../utils/cn';
@@ -32,7 +33,7 @@ export const BannerTitle: FC<BannerTitleProps> = ({
   const clampClass = lineClamp > 1 ? `line-clamp-${lineClamp}` : 'truncate';
 
   return (
-    <div className='flex flex-wrap items-center gap-8 w-full'>
+    <div className='flex w-full flex-wrap items-center gap-8'>
       <OverflowTooltip>
         <OverflowTooltipTrigger>
           <p

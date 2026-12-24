@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   definePrimitive,
   inertOutside,
@@ -6,6 +5,8 @@ import {
   measureScrollerEarly,
 } from '@wallarm-org/behaviors';
 import { createParts, Portal } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   backdropClasses,
   buttonBaseRecipe,

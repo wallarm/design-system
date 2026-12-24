@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
+
 import { confirmQuestion, type HostedConfirm } from '@wallarm-org/behaviors';
 import { OverlayHost } from '@wallarm-org/behaviors/react';
+
 import { Button } from '../../../components/Button';
 import { DIALOG_SIZES } from '../../../components/Dialog/constants';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';

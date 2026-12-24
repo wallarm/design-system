@@ -1,5 +1,7 @@
 import { type ReactNode, useRef, useState } from 'react';
+
 import { type ChangeSource, changeDetails, type PathNode } from '@wallarm-org/behaviors';
+
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 import type { ListCollection, SelectDataItem } from '../Select/collection';

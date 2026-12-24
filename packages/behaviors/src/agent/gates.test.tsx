@@ -8,8 +8,10 @@
 // (D7: marks don't cross a shadow root).
 
 import { useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import * as Accordion from '../react/parts/accordion/Accordion';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Dialog from '../react/parts/dialog/Dialog';

@@ -1,5 +1,6 @@
 // Pinned to d3-scale 4.0.2 `scaleBand` / `scalePoint` output.
 import { describe, expect, it } from '@rstest/core';
+
 import { bandScale, pointScale } from './bandScale';
 
 describe('bandScale', () => {

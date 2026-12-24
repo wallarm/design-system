@@ -1,5 +1,6 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { useCopy } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, Copy } from '../../../../icons';
 import { buttonBaseRecipe, buttonRecipe, cn } from '../../../../recipes';
 

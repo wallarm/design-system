@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { scheduleGridCellClasses } from './classes';
 import { ScheduleGridParts } from './parts';

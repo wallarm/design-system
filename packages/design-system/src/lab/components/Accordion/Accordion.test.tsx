@@ -6,13 +6,16 @@
 
 import type { ReactElement, Ref } from 'react';
 import { useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { AccordionHeadingLevel, DisclosureReason } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import {
   Accordion as ArkAccordion,
   AccordionContent as ArkAccordionContent,

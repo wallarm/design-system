@@ -1,8 +1,10 @@
 // What an update to one option costs the others (C21, X-13): a budget of `attrs` calls, and the
 // changes that reach an option even though its own state stayed the same.
 import type { ReactElement } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import { autocomplete } from '../primitives/autocomplete/autocompletePrimitive';
 import { combobox } from '../primitives/combobox/comboboxPrimitive';
 import { command } from '../primitives/command/commandPrimitive';

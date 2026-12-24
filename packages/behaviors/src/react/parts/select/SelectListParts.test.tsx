@@ -2,8 +2,10 @@
 // value icons, select-all, empty and status with result announcements. Ours: path values and
 // levels, so select-all covers one list's enabled leaves.
 import { type ComponentProps, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { setAnnouncer } from '../../../behaviors/platform/announce';
 import type { PathNode } from '../../../text/pathSearch';
 import {

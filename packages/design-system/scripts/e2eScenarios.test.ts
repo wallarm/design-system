@@ -1,5 +1,6 @@
 // @rstest-environment node
 import { describe, expect, it } from '@rstest/core';
+
 import { dsScenarios } from './e2eScenarios';
 
 describe('dsScenarios', () => {

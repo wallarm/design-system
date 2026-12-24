@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
+
 import { Bell } from '../../../icons';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { buttonClick } from '../../lib/buttonClick';
@@ -8,8 +9,7 @@ import { PopoverTrigger } from '../Popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
 export interface NotificationCenterTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color' | 'children'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color' | 'children'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Unread count. `0` hides the badge; above 99 the badge shows `99+`. */
   count?: number;

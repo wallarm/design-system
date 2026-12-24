@@ -1,7 +1,9 @@
 import { type ChangeEvent, Fragment, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { AsyncOptionsLoad } from '@wallarm-org/behaviors';
 import { useAsyncOptions } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import { Input } from '../../../components/Input';
 import { createListCollection } from '../../../components/Select';

@@ -2,16 +2,18 @@
 // (its duplicated Rendering, Disabled, Error and Auto-resize describes once), useAutoResize through
 // the lab Textarea (Task 1 row I2), the Field wiring and look parity.
 import { createRef } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
+import { Textarea, type TextareaProps, type TextareaSize } from '.';
 import { Textarea as DsTextarea } from '../../../components/Textarea';
 import { defined, ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import { watchAdd } from '../../testing/watchAdd';
 import { Field, FieldDescription, FieldLabel } from '../Field';
-import { Textarea, type TextareaProps, type TextareaSize } from '.';
 
 describe('Attribute pass-through', () => {
   it('forwards data-analytics-id to the <textarea>', () => {

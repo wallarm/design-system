@@ -2,8 +2,10 @@
 // The hidden-item case is UI SDK's (tests/specs/menu.spec.ts, f52f0494), as a unit case, and so
 // are the 'UI SDK 64223f12 menu …' probes at the end (B19); the rest are ours.
 import { type ComponentProps, type ReactNode, StrictMode, useEffect, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { setPlatform } from '../../../behaviors/focus-and-keys/shortcut';
 import { topLayer } from '../../../behaviors/popups-and-layers/layers';
 import { createController } from '../../../kernel/controller';

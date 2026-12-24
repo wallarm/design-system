@@ -1,5 +1,5 @@
 import { type ChangeEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   addDays,
   addMonths,
@@ -23,6 +23,8 @@ import {
   weekdayNames,
 } from '@wallarm-org/behaviors';
 import { createParts, ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ArrowLeft, ArrowRight } from '../../../../icons';
 import {
   buttonBaseRecipe,
@@ -68,9 +70,9 @@ const dayGrid = definePrimitive({
         // Tab lands on the first of the month.
         preferred: state => state.month,
         move: (event, { from, rtl }) => {
-          if (event.ctrlKey || event.metaKey) return undefined;
+          if (event.ctrlKey || event.metaKey) return;
           const step = steps[event.key];
-          if (step === undefined) return undefined;
+          if (step === undefined) return;
           const across = event.key === 'ArrowRight' || event.key === 'ArrowLeft';
           const next = addDays(from.key, rtl && across ? -step : step);
           // Past the month, show the next one. Focus follows once its day mounts.

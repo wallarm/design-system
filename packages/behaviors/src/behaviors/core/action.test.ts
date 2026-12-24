@@ -2,6 +2,7 @@
 // The `actions` block of `toggle.test.ts`. Ours: its button cases and `action-source.test.ts`'s run
 // on `useAction` (`react/useAction.test.tsx`) and our Dialog parts (`parts/dialog/Dialog.test.tsx`).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { ofType } from '../../tests/dom';
 import { isPromise, popupResult, runAction } from './action';
 

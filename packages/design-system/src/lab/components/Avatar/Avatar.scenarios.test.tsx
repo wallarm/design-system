@@ -2,6 +2,7 @@
 // (R364). The ones that load a photo run in `lab:a11y`.
 import { describe, expect, it } from '@rstest/core';
 import { fireEvent, screen } from '@testing-library/react';
+
 import { renderStory } from '../../testing/labStory';
 import { makeFile } from '../FileUpload/FileUpload.test.helpers';
 import * as Stories from './Avatar.stories';

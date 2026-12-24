@@ -1,7 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { type ComponentProps, StrictMode } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { imageStatus } from '../../../primitives/avatar/avatarPrimitive';
 import { byTestId } from '../../../tests/dom';
 import { Fallback, Image, Root } from './Avatar';
@@ -26,7 +28,7 @@ const details = (spy: ReturnType<typeof rs.fn>) => spy.mock.calls[0]?.[1];
 
 // jsdom never loads an image: stub its getters (restored after each test).
 let restore: (() => void)[] = [];
-type ImageTarget = HTMLImageElement | typeof HTMLImageElement.prototype;
+type ImageTarget = HTMLImageElement;
 function stub(
   target: ImageTarget,
   values: Partial<Record<'complete' | 'naturalWidth' | 'naturalHeight', unknown>>,

@@ -11,6 +11,7 @@ import {
   spatialMove,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { bindDraftBox, bindMoveItem } from './surface';
 
 type Edges = { left: number; top: number; right: number; bottom: number };

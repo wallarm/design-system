@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect } from 'react';
+
 import { describe, expect, rs, test } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import type { Virtualizer } from '../behaviors/lists/virtualizer';
 import { useVirtualizer } from './useVirtualizer';
 

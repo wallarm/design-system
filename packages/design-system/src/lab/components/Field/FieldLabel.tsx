@@ -1,5 +1,7 @@
 import { type ComponentPropsWithRef, type FC, useContext } from 'react';
+
 import { FieldLabel as LabelPart, Slot } from '@wallarm-org/behaviors/react';
+
 import { fieldLabelClassNames } from '../../../components/Field/classes';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { FieldPartIds, useConsumerPartId, useField } from './FieldContext';

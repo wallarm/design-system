@@ -3,8 +3,10 @@
 // the oracle (Task 8 report). The shapes sit where the lasso example puts them, 56 × 56, on a
 // 320 × 208 surface; the surface sits at 40, 100 on the page, so every rectangle is surface-relative.
 import { Profiler } from 'react';
+
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';

@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { Portal, useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { tooltipClasses } from './classes';
 import { ActivityHeatmapParts } from './parts';

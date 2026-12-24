@@ -2,6 +2,7 @@
 // Count gates for the most-used popups and lists, from upstream tests/specs/{menu,select,tooltip,
 // popup-open}.counts.spec.ts. See budgets.ts for every bound and why it is what it is.
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
+
 import {
   accordion,
   listbox,

@@ -1,5 +1,6 @@
 // components/AssistantMessage AssistantMessageMarkdownInlineCode on the lab InlineCodeSnippet.
 import type { FC } from 'react';
+
 import { assistantMessageMarkdownInlineCodeVariants } from '../../../components/AssistantMessage/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -7,8 +8,7 @@ import { InlineCodeSnippet, type InlineCodeSnippetProps } from '../CodeSnippet';
 import type { AssistantMessageMarkdownVariant } from './AssistantMessageMarkdown';
 
 export interface AssistantMessageMarkdownInlineCodeProps
-  extends Omit<InlineCodeSnippetProps, 'size' | 'asChild' | 'children'>,
-    TestableProps {
+  extends Omit<InlineCodeSnippetProps, 'size' | 'asChild' | 'children'>, TestableProps {
   /** 'chain-of-thought' mutes the colour and turns copy off (Figma 494:4292). Default 'answer'. */
   variant?: AssistantMessageMarkdownVariant;
 }

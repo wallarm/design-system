@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { SelectItemText } from '@wallarm-org/behaviors/react';
+
 import { useTestId } from '../../../utils/testId';
 
 export type SelectOptionTextProps = Omit<ComponentPropsWithRef<'span'>, 'className'>;

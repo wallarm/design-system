@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -26,6 +26,8 @@ import {
   TreeRow,
   TreeToggle,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ChevronDown, FileText, Folder, SquareMinus, SquarePlus } from '../../../../icons';
 import {
   cn,
@@ -248,7 +250,7 @@ const field = 'relative';
 const input = cn(inputRecipe({ error: false, size: 'default' }), 'pe-36');
 const trigger =
   'absolute end-12 top-1/2 inline-flex -translate-y-1/2 cursor-pointer text-icon-secondary [&_svg]:icon-md [&_svg]:transition-transform data-[state=open]:[&_svg]:rotate-180';
-const panel = cn(menuPanelClasses, 'w-280 max-h-240');
+const panel = cn(menuPanelClasses, 'max-h-240 w-280');
 const list = 'flex flex-col gap-1';
 const option = cn(
   menuItemRecipe({ variant: 'default', inset: false }),

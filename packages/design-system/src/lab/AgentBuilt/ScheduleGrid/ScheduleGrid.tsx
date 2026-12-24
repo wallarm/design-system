@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { cn } from '../../../recipes';
 import { scheduleGridClasses } from './classes';
 import { ScheduleGridParts } from './parts';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { type TreeItemData, visibleTreeRows } from '@wallarm-org/behaviors';
 import {
   TreeCheckbox,
@@ -9,6 +9,8 @@ import {
   TreeRow,
   TreeToggle,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, FileText, Folder, LoaderCircle, Minus, SquareMinus, SquarePlus } from './icons';
 
 const meta = {

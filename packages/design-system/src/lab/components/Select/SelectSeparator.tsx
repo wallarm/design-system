@@ -1,6 +1,8 @@
 import type { FC } from 'react';
+
 import { select } from '@wallarm-org/behaviors';
 import { SelectSeparator as SeparatorPart, useNearest } from '@wallarm-org/behaviors/react';
+
 import {
   SelectSeparator as DsSelectSeparator,
   type SelectSeparatorProps,

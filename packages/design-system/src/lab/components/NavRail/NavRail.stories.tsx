@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { HStack } from '../../../components/Stack';
 import { Activity, Home } from '../../../icons';
 import * as DS from '../../../index';

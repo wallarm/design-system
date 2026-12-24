@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   ScrollAreaContent,
   ScrollAreaCorner,
@@ -9,6 +9,8 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ArrowDown } from './icons';
 
 const meta = {

@@ -1,4 +1,5 @@
 import { type FC, type HTMLAttributes, type Ref, useEffect } from 'react';
+
 import {
   type DateInputApi,
   type DateInputGranularity,
@@ -9,6 +10,7 @@ import {
   isISOTime,
 } from '@wallarm-org/behaviors';
 import { useMergedRef } from '@wallarm-org/behaviors/react';
+
 import type { DateOrder } from '../../../../components/DateFormatProvider/context';
 import { useDateFormat } from '../../../../components/DateFormatProvider/useDateFormat';
 import { InputGroup } from '../../../../components/InputGroup/InputGroup';
@@ -28,8 +30,7 @@ export type DateInputSize = 'default' | 'medium' | 'small' | 'inline-edit';
 
 /** The props DateInput and TimeInput share; `kind` picks the primitive and the DS defaults. */
 export interface DateInputBodyProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, TestableProps {
   kind: SegmentKind;
   value?: string | null;
   defaultValue?: string | null;
@@ -174,7 +175,7 @@ function GroupLayout({
           <Icon />
         </InputGroupAddon>
       )}
-      <div className={cn('relative flex-1 h-full', !Icon && 'pl-12')} {...dropdown.groupProps}>
+      <div className={cn('relative h-full flex-1', !Icon && 'pl-12')} {...dropdown.groupProps}>
         {showPlaceholder && (
           <TemporalPlaceholder text={placeholder} className={cn(!Icon && 'pl-12')} />
         )}
@@ -273,7 +274,7 @@ export function DateInputBody({
     problems.push(
       `${prop} "${given}" is not an ISO ${kind === 'date' ? 'date' : 'time'}; it is ignored.`,
     );
-    return undefined;
+    return;
   };
   const safeValue = checkValue('value', value);
   const safeDefault = checkValue('defaultValue', defaultValue);

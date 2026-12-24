@@ -1,11 +1,13 @@
 // The trigger's inner parts, as components/Select draws them: Ark's Control, Indicator (SelectArrow),
 // ValueText and SelectValueIcon. Not exported from the lab index, as in the DS.
 import type { FC, HTMLAttributes } from 'react';
+
 import {
   SelectControl as ControlPart,
   useSelectState,
   SelectValueText as ValueTextPart,
 } from '@wallarm-org/behaviors/react';
+
 import { ChevronDown } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import { useSelectContext, useSelectedItems } from './SelectContext';

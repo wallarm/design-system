@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { MenuSeparator } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 
@@ -15,7 +17,7 @@ export const DropdownMenuSeparator: FC<DropdownMenuSeparatorProps> = ({ classNam
     <MenuSeparator asChild>
       <hr
         data-testid={testId}
-        className={cn('mx-8 my-4 h-px bg-border-primary border-none', className)}
+        className={cn('mx-8 my-4 h-px border-none bg-border-primary', className)}
         {...props}
       />
     </MenuSeparator>

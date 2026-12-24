@@ -81,20 +81,19 @@ export type DateRangeInputChangeDetails = ChangeDetails<DateRangeInputReason> & 
 };
 
 /** @stable */
-export interface DateRangeInputOptions
-  extends Omit<
-    DateInputOptions,
-    | 'kind'
-    | 'value'
-    | 'defaultValue'
-    | 'onValueChange'
-    | 'name'
-    | 'min'
-    | 'max'
-    | 'unavailable'
-    | 'invalid'
-    | 'granularity'
-  > {
+export interface DateRangeInputOptions extends Omit<
+  DateInputOptions,
+  | 'kind'
+  | 'value'
+  | 'defaultValue'
+  | 'onValueChange'
+  | 'name'
+  | 'min'
+  | 'max'
+  | 'unavailable'
+  | 'invalid'
+  | 'granularity'
+> {
   /** Invalid whatever the value; a reversed range is invalid too. */
   invalid?: boolean;
   /** The smallest unit shown in both ends. Default `'day'`. */
@@ -586,10 +585,11 @@ export const dateRangeInput = definePrimitive({
       },
       focus(end, type) {
         if (type) segmentEls.get(segmentKey(type, end ?? false))?.focus();
-        else
+        else {
           order()
             .find(el => end === undefined || sides.get(el) === sideOf(end))
             ?.focus();
+        }
       },
       setEnd: (end, value, reason) => setEnd(end, value, reason),
       bindRoot(el) {

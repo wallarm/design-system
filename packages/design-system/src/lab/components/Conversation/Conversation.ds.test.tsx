@@ -1,10 +1,11 @@
 // components/Conversation/Conversation.test.tsx on the lab twin: only the import lines change, but one:
 // the scroll button's kernel-owned `data-slot` (`button`) is asserted.
 import type { ReactNode } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Chat } from '../Chat';
+
 import {
   Conversation,
   ConversationContent,
@@ -12,6 +13,7 @@ import {
   type ConversationProps,
   ConversationScrollButton,
 } from '.';
+import { Chat } from '../Chat';
 
 // Layout jsdom lacks: one shared geometry for every element (only the log reads it).
 const geo = { scrollHeight: 1000, clientHeight: 200, scrollTop: 0 };

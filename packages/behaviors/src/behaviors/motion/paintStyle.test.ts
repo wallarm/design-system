@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { createStore } from '../../kernel/store';
 import { paintStyle } from './paintStyle';
 

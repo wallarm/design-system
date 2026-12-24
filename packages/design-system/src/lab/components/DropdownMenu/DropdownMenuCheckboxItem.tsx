@@ -1,7 +1,9 @@
 import { type FC, type HTMLAttributes, type Ref, useId } from 'react';
-import type { VariantProps } from 'class-variance-authority';
+
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { MenuCheckboxItem } from '@wallarm-org/behaviors/react';
+import type { VariantProps } from 'class-variance-authority';
+
 import { dropdownMenuItemVariants } from '../../../components/DropdownMenu/classes';
 import { Check } from '../../../icons';
 import { cn } from '../../../utils/cn';
@@ -17,7 +19,8 @@ export type DropdownMenuCheckboxItemCheckedChangeDetails =
 type DropdownMenuCheckboxItemVariantsProps = VariantProps<typeof dropdownMenuItemVariants>;
 
 export interface DropdownMenuCheckboxItemProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'onSelect'>,
+  extends
+    Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'onSelect'>,
     DropdownMenuCheckboxItemVariantsProps,
     TestableProps {
   /** Pass it with `onCheckedChange` to control it; without it the item keeps its own (`defaultChecked`). */

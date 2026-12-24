@@ -5,11 +5,13 @@ import {
   startTransition,
   useEffect,
 } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { hydrateRoot, type Root as ReactRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+
 import {
   type TreeItemData,
   type TreeRow,
@@ -322,8 +324,9 @@ describe('Tree primitive', () => {
 
   it('Up/Down/Home/End, * and letters do nothing', async () => {
     render(<Fixture defaultExpanded={['docs']} />);
-    for (const key of ['{ArrowDown}', '{ArrowUp}', '{Home}', '{End}', '*', 'r'])
+    for (const key of ['{ArrowDown}', '{ArrowUp}', '{Home}', '{End}', '*', 'r']) {
       expect(await keys('docs', key)).toBe(item('docs'));
+    }
     expect(item('src')).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -515,8 +518,9 @@ describe('Tree primitive', () => {
       </Root>,
     );
     expect(screen.getAllByTestId('tree--item')).toEqual(items());
-    for (const slot of ['toggle', 'group', 'checkbox'])
+    for (const slot of ['toggle', 'group', 'checkbox']) {
       expect(screen.getByTestId(`tree--${slot}`)).toBeInTheDocument();
+    }
     expect(screen.getAllByTestId('tree--row')).toHaveLength(2);
   });
 
@@ -545,10 +549,12 @@ describe('Tree primitive', () => {
   it('keeps options and item inputs off the DOM', () => {
     render(<Fixture selectable multiple checkStrategy='leaf' defaultValue={['readme']} />);
     const root = item('tree');
-    for (const attr of ['multiple', 'selectable', 'checkstrategy', 'value', 'expanded'])
+    for (const attr of ['multiple', 'selectable', 'checkstrategy', 'value', 'expanded']) {
       expect(root).not.toHaveAttribute(attr);
-    for (const attr of ['branch', 'parent', 'value'])
+    }
+    for (const attr of ['branch', 'parent', 'value']) {
       expect(item('docs')).not.toHaveAttribute(attr);
+    }
   });
 
   it('useTreeState and useTreeItem read the Root and the enclosing Item', async () => {
@@ -1332,8 +1338,9 @@ describe('UI SDK c0159a7b: onAction, current and loadChildren', () => {
         <Fixture navigation='apg' data={[...DATA, ...remote]} loadChildren={() => undefined} />,
       );
       await keys('docs', '*');
-      for (const key of ['docs', 'src', 'remote'])
+      for (const key of ['docs', 'src', 'remote']) {
         expect(item(key)).toHaveAttribute('aria-expanded', 'true');
+      }
     });
 
     it('flat mode: Right on a folder with `children: []` loads it; a branch with children never loads', async () => {

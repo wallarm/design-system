@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import {
   AGENT_ACTION_EVENT,
@@ -21,6 +21,8 @@ import {
   ToolbarItem,
   ToolbarRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check } from '../../../../icons';
 import { buttonBaseRecipe, buttonRecipe, checkboxClasses, cn } from '../../../../recipes';
 
@@ -40,7 +42,7 @@ const label = 'text-sm font-normal text-text-primary';
 // The DS Switch look, as on the Switch page: there is no switch recipe yet.
 const switchRoot = 'flex items-center gap-x-8 font-sans not-data-disabled:cursor-pointer';
 const switchControl = cn(
-  'relative my-2 flex h-20 w-34 items-center self-start overflow-hidden rounded-8 overlay transition-all',
+  'overlay relative my-2 flex h-20 w-34 items-center self-start overflow-hidden rounded-8 transition-all',
   'bg-component-switcher-bg data-[state=checked]:bg-bg-fill-brand',
   'data-focus-visible:ring-3 data-focus-visible:ring-focus-primary',
 );
@@ -200,8 +202,9 @@ export const Analytics: StoryFn<typeof meta> = () => {
     const onAgentAction = (event: Event) => {
       if (!(event instanceof CustomEvent)) return;
       const detail: unknown = event.detail;
-      if (typeof detail !== 'object' || !detail || !('action' in detail) || !('ok' in detail))
+      if (typeof detail !== 'object' || !detail || !('action' in detail) || !('ok' in detail)) {
         return;
+      }
       const verdict = detail.ok ? 'ok' : 'failed';
       setLog(lines => [
         ...lines,

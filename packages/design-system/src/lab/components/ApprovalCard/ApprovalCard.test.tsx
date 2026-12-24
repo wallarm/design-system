@@ -3,6 +3,7 @@
 // in ApprovalCard.analytics.test.
 
 import { describe, expect, it } from '@rstest/core';
+
 import * as DsIndex from '../../../components/ApprovalCard';
 import { lookParity } from '../../testing/lookParity';
 import * as LabIndex from './index';

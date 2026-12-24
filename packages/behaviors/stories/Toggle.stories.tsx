@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { createToggleController, type TogglePressedState } from '@wallarm-org/behaviors';
 import {
   Portal,
@@ -10,6 +10,8 @@ import {
   TooltipRoot,
   TooltipTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ArrowRight, Pin, WrapText } from './icons';
 
 const meta = {

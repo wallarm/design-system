@@ -2,6 +2,7 @@
 import { insertNewlineAndIndent, undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import type { EditorHandle, EngineCallbacks } from '../../../../components/CodeEditor/engine/types';
 import { createPortalRegistry } from '../../../../components/CodeEditor/lib/portalRegistry';
 import { createEditor } from './index';

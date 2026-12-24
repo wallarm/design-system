@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type CanvasRect,
   type ChangeDetails,
@@ -11,6 +11,8 @@ import {
   type ViewportReason,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,
@@ -185,8 +187,8 @@ export default meta;
 const rootClass = 'flex w-[400px] max-w-full flex-col gap-8';
 // The frame clips the world and takes the gestures; a dot grid shows the pan.
 const frameClass = cn(
-  'relative box-border h-[240px] w-full touch-none select-none overflow-clip rounded-10',
-  'border border-border-primary-light bg-bg-light-primary cursor-grab active:cursor-grabbing',
+  'relative box-border h-[240px] w-full touch-none overflow-clip rounded-10 select-none',
+  'cursor-grab border border-border-primary-light bg-bg-light-primary active:cursor-grabbing',
   'bg-[radial-gradient(var(--color-border-primary-light)_1px,transparent_1px)] bg-size-[16px_16px]',
   focusRingClasses,
 );

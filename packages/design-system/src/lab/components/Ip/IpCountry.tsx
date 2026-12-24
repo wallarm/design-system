@@ -1,8 +1,9 @@
 import type { FC } from 'react';
+
+import type { CountryCode } from '../../../components/Country/countries';
 // The files, not the index: the index's CountryName reaches the Ark Tooltip.
 import { Country } from '../../../components/Country/Country';
 import { CountryFlag } from '../../../components/Country/CountryFlag';
-import type { CountryCode } from '../../../components/Country/countries';
 import { useTestId } from '../../../utils/testId';
 
 export interface IpCountryProps {

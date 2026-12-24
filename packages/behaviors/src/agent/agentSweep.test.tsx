@@ -8,8 +8,10 @@
 // a field is a typed one (React parts expose no instance). Ours also runs every
 // action of every entry on the page, and `observe` (secrets only).
 import { type ReactNode, useState } from 'react';
+
 import { afterEach, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import * as Accordion from '../react/parts/accordion/Accordion';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';

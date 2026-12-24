@@ -1,4 +1,5 @@
 import { type FC, useEffect, useId, useImperativeHandle, useRef } from 'react';
+
 import type { ResizablePanelProps } from '../../../components/Resizable';
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';

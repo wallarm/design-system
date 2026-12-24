@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import type { VariantProps } from 'class-variance-authority';
+
 import type { buttonVariants } from '../../../components/Button/classes';
 import { buttonPartRecipe } from '../../../recipes';
 import { cn } from '../../../utils/cn';

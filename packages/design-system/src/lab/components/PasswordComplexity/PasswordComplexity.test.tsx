@@ -5,6 +5,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as DsIndex from '../../../components/PasswordComplexity';
 import * as DsStories from '../../../components/PasswordComplexity/PasswordComplexity.stories';
 import { renderStory, storyComponent } from '../../testing/labStory';

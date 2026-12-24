@@ -6,6 +6,7 @@
 // kernel on one page share it.
 
 import { DEV, recordChange } from '#dev';
+
 import type { Instance } from './definePrimitive';
 import { isRecord, shared } from './narrow';
 import type {

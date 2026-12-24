@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ListStatus, PathNode, PositionOptions } from '@wallarm-org/behaviors';
 import {
   Portal,
@@ -31,6 +31,8 @@ import {
   SelectValueIcon,
   SelectValueText,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, ChevronDown, ChevronRight, Globe, Minus, Server, X } from './icons';
 
 const meta = {

@@ -1,8 +1,11 @@
 // components/MessageActions/MessageActions.analytics.test.tsx on the lab twin: only the import lines change.
 import { createRef } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
+import { MessageAction, MessageActions, MessageTimestamp } from '.';
 import { ThumbsUp } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { Copyable, CopyableIcon } from '../Copyable';
@@ -12,7 +15,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../DropdownMenu';
-import { MessageAction, MessageActions, MessageTimestamp } from '.';
 
 const PROPS = '{"rating":"up","message":"m-1"}';
 

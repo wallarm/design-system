@@ -2,8 +2,10 @@
 // `top` / `right` / `bottom` / `left`, so only here does removing a longhand erase a side.
 
 import { useSyncExternalStore } from 'react';
+
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
+
 import { createToastStore, type ToastStore } from '../../../primitives/toast/toaster';
 import { query } from '../../../tests/dom';
 import { ToastRegion, ToastRoot } from './ToastRegion';

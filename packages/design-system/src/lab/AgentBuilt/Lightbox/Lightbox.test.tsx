@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createAgent } from '@wallarm-org/behaviors/agent';
@@ -13,6 +14,7 @@ import {
   type PartCheckProps,
   settle,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import {
   Lightbox,

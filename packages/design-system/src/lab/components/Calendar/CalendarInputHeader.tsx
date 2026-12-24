@@ -6,8 +6,10 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import { dateOf, type CalendarRangeValue as KernelRange } from '@wallarm-org/behaviors';
 import { useCalendarState } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 import { DateInput, type DateInputValueChangeDetails } from '../DateInput';
@@ -117,7 +119,7 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
       ref={headerRef}
       data-slot='calendar-input-header'
       data-testid={testIdProp}
-      className={cn('flex flex-1 items-center', 'pt-20 pb-4 px-20', className)}
+      className={cn('flex flex-1 items-center', 'px-20 pt-20 pb-4', className)}
     >
       {mode === 'range' ? (
         <div className='relative flex flex-1 items-center gap-4' onKeyDown={handleKeyDown}>
@@ -132,7 +134,7 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
             showIcon={false}
           />
           <span
-            className='flex items-center justify-center shrink-0 basis-20 font-sans text-sm leading-sm text-text-secondary'
+            className='flex shrink-0 basis-20 items-center justify-center font-sans text-sm leading-sm text-text-secondary'
             aria-hidden='true'
           >
             →

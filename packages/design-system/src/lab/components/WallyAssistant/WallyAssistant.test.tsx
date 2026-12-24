@@ -4,6 +4,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import * as DsIndex from '../../../components/WallyAssistant';
 import * as DsStories from '../../../components/WallyAssistant/WallyAssistant.stories';
 import { labStory, storyComponent } from '../../testing/labStory';
@@ -64,8 +65,9 @@ const PARITY = {
 // kernel writes `button` (lab/components/Button/Button.test.tsx). Every other unslotted <button> is the same
 // DS markup on both sides, so naming them all `button` pairs the halves without hiding anything.
 const slotButtons = async () => {
-  for (const el of document.body.querySelectorAll('button:not([data-slot]):not([data-part])'))
+  for (const el of document.body.querySelectorAll('button:not([data-slot]):not([data-part])')) {
     el.setAttribute('data-slot', 'button');
+  }
 };
 
 const STORIES = Object.entries(LabStories).filter(([name]) => name !== 'default');
@@ -118,7 +120,8 @@ describe('Public API', () => {
     ] as const;
     for (const name of same) expect(LabIndex[name]).toBe(DsIndex[name]);
     const lab: Record<string, unknown> = LabIndex;
-    for (const [name, ds] of Object.entries(DsIndex))
+    for (const [name, ds] of Object.entries(DsIndex)) {
       if (!same.some(kept => kept === name)) expect(lab[name]).not.toBe(ds);
+    }
   });
 });

@@ -2,8 +2,10 @@
 // UI SDK has no unit test for resize: these pin what its resize, resize-ratio and resize-windows
 // examples measured on the oracle (Task 7 report). Values come from the oracle runs.
 import { Profiler } from 'react';
+
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';

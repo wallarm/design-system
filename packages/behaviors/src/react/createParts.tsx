@@ -15,7 +15,9 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+
 import { checkFocus, DEV, devError, devWarn } from '#dev';
+
 import { closest } from '../kernel/closest';
 import type { AnySlots, Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
@@ -363,8 +365,9 @@ function useSlot<O, S, A>(
     const partKey = !root && typeof current.value === 'string' ? current.value : '';
     const mapKey = `${slot}:${partKey}`;
     // Upstream `bind`: an entry another connected element of the same key holds stays its.
-    if (!parts.get(mapKey)?.el.isConnected)
+    if (!parts.get(mapKey)?.el.isConnected) {
       parts.set(mapKey, partRecord(slot, partKey, latest, el));
+    }
     bound.set({ el, fresh: true });
     const cleanup = bind?.(el, context(el, at));
     return () => {
@@ -689,8 +692,9 @@ export function usePart<O, S, A, T extends Tag = 'div'>(
   const derivedTestId = useTestId(slot, own['data-testid']);
   const name = pascal(primitive.name);
   const handle = given ?? nearest?.handle;
-  if (!handle)
+  if (!handle) {
     throw devError('WDS-B026', `[behaviors] ${name}${pascal(slot)} must be inside <${name}Root>`);
+  }
   const def = primitive.config.slots[slot];
   if (!def) {
     const near = DEV && closest(slot, Object.keys(primitive.config.slots));
@@ -704,8 +708,9 @@ export function usePart<O, S, A, T extends Tag = 'div'>(
   const rendered = !fresh && nearest ? nearest.options : (options ?? handle.options());
   const testId = root ? own['data-testid'] : derivedTestId;
   const inherited = inherit(slotProps, def.props?.specs, scope, name, `${name}${pascal(slot)}`);
-  if (DEV && own.role !== undefined && def.role !== undefined && own.role !== def.role)
+  if (DEV && own.role !== undefined && def.role !== undefined && own.role !== def.role) {
     warnRole(`${name}${pascal(slot)}`, String(own.role), def.role);
+  }
   const part: PartConfig<S, A> = { name: primitive.name, slot, def, tag: tag ?? 'div', dataSlot };
   const element = useSlot(handle, part, inherited, own, testId, rendered, root);
   const provides = partScopeSlots(primitive).includes(slot);
@@ -834,7 +839,7 @@ function isParts<O, E extends Record<string, PartSpec>, Slots, A>(
       const hint = near ? ` Did you mean "${near}"?` : '';
       throw devError('WDS-B020', `[behaviors] ${primitive.name} has no slot "${slot}".${hint}`);
     }
-    if (DEV)
+    if (DEV) {
       for (const type in def.on) {
         if (!REACT_EVENTS[type])
           throw devError(
@@ -842,6 +847,7 @@ function isParts<O, E extends Record<string, PartSpec>, Slots, A>(
             `[behaviors] ${primitive.name}-${slot}: unknown event "${type}".`,
           );
       }
+    }
     const part: PartConfig<S, A> =
       spec !== null && typeof spec === 'object'
         ? { name: primitive.name, slot, def, tag: spec.as, dataSlot: spec.slot }
@@ -890,8 +896,9 @@ function isParts<O, E extends Record<string, PartSpec>, Slots, A>(
       const owner = useOwner();
       const scope = useContext(ScopeContext);
       const testId = useTestId(slot, own['data-testid']);
-      if (!owner)
+      if (!owner) {
         throw devError('WDS-B026', `[behaviors] ${displayName} must be inside <${name}Root>`);
+      }
       const props = inherit(own, def.props?.specs, scope, name, displayName);
       const element = useSlot(owner.handle, part, props, own, testId, owner.options, false);
       if (!provides) return element;
@@ -904,7 +911,7 @@ function isParts<O, E extends Record<string, PartSpec>, Slots, A>(
     if (slot === 'root') root = Root;
     else parts[pascal(slot)] = Part;
     const info = PARTS_INFO.get(primitive) ?? [];
-    if (!info.some(known => known.displayName === displayName))
+    if (!info.some(known => known.displayName === displayName)) {
       info.push({
         slot,
         displayName,
@@ -912,6 +919,7 @@ function isParts<O, E extends Record<string, PartSpec>, Slots, A>(
         set: name,
         component: Component,
       });
+    }
     PARTS_INFO.set(primitive, info);
   }
   function useRoot<T>(select: (state: S, api: A, id: SlotView<A>['id']) => T): T | undefined {

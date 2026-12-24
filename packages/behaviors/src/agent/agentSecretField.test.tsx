@@ -4,9 +4,11 @@
 // field, and a plain input joins through `useNativeField`.
 
 import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { createPortal } from 'react-dom';
+
 import { ErrorText, Label, Root } from '../react/parts/field/Field';
 import { useNativeField } from '../react/useNativeField';
 import { byTestId, ofType } from '../tests/dom';

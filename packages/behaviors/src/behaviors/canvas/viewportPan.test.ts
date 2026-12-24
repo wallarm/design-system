@@ -1,8 +1,10 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 
 import { createElement } from 'react';
+
 import { afterEach, expect, rs, test } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
+
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { createParts } from '../../react/createParts';
 import { createViewport, type Viewport } from './viewport';

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ConfirmOptions, confirm } from '@wallarm-org/behaviors';
+
 import { Button } from '../../../components/Button';
 import { DIALOG_SIZES } from '../../../components/Dialog/constants';
 import { defined } from '../../testing/dom';

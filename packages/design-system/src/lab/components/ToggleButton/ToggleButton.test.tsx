@@ -4,10 +4,12 @@
 // Deliberate differences (API.md): aria-pressed / data-pressed, type="button", a focusable loading
 // toggle with aria-busy, and the consumer className merged.
 import { type MouseEvent, type ReactElement, useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createAgent } from '@wallarm-org/behaviors/agent';
+
 import type { ToggleButtonProps as DsToggleButtonProps } from '../../../components/ToggleButton';
 import * as DsIndex from '../../../components/ToggleButton';
 import { ChevronLeft, ChevronRight, WrapText } from '../../../icons';
@@ -265,7 +267,7 @@ const parity = (lab: ReactElement, ds: ReactElement) =>
   });
 
 describe('look parity with components/ToggleButton', () => {
-  for (const { label, ...props } of CASES)
+  for (const { label, ...props } of CASES) {
     it(`${props.variant} ${props.color}, active ${props.active}: ${label}`, async () => {
       expect(
         await parity(
@@ -278,8 +280,9 @@ describe('look parity with components/ToggleButton', () => {
         ),
       ).toBe('');
     });
+  }
 
-  for (const { name, props } of LAYOUTS)
+  for (const { name, props } of LAYOUTS) {
     it(name, async () => {
       expect(
         await parity(
@@ -288,6 +291,7 @@ describe('look parity with components/ToggleButton', () => {
         ),
       ).toBe('');
     });
+  }
 
   it('the loading markup inside is the DS one', () => {
     const inner = (tree: ReactElement) => {

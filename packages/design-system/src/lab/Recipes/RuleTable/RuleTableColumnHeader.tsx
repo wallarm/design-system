@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { columnHeaderClasses } from './classes';
 import { RuleTableParts } from './ruleTable.primitive';

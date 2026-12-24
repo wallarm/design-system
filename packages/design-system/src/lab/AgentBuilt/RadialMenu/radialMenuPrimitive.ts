@@ -140,8 +140,9 @@ export const radialMenu = definePrimitive({
           anchor: { x: event.clientX, y: event.clientY },
           openedBy: 'pointer',
         })
-      )
+      ) {
         return;
+      }
       let dragged = false;
       bindDrag(el, event, {
         threshold: dragThreshold,

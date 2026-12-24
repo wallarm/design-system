@@ -11,6 +11,7 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
+
 import { select } from '@wallarm-org/behaviors';
 import {
   LayerParentContext,
@@ -20,6 +21,7 @@ import {
   usePart,
   useSelectState,
 } from '@wallarm-org/behaviors/react';
+
 import {
   dropdownMenuItemIndicatorClassName,
   dropdownMenuItemVariants,
@@ -42,7 +44,8 @@ import { FilterCascadeLevels } from './FilterCascadeLevel';
 // --------------------------------------------------------------------------------------- Search
 
 export interface FilterCascadeSearchProps
-  extends Omit<SelectSearchInputProps, 'value' | 'onValueChange' | 'onChange' | 'data-testid'>,
+  extends
+    Omit<SelectSearchInputProps, 'value' | 'onValueChange' | 'onChange' | 'data-testid'>,
     TestableProps {
   /** Called after the query changes; the root owns the query itself. */
   onChange?: (query: string) => void;
@@ -126,8 +129,7 @@ export const FilterCascadeSection: FC<FilterCascadeSectionProps> = ({
 FilterCascadeSection.displayName = 'FilterCascadeSection';
 
 export interface FilterCascadeCheckboxItemProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   checked: boolean;
   onCheckedChange?: (checked: boolean) => void;

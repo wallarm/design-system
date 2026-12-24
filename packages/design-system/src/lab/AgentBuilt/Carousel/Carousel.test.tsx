@@ -1,8 +1,10 @@
 import type { ComponentProps } from 'react';
+
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, click, fixture, formatReport } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import {
   Carousel,

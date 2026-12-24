@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import type { ListCollection, SelectDataItem, SelectSearch } from './collection';
 
 export interface UseSelectSearchOptions<T extends SelectDataItem> {

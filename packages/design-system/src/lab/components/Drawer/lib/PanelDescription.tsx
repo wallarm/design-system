@@ -1,12 +1,12 @@
 import type { ComponentPropsWithRef, ReactElement } from 'react';
+
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
 import { usePanel } from './PanelContext';
 
 /** `id` is the kernel's: the content's `aria-describedby` names it while it is mounted. */
 export interface PanelDescriptionProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'id'>,
-    TestableProps {}
+  extends Omit<ComponentPropsWithRef<'div'>, 'id'>, TestableProps {}
 
 /** components/Drawer/DrawerDescription.tsx. */
 export function PanelDescription({

@@ -1,5 +1,5 @@
 import { type MouseEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -12,6 +12,8 @@ import {
   treeCheckedStates,
 } from '@wallarm-org/behaviors';
 import { createParts, ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, Minus, X } from '../../../../icons';
 import {
   badgeRecipe,

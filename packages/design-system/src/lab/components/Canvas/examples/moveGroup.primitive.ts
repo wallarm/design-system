@@ -10,6 +10,7 @@ import {
   spatialMove,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { bindMoveItem } from './surface';
 
 export interface NotesState {

@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { reorderTree } from './reorderTreePrimitive';
 
 export const ReorderTreeParts = createParts(reorderTree, {

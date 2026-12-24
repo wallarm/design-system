@@ -3,12 +3,15 @@
 // parity with every components/Tabs story, the pattern check and behavior the Ark version has.
 
 import { type ComponentPropsWithRef, type ReactElement, type Ref, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { Button } from '../../../components/Button';
 import {
   DropdownMenu,
@@ -687,8 +690,9 @@ describe('Behavior', () => {
     expect(screen.getByTestId('tabs--tablist')).toBe(screen.getByRole('tablist'));
     expect(screen.getByTestId('tabs--trigger')).toBe(screen.getByRole('tab'));
     expect(screen.getByTestId('tabs--content')).toBe(screen.getByRole('tabpanel'));
-    for (const slot of ['separator', 'button', 'line-actions'])
+    for (const slot of ['separator', 'button', 'line-actions']) {
       expect(screen.getByTestId(`tabs--${slot}`)).toBeInTheDocument();
+    }
   });
 
   it('without a root test id renders no test ids', () => {

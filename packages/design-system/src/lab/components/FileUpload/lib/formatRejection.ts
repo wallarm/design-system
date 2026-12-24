@@ -1,4 +1,5 @@
 import type { FileRejectionReason } from '@wallarm-org/behaviors';
+
 import { formatFileSize } from '../../../../components/FileUpload/lib/formatFileSize';
 import type { FileUploadLimits } from '../../../../components/FileUpload/types';
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type Pattern, patternProblems, STRICTER_THAN_APG } from '@wallarm-org/behaviors/testing';
+
 import { Button } from './components/Button';
 import { Dialog } from './components/Dialog/Dialog';
 import { DialogBody } from './components/Dialog/DialogBody';

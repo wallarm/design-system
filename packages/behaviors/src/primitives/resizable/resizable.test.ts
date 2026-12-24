@@ -3,6 +3,7 @@
 // instance is `resizable.create(options, id)`, connected for the controller
 // (upstream `kept`); `rs` for `vi`; and the em, vh and vw cases.
 import { describe, expect, rs, test } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import {
   allHandleBounds,

@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   announce,
   bindDrag,
@@ -13,6 +12,8 @@ import {
   spatialMove,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, File, FileText, Folder, Star, Sun } from '../../../../icons';
 import {
   buttonBaseRecipe,
@@ -362,7 +363,7 @@ const fileRow = cn(
   menuItemRecipe({ variant: 'default', inset: false }),
   focusRingClasses,
   'cursor-grab gap-8',
-  'aria-selected:outline-1 aria-selected:outline-solid aria-selected:-outline-offset-1 aria-selected:outline-border-brand',
+  'aria-selected:outline-1 aria-selected:-outline-offset-1 aria-selected:outline-border-brand aria-selected:outline-solid',
   'data-dragging:opacity-50',
 );
 // The carried label: a small raised chip.
@@ -540,7 +541,7 @@ const product = cn(
   lifted,
   // Over the cart, the copy gets an outline and a +1 badge.
   'data-over:outline-2 data-over:outline-border-brand',
-  'data-over:after:absolute data-over:after:-top-8 data-over:after:-end-8 data-over:after:rounded-full',
+  'data-over:after:absolute data-over:after:-end-8 data-over:after:-top-8 data-over:after:rounded-full',
   'data-over:after:bg-bg-fill-brand data-over:after:px-6 data-over:after:text-xs data-over:after:text-text-primary-alt',
   "data-over:after:content-['+1']",
 );
@@ -752,11 +753,11 @@ const Roll = createParts(roll, { root: 'div', photos: 'div', photo: 'div', album
 const photoTile = cn(
   focusRingClasses,
   'relative flex aspect-square cursor-pointer items-end justify-end rounded-8 p-4',
-  '[&>svg]:hidden aria-selected:[&>svg]:block aria-selected:outline-2 aria-selected:outline-solid aria-selected:outline-border-brand',
+  'aria-selected:outline-2 aria-selected:outline-border-brand aria-selected:outline-solid [&>svg]:hidden aria-selected:[&>svg]:block',
   'data-dragging:opacity-40',
   lifted,
   // A stack of several: a count badge on the copy.
-  'data-drag-count:after:absolute data-drag-count:after:-top-8 data-drag-count:after:-end-8',
+  'data-drag-count:after:absolute data-drag-count:after:-end-8 data-drag-count:after:-top-8',
   'data-drag-count:after:rounded-full data-drag-count:after:bg-bg-fill-brand data-drag-count:after:px-6',
   'data-drag-count:after:text-xs data-drag-count:after:text-text-primary-alt data-drag-count:after:content-[attr(data-drag-count)]',
 );

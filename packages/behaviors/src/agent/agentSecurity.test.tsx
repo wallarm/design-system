@@ -6,8 +6,10 @@
 // upstream's custom-element case is left out (R291). The file input case is
 // fc65a638's `agent-file-input.test.ts` half, on a plain `type="file"` field.
 import type { HTMLAttributes, ReactNode } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import { prop } from '../kernel/narrow';
 import { createParts } from '../react/createParts';

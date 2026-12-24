@@ -1,9 +1,11 @@
 import type { ComponentPropsWithRef, CSSProperties, FC, ReactNode } from 'react';
+
 import {
   PopoverContent as ContentPart,
   PopoverPositioner,
   Portal,
 } from '@wallarm-org/behaviors/react';
+
 import { popoverSurfaceClassNames } from '../../../components/Popover/classes';
 import {
   POPOVER_MAX_HEIGHT,
@@ -16,8 +18,7 @@ import { type TestableProps, useTestId } from '../../../utils/testId';
 import { usePortalContainer } from './usePortalContainer';
 
 export interface PopoverContentProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'id' | 'style'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'id' | 'style'>, TestableProps {
   children: ReactNode;
   minHeight?: PopoverSizeDimension;
   maxHeight?: PopoverSizeDimension;

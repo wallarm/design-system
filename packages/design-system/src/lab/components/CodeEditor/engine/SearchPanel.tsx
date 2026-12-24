@@ -2,6 +2,7 @@
 // reaches Ark through the DS Input's Field context). Only the imports, `error` → `invalid` and the
 // behaviors `isComposing` (the same check) change.
 import { type ChangeEvent, type FC, type KeyboardEvent, useCallback } from 'react';
+
 import {
   closeSearchPanel,
   findNext,
@@ -13,6 +14,7 @@ import {
 } from '@codemirror/search';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { isComposing } from '@wallarm-org/behaviors';
+
 import {
   countMatches,
   matchCountMessage,
@@ -129,7 +131,7 @@ export const SearchPanel: FC<SearchPanelProps> = ({
       aria-label='Find and replace'
       data-slot='code-editor-search'
       data-testid={slot('search')}
-      className='flex flex-col border-b border-border-primary-light code-snippet-bg font-sans'
+      className='flex flex-col border-b border-border-primary-light font-sans code-snippet-bg'
       onKeyDown={handlePanelKeyDown}
     >
       <div className={rowClassName}>
@@ -151,7 +153,7 @@ export const SearchPanel: FC<SearchPanelProps> = ({
         <span
           aria-hidden='true'
           className={cn(
-            'min-w-72 text-xs text-text-secondary whitespace-nowrap',
+            'min-w-72 text-xs whitespace-nowrap text-text-secondary',
             !canSearch && 'invisible',
           )}
           data-testid={slot('search-count')}

@@ -1,6 +1,8 @@
 import { Children, type FC, isValidElement, type ReactElement, type ReactNode } from 'react';
+
 import { afterEach, beforeEach, rs } from '@rstest/core';
 import { act, render } from '@testing-library/react';
+
 import { isNode } from '../lib/isNode';
 
 export { isNode };

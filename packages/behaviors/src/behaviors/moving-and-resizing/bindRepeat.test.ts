@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
+
 import { type BindRepeatOptions, bindRepeat } from './repeat';
 
 let cleanup: (() => void) | undefined;

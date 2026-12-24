@@ -70,7 +70,7 @@ function firstUsable(candidates: (() => HTMLElement | null | undefined)[], usabl
       return value;
     }
   }
-  return undefined;
+  return;
 }
 
 const usable = (el: Element) =>
@@ -140,7 +140,7 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
   let resolving = false;
   const returnTarget: Resolve = (take = usable, strict = false) => {
     if (resolving) {
-      return undefined;
+      return;
     }
     resolving = true;
     try {
@@ -167,7 +167,7 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
           return found;
         }
       }
-      return undefined;
+      return;
     }
     const index = path.findIndex(
       (step, i) => !step.node.isConnected && path[i + 1]?.node.isConnected,
@@ -175,7 +175,7 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
     const step = path[index];
     const parent = path[index + 1]?.node;
     if (!step || !parent) {
-      return undefined;
+      return;
     }
     const next = step.next?.deref();
     const previous = step.previous?.deref();
@@ -188,7 +188,7 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
           ? inPlace(previous) && !previous.nextElementSibling
           : !parent.firstElementChild);
     if (strict && !closed) {
-      return undefined;
+      return;
     }
     const from = (node: Node, candidate: Node) =>
       node.contains(candidate) || isAfter(node, candidate);
@@ -207,7 +207,7 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
         return found;
       }
     }
-    return undefined;
+    return;
   }
 
   // Whether focus rests on nothing a person can use: the body, the content it
@@ -342,12 +342,13 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
       // What focus went back to can leave as the framework renders the close,
       // like the row a menu's item removes. The chain goes on then.
       const target = document.activeElement;
-      if (done)
+      if (done) {
         setTimeout(() => {
           if (target && !target.isConnected && focusIsLost() && layerCount() === order) {
             returnFocus(strict, undefined, focusVisible);
           }
         });
+      }
       return done;
     },
   };

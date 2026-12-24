@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { setAnnouncer } from '@wallarm-org/behaviors';
@@ -12,6 +13,7 @@ import {
   formatReport,
   keys,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import {
   TransferList,
@@ -298,8 +300,9 @@ describe('TransferList', () => {
       .filter(
         entry => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed',
       );
-    for (const entry of components)
+    for (const entry of components) {
       expect(entry.label, `${entry.component} has no name`).toBeTruthy();
+    }
     expect(components.map(entry => entry.label)).toEqual(expect.arrayContaining(['Rules']));
 
     const result = await agent.act({

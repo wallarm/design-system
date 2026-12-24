@@ -2,6 +2,7 @@
 // `List`, `Item` and `ItemRemove` from UI SDK c0159a7b `packages/react/src/file-input.tsx`.
 
 import { type ComponentProps, createContext, Fragment, type ReactNode, useContext } from 'react';
+
 import { type FileRejection, formatFileSize } from '../../../behaviors/platform/files';
 import { fileInput, fileKey } from '../../../primitives/fileInput/fileInputPrimitive';
 import { createParts } from '../../createParts';

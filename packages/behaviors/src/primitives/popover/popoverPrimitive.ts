@@ -1,4 +1,5 @@
 import { DEV, devWarn } from '#dev';
+
 import { createReturnFocus } from '../../behaviors/focus-and-keys/returnFocus';
 import { initialApple } from '../../behaviors/focus-and-keys/shortcut';
 import {
@@ -134,7 +135,7 @@ export { initialFocus, isFocusable, tabbables };
 function afterTrigger(content: HTMLElement, trigger: HTMLElement) {
   const all = tabbables(trigger.ownerDocument.body);
   const index = all.indexOf(trigger);
-  if (index === -1) return undefined;
+  if (index === -1) return;
   return all.slice(index + 1).find(el => !content.contains(el));
 }
 
@@ -442,11 +443,12 @@ export const popover = definePrimitive({
       bind: (el, ctx) => {
         // After UI SDK 349836bd: only a form inside nests. Other fields in a popover belong to the
         // form around it, like any field in place.
-        if (DEV && el.querySelector('form') && el.parentElement?.closest('form'))
+        if (DEV && el.querySelector('form') && el.parentElement?.closest('form')) {
           devWarn(
             'WDS-B041',
             '[behaviors] popover: The content renders inside a form, which nests forms. Render it in a Portal to put it elsewhere.',
           );
+        }
         return ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null);
       },
       update: contentUpdate,

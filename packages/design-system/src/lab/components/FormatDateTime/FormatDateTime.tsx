@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { useDateFormat } from '../../../components/DateFormatProvider/useDateFormat';
 import { Text } from '../../../components/Text';
 import { cn } from '../../../utils/cn';
@@ -91,7 +92,7 @@ export const FormatDateTime: FC<FormatDateTimeProps> = ({
             <Text size='sm'>
               <span
                 className={cn(
-                  'whitespace-nowrap border-b-1 border-dashed border-border-strong-primary',
+                  'border-b-1 border-dashed border-border-strong-primary whitespace-nowrap',
                 )}
               >
                 {formatRelativeTime(date, undefined, dateFormat)}

@@ -4,11 +4,13 @@
 // DS for every unchanged key), look parity with the DS Full and Sizes fixtures, the oracle quirks
 // the lab does not copy (O6, O7), the consumer veto and the page size reset end to end.
 import { type AriaRole, createRef, type HTMLAttributes, type Ref, useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { PaginationFirst, PaginationLast } from '@wallarm-org/behaviors/react';
+
 import type * as DsIndex from '../../../components/Pagination';
 import {
   Pagination as DsPagination,
@@ -129,8 +131,9 @@ describe('Pagination root', () => {
     );
     const nav = screen.getByTestId('pg');
     for (const el of [nav, ...nav.querySelectorAll('*')]) {
-      for (const attr of ['data-scope', 'data-part', 'dir', 'style', 'role'])
+      for (const attr of ['data-scope', 'data-part', 'dir', 'style', 'role']) {
         expect(el.hasAttribute(attr)).toBe(false);
+      }
     }
     // Each li is the kernel's item part: its data-slot and test id, nothing else.
     for (const li of nav.querySelectorAll('li')) {

@@ -1,4 +1,5 @@
 import type { FC, Ref } from 'react';
+
 import { useCodeSnippetFrame } from '../../../components/CodeSnippet/hooks';
 import { useTestId } from '../../../utils/testId';
 import { Button, type ButtonProps } from '../Button';

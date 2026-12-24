@@ -2,8 +2,9 @@
 // only the imports change.
 import type { FC, HTMLAttributes, Ref } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+
 import { flushSync } from 'react-dom';
-import { useCodeEditorContext } from '../../../components/CodeEditor/CodeEditorContext';
+
 import {
   codeEditorContentVariants,
   codeEditorFallbackCodeVariants,
@@ -13,6 +14,7 @@ import {
   codeEditorFallbackVariants,
   codeEditorHostVariants,
 } from '../../../components/CodeEditor/classes';
+import { useCodeEditorContext } from '../../../components/CodeEditor/CodeEditorContext';
 import type { EditorHandle, EngineOptions } from '../../../components/CodeEditor/engine/types';
 import { PortalOutlet } from '../../../components/CodeEditor/lib/PortalOutlet';
 import { createPortalRegistry } from '../../../components/CodeEditor/lib/portalRegistry';

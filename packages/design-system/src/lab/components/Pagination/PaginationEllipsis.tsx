@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { paginationEllipsisVariants } from '../../../components/Pagination/classes';
 import { usePaginationSizeContext } from '../../../components/Pagination/PaginationContext';
 import { Ellipsis } from '../../../icons';

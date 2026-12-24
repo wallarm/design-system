@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { PopoverContent, PopoverPositioner, Portal } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { contentClasses, gridClasses } from './classes';
 import { SwatchPickerParts } from './parts';

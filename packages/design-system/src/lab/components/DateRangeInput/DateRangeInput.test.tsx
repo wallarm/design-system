@@ -4,12 +4,14 @@
 // recon date-range-input.md §6 rows (items 2–10) as jsdom tests, the named fixes (spec §4
 // date-range-input-api), the public API, and look parity against the DS stories.
 import type { ReactElement } from 'react';
+
 import { CalendarDate, CalendarDateTime } from '@internationalized/date';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
 import {
   DateRangeInput as DsDateRangeInput,
@@ -849,7 +851,7 @@ describe('Public API (date-range-input-api)', () => {
       >,
       Equals<P['invalid'], boolean | undefined>,
       Equals<P['required'], boolean | undefined>,
-      Equals<P['name'] | P['startName'] | P['endName'] | P['form'], string | undefined>,
+      Equals<P['name'], string | undefined>,
       Equals<Extract<keyof P, 'error' | 'onChange'>, never>,
       Equals<
         Extract<

@@ -7,7 +7,9 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
+
 import { type ChangeDetails, changeDetails } from '@wallarm-org/behaviors';
+
 import {
   dropdownMenuItemIndicatorClassName,
   dropdownMenuItemVariants,
@@ -57,8 +59,7 @@ export type SelectCheckboxItemCheckedChangeDetails =
   ChangeDetails<SelectCheckboxItemCheckedChangeReason>;
 
 export interface SelectCheckboxItemProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   checked: boolean;
   onCheckedChange?: (checked: boolean, details: SelectCheckboxItemCheckedChangeDetails) => void;
@@ -86,8 +87,9 @@ export const SelectCheckboxItem: FC<SelectCheckboxItemProps> = ({
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
-    if (!event.defaultPrevented)
+    if (!event.defaultPrevented) {
       onCheckedChange?.(!checked, changeDetails('press', event.nativeEvent));
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {

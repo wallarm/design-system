@@ -1,7 +1,9 @@
 import { type ComponentProps, type Ref, useState } from 'react';
+
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { setComponentValidity } from '../../../behaviors/fields-and-forms/form';
 import { field, fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
 import { mount } from '../../../testing/mount';
@@ -805,9 +807,9 @@ describe('UI SDK c0159a7b field', () => {
       submit();
       fireEvent.input(input(), { target: { value: 'ada@example.com' } });
       await act(async () => undefined);
-      if (invalid === undefined)
+      if (invalid === undefined) {
         await waitFor(() => expect(screen.getByTestId('field')).toHaveAttribute('data-valid', ''));
-      else expect(screen.getByTestId('field')).not.toHaveAttribute('data-valid');
+      } else expect(screen.getByTestId('field')).not.toHaveAttribute('data-valid');
       unmount();
     }
   });

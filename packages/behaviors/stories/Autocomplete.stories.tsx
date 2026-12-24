@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ListStatus } from '@wallarm-org/behaviors';
 import {
   AutocompleteClear,
@@ -19,6 +19,8 @@ import {
   AutocompleteStatus,
   AutocompleteTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ChevronDown, Clock, FileText, Globe, Search, X } from './icons';
 
 const meta = {

@@ -2,9 +2,12 @@
 // (a React Compiler bailout); the rest is the DS's.
 import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+
 import type { VariantProps } from 'class-variance-authority';
+
 import { plainAdapter } from '../../../components/CodeSnippet/adapters/plain';
 import type { SyntaxAdapter, Token } from '../../../components/CodeSnippet/adapters/types';
+import { codeSnippetRootVariants } from '../../../components/CodeSnippet/classes';
 import {
   CodeSnippetContext,
   type CodeSnippetContextValue,
@@ -15,7 +18,6 @@ import {
   type CodeSnippetFrameContextValue,
 } from '../../../components/CodeSnippet/CodeSnippetFrameContext';
 import { CodeSnippetShowMoreButton } from '../../../components/CodeSnippet/CodeSnippetShowMoreButton';
-import { codeSnippetRootVariants } from '../../../components/CodeSnippet/classes';
 import { useAdapter } from '../../../components/CodeSnippet/hooks';
 import {
   buildDisplayItems,

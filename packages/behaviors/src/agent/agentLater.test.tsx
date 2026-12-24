@@ -4,6 +4,7 @@
 // Ours: a React checkbox stands in for `bind`.
 import { expect, it } from '@rstest/core';
 import { render } from '@testing-library/react';
+
 import { watchers } from '../kernel/watchers';
 import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';

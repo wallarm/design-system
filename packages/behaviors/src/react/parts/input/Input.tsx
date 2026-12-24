@@ -2,6 +2,7 @@
 // Upstream `react/src/input.tsx` and `textarea.tsx`. Ours: no Field wiring (a Field passes its
 // control attributes as props), no `render`; `asChild` and `dataSlot` instead.
 import type { ReactElement } from 'react';
+
 import {
   type InputOptions,
   type InputProps,

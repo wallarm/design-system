@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { rewriteImports } from './rewrite-imports.ts';
 
 test('rewriteImports maps ./src/kernel/dev.ts to ./dist/kernel/dev.js under each condition', () => {

@@ -7,6 +7,7 @@ import {
   useContext,
   useId,
 } from 'react';
+
 import type { OpenLevel } from '../../../primitives/select/selectLevels';
 import {
   type SelectInternals,
@@ -129,8 +130,9 @@ export function ContentForm({ toValue, ...props }: ContentFormProps) {
   const api = parts.useRoot(selectApi);
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (key !== undefined)
+    if (key !== undefined) {
       api?.commitContent(key, toValue(new FormData(event.currentTarget)), event.nativeEvent);
+    }
   };
   return <form data-slot='select-content-form' {...props} onSubmit={handleSubmit} />;
 }

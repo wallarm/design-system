@@ -1,10 +1,12 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // `packages/core/test/popover-memory.test.ts`, on the React parts.
 
-import { afterEach, beforeEach, expect, it, rs } from '@rstest/core';
-import { act, render, screen } from '@testing-library/react';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
+
+import { afterEach, beforeEach, expect, it, rs } from '@rstest/core';
+import { act, render, screen } from '@testing-library/react';
+
 import { Content, Positioner, Root, Trigger } from './Popover';
 
 setFlagsFromString('--expose-gc');

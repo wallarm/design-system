@@ -1,4 +1,5 @@
 import { DEV, type DevCode, devError } from '#dev';
+
 import { FOCUSABLE_ROLES } from './roles';
 import type { Attrs, SlotDefinition, SlotView } from './types';
 
@@ -29,8 +30,9 @@ function checkSlot(label: string, focus: unknown, own: Attrs, role: unknown) {
   };
   if ('data-slot' in own) fail('WDS-B023', 'attrs may not set data-slot; the kernel produces it.');
   for (const name in own) {
-    if (name === 'data-testid' || name.startsWith('data-analytics-'))
+    if (name === 'data-testid' || name.startsWith('data-analytics-')) {
       fail('WDS-B023', `attrs may not set ${name}.`);
+    }
   }
   if (typeof role === 'string' && FOCUSABLE.has(role) && focus === undefined) {
     fail('WDS-B025', `role "${role}" is focusable, so the slot must declare focus.`);

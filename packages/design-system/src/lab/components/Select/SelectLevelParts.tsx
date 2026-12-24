@@ -7,6 +7,7 @@ import {
   type Ref,
   useContext,
 } from 'react';
+
 import type { PathNode } from '@wallarm-org/behaviors';
 import {
   SelectItem,
@@ -14,6 +15,7 @@ import {
   SelectItemText,
   useSelectState,
 } from '@wallarm-org/behaviors/react';
+
 import { Checkmark } from '../../../components/Checkmark';
 import {
   dropdownMenuItemIndicatorClassName,

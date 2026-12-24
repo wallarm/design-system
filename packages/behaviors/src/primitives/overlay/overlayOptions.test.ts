@@ -6,6 +6,7 @@
 // `initial-focus-fallback.test.ts`), the modality and alert cases `dialog.test.ts`'s and
 // `popover.test.ts`'s, run on `mount`; the rest is ours.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { mount } from '../../testing/mount';
 import { ofType, query } from '../../tests/dom';
 import { type DialogOptions, dialog } from '../dialog/dialogPrimitive';

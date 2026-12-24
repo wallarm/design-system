@@ -4,10 +4,12 @@
 // OB-DI6 the highlight on the focused segment, OB-DI7 options out of the Tab order), the DS
 // TimeInput e2e "Time Dropdown Steps" scenario by test id, and the look against DS.
 import type { ReactNode } from 'react';
+
 import { Time } from '@internationalized/date';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { DateFormatProvider } from '../../../../components/DateFormatProvider';
 import { HStack, VStack } from '../../../../components/Stack';
 import { TimeInput as DsTimeInput } from '../../../../components/TimeInput';

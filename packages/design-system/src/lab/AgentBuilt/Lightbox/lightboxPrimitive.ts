@@ -64,8 +64,9 @@ export const lightbox = definePrimitive({
         was.src !== item.src ||
         was.alt !== item.alt ||
         was.caption !== item.caption
-      )
+      ) {
         collect();
+      }
       return () => {
         registered.delete(el);
         collect();

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+
 import { createSafeArea } from './safeArea';
 
 const popupAt = ({

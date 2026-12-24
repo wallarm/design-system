@@ -1,5 +1,7 @@
 import { type FC, type ReactElement, type Ref, useContext } from 'react';
+
 import { useMergedRef } from '@wallarm-org/behaviors/react';
+
 import { TooltipTrigger } from '../Tooltip';
 import { OverflowTooltipTriggerRef } from './OverflowTooltip';
 
@@ -16,8 +18,9 @@ export const OverflowTooltipTrigger: FC<OverflowTooltipTriggerProps> = ({
   ref,
 }) => {
   const triggerRef = useContext(OverflowTooltipTriggerRef);
-  if (!triggerRef)
+  if (!triggerRef) {
     throw new Error('OverflowTooltip compound components must be used within OverflowTooltip');
+  }
   const merged = useMergedRef<HTMLElement>(triggerRef, ref);
 
   return (

@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Heading';
 import { lookParity } from '../../testing/lookParity';
 import * as LabIndex from './index';

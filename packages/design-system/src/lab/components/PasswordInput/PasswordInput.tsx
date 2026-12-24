@@ -1,10 +1,12 @@
 import { type FC, useState } from 'react';
+
 import {
   PasswordInputControl,
   PasswordInputRoot,
   PasswordInputToggle,
   useMergedRef,
 } from '@wallarm-org/behaviors/react';
+
 import { inputVariants } from '../../../components/Input/classes';
 import { inputGroupVariants } from '../../../components/InputGroup/classes';
 import { Eye, EyeOff } from '../../../icons';
@@ -99,7 +101,7 @@ export const PasswordInput: FC<PasswordInputProps> = ({
               <PasswordInputToggle
                 tabIndex={-1}
                 aria-label={label}
-                className='cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex'
+                className='flex cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
               >
                 {visible ? (
                   <EyeOff size='md' className='text-icon-secondary' />

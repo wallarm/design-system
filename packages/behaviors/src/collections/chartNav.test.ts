@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { rowsToSeries } from './chartData';
 import { chartMove, firstAddress } from './chartNav';
 

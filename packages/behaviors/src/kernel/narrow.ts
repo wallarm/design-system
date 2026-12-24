@@ -63,7 +63,8 @@ export const isPressEvent = (event: Event): event is MouseEvent | KeyboardEvent 
  */
 export function targetElement(event: UIEvent, near?: Node | null): Element | null {
   const { target } = event;
-  for (const view of [viewOf(near), event.view?.document.defaultView ?? globalThis])
+  for (const view of [viewOf(near), event.view?.document.defaultView ?? globalThis]) {
     if (target instanceof view.Element) return target;
+  }
   return null;
 }

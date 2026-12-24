@@ -250,8 +250,9 @@ export function createRovingFocus<O, S>(
   };
   const data = () => options.items?.();
   const indexOf = (list: readonly RovingDatum[], key: string) => {
-    if (indexes?.data !== list)
+    if (indexes?.data !== list) {
       indexes = { data: list, at: new Map(list.map((d, i) => [d.key, i])) };
+    }
     return indexes.at.get(key) ?? -1;
   };
   const inData = (key: string) => {
@@ -280,8 +281,9 @@ export function createRovingFocus<O, S>(
   const ordered = (): [string, Entry][] => {
     const list = order.list();
     const all: [string, Entry][] = list.map(entry => [entry.key, entry]);
-    if (list.length < entries.size)
+    if (list.length < entries.size) {
       for (const entry of entries.values()) if (!entry.el.isConnected) all.push([entry.key, entry]);
+    }
     return all;
   };
   // `options.key` names a `string | null` field of the state, read and written by name.
@@ -306,8 +308,9 @@ export function createRovingFocus<O, S>(
         computed?.data === list &&
         computed.preferred === preferred &&
         computed.remembered === remembered
-      )
+      ) {
         return;
+      }
       computed = { data: list, preferred, remembered };
       setStop(
         rovingStop(
@@ -396,8 +399,9 @@ export function createRovingFocus<O, S>(
   function enterStop(event: FocusEvent, byPointer: boolean) {
     if (byPointer || !data()) return false;
     const from = event.relatedTarget;
-    if (from instanceof Node && [...entries.values()].some(entry => entry.el.contains(from)))
+    if (from instanceof Node && [...entries.values()].some(entry => entry.el.contains(from))) {
       return false;
+    }
     const stop = getStop();
     if (stop === null || entries.has(stop) || !inData(stop)) return false;
     moveTo(stop, undefined, event);
@@ -494,8 +498,9 @@ export function createRovingFocus<O, S>(
         };
         // A StrictMode re-bind or a key reused by a new element may have replaced the entry.
         if (entries.get(key) !== entry) {
-          if (!el.isConnected && (el.contains(document.activeElement) || focused === el))
+          if (!el.isConnected && (el.contains(document.activeElement) || focused === el)) {
             queueMicrotask(followFocus);
+          }
           return;
         }
         entries.delete(key);
@@ -615,7 +620,7 @@ export function createRovingFocus<O, S>(
     },
     keyOf(el) {
       for (const [key, entry] of entries) if (entry.el === el) return key;
-      return undefined;
+      return;
     },
     keys: () =>
       rows()

@@ -1,5 +1,6 @@
 // components/RemoteShell/NavPanelContent.tsx with the lab HeaderActions; the rest is unchanged.
 import type { FC } from 'react';
+
 import { NavPanelBack, NavPanelDivider, NavPanelHeader } from '../../../components/NavPanel';
 import type { NavStackEntry } from '../../../components/RemoteShell/model';
 import { findDrillNode, useRemoteShellContext } from '../../../components/RemoteShell/model';
@@ -36,11 +37,11 @@ export const NavPanelContent: FC<NavPanelContentProps> = ({
   const activeItemId = entry.activeItemId;
   const { headerActions } = config;
 
-  if (level === 0)
+  if (level === 0) {
     return (
       <>
         {headerActions?.length ? (
-          <div className='sticky top-0 z-10 flex shrink-0 items-center justify-between pt-2 pl-4 pb-4 bg-bg-page-bg'>
+          <div className='sticky top-0 z-10 flex shrink-0 items-center justify-between bg-bg-page-bg pt-2 pb-4 pl-4'>
             <Text size='sm' weight='medium'>
               {config.productLabel}
             </Text>
@@ -58,6 +59,7 @@ export const NavPanelContent: FC<NavPanelContentProps> = ({
         />
       </>
     );
+  }
 
   const parentEntry = navStack[level - 1];
   const drillNode = parentEntry && findDrillNode(parentEntry.items, parentEntry.activeItemId);

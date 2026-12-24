@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   createReturnFocus,
   definePrimitive,
@@ -7,6 +6,8 @@ import {
   tabbables,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '../../../../recipes';
 
 // The primitive of the "createReturnFocus" page, as the page writes it: a share panel whose

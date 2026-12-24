@@ -3,6 +3,7 @@
 // `startOnMove` swipe. The cases on UI SDK's number input, slider, area and scrollbar are left
 // out: those components here are ours, with their own tests; the threshold case is in drag.test.ts.
 import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import { createDragSession } from './drag';
 
@@ -30,7 +31,7 @@ function session() {
   const drag = (down: PointerEvent, onStart?: () => boolean | void) => {
     const onEnd = vi.fn();
     if (!drags.accepts(down)) {
-      return undefined;
+      return;
     }
     drags.start(el, down, { onStart, onMove: () => undefined, onEnd });
     return onEnd;

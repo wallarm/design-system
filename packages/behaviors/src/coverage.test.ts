@@ -3,9 +3,11 @@
 // an agent surface, unless `coverageExemptions.ts` excuses it; and every
 // exemption is still needed (shrink-only).
 
-import { afterEach, describe, expect, it } from '@rstest/core';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from '@rstest/core';
+
 import * as root from './index';
 import { isRecord, prop } from './kernel/narrow';
 import { exempt, PRIMITIVE_EXEMPTIONS } from './tests/coverageExemptions';

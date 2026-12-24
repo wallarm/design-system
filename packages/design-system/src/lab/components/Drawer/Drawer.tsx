@@ -1,5 +1,7 @@
 import { type FC, type ReactNode, useState } from 'react';
+
 import type { ChangeDetails, DrawerReason, DrawerSizeReason } from '@wallarm-org/behaviors';
+
 import { DRAWER_SIZES, DRAWER_WIDTH_CONSTRAINTS } from '../../../components/Drawer/constants';
 import { TestIdProvider } from '../../../utils/testId';
 import type { DialogProps } from '../Dialog/Dialog';
@@ -13,10 +15,7 @@ import {
 } from './lib/ResizeContext';
 import { useExitComplete } from './lib/useExitComplete';
 
-export type {
-  DrawerWidthCommitDetails,
-  DrawerWidthCommitReason,
-} from './lib/ResizeContext';
+export type { DrawerWidthCommitDetails, DrawerWidthCommitReason } from './lib/ResizeContext';
 
 /** The Dialog's reasons and `swipe`. */
 export type DrawerOpenChangeReason = DrawerReason;

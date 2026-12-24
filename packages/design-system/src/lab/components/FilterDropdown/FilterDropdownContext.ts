@@ -1,4 +1,5 @@
 import { createContext, type RefObject, useContext } from 'react';
+
 import type { ListCollection, SelectDataItem } from '../Select/collection';
 
 /** The «All» sentinel row's value: the kernel's `clears` row, never a value (DS `ALL_VALUE`). */

@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { eventScheduler } from './eventSchedulerPrimitive';
 
 export const EventSchedulerParts = createParts(eventScheduler, {

@@ -1,9 +1,11 @@
 import { Children, type FC, isValidElement, type ReactNode, type Ref } from 'react';
+
 import {
   SliderControl as ControlPart,
   SliderRange as RangePart,
   SliderTrack as TrackPart,
 } from '@wallarm-org/behaviors/react';
+
 import {
   sliderControlClassNames,
   sliderRangeClassNames,
@@ -51,7 +53,7 @@ export const SliderControl: FC<SliderControlProps> = ({ children, className, ref
       </TrackPart>
       {/* Ark's "contain" alignment: thumbs and marks travel the control minus one 12px thumb, so
           they sit in a box inset by half a thumb and place themselves by percent inside it. */}
-      <div className='absolute inset-y-0 inset-x-6 flex items-center'>{children}</div>
+      <div className='absolute inset-x-6 inset-y-0 flex items-center'>{children}</div>
     </ControlPart>
   );
 };

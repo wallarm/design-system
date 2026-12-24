@@ -1,5 +1,7 @@
 import { type ChangeEvent, type FC, type InputHTMLAttributes, type Ref, useState } from 'react';
+
 import { InputClear } from '@wallarm-org/behaviors/react';
+
 import { Search, X } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
@@ -9,7 +11,8 @@ import { InputGroup, InputGroupAddon } from '../InputGroup';
 type SearchInputSize = 'default' | 'medium' | 'small';
 
 export interface SearchInputProps
-  extends Omit<
+  extends
+    Omit<
       InputHTMLAttributes<HTMLInputElement>,
       'size' | 'type' | 'value' | 'defaultValue' | 'onChange'
     >,

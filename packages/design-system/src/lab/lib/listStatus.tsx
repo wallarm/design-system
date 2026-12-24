@@ -1,5 +1,7 @@
 import type { FC, MouseEvent, ReactNode } from 'react';
+
 import type { ListStatus } from '@wallarm-org/behaviors';
+
 import { Button } from '../../components/Button';
 import {
   filterCascadeErrorClassNames,
@@ -71,8 +73,9 @@ export const ListStatusRows: FC<ListStatusRowsProps> = ({ list, status, onRetry 
       ?.querySelector<HTMLElement>('[tabindex="0"]')
       ?.focus({ preventScroll: true });
   };
-  if (status === 'loading')
+  if (status === 'loading') {
     return <LevelLoading slot={`${list}-loading-more`} data-testid={loadingTestId} />;
+  }
   if (status !== 'error') return null;
   return (
     <LevelErrorRow slot={`${list}-load-error`} data-testid={errorTestId}>

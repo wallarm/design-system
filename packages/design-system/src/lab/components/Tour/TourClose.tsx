@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
+
 import { TourClose as ClosePart } from '@wallarm-org/behaviors/react';
+
 import { Button } from '../../../components/Button';
 import { X } from '../../../icons';
 import { cn } from '../../../utils/cn';
@@ -8,8 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { lookType, useTourStep } from './lib/useTourStep';
 
 export interface TourCloseProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
 }
 

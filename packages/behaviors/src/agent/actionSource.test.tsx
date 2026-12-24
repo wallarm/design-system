@@ -4,8 +4,10 @@
 // the agent's for `observe` and `undoSource`. Ours: we have no button
 // primitive, so a menu item's `onSelect(details)` stands in for a button's action.
 import type { ComponentProps } from 'react';
+
 import { afterEach, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
+
 import { createController } from '../kernel/controller';
 import type { ChangeSource } from '../kernel/types';
 import * as Button from '../react/parts/button/Button';

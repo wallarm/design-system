@@ -2,6 +2,7 @@
 // The first six cases are UI SDK's `createVirtualizer` tests (packages/core/test/rebuilt-blocks.test.ts),
 // with its `scroller()` helper; the rest are ours.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+
 import { defined } from '../../tests/dom';
 import { createVirtualizer } from './virtualizer';
 

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -13,6 +13,8 @@ import {
   spatialMove,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   ArrowDown,
   ArrowUp,
@@ -56,8 +58,8 @@ const panel = cn(listPanelClasses, 'flex w-[360px] max-w-full flex-col gap-1 p-8
 const row = cn(
   menuItemRecipe({ variant: 'default', inset: false }),
   focusRingClasses,
-  'relative gap-8 cursor-grab',
-  'data-moving:outline-1 data-moving:outline-solid data-moving:-outline-offset-1 data-moving:outline-border-brand',
+  'relative cursor-grab gap-8',
+  'data-moving:outline-1 data-moving:-outline-offset-1 data-moving:outline-border-brand data-moving:outline-solid',
   'data-moving:not-data-dragging:bg-bg-light-brand!',
   'data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:bg-bg-surface-2! data-dragging:shadow-lg',
   'data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)]',
@@ -523,18 +525,18 @@ const playlist = definePrimitive({
 
 const Playlist = createParts(playlist, { root: 'div', track: 'div' });
 
-const scroller = cn(panel, 'h-[240px] overflow-y-auto scroll-py-8');
+const scroller = cn(panel, 'h-[240px] scroll-py-8 overflow-y-auto');
 // With a copy, the dragged row stays in the list as a dashed placeholder; the copy, at the end of
 // the page's body, is a raised surface.
 const placeholderRow = cn(
   menuItemRecipe({ variant: 'default', inset: false }),
   focusRingClasses,
-  'relative shrink-0 gap-8 cursor-grab',
+  'relative shrink-0 cursor-grab gap-8',
   'data-moving:not-data-dragging:outline-1 data-moving:not-data-dragging:outline-solid',
   'data-moving:not-data-dragging:-outline-offset-1 data-moving:not-data-dragging:outline-border-brand',
   'data-moving:not-data-dragging:bg-bg-light-brand!',
   'data-dragging:bg-bg-light-brand! data-dragging:text-text-secondary data-dragging:outline-1',
-  'data-dragging:outline-dashed data-dragging:-outline-offset-1 data-dragging:outline-border-brand',
+  'data-dragging:-outline-offset-1 data-dragging:outline-border-brand data-dragging:outline-dashed',
   'data-drag-preview:bg-bg-surface-2! data-drag-preview:text-text-primary! data-drag-preview:shadow-lg',
   'data-drag-preview:ring-1 data-drag-preview:ring-border-primary-light',
 );
@@ -871,9 +873,9 @@ const homeGrid = cn(
 const appTile = cn(
   focusRingClasses,
   'relative flex cursor-grab flex-col items-center gap-4 rounded-8 p-4 text-xs text-text-primary',
-  'data-moving:outline-1 data-moving:outline-solid data-moving:outline-border-brand',
+  'data-moving:outline-1 data-moving:outline-border-brand data-moving:outline-solid',
   'data-moving:not-data-dragging:bg-bg-light-brand',
-  'data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)]',
+  'data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:cursor-grabbing',
 );
 const appIcon = 'flex size-40 items-center justify-center rounded-12 [&_svg]:size-20';
 
@@ -966,8 +968,8 @@ const FormBuilder = createParts(formBuilder, { root: 'div', field: 'div', handle
 
 const fieldRow = cn(
   'relative flex items-center gap-12 rounded-8 bg-bg-surface-2 px-8 py-6',
-  'data-moving:outline-1 data-moving:outline-solid data-moving:-outline-offset-1 data-moving:outline-border-brand',
-  'data-dragging:z-10 data-dragging:shadow-lg data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)]',
+  'data-moving:outline-1 data-moving:-outline-offset-1 data-moving:outline-border-brand data-moving:outline-solid',
+  'data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg',
 );
 const grip = cn(ghost, 'cursor-grab px-4 text-icon-secondary');
 const fieldIcon = cn(cover, 'bg-bg-light-primary text-icon-secondary');

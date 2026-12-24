@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { SliderRange } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { imageCompareBeforeClasses } from './classes';
 

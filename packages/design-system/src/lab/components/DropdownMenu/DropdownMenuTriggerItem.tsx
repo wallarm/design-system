@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { MenuTriggerItem } from '@wallarm-org/behaviors/react';
+
 import { dropdownMenuItemVariants } from '../../../components/DropdownMenu/classes';
 import { ChevronRight } from '../../../icons';
 import { cn } from '../../../utils/cn';
@@ -7,7 +9,8 @@ import { type TestableProps, useTestId } from '../../../utils/testId';
 import type { DropdownMenuItemVariantsProps } from './DropdownMenuItem';
 
 export interface DropdownMenuTriggerItemProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'id'>,
+  extends
+    Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'id'>,
     DropdownMenuItemVariantsProps,
     TestableProps {
   children: ReactNode;
@@ -38,7 +41,7 @@ export const DropdownMenuTriggerItem: FC<DropdownMenuTriggerItemProps> = ({
     >
       {children}
 
-      <div className='ml-auto before:content-[""] before:flex before:w-8 before:shrink-0'>
+      <div className='ml-auto before:flex before:w-8 before:shrink-0 before:content-[""]'>
         <ChevronRight />
       </div>
     </MenuTriggerItem>

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+
 import { ToastTitle as TitlePart } from '@wallarm-org/behaviors/react';
+
 import { Text } from '../../../components/Text';
 import { useTestId } from '../../../utils/testId';
 import {

@@ -1,6 +1,7 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { type InputHintKind, type InputHints, inputHints } from '@wallarm-org/behaviors';
 import { FieldLabel, FieldRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   cn,
   fieldDescriptionClasses,

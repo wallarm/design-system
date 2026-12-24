@@ -1,5 +1,7 @@
 import { type ComponentProps, useRef } from 'react';
+
 import { TestIdProvider, useStickToBottom } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { AttackLogContext } from './AttackLogContext';
 import { rootClasses } from './classes';

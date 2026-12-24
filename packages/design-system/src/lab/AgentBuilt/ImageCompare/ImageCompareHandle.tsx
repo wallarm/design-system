@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { SliderThumb } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { imageCompareHandleClasses } from './classes';
 

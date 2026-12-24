@@ -1,8 +1,10 @@
 import { useState } from 'react';
+
 import type { DatePicker } from '@ark-ui/react';
 import { getLocalTimeZone, today } from '@internationalized/date';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { addDays, addMonths, weekday } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Button } from '../../../components/Button';
 import { VStack } from '../../../components/Stack';
 import { Calendar as CalendarIcon } from '../../../icons/Calendar';
@@ -917,7 +919,7 @@ export const Inline: Story = () => (
   <div data-testid='lab'>
     <p className={label}>Lab (no DS story)</p>
     <Calendar data-testid='calendar' mode='range' defaultMonth='2025-01' closeOnSelect={false}>
-      <CalendarBody className='border border-border-primary-light rounded-12'>
+      <CalendarBody className='rounded-12 border border-border-primary-light'>
         <CalendarGrids />
         <CalendarFooter>
           <CalendarKeyboardHints />

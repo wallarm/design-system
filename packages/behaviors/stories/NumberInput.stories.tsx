@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type {
   NumberInputChangeDetails,
   NumberInputCommitDetails,
@@ -12,6 +12,8 @@ import {
   NumberInputInput,
   NumberInputRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ChevronDown, ChevronUp } from './icons';
 
 const meta = {

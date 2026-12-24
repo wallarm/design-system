@@ -4,6 +4,7 @@
 // component that the app mounts once. It renders every entry by its type.
 // Core never renders anything itself. The toast region hosts toasters, `OverlayHost` confirms.
 import { DEV, devWarn } from '#dev';
+
 import { isRecord, shared } from '../../kernel/narrow';
 
 /**

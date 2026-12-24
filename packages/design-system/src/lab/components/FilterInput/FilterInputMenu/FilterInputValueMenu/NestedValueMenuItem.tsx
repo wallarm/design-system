@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { Badge } from '../../../../../components/Badge';
 import { Checkmark } from '../../../../../components/Checkmark';
 import { Text } from '../../../../../components/Text';
@@ -101,7 +102,7 @@ export const NestedValueMenuItem: FC<NestedValueMenuItemProps> = ({
           (tri-state, for groups) checkbox / single-select checkmark. The
           checkbox brings its own vertical rhythm (Checkmark's `my-2`), so the
           rail adds none — keeping the row at the 32px spec height. */}
-      <div className='flex shrink-0 items-center justify-end gap-8 ml-auto'>
+      <div className='ml-auto flex shrink-0 items-center justify-end gap-8'>
         {isGroup && (
           <span className='flex text-text-secondary'>
             <ChevronRight />

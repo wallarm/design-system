@@ -8,6 +8,7 @@ import type {
   Ref,
 } from 'react';
 import { Children, isValidElement } from 'react';
+
 import { inlineEditPreviewVariants } from '../../../components/InlineEdit/classes';
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';

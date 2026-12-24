@@ -1,8 +1,10 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { useEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { StickToBottomState } from '@wallarm-org/behaviors';
 import { useMergedRef, useStickToBottom } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ArrowDown } from './icons';
 
 const meta = {

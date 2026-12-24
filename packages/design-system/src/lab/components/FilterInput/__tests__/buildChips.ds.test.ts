@@ -1,5 +1,6 @@
 // The DS oracle: components/FilterInput/__tests__/buildChips.test.ts, unchanged but for the import lines, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
+
 import type { Condition, FieldMetadata } from '../../../../components/FilterInput/types';
 import { buildChips } from '../hooks/useFilterInputExpression/buildChips';
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import {
   StepperContent,
@@ -12,6 +12,8 @@ import {
   StepperSeparator,
   StepperTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check } from './icons';
 
 const meta = {

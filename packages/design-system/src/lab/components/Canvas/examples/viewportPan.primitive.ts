@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { createViewport, definePrimitive, slotProps, type Viewport } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { place, surfaceHolder } from './surface';
 
 export interface JourneyState {

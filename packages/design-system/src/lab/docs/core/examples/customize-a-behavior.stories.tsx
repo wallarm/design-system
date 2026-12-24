@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -8,6 +8,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts, useAction } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn, fieldErrorClasses } from '../../../../recipes';
 
 // The rating from "Your first component", twice: once with `loop` changed, once with the number

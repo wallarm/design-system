@@ -26,7 +26,7 @@ export const transferListOptionClasses = cn(
   // Picked up from the keyboard: lifted, outlined in brand.
   'data-moving:bg-bg-light-brand data-moving:ring-2 data-moving:ring-border-strong-brand',
   // A pointer drag leaves a dashed slot where the item would drop; its copy follows the pointer.
-  'data-dragging:bg-bg-light-brand data-dragging:text-text-secondary data-dragging:ring-0 data-dragging:outline-1 data-dragging:outline-dashed data-dragging:outline-border-brand',
+  'data-dragging:bg-bg-light-brand data-dragging:text-text-secondary data-dragging:ring-0 data-dragging:outline-1 data-dragging:outline-border-brand data-dragging:outline-dashed',
   // The copy (`bindDragPreview` keeps the item's computed colors inline): raised.
   'data-drag-preview:cursor-grabbing data-drag-preview:bg-bg-surface-2! data-drag-preview:shadow-lg',
 );

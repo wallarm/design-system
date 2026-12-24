@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+
 import {
   type AsyncOptions,
   type AsyncOptionsLoad,

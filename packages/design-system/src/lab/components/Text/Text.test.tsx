@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/Text';
 import { renderStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
@@ -49,8 +50,9 @@ describe('Text', () => {
 
   it('the stories render each size', () => {
     renderStory(Stories.Sizes);
-    for (const size of ['xs', 'sm', 'md', 'lg', 'xl'])
+    for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
       expect(screen.getByTestId(`lab-size-${size}`)).toBeVisible();
+    }
   });
 });
 

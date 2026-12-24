@@ -1,6 +1,8 @@
 import type { ComponentPropsWithRef, FC } from 'react';
-import { cva } from 'class-variance-authority';
+
 import { ToolbarRoot } from '@wallarm-org/behaviors/react';
+import { cva } from 'class-variance-authority';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 

@@ -217,9 +217,9 @@ export const listbox = definePrimitive({
     let data: { from: ListEntry[]; off: boolean; to: RovingDatum[] } | undefined;
     const items = () => {
       const from = listbox.entries();
-      if (!from.length && !ctx.options().items) return undefined;
+      if (!from.length && !ctx.options().items) return;
       const off = ctx.store.get().disabled;
-      if (data?.from !== from || data.off !== off)
+      if (data?.from !== from || data.off !== off) {
         data = {
           from,
           off,
@@ -236,6 +236,7 @@ export const listbox = definePrimitive({
             },
           })),
         };
+      }
       return data.to;
     };
     const roving = createRovingFocus(ctx, {
@@ -351,8 +352,9 @@ export const listbox = definePrimitive({
           const from = String(ctx.key);
           const moved = ctx.api.roving.keydown(event);
           // Shift+arrow (multiple): focus moves and the range from the anchor follows it (APG optional).
-          if (moved !== undefined && multiple && event.shiftKey && isRangeKey(event.key))
+          if (moved !== undefined && multiple && event.shiftKey && isRangeKey(event.key)) {
             ctx.api.selection.press(moved, event, { shift: true, from });
+          }
         },
       },
       // The engine first, so roving reads the new entries (R348).

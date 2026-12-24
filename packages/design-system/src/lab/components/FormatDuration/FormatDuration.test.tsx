@@ -2,8 +2,10 @@
 // case (the tooltip asserted by hovering, not by Ark's `data-part='trigger'`), the e2e hover check,
 // DOM equal to DS, attribute pass-through, the public API and lookParity against the DS stories.
 import type { ReactElement } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import {
   FormatDuration as DsFormatDuration,
   type FormatDurationProps as DsFormatDurationProps,

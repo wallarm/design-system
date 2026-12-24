@@ -1,7 +1,9 @@
 import { type ChangeEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { formatNumber, isPartialNumber, parseNumber } from '@wallarm-org/behaviors';
 import { ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,

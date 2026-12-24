@@ -1,5 +1,5 @@
 import { type MouseEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   createSwipeActions,
   definePrimitive,
@@ -9,6 +9,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,
@@ -92,7 +94,7 @@ const list = cn(
 );
 const row = cn(
   'relative block overflow-hidden border-b border-border-primary-light last:border-b-0',
-  'touch-pan-y select-none outline-none',
+  'touch-pan-y outline-none select-none',
   focusRingClasses,
   'focus-visible:ring-inset',
 );
@@ -106,8 +108,8 @@ const preview = 'truncate text-xs text-text-secondary';
 // Only the side the content uncovers shows, so the other side's buttons never peek through.
 const actions = cn(
   'invisible absolute inset-y-0 flex items-center gap-4 px-8',
-  'data-[side=start]:start-0 data-[side=end]:end-0',
-  'peer-data-[swipe=start]:data-[side=start]:visible peer-data-[swipe=end]:data-[side=end]:visible',
+  'data-[side=end]:end-0 data-[side=start]:start-0',
+  'peer-data-[swipe=end]:data-[side=end]:visible peer-data-[swipe=start]:data-[side=start]:visible',
 );
 const action = cn(
   buttonBaseRecipe({ size: 'small', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),

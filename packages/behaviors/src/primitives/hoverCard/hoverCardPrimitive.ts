@@ -352,10 +352,11 @@ export const hoverCard = definePrimitive({
         leave: (event, by) => {
           if (event.pointerType === 'touch' || other(by)) return;
           if (phase === 'opening') drop();
-          else if (store.get().open && phase === null)
+          else if (store.get().open && phase === null) {
             after('closing', options().closeDelay ?? 300, () =>
               setOpen(false, 'trigger-hover', event),
             );
+          }
         },
         focus: (event, by) => {
           if (store.get().disabled) return;

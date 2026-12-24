@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { StepperContent as StepperContentPart } from '@wallarm-org/behaviors/react';
+
 import { stepperContentVariants } from '../../../components/Stepper/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';

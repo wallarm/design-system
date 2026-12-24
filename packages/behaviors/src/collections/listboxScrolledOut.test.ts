@@ -2,6 +2,7 @@
 // A focused option a virtualized list scrolls out drops focus to the page. It
 // takes focus back when it renders again only while the person stays put.
 import { afterEach, expect, rs, test } from '@rstest/core';
+
 import { createStore } from '../kernel/store';
 import { itemKey } from './listboxEngine';
 import { createFilteredListbox } from './listboxFilter';

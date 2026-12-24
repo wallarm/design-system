@@ -1,6 +1,8 @@
 import { type ComponentProps, StrictMode } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
+
 import { createAgent } from '../../../agent';
 import { offPage } from '../../../agent/registry';
 import { checkPattern } from '../../../testing';

@@ -1,5 +1,5 @@
 import { type ChangeEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails, TooltipReason } from '@wallarm-org/behaviors';
 import {
   PopoverContent,
@@ -13,6 +13,8 @@ import {
   TooltipRoot,
   TooltipTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, Ellipsis, Share } from './icons';
 
 const meta = {

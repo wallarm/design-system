@@ -1,5 +1,6 @@
 // Pinned to d3-array 3.2.4 / d3-scale 4.0.2 output for the same input, so our axes match recharts'.
 import { describe, expect, it } from '@rstest/core';
+
 import { extent, linearScale, niceDomain, niceTicks, tickStep } from './linearScale';
 
 describe('ticks', () => {

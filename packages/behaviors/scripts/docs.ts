@@ -11,6 +11,7 @@
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+
 import { REASON_EVENTS } from '../src/kernel/reasons';
 import { buildMetadata, missingDocs } from '../src/tests/docs/model';
 import {

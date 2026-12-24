@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { TabsList as ListPart, TabsIndicator } from '@wallarm-org/behaviors/react';
+
 import {
   segmentedControlIndicatorClassNames,
   segmentedControlVariants,

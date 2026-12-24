@@ -320,7 +320,7 @@ function createSwipeActions<
           const dx = move.clientX - event.clientX;
           const dy = move.clientY - event.clientY;
           if (Math.hypot(dx, dy) < slop) {
-            return undefined;
+            return;
           }
           // A press that moves up or down first is a scroll, not a swipe.
           if (Math.abs(dy) >= Math.abs(dx)) {

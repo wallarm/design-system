@@ -1,13 +1,14 @@
 import { type ComponentProps, useState } from 'react';
+
 import type { ChartModel } from '@wallarm-org/behaviors';
 import { ChartRoot } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { dataChartClasses } from './classes';
 import { DataChartContext, type DataChartMark, type DataChartOptions } from './DataChartContext';
 
 export interface DataChartProps
-  extends Omit<ComponentProps<typeof ChartRoot>, 'model' | 'label'>,
-    DataChartOptions {
+  extends Omit<ComponentProps<typeof ChartRoot>, 'model' | 'label'>, DataChartOptions {
   /** The model: one call of a data utility (`rowsToSeries`, `pivotSeries`, `bucketByTime`, `rowsToMatrix`). */
   data: ChartModel;
   /** The chart's name. */

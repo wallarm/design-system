@@ -5,7 +5,7 @@ export const boardClasses = 'flex items-stretch gap-16 overflow-x-auto';
 export const instructionsClasses = 'sr-only';
 export const columnClasses = cn(
   listPanelClasses,
-  'relative flex w-280 min-h-120 shrink-0 flex-col gap-8 p-8 transition-colors',
+  'relative flex min-h-120 w-280 shrink-0 flex-col gap-8 p-8 transition-colors',
   // The column a drag would drop into.
   'data-[drop-target]:border-border-strong-brand data-[drop-target]:bg-bg-light-primary',
 );

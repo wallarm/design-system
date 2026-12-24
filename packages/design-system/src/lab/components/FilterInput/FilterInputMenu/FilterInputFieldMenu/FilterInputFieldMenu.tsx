@@ -1,4 +1,5 @@
 import { type FC, type RefObject, useLayoutEffect, useRef } from 'react';
+
 import type {
   Condition,
   FieldGroup,
@@ -131,7 +132,7 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
   // rows (grouped sections + suggestions) qualify — recent/AND/OR items and the
   // non-navigable group headers never surface it.
   const highlightedField = (() => {
-    if (!highlightedValue) return undefined;
+    if (!highlightedValue) return;
     const value = flatItems.find(i => i.id === highlightedValue)?.value;
     return itemType(value) === 'field' ? itemField(value, knownFields) : undefined;
   })();
@@ -182,7 +183,7 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
       >
         <DropdownMenuContent
           ref={menuRef}
-          className={cn('w-[300px] max-h-[430px]', className)}
+          className={cn('max-h-[430px] w-[300px]', className)}
           data-slot='filter-input-field-menu'
           data-testid={testId}
           data-filter-input-menu='true'

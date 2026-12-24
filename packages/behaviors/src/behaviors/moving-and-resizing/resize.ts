@@ -506,13 +506,13 @@ function createResize<
      */
     boxStyle(state: State, key: string) {
       const box = options.boxes(state)[key];
-      if (!box) return undefined;
+      if (!box) return;
       return `position:absolute;left:var(--resize-x, ${box.x}px);top:var(--resize-y, ${box.y}px);width:var(--resize-width, ${box.width}px);height:var(--resize-height, ${box.height}px)`;
     },
     /** The dragged box, as custom properties, or `undefined`. */
     style(state: State, key: string) {
       const draft = draftOf(state);
-      if (draft?.key !== key) return undefined;
+      if (draft?.key !== key) return;
       const { x, y, width, height } = draft.box;
       return `--resize-x:${x}px;--resize-y:${y}px;--resize-width:${width}px;--resize-height:${height}px`;
     },

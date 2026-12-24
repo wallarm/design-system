@@ -1,4 +1,5 @@
 import { ToastClose as ClosePart } from '@wallarm-org/behaviors/react';
+
 import { Button } from '../../../components/Button';
 import { X } from '../../../icons';
 import { useTestId } from '../../../utils/testId';

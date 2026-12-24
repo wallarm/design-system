@@ -24,8 +24,9 @@ export function toastContent(value: unknown): ToastContent {
   if (typeof value !== 'object' || value === null) return {};
   const content: ToastContent = {};
   if ('title' in value && typeof value.title === 'string') content.title = value.title;
-  if ('description' in value && typeof value.description === 'string')
+  if ('description' in value && typeof value.description === 'string') {
     content.description = value.description;
+  }
   if ('type' in value && isType(value.type)) content.type = value.type;
   if ('variant' in value && isVariant(value.variant)) content.variant = value.variant;
   if ('icon' in value && isNode(value.icon)) content.icon = value.icon;

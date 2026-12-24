@@ -563,7 +563,7 @@ function tokenInputApi(ctx: PrimitiveContext<TokenInputOptions, TokenInputState>
       return true;
     }
     pending.then(
-      patch => updateToken(tokenId, { ...(patch ?? {}), status: patch?.status }),
+      patch => updateToken(tokenId, { ...patch, status: patch?.status }),
       () => {
         say(`Couldn't add ${token.label}`);
         removeToken(tokenId, { reason: 'imperative', record: false });

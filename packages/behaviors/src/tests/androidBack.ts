@@ -2,6 +2,7 @@
 // `tests/fixtures/popup.ts`'s `emulateAndroidBack`, `pressBack` and `openCloseWatchers` (ae79760a),
 // on a fake CloseWatcher: jsdom has none.
 import { rs } from '@rstest/core';
+
 import { isRecord, prop } from '../kernel/narrow';
 
 type Watcher = EventTarget & { destroy(): void };

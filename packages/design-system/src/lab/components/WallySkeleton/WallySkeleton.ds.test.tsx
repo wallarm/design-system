@@ -1,9 +1,11 @@
 // components/WallySkeleton/WallySkeleton.test.tsx on the lab twin: only the import lines change.
 import { createRef } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
-import { AgentAvatar } from '../../../components/AgentAvatar';
+
 import { WallySkeleton } from '.';
+import { AgentAvatar } from '../../../components/AgentAvatar';
 
 describe('WallySkeleton', () => {
   it('exposes one named loading status without interactive chat controls', () => {

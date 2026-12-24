@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { useBannerVariant } from '../../../components/Banner/BannerContext';
 import { useTestId } from '../../../utils/testId';
 import { Link, type LinkProps } from '../Link';

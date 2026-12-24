@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartGrid } from '@wallarm-org/behaviors/react';
+
 import { chartGridLineClasses, cn } from '../../../recipes';
 
 export type IncidentLanesGridProps = Omit<ComponentProps<typeof ChartGrid>, 'axis'>;

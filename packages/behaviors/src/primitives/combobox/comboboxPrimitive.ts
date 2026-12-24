@@ -712,7 +712,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       return mode ? ((items[0] ?? list[0])?.key ?? null) : undefined;
     }
     if (mode !== 'always' && mode !== 'selected') {
-      return undefined;
+      return;
     }
     const selected = items.find(entry => selection.isSelected(entry.key, entry.value));
     if (mode === 'selected') {
@@ -1116,10 +1116,10 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
     const state = store.get();
     const { highlighted } = state;
     if (!state.open || state.focusInList || highlighted === null) {
-      return undefined;
+      return;
     }
     if (!listbox.element(highlighted)?.isConnected) {
-      return undefined;
+      return;
     }
     if (isSelectAll(highlighted)) {
       return selectAllId(view.id, highlighted);

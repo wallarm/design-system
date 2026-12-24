@@ -1,5 +1,7 @@
 import { type HTMLAttributes, type ReactNode, useState } from 'react';
+
 import { type ChangeSource, changeDetails } from '@wallarm-org/behaviors';
+
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
 import {
@@ -33,7 +35,8 @@ export interface FilterCascadeValueChangeDetails<T = unknown> {
 }
 
 export interface FilterCascadeProps<T = unknown>
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange' | 'children'>,
+  extends
+    Omit<HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange' | 'children'>,
     TestableProps {
   /** Attribute name: the trigger text, its aria-label, «Clear {label}», «Search {label}». */
   label: string;

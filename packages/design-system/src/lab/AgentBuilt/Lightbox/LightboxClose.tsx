@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { DialogClose, useTestId } from '@wallarm-org/behaviors/react';
+
 import { X } from '../../../icons';
 import { cn } from '../../../recipes';
 import { closeClasses } from './classes';

@@ -1,8 +1,10 @@
 // Ported from components/FileUpload/FileUploadItem.test.tsx: every scenario, on the lab parts and the lab Field.
 import type { ComponentProps } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { defined } from '../../testing/dom';
 import { FileUpload } from './FileUpload';
 import { byTestId, makeFile, pick, queryByTestId } from './FileUpload.test.helpers';

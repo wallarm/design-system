@@ -1,6 +1,8 @@
 import { type ComponentType, cloneElement, isValidElement, type ReactNode } from 'react';
+
 import type { ToastRecord } from '@wallarm-org/behaviors';
 import { ToastRoot } from '@wallarm-org/behaviors/react';
+
 import { Loader } from '../../../components/Loader';
 import { toastVariants } from '../../../components/Toast/classes';
 import { ToastIcon } from '../../../components/Toast/ToastIcon';
@@ -8,11 +10,11 @@ import { CircleCheck, Info, OctagonAlert, type SvgIconProps, TriangleAlert } fro
 import { cn } from '../../../utils/cn';
 import { TestIdProvider } from '../../../utils/testId';
 import { ToastClose } from './ToastClose';
+import { toastContent } from './toastContent';
 import { ToastDescription } from './ToastDescription';
+import { resolveToastVariant } from './toasterApi';
 import { ToastProgress } from './ToastProgress';
 import { ToastTitle } from './ToastTitle';
-import { toastContent } from './toastContent';
-import { resolveToastVariant } from './toasterApi';
 
 const toastIconMap: Record<
   string,
@@ -67,7 +69,7 @@ export const Toast = ({ toast }: ToastProps) => {
       <TestIdProvider value={toast.id}>
         <div
           className={cn(
-            'flex w-full gap-8 relative z-10',
+            'relative z-10 flex w-full gap-8',
             isSimple ? 'items-center' : 'items-start',
           )}
         >
@@ -75,8 +77,8 @@ export const Toast = ({ toast }: ToastProps) => {
 
           <div
             className={cn(
-              'flex-1 flex',
-              isSimple ? 'flex-row gap-16 items-center' : 'flex-col gap-8',
+              'flex flex-1',
+              isSimple ? 'flex-row items-center gap-16' : 'flex-col gap-8',
             )}
           >
             <div className='flex-1 py-2'>

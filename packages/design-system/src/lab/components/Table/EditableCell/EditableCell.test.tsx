@@ -1,8 +1,10 @@
 // Lab-only checks; the DS tests run unchanged on the twin as `EditableCell.ds.test.tsx`.
 import type { FC } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import * as Ds from '../../../../components/Table/EditableCell';
 import { query } from '../../../testing/dom';
 import { renderStory } from '../../../testing/labStory';

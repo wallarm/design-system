@@ -19,6 +19,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { isRecord, prop } from '../src/kernel/narrow';
 import { manifestProblems, type PackedManifest } from '../src/tests/packedManifest';
 import { bundle, namespacePage } from './bundle';

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+
 import { type ResizableController, type ResizableSize, resizable } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
 

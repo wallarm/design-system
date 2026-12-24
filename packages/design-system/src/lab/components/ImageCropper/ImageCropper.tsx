@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useState,
 } from 'react';
+
 import type {
   ChangeDetails,
   ChangeSource,
@@ -15,6 +16,7 @@ import type {
   ImageCropperZoomReason,
 } from '@wallarm-org/behaviors';
 import { ImageCropperRoot } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 
@@ -34,8 +36,7 @@ export type ImageCropperCropChangeDetails = {
 };
 
 export interface ImageCropperProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'defaultValue'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'defaultValue'>, TestableProps {
   /** The frame's width / height (the export's aspect). Default 1; finite and above 0. */
   aspectRatio?: number;
   zoom?: number;

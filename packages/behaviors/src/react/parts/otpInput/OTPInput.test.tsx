@@ -1,7 +1,9 @@
 import { type ChangeEvent, type ComponentProps, useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import type { OtpInputApi } from '../../../primitives/otpInput/otpInputPrimitive';
 import { byTestId, defined, ofType } from '../../../tests/dom';
 import { Control, HiddenInput, Input, Root, useOtpInputState } from './OTPInput';

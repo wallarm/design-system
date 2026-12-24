@@ -2,9 +2,11 @@
 // scripts) and the named fixes (OB-R1, OB-R2, OB-R4, OB-R5, OB-R11) on the kernel parts. The
 // fields are en-GB (day first, as the DS story), so the scripts type in the oracle's order.
 import { type ComponentProps, StrictMode, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { prop } from '../../../kernel/narrow';
 import type { DateInputSegmentData } from '../../../primitives/dateInput/dateInputModel';
 import type {

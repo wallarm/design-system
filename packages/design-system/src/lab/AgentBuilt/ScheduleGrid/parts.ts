@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { scheduleGrid } from './scheduleGridPrimitive';
 
 export const ScheduleGridParts = createParts(scheduleGrid, {

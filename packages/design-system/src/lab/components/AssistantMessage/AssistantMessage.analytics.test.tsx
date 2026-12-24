@@ -1,11 +1,10 @@
 // components/AssistantMessage/AssistantMessage.analytics.test.tsx on the lab twin: only the import lines change.
 import { createRef } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
-import { Button } from '../Button';
-import { MessageAction, MessageActions } from '../MessageActions';
+
 import {
   AssistantMessage,
   AssistantMessageContent,
@@ -16,6 +15,9 @@ import {
   AssistantMessageMarkdownInlineCode,
   AssistantMessageMarkdownLink,
 } from '.';
+import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { Button } from '../Button';
+import { MessageAction, MessageActions } from '../MessageActions';
 
 const PROPS = '{"message":"m-1"}';
 

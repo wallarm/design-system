@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { describe, expect, it, rstest } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { createAgent } from '@wallarm-org/behaviors/agent';
@@ -11,6 +12,7 @@ import {
   keys,
   settle,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import {
   type BadgeColor,
@@ -290,8 +292,9 @@ describe('SwatchPicker', () => {
       .filter(
         entry => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed',
       );
-    for (const entry of entries)
+    for (const entry of entries) {
       expect(entry.label, `${entry.component} ${entry.ref}`).toBeTruthy();
+    }
     expect(entries.map(entry => entry.label)).toEqual(['Label color']);
 
     const result = await agent.act({

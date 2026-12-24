@@ -4,6 +4,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { Link as DsLink, type LinkProps as DsLinkProps } from '../../../components/Link';
 import { lookParity } from '../../testing/lookParity';
 import { Link } from './index';
@@ -104,7 +105,7 @@ describe('look parity with components/Link', () => {
     { disabled: true },
     { className: 'text-xs' },
   ];
-  for (const props of cases)
+  for (const props of cases) {
     it(JSON.stringify(props), async () => {
       expect(
         await lookParity(
@@ -118,4 +119,5 @@ describe('look parity with components/Link', () => {
         ),
       ).toBe('');
     });
+  }
 });

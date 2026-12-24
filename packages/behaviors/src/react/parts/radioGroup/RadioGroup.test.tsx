@@ -2,10 +2,12 @@
 // The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases, and the
 // toolbar cases its packages/core/test/segmented-control-toolbar.test.ts (2d80edd8); the rest are ours.
 import { type ComponentProps, type KeyboardEvent, StrictMode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import { checkPattern, patternProblems } from '../../../testing';
 import { trustedEvent } from '../../../testing/input';
 import { byTestId, defined, ofType, query } from '../../../tests/dom';
@@ -124,8 +126,9 @@ describe('RadioGroup primitive', () => {
     expect(input).toHaveAccessibleName('Small');
     expect(input).toHaveAccessibleDescription('Fits one');
     expect(screen.getByTestId('group--item-control')).toHaveAttribute('aria-hidden', 'true');
-    for (const id of ['s', 'group--item-control', 'group--item-text'])
+    for (const id of ['s', 'group--item-control', 'group--item-text']) {
       expect(screen.getByTestId(id)).toHaveAttribute('data-orientation', 'horizontal');
+    }
   });
 
   it('keeps its references while a second ItemText and Description stay after the first unmount', () => {
@@ -348,8 +351,9 @@ describe('RadioGroup primitive', () => {
     for (const el of radios()) expect(el).toBeDisabled();
     expect(screen.getByRole('radiogroup')).toHaveAttribute('data-disabled', '');
     expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-disabled', 'true');
-    for (const el of screen.getAllByTestId('group--item'))
+    for (const el of screen.getAllByTestId('group--item')) {
       expect(el).toHaveAttribute('data-disabled', '');
+    }
     expect(stops()).toEqual([]);
     rerender(<Fixture defaultValue='a' off={['b']} />);
     expect(screen.getByRole('radiogroup')).not.toHaveAttribute('data-disabled');
@@ -675,8 +679,9 @@ describe('RadioGroup primitive', () => {
   it('keeps options off the DOM; data-slot names', () => {
     render(<Fixture name='n' defaultValue='a' required disabled={false} invalid={false} />);
     const root = screen.getByTestId('group');
-    for (const attr of ['name', 'value', 'defaultvalue', 'required', 'disabled', 'invalid'])
+    for (const attr of ['name', 'value', 'defaultvalue', 'required', 'disabled', 'invalid']) {
       expect(root).not.toHaveAttribute(attr);
+    }
     expect(root).toHaveAttribute('data-slot', 'radio-group');
     expect(screen.getAllByTestId('group--item')[0]).toHaveAttribute(
       'data-slot',

@@ -14,6 +14,7 @@
 // and a polite announcement (R266, R267).
 
 import { DEV, devWarn } from '#dev';
+
 import { actionErrors } from '../behaviors/core/action';
 import { withoutFocus } from '../behaviors/core/looking';
 import { announce as say } from '../behaviors/platform/announce';
@@ -463,7 +464,7 @@ const openable = (entry: Entry) => takes(entry, 'setOpen');
 // Ours: an adapter as a function of its arguments, the way a step calls it: `api` first (R251).
 function adapterOf(entry: Entry, instance: PrimitiveInstance, action: string) {
   const adapter = takes(entry, action) ? entry.agent?.actions?.[action] : undefined;
-  if (!adapter) return undefined;
+  if (!adapter) return;
   // Method syntax, as the `agent` key declares its adapters: a step's arguments are the model's
   // and reach the adapter's typed parameters unchecked (allowlisted in the no-casts gate).
   const call: { run(api: unknown, ...args: unknown[]): unknown }['run'] = adapter;
@@ -2454,7 +2455,7 @@ function createAgent(
           value !== null && typeof value === 'object' ? keyFor(instance)(value) : String(value),
         ),
       );
-      const every = /All$/.test(action);
+      const every = action.endsWith('All');
       const own = new Set([parts, bound(instance)].flatMap(ownParts).map(part => part.el));
       // A part unbound since the step began has no element.
       const elements: Element[] = [...parts, ...bound(instance), ...openParts]
@@ -2982,7 +2983,7 @@ function createAgent(
         action === 'toggle' &&
         entry.component === 'toggle-group' &&
         !prop(instance.options(), 'multiple');
-      if (action !== 'setValue' && !/^clear/.test(action) && !lets) {
+      if (action !== 'setValue' && !action.startsWith('clear') && !lets) {
         return args[0];
       }
       const current = stateOf(instance).value;

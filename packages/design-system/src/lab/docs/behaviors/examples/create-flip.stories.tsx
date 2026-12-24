@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -8,6 +8,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,
@@ -191,7 +193,7 @@ const row = cn(
   'h-auto px-12 py-8 text-sm leading-20 text-text-primary',
 );
 const board = 'flex flex-wrap items-start gap-16';
-const lane = cn(listPanelClasses, 'flex w-200 min-h-224 flex-col gap-4 p-8');
+const lane = cn(listPanelClasses, 'flex min-h-224 w-200 flex-col gap-4 p-8');
 const laneTitle = 'px-4 py-4 text-sm leading-20 font-medium text-text-primary';
 const chip = cn(
   cardRecipe({ color: 'primary', interactive: true, disabled: false }),

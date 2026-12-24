@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { ToolbarSeparator as SeparatorPart, useToolbarState } from '@wallarm-org/behaviors/react';
+
 import { separatorVariants } from '../../../components/Separator/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';

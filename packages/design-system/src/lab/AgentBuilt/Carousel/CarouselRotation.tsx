@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { useTestId } from '@wallarm-org/behaviors/react';
+
 import { Play } from '../../../icons';
 import { cn } from '../../../recipes';
 import { carouselRotationClasses } from './classes';

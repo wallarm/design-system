@@ -3,6 +3,7 @@
 // pattern (R72).
 
 import type { ReactElement } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -13,12 +14,7 @@ import type {
 } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
-import { NumberInput as DsNumberInput } from '../../../components/NumberInput';
-import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
-import { defined, query, queryAll } from '../../testing/dom';
-import { lookParity } from '../../testing/lookParity';
-import type { Assignable, Equals, HasKey } from '../../testing/typeEquals';
-import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
+
 import {
   NumberInput,
   type NumberInputFocusChangeDetails,
@@ -30,6 +26,12 @@ import {
   type NumberInputValueInvalidDetails,
   type NumberInputValueInvalidReason,
 } from '.';
+import { NumberInput as DsNumberInput } from '../../../components/NumberInput';
+import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined, query, queryAll } from '../../testing/dom';
+import { lookParity } from '../../testing/lookParity';
+import type { Assignable, Equals, HasKey } from '../../testing/typeEquals';
+import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 
 const currency = { style: 'currency', currency: 'USD' } as const;
 

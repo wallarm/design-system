@@ -3,6 +3,7 @@
 // the rest are ours.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { userEvent } from '@testing-library/user-event';
+
 import {
   type BindDragOptions,
   bindDrag,

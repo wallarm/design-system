@@ -7,6 +7,7 @@
 // closed list" is in combobox.test.ts), and the virtual-focus cases a picker whose list is
 // the tab stop, in place of upstream's Listbox `virtualFocus` (our Listbox keeps roving focus, R348).
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
+
 import type { ListFilter } from '../../collections/listboxEngine';
 import { listStep } from '../../collections/listboxKeyboard';
 import type { ListData } from '../../collections/listData';
@@ -120,8 +121,9 @@ const picker = definePrimitive({
           if (
             el.tabIndex >= 0 &&
             !(event.relatedTarget instanceof Node && el.contains(event.relatedTarget))
-          )
+          ) {
             api.listbox.highlight(null);
+          }
         },
         keydown(event, { api, store, el }) {
           if (event.target !== el) return;

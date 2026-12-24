@@ -1,7 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails, ResizeBox, ResizeHandle, ResizeReason } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn } from '../../../../utils/cn';
 import { buttonClass, resizeHandleClass, resizeStageClass } from './classes';
 import { Frame, FrameBox, FrameHandle } from './resize.primitive';
@@ -100,7 +102,7 @@ export const Draw: StoryFn<typeof meta> = () => {
             value={mark}
             role='group'
             aria-label={`Mark ${mark}`}
-            className='box-border grid cursor-move touch-none select-none place-items-center border border-border-strong-primary bg-bg-light-primary text-sm text-text-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary'
+            className='box-border grid cursor-move touch-none place-items-center border border-border-strong-primary bg-bg-light-primary text-sm text-text-primary select-none focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none'
           >
             {mark}
           </MarksItem>

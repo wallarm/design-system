@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
+
 import { usePaginationState } from '@wallarm-org/behaviors/react';
+
 import { paginationItemVariants } from '../../../components/Pagination/classes';
 import { usePaginationSizeContext } from '../../../components/Pagination/PaginationContext';
 import { cn } from '../../../utils/cn';

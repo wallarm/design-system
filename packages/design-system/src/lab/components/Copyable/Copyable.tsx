@@ -1,5 +1,7 @@
 import { type FC, type ReactElement, type ReactNode, useEffect, useState } from 'react';
+
 import { Slot, useCopy } from '@wallarm-org/behaviors/react';
+
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { CopyableProvider } from './CopyableContext';
 

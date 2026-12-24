@@ -5,6 +5,7 @@ import {
   definePrimitive,
   isComposing,
 } from '@wallarm-org/behaviors';
+
 import { clampColor, type Hsva, parseHex, toHex, toRgb } from './color';
 
 /** The slider's own reasons, which the hue and alpha sliders forward, plus the hex field's commit. */
@@ -134,12 +135,13 @@ export const colorPicker = definePrimitive({
         const color = parseHex(draft);
         ctx.store.set({ draft: null });
         // A hex without alpha keeps the current alpha, as typing `ff0000` into a half-transparent color should.
-        if (color)
+        if (color) {
           set(
             draft.replace('#', '').length % 4 === 0 ? color : { ...color, a: current().a },
             'input-commit',
             event,
           );
+        }
       },
     };
   },

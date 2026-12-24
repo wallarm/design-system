@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cropImage, type ImageCrop } from '@wallarm-org/behaviors';
 import { ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { PORTRAIT } from '../../../../components/ImageCropper/stories/fixtures';
 import { buttonBaseRecipe, buttonRecipe, cn } from '../../../../recipes';
 
@@ -31,9 +33,9 @@ const group = 'flex items-center gap-4';
 // The DS ToggleButton look, keyed on the `data-state="on"` the item writes.
 const item = cn(
   buttonBaseRecipe({ size: 'medium', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
-  'border-1 border-border-primary bg-component-outline-button-bg overlay text-text-primary not-focus:shadow-xs',
-  'hover:overlay-states-primary-hover active:overlay-states-primary-pressed focus-visible:ring-focus-primary',
-  'data-[state=on]:border-border-brand data-[state=on]:overlay-states-brand-active data-[state=on]:text-text-brand',
+  'overlay border-1 border-border-primary bg-component-outline-button-bg text-text-primary not-focus:shadow-xs',
+  'hover:overlay-states-primary-hover focus-visible:ring-focus-primary active:overlay-states-primary-pressed',
+  'data-[state=on]:overlay-states-brand-active data-[state=on]:border-border-brand data-[state=on]:text-text-brand',
 );
 const primaryButton = cn(
   buttonBaseRecipe({ size: 'medium', fullWidth: false }),

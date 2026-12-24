@@ -1,6 +1,8 @@
 import path from 'path';
-import { Project, type SourceFile, SyntaxKind } from 'ts-morph';
+
 import type { CompositionMetadata } from '@wallarm-org/mcp-core';
+import { Project, type SourceFile, SyntaxKind } from 'ts-morph';
+
 import { parseStoryFile } from './parse-examples.js';
 import { withPublicImports } from './story-source.js';
 

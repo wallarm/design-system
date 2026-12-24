@@ -1,5 +1,6 @@
 // The DS oracle: components/FilterInput/__tests__/menuFilterText.test.ts, unchanged but for the import lines, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
+
 import type { FieldValueOption } from '../../../../components/FilterInput/types';
 import { getCurrentValueTokenText, getValueFilterText } from '../lib/menuFilterText';
 

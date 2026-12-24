@@ -2,9 +2,11 @@
 // scripts/lab-ds-halves.ts. A marked half that no longer matches its DS story fails here: rerun
 // `tsx scripts/lab-ds-halves.ts --write <file>`. No lab stories file renders a DS story.
 
-import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import { checkFile, labStoryFiles } from '../../../scripts/lab-ds-halves';
 import { DS_HALF_SUBSTITUTIONS } from './dsHalvesExemptions';
 

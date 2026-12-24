@@ -1,4 +1,5 @@
 import type { BehaviorsMetadata } from '@wallarm-org/mcp-core';
+
 import type { SkillPage } from '../behaviors';
 import { paginate } from './format';
 
@@ -14,8 +15,9 @@ export function getBehaviorsGuideText(
   page = 1,
 ): string {
   const pages: Page[] = [...skill, ...guides];
-  if (!topic)
+  if (!topic) {
     return `# Behaviors guides\n\nStart with \`skill\` (the wallarm-ui skill), then the pages it points to.\n\n${topicList(pages)}`;
+  }
   const key = topic
     .trim()
     .toLowerCase()

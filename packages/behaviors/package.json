@@ -4,7 +4,18 @@
   "private": true,
   "description": "Behaviors kernel for the Wallarm Design System",
   "license": "MIT AND Apache-2.0",
+  "files": [
+    "dist",
+    "docs",
+    "skills",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ],
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "imports": {
     "#dev": {
       "development": "./src/kernel/dev.ts",
@@ -38,17 +49,6 @@
     },
     "./metadata/behaviors.json": "./dist/metadata/behaviors.json"
   },
-  "sideEffects": [
-    "*.css"
-  ],
-  "files": [
-    "dist",
-    "docs",
-    "skills",
-    "LICENSE",
-    "THIRD_PARTY_NOTICES.md",
-    "README.md"
-  ],
   "scripts": {
     "build": "rslib build && tsx scripts/docs.ts",
     "dev": "rslib build --watch",

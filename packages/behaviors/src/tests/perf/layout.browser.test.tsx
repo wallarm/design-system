@@ -5,6 +5,7 @@
 
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+
 import { rowsToSeries } from '../../collections/chartData';
 import { cartesianLayout } from '../../primitives/chart/chartLayout';
 import {

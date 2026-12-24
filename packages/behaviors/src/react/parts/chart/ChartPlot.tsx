@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { useLayoutEffect } from 'react';
+
 import type { ChartGeometryBuilder } from '../../../primitives/chart/chartLayout';
 import { chart } from '../../../primitives/chart/chartPrimitive';
 import { useNearest } from '../../createParts';

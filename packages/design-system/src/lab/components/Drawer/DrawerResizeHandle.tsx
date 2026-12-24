@@ -7,8 +7,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { cva } from 'class-variance-authority';
+
 import { notify } from '@wallarm-org/behaviors';
+import { cva } from 'class-variance-authority';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -17,8 +19,7 @@ import { type ResizeContextValue, useDrawerResize } from './lib/ResizeContext';
 export type DrawerResizeStartDetails = { event: MouseEvent };
 
 export interface DrawerResizeHandleProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'children'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'children'>, TestableProps {
   /** The drag started (mousedown); an action handler, so it gets details (conventions §2). */
   onResizeStart?: (details: DrawerResizeStartDetails) => void;
 }
@@ -26,16 +27,16 @@ export interface DrawerResizeHandleProps
 // components/Drawer/DrawerResizeHandle.tsx.
 const handleVariants = cva(
   cn(
-    'absolute left-0 top-0 bottom-0 z-1',
+    'absolute top-0 bottom-0 left-0 z-1',
     '-translate-x-1/2',
     'w-12 py-12',
-    'outline-none cursor-col-resize',
+    'cursor-col-resize outline-none',
     'flex items-center justify-center',
 
     // pseudo-element (resize bar)
     'before:content-[""]',
     'before:block',
-    'before:w-3 before:h-full',
+    'before:h-full before:w-3',
     'before:rounded-full',
     'before:bg-bg-fill-brand',
     'before:transition-opacity before:duration-150',
@@ -93,8 +94,9 @@ function drag(
     apply();
     stop();
     const resize = latest.current;
-    if (resize)
+    if (resize) {
       notify({ options: () => resize }, 'onWidthCommit', accepted, { reason: 'drag', event });
+    }
   };
   document.addEventListener('mousemove', move);
   document.addEventListener('mouseup', up);

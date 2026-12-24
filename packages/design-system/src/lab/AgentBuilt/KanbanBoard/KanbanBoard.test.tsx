@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { describe, expect, it, rstest } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { setAnnouncer } from '@wallarm-org/behaviors';
@@ -11,6 +12,7 @@ import {
   formatReport,
   keys,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import {
   KanbanBoard,

@@ -7,9 +7,11 @@
 // The ARIA, F6, `doubleClick`, panel `disabled`, server and agent cases are ours.
 
 import type { ComponentProps, ReactNode } from 'react';
+
 import { afterEach, beforeAll, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
+
 import {
   createResizableController,
   type ResizableOptions,

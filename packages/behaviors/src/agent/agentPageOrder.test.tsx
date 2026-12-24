@@ -5,9 +5,11 @@
 // 38efb100's `vue/test/agent-page-order.test.ts` and `solid/test/agent-off-page-order.test.tsx`,
 // on React parts instead of `bind`, Vue, Solid or custom elements.
 import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
+import { createPortal } from 'react-dom';
+
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import * as Accordion from '../react/parts/accordion/Accordion';

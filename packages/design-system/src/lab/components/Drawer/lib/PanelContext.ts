@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+
 import type { PanelParts } from './parts';
 
 export type PanelKind = 'dialog' | 'drawer';

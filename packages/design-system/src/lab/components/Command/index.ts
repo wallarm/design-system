@@ -13,9 +13,5 @@ export { CommandFooter, type CommandFooterProps } from './CommandFooter';
 export { CommandGroup, type CommandGroupProps } from './CommandGroup';
 export { CommandGroupLabel, type CommandGroupLabelProps } from './CommandGroupLabel';
 export { CommandInput, type CommandInputProps } from './CommandInput';
-export {
-  CommandItem,
-  type CommandItemProps,
-  type CommandItemSelectDetails,
-} from './CommandItem';
+export { CommandItem, type CommandItemProps, type CommandItemSelectDetails } from './CommandItem';
 export { CommandTrigger, type CommandTriggerProps } from './CommandTrigger';

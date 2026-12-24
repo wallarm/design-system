@@ -3,9 +3,11 @@
 // agent's, agent steps are announced politely, and a popup an agent opens leaves the person's focus
 // where it was. Not upstream's: UI SDK has none of these.
 import { type ComponentProps, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { setAnnouncer } from '../behaviors/platform/announce';
 import { createController } from '../kernel/controller';
 import type { PopoverApi } from '../primitives/popover/popoverPrimitive';

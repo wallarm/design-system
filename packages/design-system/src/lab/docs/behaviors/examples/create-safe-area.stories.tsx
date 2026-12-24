@@ -1,6 +1,7 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { createSafeArea, definePrimitive, slotProps } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn, menuItemRecipe, menuPanelClasses } from '../../../../recipes';
 
 // The primitive of the "createSafeArea" page, as the page writes it: a file menu whose Share item

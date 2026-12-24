@@ -4,9 +4,11 @@
 // as Ark, but the lab content can leave the page before that frame. The DS
 // `formatCompactRelativeTime` table runs on the lab formatter.
 import type { MouseEvent } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { formatCompactRelativeTime } from '../../lib/formatDateTime';
 import { Button } from '../Button';

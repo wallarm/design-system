@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { TabsTrigger as TriggerPart } from '@wallarm-org/behaviors/react';
+
 import { segmentedControlItemClassNamesBase } from '../../../components/SegmentedControl/classes';
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
@@ -35,7 +37,7 @@ const segmentedTabsTriggerClasses = cn(
   '**:data-[slot=segmented-tabs-trigger-button]:absolute',
   '**:data-[slot=segmented-tabs-trigger-button]:right-2',
   '**:data-[slot=segmented-tabs-trigger-button]:top-1/2',
-  '**:data-[slot=segmented-tabs-trigger-button]:-translate-y-1/2 ',
+  '**:data-[slot=segmented-tabs-trigger-button]:-translate-y-1/2',
   '**:data-[slot=segmented-tabs-trigger-button]:z-1',
   '**:data-[slot=segmented-tabs-trigger-button]:overflow-visible',
   '**:data-[slot=segmented-tabs-trigger-button]:opacity-0',
@@ -54,8 +56,7 @@ const segmentedTabsTriggerClasses = cn(
 );
 
 export interface SegmentedTabsTriggerProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'value'>, TestableProps {
   value: string;
   disabled?: boolean;
   asChild?: boolean;
@@ -90,7 +91,7 @@ export const SegmentedTabsTrigger: FC<SegmentedTabsTriggerProps> = ({
           {indicator && (
             <span
               data-slot='segmented-tabs-indicator'
-              className='absolute -right-2 -top-2 hidden size-6 rounded-2 bg-icon-brand [[data-selected]>&]:block'
+              className='absolute -top-2 -right-2 hidden size-6 rounded-2 bg-icon-brand [[data-selected]>&]:block'
               aria-hidden='true'
             />
           )}

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   activeLayers,
   definePrimitive,
@@ -14,6 +14,8 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '../../../../recipes';
 
 // The primitive of the "pushLayer" page, as the page writes it: a flyout panel that joins the

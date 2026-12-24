@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ChevronsLeftRight } from '../../../icons';
 import { cn } from '../../../recipes';
 import { RESPONSE_AFTER, RESPONSE_BEFORE, TRAFFIC_AFTER, TRAFFIC_BEFORE } from './fixtures';

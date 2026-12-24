@@ -2,16 +2,18 @@
 // What the watchers hear: every instance while its framework keeps it (`agent-later.test.ts`),
 // its parts, and every change and commit that goes through (`observe.test.ts`).
 import { Activity, StrictMode } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
 import { menu } from '../primitives/menu/menuPrimitive';
-import { Portal } from '../react/Portal';
 import * as Accordion from '../react/parts/accordion/Accordion';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Menu from '../react/parts/menu/Menu';
 import * as Slider from '../react/parts/slider/Slider';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
+import { Portal } from '../react/Portal';
 import type { ChangeDetails, PrimitiveContext } from './types';
 import {
   type Part,

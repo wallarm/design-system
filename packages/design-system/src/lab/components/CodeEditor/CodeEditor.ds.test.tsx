@@ -4,10 +4,12 @@
 // the modal Drawer is read by `inert` instead of `pointer-events: none` on <body> (the lab Drawer
 // makes the page outside it inert, as CodeSnippet.drawer.ds.test.tsx).
 import { act, createRef, StrictMode } from 'react';
+
 import { EditorView } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { ofType } from '../../testing/dom';
 import {
   CodeSnippetActions,

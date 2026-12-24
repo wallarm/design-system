@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { HStack, VStack } from '../../../components/Stack';
 import { Check } from '../../../icons';
 import * as DS from '../../../index';
@@ -99,7 +101,7 @@ export const Types: StoryFn<typeof meta> = () => (
       <VStack gap={8} align='start'>
         {combinations.map(({ type, color }) => (
           <HStack key={`${type}-${color}`} gap={12} align='center'>
-            <span className='sb-annotation w-256 whitespace-nowrap text-right'>
+            <span className='sb-annotation w-256 text-right whitespace-nowrap'>
               {type} / {color}
             </span>
             <div
@@ -125,7 +127,7 @@ export const Types: StoryFn<typeof meta> = () => (
       <DS.VStack gap={8} align='start'>
         {combinations.map(({ type, color }) => (
           <DS.HStack key={`${type}-${color}`} gap={12} align='center'>
-            <span className='sb-annotation w-256 whitespace-nowrap text-right'>
+            <span className='sb-annotation w-256 text-right whitespace-nowrap'>
               {type} / {color}
             </span>
             <div
@@ -241,7 +243,7 @@ export const Clickable: StoryFn<typeof meta> = () => {
         <VStack gap={12} align='start'>
           {combinations.map(({ type, color }) => (
             <HStack key={`${type}-${color}`} gap={12} align='center'>
-              <span className='sb-annotation w-256 whitespace-nowrap text-right'>
+              <span className='sb-annotation w-256 text-right whitespace-nowrap'>
                 {type} / {color}
               </span>
               <div className={cn('p-8', color === 'neutral-alt' && 'bg-component-tooltip-bg')}>
@@ -261,7 +263,7 @@ export const Clickable: StoryFn<typeof meta> = () => {
         <DS.VStack gap={12} align='start'>
           {combinations.map(({ type, color }) => (
             <DS.HStack key={`${type}-${color}`} gap={12} align='center'>
-              <span className='sb-annotation w-256 whitespace-nowrap text-right'>
+              <span className='sb-annotation w-256 text-right whitespace-nowrap'>
                 {type} / {color}
               </span>
               <div className={color === 'neutral-alt' ? 'bg-component-tooltip-bg p-8' : 'p-8'}>

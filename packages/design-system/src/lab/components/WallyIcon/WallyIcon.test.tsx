@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import * as DsIndex from '../../../components/WallyIcon';
 import { renderStory } from '../../testing/labStory';
@@ -18,7 +19,7 @@ const paths = (el: Element) => [...el.querySelectorAll('path')].map(p => p.getAt
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
 describe('look parity with components/WallyIcon', () => {
-  for (const variant of variants)
+  for (const variant of variants) {
     it.each(sizes)(`${variant}, size %s`, async size => {
       expect(
         await lookParity(
@@ -27,6 +28,7 @@ describe('look parity with components/WallyIcon', () => {
         ),
       ).toBe('');
     });
+  }
 
   it('defaults and className', async () => {
     expect(
@@ -47,11 +49,12 @@ describe('WallyIcon', () => {
 
   it('renders both variants and every size', () => {
     renderStory(Stories.Sizes);
-    for (const size of sizes)
+    for (const size of sizes) {
       expect(screen.getByTestId(`wally-icon-circle-${size}`)).toHaveAttribute(
         'data-slot',
         'wally-icon',
       );
+    }
     renderStory(Stories.Styles, Stories.Styles.args);
     expect(screen.getByTestId('wally-icon-simple').innerHTML).not.toBe(
       screen.getByTestId('wally-icon-circle').innerHTML,

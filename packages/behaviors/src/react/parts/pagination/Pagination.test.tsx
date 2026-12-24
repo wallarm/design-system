@@ -1,8 +1,10 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { type ComponentProps, type MouseEvent, StrictMode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { pagination } from '../../../primitives/pagination/paginationPrimitive';
 import { checkComponent } from '../../../testing/checkComponent';
 import {
@@ -213,8 +215,9 @@ describe('Pagination parts', () => {
     }
     expect(link(1)).toHaveAttribute('data-slot', 'pagination-link');
     expect(link(1)).toHaveAttribute('type', 'button');
-    for (const name of ['first', 'previous', 'next', 'last'] as const)
+    for (const name of ['first', 'previous', 'next', 'last'] as const) {
       expect(step(name)).toHaveAttribute('data-slot', `pagination-${name}`);
+    }
     for (const el of [root, ...root.querySelectorAll('*')]) expect(el).not.toHaveAttribute('role');
   });
 
@@ -233,8 +236,9 @@ describe('Pagination parts', () => {
   it('each step reports its reason', async () => {
     const onPageChange = rs.fn();
     render(<Fixture pageCount={5} defaultPage={3} onPageChange={onPageChange} />);
-    for (const name of ['next', 'previous', 'last', 'first'] as const)
+    for (const name of ['next', 'previous', 'last', 'first'] as const) {
       await userEvent.click(step(name));
+    }
     expect(onPageChange.mock.calls.map(([page, details]) => [page, details.reason])).toEqual([
       [4, 'next-press'],
       [3, 'previous-press'],

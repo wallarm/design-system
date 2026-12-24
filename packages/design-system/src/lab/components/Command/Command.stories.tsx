@@ -1,5 +1,7 @@
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import { Button } from '../../../components/Button';
 import { Kbd } from '../../../components/Kbd';
@@ -90,44 +92,44 @@ const RECENT_ITEMS: (NavItem & { date: string })[] = [
   { id: 'recent-3', label: 'Rules — Cloud WAF', date: '1h ago' },
   { id: 'recent-4', label: 'Dashboards — Platform', date: '3h ago' },
   { id: 'recent-5', label: 'Integrations — Settings', date: 'Yesterday' },
-].map(item => ({ ...item, icon: <History className='text-text-primary !icon-md' /> }));
+].map(item => ({ ...item, icon: <History className='!icon-md text-text-primary' /> }));
 
 const JUMP_TO_ITEMS: NavItem[] = [
-  { id: 'nav-scanner', label: 'Scanner', icon: <Search className='text-text-primary !icon-md' /> },
+  { id: 'nav-scanner', label: 'Scanner', icon: <Search className='!icon-md text-text-primary' /> },
   {
     id: 'nav-api-security',
     label: 'API Security',
-    icon: <Shield className='text-text-primary !icon-md' />,
+    icon: <Shield className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-cloud-waf',
     label: 'Cloud WAF',
-    icon: <Globe className='text-text-primary !icon-md' />,
+    icon: <Globe className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-dashboards',
     label: 'Dashboards',
-    icon: <Layers className='text-text-primary !icon-md' />,
+    icon: <Layers className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-settings',
     label: 'Settings',
-    icon: <Settings className='text-text-primary !icon-md' />,
+    icon: <Settings className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-connectors',
     label: 'Connectors',
-    icon: <Zap className='text-text-primary !icon-md' />,
+    icon: <Zap className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-audit-log',
     label: 'Audit Log',
-    icon: <Clock className='text-text-primary !icon-md' />,
+    icon: <Clock className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-users',
     label: 'Users & Roles',
-    icon: <Users className='text-text-primary !icon-md' />,
+    icon: <Users className='!icon-md text-text-primary' />,
   },
 ];
 
@@ -135,31 +137,31 @@ const CREATE_ITEMS: NavItem[] = [
   {
     id: 'create-rule',
     label: 'Rule',
-    icon: <Shield className='text-text-primary !icon-md' />,
+    icon: <Shield className='!icon-md text-text-primary' />,
     section: 'Cloud WAF',
   },
   {
     id: 'create-trigger',
     label: 'Trigger',
-    icon: <Zap className='text-text-primary !icon-md' />,
+    icon: <Zap className='!icon-md text-text-primary' />,
     section: 'Cloud WAF',
   },
   {
     id: 'create-app',
     label: 'Application',
-    icon: <Globe className='text-text-primary !icon-md' />,
+    icon: <Globe className='!icon-md text-text-primary' />,
     section: 'Scanner',
   },
   {
     id: 'create-scope',
     label: 'Scan scope',
-    icon: <Compass className='text-text-primary !icon-md' />,
+    icon: <Compass className='!icon-md text-text-primary' />,
     section: 'Scanner',
   },
   {
     id: 'create-connector',
     label: 'Connector',
-    icon: <Zap className='text-text-primary !icon-md' />,
+    icon: <Zap className='!icon-md text-text-primary' />,
     section: 'Integrations',
   },
 ];
@@ -167,7 +169,7 @@ const CREATE_ITEMS: NavItem[] = [
 const FEATURES: NavItem[] = Array.from({ length: 30 }, (_, i) => ({
   id: `item-${i}`,
   label: `Feature ${i + 1}`,
-  icon: <Compass className='text-text-primary !icon-md' />,
+  icon: <Compass className='!icon-md text-text-primary' />,
 }));
 
 const ACTIONS: NavItem[] = [
@@ -210,71 +212,71 @@ const DS_RECENT_ITEMS: (DsNavItem & { date: string })[] = [
   {
     id: 'recent-1',
     label: 'Attack Rechecker \u2014 Scanner',
-    icon: <History className='text-text-primary !icon-md' />,
+    icon: <History className='!icon-md text-text-primary' />,
     date: '2m ago',
   },
   {
     id: 'recent-2',
     label: 'API Discovery \u2014 API Security',
-    icon: <History className='text-text-primary !icon-md' />,
+    icon: <History className='!icon-md text-text-primary' />,
     date: '15m ago',
   },
   {
     id: 'recent-3',
     label: 'Rules \u2014 Cloud WAF',
-    icon: <History className='text-text-primary !icon-md' />,
+    icon: <History className='!icon-md text-text-primary' />,
     date: '1h ago',
   },
   {
     id: 'recent-4',
     label: 'Dashboards \u2014 Platform',
-    icon: <History className='text-text-primary !icon-md' />,
+    icon: <History className='!icon-md text-text-primary' />,
     date: '3h ago',
   },
   {
     id: 'recent-5',
     label: 'Integrations \u2014 Settings',
-    icon: <History className='text-text-primary !icon-md' />,
+    icon: <History className='!icon-md text-text-primary' />,
     date: 'Yesterday',
   },
 ];
 
 const DS_JUMP_TO_ITEMS: DsNavItem[] = [
-  { id: 'nav-scanner', label: 'Scanner', icon: <Search className='text-text-primary !icon-md' /> },
+  { id: 'nav-scanner', label: 'Scanner', icon: <Search className='!icon-md text-text-primary' /> },
   {
     id: 'nav-api-security',
     label: 'API Security',
-    icon: <Shield className='text-text-primary !icon-md' />,
+    icon: <Shield className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-cloud-waf',
     label: 'Cloud WAF',
-    icon: <Globe className='text-text-primary !icon-md' />,
+    icon: <Globe className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-dashboards',
     label: 'Dashboards',
-    icon: <Layers className='text-text-primary !icon-md' />,
+    icon: <Layers className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-settings',
     label: 'Settings',
-    icon: <Settings className='text-text-primary !icon-md' />,
+    icon: <Settings className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-connectors',
     label: 'Connectors',
-    icon: <Zap className='text-text-primary !icon-md' />,
+    icon: <Zap className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-audit-log',
     label: 'Audit Log',
-    icon: <Clock className='text-text-primary !icon-md' />,
+    icon: <Clock className='!icon-md text-text-primary' />,
   },
   {
     id: 'nav-users',
     label: 'Users & Roles',
-    icon: <Users className='text-text-primary !icon-md' />,
+    icon: <Users className='!icon-md text-text-primary' />,
   },
 ];
 
@@ -362,7 +364,7 @@ export const Basic: Story = () => {
                     <CommandItem key={item.id} onSelect={noop}>
                       {item.icon}
                       <Text size='sm'>{item.label}</Text>
-                      <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
+                      <ChevronRight className='ml-auto !icon-sm text-text-tertiary' />
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -459,7 +461,7 @@ export const Basic: Story = () => {
                     <DS.CommandItem key={item.id} onSelect={noop}>
                       {item.icon}
                       <DS.Text size='sm'>{item.label}</DS.Text>
-                      <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
+                      <ChevronRight className='ml-auto !icon-sm text-text-tertiary' />
                     </DS.CommandItem>
                   ))}
                 </DS.CommandGroup>
@@ -556,7 +558,7 @@ export const EmptyRecents: Story = () => {
                     <CommandItem key={item.id} onSelect={noop}>
                       {item.icon}
                       <Text size='sm'>{item.label}</Text>
-                      <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
+                      <ChevronRight className='ml-auto !icon-sm text-text-tertiary' />
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -642,7 +644,7 @@ export const EmptyRecents: Story = () => {
                     <DS.CommandItem key={item.id} onSelect={noop}>
                       {item.icon}
                       <DS.Text size='sm'>{item.label}</DS.Text>
-                      <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
+                      <ChevronRight className='ml-auto !icon-sm text-text-tertiary' />
                     </DS.CommandItem>
                   ))}
                 </DS.CommandGroup>
@@ -669,31 +671,31 @@ const DS_CREATE_ITEMS: DsNavItem[] = [
   {
     id: 'create-rule',
     label: 'Rule',
-    icon: <Shield className='text-text-primary !icon-md' />,
+    icon: <Shield className='!icon-md text-text-primary' />,
     section: 'Cloud WAF',
   },
   {
     id: 'create-trigger',
     label: 'Trigger',
-    icon: <Zap className='text-text-primary !icon-md' />,
+    icon: <Zap className='!icon-md text-text-primary' />,
     section: 'Cloud WAF',
   },
   {
     id: 'create-app',
     label: 'Application',
-    icon: <Globe className='text-text-primary !icon-md' />,
+    icon: <Globe className='!icon-md text-text-primary' />,
     section: 'Scanner',
   },
   {
     id: 'create-scope',
     label: 'Scan scope',
-    icon: <Compass className='text-text-primary !icon-md' />,
+    icon: <Compass className='!icon-md text-text-primary' />,
     section: 'Scanner',
   },
   {
     id: 'create-connector',
     label: 'Connector',
-    icon: <Zap className='text-text-primary !icon-md' />,
+    icon: <Zap className='!icon-md text-text-primary' />,
     section: 'Integrations',
   },
 ];
@@ -876,7 +878,7 @@ export const ItemsAsLinks: Story = () => {
                       <a href={`#${item.id}`}>
                         {item.icon}
                         <Text size='sm'>{item.label}</Text>
-                        <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
+                        <ChevronRight className='ml-auto !icon-sm text-text-tertiary' />
                       </a>
                     </CommandItem>
                   ))}
@@ -925,7 +927,7 @@ export const ItemsAsLinks: Story = () => {
                       <a href={`#${item.id}`}>
                         {item.icon}
                         <DS.Text size='sm'>{item.label}</DS.Text>
-                        <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
+                        <ChevronRight className='ml-auto !icon-sm text-text-tertiary' />
                       </a>
                     </DS.CommandItem>
                   ))}
@@ -1327,7 +1329,7 @@ export const Scrollable: Story = () => {
       Array.from({ length: 30 }, (_, i) => ({
         id: `item-${i}`,
         label: `Feature ${i + 1}`,
-        icon: <Compass className='text-text-primary !icon-md' />,
+        icon: <Compass className='!icon-md text-text-primary' />,
       })),
     [],
   );

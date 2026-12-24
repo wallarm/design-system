@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
+
 import { Settings2 } from '../../../icons';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { buttonClick } from '../../lib/buttonClick';
@@ -8,8 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { useInsideChatPermissions } from './ChatPermissions';
 
 export interface ChatPermissionsTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color' | 'value'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color' | 'value'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
 }
 

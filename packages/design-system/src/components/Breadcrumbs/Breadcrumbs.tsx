@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { BreadcrumbsFold } from './BreadcrumbsFold';
 import { type BreadcrumbsProps, BreadcrumbsTrail } from './BreadcrumbsTrail';
 

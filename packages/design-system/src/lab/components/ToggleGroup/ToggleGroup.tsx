@@ -1,7 +1,9 @@
 import type { ComponentProps, ComponentPropsWithRef, FC } from 'react';
-import { cva } from 'class-variance-authority';
+
 import type { ChangeDetails, ToggleGroupReason } from '@wallarm-org/behaviors';
 import { ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+import { cva } from 'class-variance-authority';
+
 import { cn } from '../../../utils/cn';
 import { mergeRefs } from '../../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';

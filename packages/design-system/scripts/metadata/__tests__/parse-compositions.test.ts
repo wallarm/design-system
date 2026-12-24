@@ -1,5 +1,7 @@
-import { describe, expect, it } from '@rstest/core';
 import path from 'path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import { parseCompositions } from '../parse-compositions.js';
 
 const SRC = path.resolve(import.meta.dirname, '../../../src');
@@ -30,12 +32,13 @@ describe('parseCompositions', () => {
     expect(code).toContain('const eventAt = ');
     expect(code).toContain('// Stands in for');
     expect(code).toContain('export const AttackLog = () => {');
-    for (const c of compositions)
+    for (const c of compositions) {
       for (const text of [c.code, ...c.files.map(f => f.code)]) {
         expect(text).not.toMatch(/from '\.\.|StoryFn|\bmeta\b|storybook|Behaviors\//);
         // The files ship beside the code: nothing to supply.
         expect(text).not.toContain('Story-local import');
       }
+    }
   });
 
   it('keeps a comment written above a declaration', () => {

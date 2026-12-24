@@ -1,5 +1,7 @@
 import type { HTMLAttributes, Ref } from 'react';
+
 import type { ChangeDetails, DateInputReason } from '@wallarm-org/behaviors';
+
 import type { TestableProps } from '../../../utils/testId';
 import { DateInputBody } from './lib/DateInputBody';
 
@@ -17,8 +19,7 @@ export type DateInputValueChangeReason = DateInputReason;
 export type DateInputValueChangeDetails = ChangeDetails<DateInputValueChangeReason>;
 
 export interface DateInputProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, TestableProps {
   /** `'YYYY-MM-DD'`, or `'YYYY-MM-DDTHH:mm[:ss]'` by granularity (`'hour'` → `THH:00`); `null` for none. */
   value?: string | null;
   defaultValue?: string | null;

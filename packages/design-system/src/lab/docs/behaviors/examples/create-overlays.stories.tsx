@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   confirm,
   confirmQuestion,
@@ -23,6 +23,8 @@ import {
   ToastRoot,
   ToastTitle,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { X } from '../../../../icons';
 import {
   backdropClasses,
@@ -73,8 +75,8 @@ const footer = 'flex items-center justify-end gap-8 px-24 py-16';
 const region = 'flex flex-col gap-12 p-24 max-w-[560px] mx-auto !z-(--toast-z-index)';
 const toast = cn(
   toastRecipe({ variant: 'simple' }),
-  '[translate:var(--x)_var(--y)] scale-[var(--scale)] z-[var(--z-index)] h-[var(--height)] opacity-[var(--opacity)] [will-change:translate,opacity,scale]',
-  '[transition-property:translate,scale,opacity,height,box-shadow] [transition-timing-function:ease] [transition-duration:300ms]',
+  'z-[var(--z-index)] h-[var(--height)] [translate:var(--x)_var(--y)] scale-[var(--scale)] opacity-[var(--opacity)] [will-change:translate,opacity,scale]',
+  '[transition-property:translate,scale,opacity,height,box-shadow] [transition-duration:300ms] [transition-timing-function:ease]',
   'data-[state=closed]:[transition-property:translate,scale,opacity] data-[state=closed]:[transition-duration:150ms]',
   focusRingClasses,
 );

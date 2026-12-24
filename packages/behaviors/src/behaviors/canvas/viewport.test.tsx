@@ -2,8 +2,10 @@
 // The `createViewport` and `bindFindable` tests are UI SDK's (packages/core/test/canvas-blocks.test.ts); the rest
 // pin what the UI SDK examples measured (Task 5 report): values come from the oracle runs.
 import { Profiler } from 'react';
+
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
@@ -635,8 +637,9 @@ describe('createViewport on the React adapter', () => {
     for (const [x, y] of [
       [290, 60],
       [320, 70],
-    ] as const)
+    ] as const) {
       fireEvent(root, pointer('pointermove', x, y));
+    }
     fireEvent(root, pointer('pointerup', 320, 70));
     expect(world.style.transform).toBe('translate(60px,30px) scale(1)');
     expect(world.style.transformOrigin).toBe('0 0');

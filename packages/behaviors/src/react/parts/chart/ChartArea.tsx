@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { areaPath, type Curve } from '../../../geometry/linePath';
 import { useTestId } from '../../testId';
 import { chartParts } from './chartParts';

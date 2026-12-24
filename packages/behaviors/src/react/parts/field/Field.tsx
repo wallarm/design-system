@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+
 import { field, fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
 import { createParts } from '../../createParts';
 import { useMergedRefOf } from '../../mergeProps';
@@ -58,10 +59,4 @@ Control.displayName = 'FieldControl';
 export const useFieldState = single.useRoot;
 
 // In its own module, so a Field alone leaves the FieldSet parts out of a bundle.
-export {
-  SetDescription,
-  SetError,
-  SetLegend,
-  SetRoot,
-  useFieldSetState,
-} from './FieldSet';
+export { SetDescription, SetError, SetLegend, SetRoot, useFieldSetState } from './FieldSet';

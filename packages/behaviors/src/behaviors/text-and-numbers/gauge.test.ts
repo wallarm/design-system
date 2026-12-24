@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // packages/core/test/gauge.test.ts ("gauge values"; titles upstream's). Ours: `valueText: false`.
 import { describe, expect, test } from '@rstest/core';
+
 import { formatGaugeValue, gaugeAria, gaugeSettings, percentBetween } from './gauge';
 
 describe('gauge values', () => {

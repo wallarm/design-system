@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { defined } from '../tests/dom';
 import { fuzzyFilter } from '../text/fuzzy';
 import type { PathNode } from '../text/pathSearch';

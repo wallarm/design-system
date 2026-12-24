@@ -1,5 +1,7 @@
 import { type FC, useContext } from 'react';
+
 import { SelectItemIndicator, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { Checkmark } from '../../../components/Checkmark';
 import { Check } from '../../../icons';
 import { useTestId } from '../../../utils/testId';
@@ -23,18 +25,18 @@ export const SelectOptionIndicator: FC<SelectOptionIndicatorProps> = () => {
   );
 
   return (
-    <div data-testid={testId} className='flex items-center justify-end h-20 absolute top-6 right-8'>
+    <div data-testid={testId} className='absolute top-6 right-8 flex h-20 items-center justify-end'>
       {multiple ? (
         <div
           aria-hidden
           data-slot='select-item-indicator'
           data-state={check}
-          className='flex items-center pointer-events-none'
+          className='pointer-events-none flex items-center'
         >
           <Checkmark checkedState={check === 'checked'} />
         </div>
       ) : (
-        <SelectItemIndicator aria-hidden className='flex items-center pointer-events-none'>
+        <SelectItemIndicator aria-hidden className='pointer-events-none flex items-center'>
           <Check className='icon-md' />
         </SelectItemIndicator>
       )}

@@ -1,5 +1,6 @@
 import { describe, expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { type TimeListOptions, timeLabel } from '../../../primitives/timeList/timeListPrimitive';
 import { Control, List, Option, Root, useTimeListState } from './TimeList';
 

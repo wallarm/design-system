@@ -1,16 +1,19 @@
 import type { ComponentPropsWithRef, FC, ReactNode } from 'react';
+
 import {
   RadioGroupItemControl as ControlPart,
   RadioGroupItemInput as InputPart,
   RadioGroupItem as ItemPart,
   TestIdProvider as PartsTestIdProvider,
 } from '@wallarm-org/behaviors/react';
+
 import { segmentedControlItemClassNamesBase } from '../../../components/SegmentedControl/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 
 export interface SegmentedControlItemProps
-  extends Omit<
+  extends
+    Omit<
       ComponentPropsWithRef<'input'>,
       | 'type'
       | 'checked'
@@ -72,7 +75,7 @@ export const SegmentedControlItem: FC<SegmentedControlItemProps> = ({
         <ControlPart
           value={value}
           disabled={disabled}
-          className='absolute inset-0 opacity-0 pointer-events-none'
+          className='pointer-events-none absolute inset-0 opacity-0'
         />
         <InputPart
           {...props}

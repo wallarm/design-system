@@ -1,4 +1,5 @@
 import type { CartesianOptions } from '@wallarm-org/behaviors';
+
 import type { DataChartMark, DataChartOptions } from './DataChartContext';
 
 /** The series of some marks, by key: undefined (every series) when one draws them all. */

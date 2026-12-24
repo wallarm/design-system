@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { fakeResize } from '../../testing/fakeResize';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './OverflowList.stories';

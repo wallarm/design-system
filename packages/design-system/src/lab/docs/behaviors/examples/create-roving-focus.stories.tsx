@@ -1,6 +1,7 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { createRovingFocus, definePrimitive, slotProps } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn, separatorRecipe } from '../../../../recipes';
 
 // The primitives of the "createRovingFocus" page, as the page writes them: a formatting toolbar
@@ -109,7 +110,7 @@ const keypad = definePrimitive({
     roving: createRovingFocus(ctx, {
       key: 'stop',
       move: (event, { from, items, rtl }) => {
-        if (event.ctrlKey || event.metaKey) return undefined;
+        if (event.ctrlKey || event.metaKey) return;
         const index = items.findIndex(item => item.key === from.key);
         const by: Record<string, number> = {
           ArrowDown: COLUMNS,
@@ -118,7 +119,7 @@ const keypad = definePrimitive({
           ArrowLeft: rtl ? 1 : -1,
         };
         const step = by[event.key];
-        if (step === undefined) return undefined;
+        if (step === undefined) return;
         // Past an edge, stay put: the press is still handled, so the page doesn't scroll.
         return (items[index + step] ?? from).key;
       },
@@ -159,7 +160,7 @@ const item = cn(
   buttonBaseRecipe({ size: 'medium', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
   buttonRecipe({ variant: 'ghost', color: 'neutral' }),
   'aria-pressed:overlay aria-pressed:bg-states-primary-active',
-  'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed',
+  'aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
 );
 const row = 'flex items-center gap-4';
 const across = separatorRecipe({ orientation: 'vertical' });

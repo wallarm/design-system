@@ -1,4 +1,5 @@
 import type { BehaviorsMetadata, PrimitiveDoc } from '@wallarm-org/mcp-core';
+
 import { paginate } from './format';
 import {
   DATA_SCHEMAS,
@@ -85,14 +86,16 @@ function formatPrimitive(p: PrimitiveDoc, section?: string): string {
       .filter(Boolean)
       .join('\n'),
   ].join('\n\n');
-  if (section === 'schema')
+  if (section === 'schema') {
     return `\`${p.name}\` has no schema section. Schemas: ${Object.keys(DATA_SCHEMAS)
       .map(code)
       .join(', ')} (\`get_primitive({ name: 'list-data', section: 'schema' })\`).`;
+  }
   if (section) {
     const key = section.toLowerCase() as keyof typeof sections;
-    if (!(key in sections))
+    if (!(key in sections)) {
       return `Section "${section}" not found. Sections: ${PRIMITIVE_SECTIONS.map(code).join(', ')}.`;
+    }
     return `# ${p.name}: ${TITLES[key]}\n\n${sections[key](p)}`;
   }
   return [

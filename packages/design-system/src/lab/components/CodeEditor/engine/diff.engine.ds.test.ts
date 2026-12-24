@@ -1,6 +1,7 @@
 // The DS oracle: components/CodeEditor/engine/diff.engine.test.ts, run on the lab twin; only imports change.
 import { getChunks, getOriginalDoc } from '@codemirror/merge';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { DIFF_INSERTED_CLASS } from '../../../../components/CodeEditor/engine/diff';
 import { getCollapsedFoldIds } from '../../../../components/CodeEditor/engine/folds';
 import { PREFIX_GUTTER_CLASS } from '../../../../components/CodeEditor/engine/gutters';

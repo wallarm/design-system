@@ -1,8 +1,9 @@
+import { resolve } from 'node:path';
+
 // R324: `"sideEffects": ["*.css"]` lets a bundler drop a module nothing imports from. That is
 // safe only while loading a module does nothing a reader of another module could see.
 import { describe, expect, it } from '@rstest/core';
 import { Node, Project, type Statement, SyntaxKind } from 'ts-morph';
-import { resolve } from 'node:path';
 
 const SRC = resolve(__dirname, '..');
 

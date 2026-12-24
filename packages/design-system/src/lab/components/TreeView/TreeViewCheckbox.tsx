@@ -1,9 +1,11 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import {
   TreeCheckbox as CheckboxPart,
   useTreeItem,
   useTreeState,
 } from '@wallarm-org/behaviors/react';
+
 import { Checkmark } from '../../../components/Checkmark';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';

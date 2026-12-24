@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import type { RovingScope } from '@wallarm-org/behaviors';
 import { useToolbarScope } from '@wallarm-org/behaviors/react';
 

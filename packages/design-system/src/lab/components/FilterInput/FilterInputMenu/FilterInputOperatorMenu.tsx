@@ -1,5 +1,5 @@
-import type { RefObject } from 'react';
-import { type FC, Fragment } from 'react';
+import { type RefObject, type FC, Fragment } from 'react';
+
 import type { FieldType, FilterOperator } from '../../../../components/FilterInput/types';
 import { Kbd } from '../../../../components/Kbd/Kbd';
 import { KbdGroup } from '../../../../components/Kbd/KbdGroup';
@@ -166,7 +166,7 @@ export const FilterInputOperatorMenu: FC<FilterInputOperatorMenuProps> = ({
     >
       <DropdownMenuContent
         ref={menuRef}
-        className={cn('w-256 max-h-[430px]', className)}
+        className={cn('max-h-[430px] w-256', className)}
         data-filter-input-menu='true'
         data-testid={testId}
       >

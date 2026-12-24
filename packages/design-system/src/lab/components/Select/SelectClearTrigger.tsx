@@ -1,6 +1,8 @@
 import type { ComponentPropsWithRef, FC } from 'react';
-import type { VariantProps } from 'class-variance-authority';
+
 import { SelectClearTrigger as ClearTriggerPart } from '@wallarm-org/behaviors/react';
+import type { VariantProps } from 'class-variance-authority';
+
 import { linkVariants } from '../../../components/Link/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';

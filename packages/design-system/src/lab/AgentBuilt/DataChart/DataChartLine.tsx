@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartLine, ChartRows } from '@wallarm-org/behaviors/react';
+
 import { chartLineClasses, chartSeriesColor, cn } from '../../../recipes';
 
 export type DataChartLineProps = Omit<ComponentProps<typeof ChartLine>, 'row'> & {

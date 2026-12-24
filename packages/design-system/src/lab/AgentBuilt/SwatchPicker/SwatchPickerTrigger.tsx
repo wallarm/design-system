@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { PopoverTrigger } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import {
   emptySwatchClasses,

@@ -3,6 +3,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { AgentGlyph } from '../AgentGlyph';
 import { Tag, TagClose } from './index';

@@ -1,5 +1,7 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
+
 import { flushSync } from 'react-dom';
+
 import type {
   FieldMetadata,
   FilterOperator,

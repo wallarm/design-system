@@ -5,12 +5,15 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+
 import { MenuContextTrigger, Slot } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 
 export interface DropdownMenuContextTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'id'>,
+  extends
+    Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'id'>,
     TestableProps {
   children: ReactNode;
   asChild?: boolean;

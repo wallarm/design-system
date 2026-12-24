@@ -1,10 +1,12 @@
 import { type KeyboardEvent, type ReactElement, useEffect, useRef } from 'react';
+
 import {
   TourContent as ContentPart,
   TourDescription,
   TourPositioner,
   TourTitle,
 } from '@wallarm-org/behaviors/react';
+
 import { Heading } from '../../../components/Heading';
 import { Text } from '../../../components/Text';
 import { TestIdProvider, useTestId } from '../../../utils/testId';

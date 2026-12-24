@@ -6,6 +6,7 @@
 // after it changes, as React and Vue do. UI SDK's `instance.preview` case is left out: our kernel
 // has no render-before-handover pass.
 import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
+
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, SlotEventContext, SlotView } from '../../kernel/types';

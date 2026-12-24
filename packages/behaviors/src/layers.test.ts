@@ -1,9 +1,11 @@
-// Gate (X-01, R229): each source imports only its own layer or lower ones. Type-only imports
-// count: they are erased at runtime but still couple the public types.
-import { describe, expect, it } from '@rstest/core';
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+
+// Gate (X-01, R229): each source imports only its own layer or lower ones. Type-only imports
+// count: they are erased at runtime but still couple the public types.
+import { describe, expect, it } from '@rstest/core';
+
 import { importsOf, resolveImport } from './tests/imports';
 
 const BEHAVIORS_SRC = __dirname;
@@ -50,8 +52,9 @@ const layerProblems = (src: string): string[] => {
   for (const file of files(src)) {
     const from = relative(src, file);
     // Exempt (R229): tests, ambient declarations, test-only helpers and the adapter contract.
-    if (/\.test\./.test(from) || from.endsWith('.d.ts') || /^(tests|contract)$/.test(top(from)))
+    if (/\.test\./.test(from) || from.endsWith('.d.ts') || /^(tests|contract)$/.test(top(from))) {
       continue;
+    }
     const rank = RANKS[top(from)];
     if (rank === undefined) {
       problems.push(`${posix(from)} -> ${posix(from)}: no layer`);
@@ -78,8 +81,9 @@ const layerProblems = (src: string): string[] => {
       const to = relative(src, target);
       // Runtime code reaches the development checks only through `#dev`, so production bundles
       // resolve the stub instead. Type-only imports are erased and may name `dev.ts`.
-      if (spec.startsWith('.') && !typeOnly && posix(to) === 'kernel/dev.ts')
+      if (spec.startsWith('.') && !typeOnly && posix(to) === 'kernel/dev.ts') {
         problem(posix(to), 'imports kernel/dev directly, use #dev');
+      }
       const toRank = RANKS[top(to)];
       if (top(to) === 'testing' && top(from) !== 'testing') problem(posix(to), 'imports testing');
       else if (toRank === undefined) problem(posix(to), 'no layer');

@@ -2,6 +2,7 @@
 // UI SDK's packages/core/test/rebuilt-blocks.test.ts, its `createTransfer` cases. Ours: the board
 // is defined with our `definePrimitive` (`create`, `connect`, `store`).
 import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
+
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { query } from '../../tests/dom';
 import {

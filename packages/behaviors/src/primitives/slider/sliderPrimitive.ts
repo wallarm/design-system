@@ -135,8 +135,9 @@ function paintVars(
   paint: (state: SliderState) => Record<string, string>,
 ) {
   const run = () => {
-    for (const [name, value] of Object.entries(paint(store.get())))
+    for (const [name, value] of Object.entries(paint(store.get()))) {
       el.style.setProperty(name, value);
+    }
   };
   run();
   return store.subscribe(run);
@@ -293,8 +294,9 @@ export const slider = definePrimitive({
       store.set({ dragging: true, focusedIndex: index });
       const thumb = thumbs.get(index);
       el.ownerDocument.defaultView?.requestAnimationFrame(() => thumb?.focus());
-      if (target !== undefined)
+      if (target !== undefined) {
         set(moveThumb(store.get().value, index, target, range()), reason, event);
+      }
       let moved = false;
       // zag ends on a contextmenu mid-drag like on a release (trackPointerMove).
       const doc = el.ownerDocument;

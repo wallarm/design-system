@@ -1,6 +1,8 @@
 import { type ReactNode, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { dateParts, monthNames, timeParts } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import * as DSAttribute from '../../../components/Attribute';
 import { Badge } from '../../../components/Badge';
 import { Code } from '../../../components/Code';
@@ -84,552 +86,538 @@ const USERS = [
 const TAGS = ['production', 'us-east-1', 'critical', 'tier-1', 'public', 'monitored'];
 const PAYLOAD = '{ "action": "login", "user_id": 42 }';
 
-export const Default: Story = () => {
+export const Default: Story = () => (
   // DS: Default (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px]'>
-          <Attribute>
-            <AttributeLabel>Request ID</AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>abc-123-def-456</Text>
-            </AttributeValue>
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='w-[400px]'>
+        <Attribute>
+          <AttributeLabel>Request ID</AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>abc-123-def-456</Text>
+          </AttributeValue>
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px]'>
-          <DS.Attribute>
-            <DS.AttributeLabel>Request ID</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>abc-123-def-456</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-[400px]'>
+        <DS.Attribute>
+          <DS.AttributeLabel>Request ID</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>abc-123-def-456</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const WithDescription: Story = () => {
+export const WithDescription: Story = () => (
   // DS: WithDescription (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px]'>
-          <Attribute>
-            <AttributeLabel>
-              Created at
-              <AttributeLabelDescription>
-                The time when the request was first received
-              </AttributeLabelDescription>
-            </AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>April 9, 2026, 14:32</Text>
-            </AttributeValue>
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='w-[400px]'>
+        <Attribute>
+          <AttributeLabel>
+            Created at
+            <AttributeLabelDescription>
+              The time when the request was first received
+            </AttributeLabelDescription>
+          </AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>April 9, 2026, 14:32</Text>
+          </AttributeValue>
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px]'>
-          <DS.Attribute>
-            <DS.AttributeLabel>
-              Created at
-              <DS.AttributeLabelDescription>
-                The time when the request was first received
-              </DS.AttributeLabelDescription>
-            </DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>April 9, 2026, 14:32</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-[400px]'>
+        <DS.Attribute>
+          <DS.AttributeLabel>
+            Created at
+            <DS.AttributeLabelDescription>
+              The time when the request was first received
+            </DS.AttributeLabelDescription>
+          </DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>April 9, 2026, 14:32</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
 /** Hover or focus the info icon: the lab Tooltip opens. */
-export const WithInfo: Story = () => {
+export const WithInfo: Story = () => (
   // DS: WithInfo (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px] flex flex-col gap-16'>
-          <Attribute data-testid='info'>
-            <AttributeLabel>
-              Request ID
-              <AttributeLabelInfo data-analytics-id='attr-info'>
-                Unique identifier assigned to each incoming request
-              </AttributeLabelInfo>
-            </AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>abc-123-def-456</Text>
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>
-              <AttributeLabelInfo>
-                Unique identifier assigned to each incoming request
-              </AttributeLabelInfo>
-              Request ID
-            </AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>abc-123-def-456</Text>
-            </AttributeValue>
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[400px] flex-col gap-16'>
+        <Attribute data-testid='info'>
+          <AttributeLabel>
+            Request ID
+            <AttributeLabelInfo data-analytics-id='attr-info'>
+              Unique identifier assigned to each incoming request
+            </AttributeLabelInfo>
+          </AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>abc-123-def-456</Text>
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>
+            <AttributeLabelInfo>
+              Unique identifier assigned to each incoming request
+            </AttributeLabelInfo>
+            Request ID
+          </AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>abc-123-def-456</Text>
+          </AttributeValue>
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px] flex flex-col gap-16'>
-          <DS.Attribute>
-            <DS.AttributeLabel>
-              Request ID
-              <DS.AttributeLabelInfo>
-                Unique identifier assigned to each incoming request
-              </DS.AttributeLabelInfo>
-            </DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>abc-123-def-456</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>
-              <DS.AttributeLabelInfo>
-                Unique identifier assigned to each incoming request
-              </DS.AttributeLabelInfo>
-              Request ID
-            </DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>abc-123-def-456</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[400px] flex-col gap-16'>
+        <DS.Attribute>
+          <DS.AttributeLabel>
+            Request ID
+            <DS.AttributeLabelInfo>
+              Unique identifier assigned to each incoming request
+            </DS.AttributeLabelInfo>
+          </DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>abc-123-def-456</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>
+            <DS.AttributeLabelInfo>
+              Unique identifier assigned to each incoming request
+            </DS.AttributeLabelInfo>
+            Request ID
+          </DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>abc-123-def-456</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const WithLink: Story = () => {
+export const WithLink: Story = () => (
   // DS: WithLink (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px]'>
-          <Attribute>
-            <AttributeLabel>
-              Source
-              <Link href='#' size='md'>
-                View docs
-              </Link>
-            </AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>API Gateway</Text>
-            </AttributeValue>
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='w-[400px]'>
+        <Attribute>
+          <AttributeLabel>
+            Source
+            <Link href='#' size='md'>
+              View docs
+            </Link>
+          </AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>API Gateway</Text>
+          </AttributeValue>
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px]'>
-          <DS.Attribute>
-            <DS.AttributeLabel>
-              Source
-              <DS.Link href='#' size='md'>
-                View docs
-              </DS.Link>
-            </DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>API Gateway</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-[400px]'>
+        <DS.Attribute>
+          <DS.AttributeLabel>
+            Source
+            <DS.Link href='#' size='md'>
+              View docs
+            </DS.Link>
+          </DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>API Gateway</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const Empty: Story = () => {
+export const Empty: Story = () => (
   // DS: Empty (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px] flex flex-col gap-16'>
-          <Attribute>
-            <AttributeLabel>
-              Region
-              <AttributeLabelDescription>Manual composition</AttributeLabelDescription>
-            </AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-          <Attribute isEmpty>
-            <AttributeLabel>Region</AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>This text is replaced by the em-dash placeholder</Text>
-            </AttributeValue>
-          </Attribute>
-          <Attribute isEmpty>
-            <AttributeLabel>
-              Owner
-              <AttributeEmptyDescription>Not yet assigned</AttributeEmptyDescription>
-            </AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-          <Attribute isEmpty>
-            <AttributeLabel>
-              SSO provider
-              <AttributeEmptyDescription>
-                Not connected —{' '}
-                <Link href='#' size='md'>
-                  set up integration
-                </Link>
-              </AttributeEmptyDescription>
-            </AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[400px] flex-col gap-16'>
+        <Attribute>
+          <AttributeLabel>
+            Region
+            <AttributeLabelDescription>Manual composition</AttributeLabelDescription>
+          </AttributeLabel>
+          <AttributeValue />
+        </Attribute>
+        <Attribute isEmpty>
+          <AttributeLabel>Region</AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>This text is replaced by the em-dash placeholder</Text>
+          </AttributeValue>
+        </Attribute>
+        <Attribute isEmpty>
+          <AttributeLabel>
+            Owner
+            <AttributeEmptyDescription>Not yet assigned</AttributeEmptyDescription>
+          </AttributeLabel>
+          <AttributeValue />
+        </Attribute>
+        <Attribute isEmpty>
+          <AttributeLabel>
+            SSO provider
+            <AttributeEmptyDescription>
+              Not connected —{' '}
+              <Link href='#' size='md'>
+                set up integration
+              </Link>
+            </AttributeEmptyDescription>
+          </AttributeLabel>
+          <AttributeValue />
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px] flex flex-col gap-16'>
-          <DS.Attribute>
-            <DS.AttributeLabel>
-              Region
-              <DS.AttributeLabelDescription>Manual composition</DS.AttributeLabelDescription>
-            </DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-          <DS.Attribute isEmpty>
-            <DS.AttributeLabel>Region</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>This text is replaced by the em-dash placeholder</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute isEmpty>
-            <DS.AttributeLabel>
-              Owner
-              <DSAttribute.AttributeEmptyDescription>
-                Not yet assigned
-              </DSAttribute.AttributeEmptyDescription>
-            </DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-          <DS.Attribute isEmpty>
-            <DS.AttributeLabel>
-              SSO provider
-              <DSAttribute.AttributeEmptyDescription>
-                Not connected —{' '}
-                <DS.Link href='#' size='md'>
-                  set up integration
-                </DS.Link>
-              </DSAttribute.AttributeEmptyDescription>
-            </DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[400px] flex-col gap-16'>
+        <DS.Attribute>
+          <DS.AttributeLabel>
+            Region
+            <DS.AttributeLabelDescription>Manual composition</DS.AttributeLabelDescription>
+          </DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
+        <DS.Attribute isEmpty>
+          <DS.AttributeLabel>Region</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>This text is replaced by the em-dash placeholder</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute isEmpty>
+          <DS.AttributeLabel>
+            Owner
+            <DSAttribute.AttributeEmptyDescription>
+              Not yet assigned
+            </DSAttribute.AttributeEmptyDescription>
+          </DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
+        <DS.Attribute isEmpty>
+          <DS.AttributeLabel>
+            SSO provider
+            <DSAttribute.AttributeEmptyDescription>
+              Not connected —{' '}
+              <DS.Link href='#' size='md'>
+                set up integration
+              </DS.Link>
+            </DSAttribute.AttributeEmptyDescription>
+          </DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const Loading: Story = () => {
+export const Loading: Story = () => (
   // DS: Loading (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px] flex flex-col gap-16'>
-          <Attribute loading>
-            <AttributeLabel>Created at</AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-          <Attribute loading>
-            <AttributeLabel>Status</AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[400px] flex-col gap-16'>
+        <Attribute loading>
+          <AttributeLabel>Created at</AttributeLabel>
+          <AttributeValue />
+        </Attribute>
+        <Attribute loading>
+          <AttributeLabel>Status</AttributeLabel>
+          <AttributeValue />
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px] flex flex-col gap-16'>
-          <DS.Attribute loading>
-            <DS.AttributeLabel>Created at</DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-          <DS.Attribute loading>
-            <DS.AttributeLabel>Status</DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[400px] flex-col gap-16'>
+        <DS.Attribute loading>
+          <DS.AttributeLabel>Created at</DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
+        <DS.Attribute loading>
+          <DS.AttributeLabel>Status</DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const Composition: Story = () => {
+export const Composition: Story = () => (
   // DS: Composition (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
-          <Attribute>
-            <AttributeLabel>Status</AttributeLabel>
-            <AttributeValue>
-              <Badge color='red' variant='dotted'>
-                Blocked
-              </Badge>
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>First seen</AttributeLabel>
-            <AttributeValue>
-              <FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>Attack type</AttributeLabel>
-            <AttributeValue>
-              <OverflowList
-                className='gap-4'
-                items={ATTACKS}
-                itemRenderer={item => <Tag key={item}>{item}</Tag>}
-              />
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>Sessions</AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>3 sessions</Text>
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>Users</AttributeLabel>
-            <AttributeValue>
-              <OverflowList
-                className='gap-4'
-                items={USERS}
-                itemRenderer={item => <Tag key={item}>{item}</Tag>}
-              />
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>IPs</AttributeLabel>
-            <AttributeValue>
-              <IpList>
-                <Ip>
-                  <IpCountry code='US' />
-                  <IpAddress>142.198.167.52</IpAddress>
-                  <IpProvider>Azure</IpProvider>
-                </Ip>
-                <Ip>
-                  <IpCountry code='US' />
-                  <IpAddress>34.74.73.20</IpAddress>
-                  <IpProvider>AWS</IpProvider>
-                </Ip>
-                <Ip>
-                  <IpCountry code='DE' />
-                  <IpAddress>34.74.73.20</IpAddress>
-                  <IpProvider>GCP</IpProvider>
-                </Ip>
-                <Ip>
-                  <IpCountry code='NL' />
-                  <IpAddress>10.0.0.1</IpAddress>
-                </Ip>
-                <Ip>
-                  <IpCountry code='JP' />
-                  <IpAddress>192.168.1.1</IpAddress>
-                </Ip>
-              </IpList>
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>Source IP</AttributeLabel>
-            <AttributeValue>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='grid w-[874px] grid-cols-2 gap-x-8 gap-y-16'>
+        <Attribute>
+          <AttributeLabel>Status</AttributeLabel>
+          <AttributeValue>
+            <Badge color='red' variant='dotted'>
+              Blocked
+            </Badge>
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>First seen</AttributeLabel>
+          <AttributeValue>
+            <FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>Attack type</AttributeLabel>
+          <AttributeValue>
+            <OverflowList
+              className='gap-4'
+              items={ATTACKS}
+              itemRenderer={item => <Tag key={item}>{item}</Tag>}
+            />
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>Sessions</AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>3 sessions</Text>
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>Users</AttributeLabel>
+          <AttributeValue>
+            <OverflowList
+              className='gap-4'
+              items={USERS}
+              itemRenderer={item => <Tag key={item}>{item}</Tag>}
+            />
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>IPs</AttributeLabel>
+          <AttributeValue>
+            <IpList>
               <Ip>
                 <IpCountry code='US' />
                 <IpAddress>142.198.167.52</IpAddress>
                 <IpProvider>Azure</IpProvider>
               </Ip>
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>Created at</AttributeLabel>
-            <AttributeValue>
-              <FormatDateTime value='2026-04-02T14:03:00Z' format='datetime' />
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>Documentation</AttributeLabel>
-            <AttributeValue>
-              <Link href='#' size='md'>
-                View full report
-              </Link>
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>Payload (inline)</AttributeLabel>
-            <AttributeValue>
-              <InlineCodeSnippet code={PAYLOAD} size='sm' />
-            </AttributeValue>
-          </Attribute>
-          <Attribute>
-            <AttributeLabel>Payload (code)</AttributeLabel>
-            <AttributeValue>
-              <Code size='s'>{PAYLOAD}</Code>
-            </AttributeValue>
-          </Attribute>
-        </div>
+              <Ip>
+                <IpCountry code='US' />
+                <IpAddress>34.74.73.20</IpAddress>
+                <IpProvider>AWS</IpProvider>
+              </Ip>
+              <Ip>
+                <IpCountry code='DE' />
+                <IpAddress>34.74.73.20</IpAddress>
+                <IpProvider>GCP</IpProvider>
+              </Ip>
+              <Ip>
+                <IpCountry code='NL' />
+                <IpAddress>10.0.0.1</IpAddress>
+              </Ip>
+              <Ip>
+                <IpCountry code='JP' />
+                <IpAddress>192.168.1.1</IpAddress>
+              </Ip>
+            </IpList>
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>Source IP</AttributeLabel>
+          <AttributeValue>
+            <Ip>
+              <IpCountry code='US' />
+              <IpAddress>142.198.167.52</IpAddress>
+              <IpProvider>Azure</IpProvider>
+            </Ip>
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>Created at</AttributeLabel>
+          <AttributeValue>
+            <FormatDateTime value='2026-04-02T14:03:00Z' format='datetime' />
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>Documentation</AttributeLabel>
+          <AttributeValue>
+            <Link href='#' size='md'>
+              View full report
+            </Link>
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>Payload (inline)</AttributeLabel>
+          <AttributeValue>
+            <InlineCodeSnippet code={PAYLOAD} size='sm' />
+          </AttributeValue>
+        </Attribute>
+        <Attribute>
+          <AttributeLabel>Payload (code)</AttributeLabel>
+          <AttributeValue>
+            <Code size='s'>{PAYLOAD}</Code>
+          </AttributeValue>
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
-          <DS.Attribute>
-            <DS.AttributeLabel>Status</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Badge color='red' variant='dotted'>
-                Blocked
-              </DS.Badge>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>First seen</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>Attack type</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DSOverflowList.OverflowList
-                className='gap-4'
-                items={[
-                  'XSS',
-                  'BOLA',
-                  'SQL Injection',
-                  'Scanner',
-                  'CSRF',
-                  'XXE',
-                  'RCE',
-                  'LFI',
-                  'IDOR',
-                ]}
-                itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
-              />
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>Sessions</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>3 sessions</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>Users</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DSOverflowList.OverflowList
-                className='gap-4'
-                items={[
-                  'artem@acme.com',
-                  'uxd@acme.com',
-                  'ops@acme.com',
-                  'security@acme.com',
-                  'admin@acme.com',
-                ]}
-                itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
-              />
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>IPs</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.IpList>
-                <DS.Ip>
-                  <DS.IpCountry code='US' />
-                  <DS.IpAddress>142.198.167.52</DS.IpAddress>
-                  <DS.IpProvider>Azure</DS.IpProvider>
-                </DS.Ip>
-                <DS.Ip>
-                  <DS.IpCountry code='US' />
-                  <DS.IpAddress>34.74.73.20</DS.IpAddress>
-                  <DS.IpProvider>AWS</DS.IpProvider>
-                </DS.Ip>
-                <DS.Ip>
-                  <DS.IpCountry code='DE' />
-                  <DS.IpAddress>34.74.73.20</DS.IpAddress>
-                  <DS.IpProvider>GCP</DS.IpProvider>
-                </DS.Ip>
-                <DS.Ip>
-                  <DS.IpCountry code='NL' />
-                  <DS.IpAddress>10.0.0.1</DS.IpAddress>
-                </DS.Ip>
-                <DS.Ip>
-                  <DS.IpCountry code='JP' />
-                  <DS.IpAddress>192.168.1.1</DS.IpAddress>
-                </DS.Ip>
-              </DS.IpList>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>Source IP</DS.AttributeLabel>
-            <DS.AttributeValue>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='grid w-[874px] grid-cols-2 gap-x-8 gap-y-16'>
+        <DS.Attribute>
+          <DS.AttributeLabel>Status</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Badge color='red' variant='dotted'>
+              Blocked
+            </DS.Badge>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>First seen</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>Attack type</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DSOverflowList.OverflowList
+              className='gap-4'
+              items={[
+                'XSS',
+                'BOLA',
+                'SQL Injection',
+                'Scanner',
+                'CSRF',
+                'XXE',
+                'RCE',
+                'LFI',
+                'IDOR',
+              ]}
+              itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+            />
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>Sessions</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>3 sessions</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>Users</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DSOverflowList.OverflowList
+              className='gap-4'
+              items={[
+                'artem@acme.com',
+                'uxd@acme.com',
+                'ops@acme.com',
+                'security@acme.com',
+                'admin@acme.com',
+              ]}
+              itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+            />
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>IPs</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.IpList>
               <DS.Ip>
                 <DS.IpCountry code='US' />
                 <DS.IpAddress>142.198.167.52</DS.IpAddress>
                 <DS.IpProvider>Azure</DS.IpProvider>
               </DS.Ip>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>Created at</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.FormatDateTime value='2026-04-02T14:03:00Z' format='datetime' />
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>Documentation</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Link href='#' size='md'>
-                View full report
-              </DS.Link>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>Payload (inline)</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DSCodeSnippet.InlineCodeSnippet
-                code='{ "action": "login", "user_id": 42 }'
-                size='sm'
-              />
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute>
-            <DS.AttributeLabel>Payload (code)</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Code size='s'>{'{ "action": "login", "user_id": 42 }'}</DS.Code>
-            </DS.AttributeValue>
-          </DS.Attribute>
-        </div>
+              <DS.Ip>
+                <DS.IpCountry code='US' />
+                <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                <DS.IpProvider>AWS</DS.IpProvider>
+              </DS.Ip>
+              <DS.Ip>
+                <DS.IpCountry code='DE' />
+                <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                <DS.IpProvider>GCP</DS.IpProvider>
+              </DS.Ip>
+              <DS.Ip>
+                <DS.IpCountry code='NL' />
+                <DS.IpAddress>10.0.0.1</DS.IpAddress>
+              </DS.Ip>
+              <DS.Ip>
+                <DS.IpCountry code='JP' />
+                <DS.IpAddress>192.168.1.1</DS.IpAddress>
+              </DS.Ip>
+            </DS.IpList>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>Source IP</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Ip>
+              <DS.IpCountry code='US' />
+              <DS.IpAddress>142.198.167.52</DS.IpAddress>
+              <DS.IpProvider>Azure</DS.IpProvider>
+            </DS.Ip>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>Created at</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.FormatDateTime value='2026-04-02T14:03:00Z' format='datetime' />
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>Documentation</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Link href='#' size='md'>
+              View full report
+            </DS.Link>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>Payload (inline)</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DSCodeSnippet.InlineCodeSnippet
+              code='{ "action": "login", "user_id": 42 }'
+              size='sm'
+            />
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>Payload (code)</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Code size='s'>{'{ "action": "login", "user_id": 42 }'}</DS.Code>
+          </DS.AttributeValue>
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 /** Click a value: the lab DropdownMenu opens with its actions. */
 export const WithActions: Story = () => {
   const handleInvestigate = () => {
@@ -650,7 +638,7 @@ export const WithActions: Story = () => {
     <VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
+        <div className='grid w-[874px] grid-cols-2 gap-x-8 gap-y-16'>
           <Attribute>
             <AttributeLabel>Status</AttributeLabel>
             <AttributeValue>
@@ -915,7 +903,7 @@ export const WithActions: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
+        <div className='grid w-[874px] grid-cols-2 gap-x-8 gap-y-16'>
           <DS.Attribute>
             <DS.AttributeLabel>Status</DS.AttributeLabel>
             <DS.AttributeValue>
@@ -1201,479 +1189,467 @@ export const WithActions: Story = () => {
   );
 };
 
-export const Horizontal: Story = () => {
+export const Horizontal: Story = () => (
   // DS: Horizontal (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px]'>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel>Status</AttributeLabel>
-            <AttributeValue>
-              <Badge color='red' variant='dotted'>
-                Blocked
-              </Badge>
-            </AttributeValue>
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='w-[400px]'>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel>Status</AttributeLabel>
+          <AttributeValue>
+            <Badge color='red' variant='dotted'>
+              Blocked
+            </Badge>
+          </AttributeValue>
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px]'>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel>Status</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Badge color='red' variant='dotted'>
-                Blocked
-              </DS.Badge>
-            </DS.AttributeValue>
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-[400px]'>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel>Status</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Badge color='red' variant='dotted'>
+              Blocked
+            </DS.Badge>
+          </DS.AttributeValue>
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const HorizontalTruncation: Story = () => {
+export const HorizontalTruncation: Story = () => (
   // DS: HorizontalTruncation (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[500px] flex flex-col gap-8'>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel width={256}>Short</AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>Fits in 256px label cell</Text>
-            </AttributeValue>
-          </Attribute>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel width={256}>
-              This label text is much longer than 256 pixels and must be truncated
-            </AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>Value</Text>
-            </AttributeValue>
-          </Attribute>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel>Users</AttributeLabel>
-            <AttributeValue>
-              <Text size='sm' truncate>
-                {USERS.join(', ')}
-              </Text>
-            </AttributeValue>
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[500px] flex-col gap-8'>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel width={256}>Short</AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>Fits in 256px label cell</Text>
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel width={256}>
+            This label text is much longer than 256 pixels and must be truncated
+          </AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>Value</Text>
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel>Users</AttributeLabel>
+          <AttributeValue>
+            <Text size='sm' truncate>
+              {USERS.join(', ')}
+            </Text>
+          </AttributeValue>
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[500px] flex flex-col gap-8'>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel width={256}>Short</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>Fits in 256px label cell</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel width={256}>
-              This label text is much longer than 256 pixels and must be truncated
-            </DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>Value</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel>Users</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm' truncate>
-                artem@acme.com, uxd@acme.com, ops@acme.com, security@acme.com, admin@acme.com
-              </DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[500px] flex-col gap-8'>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel width={256}>Short</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>Fits in 256px label cell</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel width={256}>
+            This label text is much longer than 256 pixels and must be truncated
+          </DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>Value</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel>Users</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm' truncate>
+              artem@acme.com, uxd@acme.com, ops@acme.com, security@acme.com, admin@acme.com
+            </DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const HorizontalComposition: Story = () => {
+export const HorizontalComposition: Story = () => (
   // DS: HorizontalComposition (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='grid grid-cols-2 gap-x-8 gap-y-6 w-[874px]'>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='grid w-[874px] grid-cols-2 gap-x-8 gap-y-6'>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel>Status</AttributeLabel>
+          <AttributeValue>
+            <Badge color='red' variant='dotted'>
+              Blocked
+            </Badge>
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel>First seen</AttributeLabel>
+          <AttributeValue>
+            <FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel>Attack type</AttributeLabel>
+          <AttributeValue>
+            <OverflowList
+              className='gap-4'
+              items={ATTACKS}
+              itemRenderer={item => <Tag key={item}>{item}</Tag>}
+            />
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel>Last seen</AttributeLabel>
+          <AttributeValue>
+            <FormatDateTime value='2025-04-02T14:03:00Z' format='date' />
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel>Sessions</AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>3 sessions</Text>
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel>Users</AttributeLabel>
+          <AttributeValue>
+            <OverflowList
+              className='gap-4'
+              items={USERS}
+              itemRenderer={item => <Tag key={item}>{item}</Tag>}
+            />
+          </AttributeValue>
+        </Attribute>
+        <div className='col-span-2'>
           <Attribute orientation='horizontal'>
-            <AttributeLabel>Status</AttributeLabel>
+            <AttributeLabel>IPs</AttributeLabel>
             <AttributeValue>
-              <Badge color='red' variant='dotted'>
-                Blocked
-              </Badge>
+              <IpList type='horizontal'>
+                <Ip>
+                  <IpCountry code='US' />
+                  <IpAddress>142.198.167.52</IpAddress>
+                  <IpProvider>Azure</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='US' />
+                  <IpAddress>34.74.73.20</IpAddress>
+                  <IpProvider>AWS</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='DE' />
+                  <IpAddress>34.74.73.20</IpAddress>
+                  <IpProvider>GCP</IpProvider>
+                </Ip>
+              </IpList>
             </AttributeValue>
           </Attribute>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel>First seen</AttributeLabel>
-            <AttributeValue>
-              <FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
-            </AttributeValue>
-          </Attribute>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel>Attack type</AttributeLabel>
-            <AttributeValue>
-              <OverflowList
-                className='gap-4'
-                items={ATTACKS}
-                itemRenderer={item => <Tag key={item}>{item}</Tag>}
-              />
-            </AttributeValue>
-          </Attribute>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel>Last seen</AttributeLabel>
-            <AttributeValue>
-              <FormatDateTime value='2025-04-02T14:03:00Z' format='date' />
-            </AttributeValue>
-          </Attribute>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel>Sessions</AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>3 sessions</Text>
-            </AttributeValue>
-          </Attribute>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel>Users</AttributeLabel>
-            <AttributeValue>
-              <OverflowList
-                className='gap-4'
-                items={USERS}
-                itemRenderer={item => <Tag key={item}>{item}</Tag>}
-              />
-            </AttributeValue>
-          </Attribute>
-          <div className='col-span-2'>
-            <Attribute orientation='horizontal'>
-              <AttributeLabel>IPs</AttributeLabel>
-              <AttributeValue>
-                <IpList type='horizontal'>
-                  <Ip>
-                    <IpCountry code='US' />
-                    <IpAddress>142.198.167.52</IpAddress>
-                    <IpProvider>Azure</IpProvider>
-                  </Ip>
-                  <Ip>
-                    <IpCountry code='US' />
-                    <IpAddress>34.74.73.20</IpAddress>
-                    <IpProvider>AWS</IpProvider>
-                  </Ip>
-                  <Ip>
-                    <IpCountry code='DE' />
-                    <IpAddress>34.74.73.20</IpAddress>
-                    <IpProvider>GCP</IpProvider>
-                  </Ip>
-                </IpList>
-              </AttributeValue>
-            </Attribute>
-          </div>
         </div>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='grid grid-cols-2 gap-x-8 gap-y-6 w-[874px]'>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='grid w-[874px] grid-cols-2 gap-x-8 gap-y-6'>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel>Status</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Badge color='red' variant='dotted'>
+              Blocked
+            </DS.Badge>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel>First seen</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel>Attack type</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DSOverflowList.OverflowList
+              className='gap-4'
+              items={[
+                'XSS',
+                'BOLA',
+                'SQL Injection',
+                'Scanner',
+                'CSRF',
+                'XXE',
+                'RCE',
+                'LFI',
+                'IDOR',
+              ]}
+              itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+            />
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel>Last seen</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.FormatDateTime value='2025-04-02T14:03:00Z' format='date' />
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel>Sessions</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>3 sessions</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel>Users</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DSOverflowList.OverflowList
+              className='gap-4'
+              items={[
+                'artem@acme.com',
+                'uxd@acme.com',
+                'ops@acme.com',
+                'security@acme.com',
+                'admin@acme.com',
+              ]}
+              itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+            />
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <div className='col-span-2'>
           <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel>Status</DS.AttributeLabel>
+            <DS.AttributeLabel>IPs</DS.AttributeLabel>
             <DS.AttributeValue>
-              <DS.Badge color='red' variant='dotted'>
-                Blocked
-              </DS.Badge>
+              <DS.IpList type='horizontal'>
+                <DS.Ip>
+                  <DS.IpCountry code='US' />
+                  <DS.IpAddress>142.198.167.52</DS.IpAddress>
+                  <DS.IpProvider>Azure</DS.IpProvider>
+                </DS.Ip>
+                <DS.Ip>
+                  <DS.IpCountry code='US' />
+                  <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                  <DS.IpProvider>AWS</DS.IpProvider>
+                </DS.Ip>
+                <DS.Ip>
+                  <DS.IpCountry code='DE' />
+                  <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                  <DS.IpProvider>GCP</DS.IpProvider>
+                </DS.Ip>
+              </DS.IpList>
             </DS.AttributeValue>
           </DS.Attribute>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel>First seen</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel>Attack type</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DSOverflowList.OverflowList
-                className='gap-4'
-                items={[
-                  'XSS',
-                  'BOLA',
-                  'SQL Injection',
-                  'Scanner',
-                  'CSRF',
-                  'XXE',
-                  'RCE',
-                  'LFI',
-                  'IDOR',
-                ]}
-                itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
-              />
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel>Last seen</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.FormatDateTime value='2025-04-02T14:03:00Z' format='date' />
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel>Sessions</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>3 sessions</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel>Users</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DSOverflowList.OverflowList
-                className='gap-4'
-                items={[
-                  'artem@acme.com',
-                  'uxd@acme.com',
-                  'ops@acme.com',
-                  'security@acme.com',
-                  'admin@acme.com',
-                ]}
-                itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
-              />
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <div className='col-span-2'>
-            <DS.Attribute orientation='horizontal'>
-              <DS.AttributeLabel>IPs</DS.AttributeLabel>
-              <DS.AttributeValue>
-                <DS.IpList type='horizontal'>
-                  <DS.Ip>
-                    <DS.IpCountry code='US' />
-                    <DS.IpAddress>142.198.167.52</DS.IpAddress>
-                    <DS.IpProvider>Azure</DS.IpProvider>
-                  </DS.Ip>
-                  <DS.Ip>
-                    <DS.IpCountry code='US' />
-                    <DS.IpAddress>34.74.73.20</DS.IpAddress>
-                    <DS.IpProvider>AWS</DS.IpProvider>
-                  </DS.Ip>
-                  <DS.Ip>
-                    <DS.IpCountry code='DE' />
-                    <DS.IpAddress>34.74.73.20</DS.IpAddress>
-                    <DS.IpProvider>GCP</DS.IpProvider>
-                  </DS.Ip>
-                </DS.IpList>
-              </DS.AttributeValue>
-            </DS.Attribute>
-          </div>
         </div>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const AgentValue: Story = () => {
+export const AgentValue: Story = () => (
   // DS: AgentValue (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px] flex flex-col gap-16'>
-          <Attribute data-testid='attr-run-by'>
-            <AttributeLabel>Run by</AttributeLabel>
-            <AttributeValue>
-              <AgentItem agent='radar' data-testid='attr-run-by-agent'>
-                <AvatarContent>
-                  <AvatarName>Radar</AvatarName>
-                </AvatarContent>
-              </AgentItem>
-            </AttributeValue>
-          </Attribute>
-          <Attribute orientation='horizontal' data-testid='attr-proposed-by'>
-            <AttributeLabel>Proposed by</AttributeLabel>
-            <AttributeValue>
-              <AgentItem agent='tune' data-testid='attr-proposed-by-agent'>
-                <AvatarContent>
-                  <AvatarName>Tune</AvatarName>
-                </AvatarContent>
-              </AgentItem>
-            </AttributeValue>
-          </Attribute>
-          <Attribute orientation='horizontal' data-testid='attr-approved-by'>
-            <AttributeLabel>Approved by</AttributeLabel>
-            <AttributeValue>
-              <Avatar size='sm' data-testid='attr-approved-by-person'>
-                <AvatarFallback name='Artem Miskevich' />
-                <AvatarContent>
-                  <AvatarName>Artem Miskevich</AvatarName>
-                </AvatarContent>
-              </Avatar>
-            </AttributeValue>
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[400px] flex-col gap-16'>
+        <Attribute data-testid='attr-run-by'>
+          <AttributeLabel>Run by</AttributeLabel>
+          <AttributeValue>
+            <AgentItem agent='radar' data-testid='attr-run-by-agent'>
+              <AvatarContent>
+                <AvatarName>Radar</AvatarName>
+              </AvatarContent>
+            </AgentItem>
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal' data-testid='attr-proposed-by'>
+          <AttributeLabel>Proposed by</AttributeLabel>
+          <AttributeValue>
+            <AgentItem agent='tune' data-testid='attr-proposed-by-agent'>
+              <AvatarContent>
+                <AvatarName>Tune</AvatarName>
+              </AvatarContent>
+            </AgentItem>
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal' data-testid='attr-approved-by'>
+          <AttributeLabel>Approved by</AttributeLabel>
+          <AttributeValue>
+            <Avatar size='sm' data-testid='attr-approved-by-person'>
+              <AvatarFallback name='Artem Miskevich' />
+              <AvatarContent>
+                <AvatarName>Artem Miskevich</AvatarName>
+              </AvatarContent>
+            </Avatar>
+          </AttributeValue>
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px] flex flex-col gap-16'>
-          <DS.Attribute data-testid='attr-run-by'>
-            <DS.AttributeLabel>Run by</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.AgentItem agent='radar' data-testid='attr-run-by-agent'>
-                <DS.AvatarContent>
-                  <DS.AvatarName>Radar</DS.AvatarName>
-                </DS.AvatarContent>
-              </DS.AgentItem>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal' data-testid='attr-proposed-by'>
-            <DS.AttributeLabel>Proposed by</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.AgentItem agent='tune' data-testid='attr-proposed-by-agent'>
-                <DS.AvatarContent>
-                  <DS.AvatarName>Tune</DS.AvatarName>
-                </DS.AvatarContent>
-              </DS.AgentItem>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal' data-testid='attr-approved-by'>
-            <DS.AttributeLabel>Approved by</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Avatar size='sm' data-testid='attr-approved-by-person'>
-                <DS.AvatarFallback name='Artem Miskevich' />
-                <DS.AvatarContent>
-                  <DS.AvatarName>Artem Miskevich</DS.AvatarName>
-                </DS.AvatarContent>
-              </DS.Avatar>
-            </DS.AttributeValue>
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[400px] flex-col gap-16'>
+        <DS.Attribute data-testid='attr-run-by'>
+          <DS.AttributeLabel>Run by</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.AgentItem agent='radar' data-testid='attr-run-by-agent'>
+              <DS.AvatarContent>
+                <DS.AvatarName>Radar</DS.AvatarName>
+              </DS.AvatarContent>
+            </DS.AgentItem>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal' data-testid='attr-proposed-by'>
+          <DS.AttributeLabel>Proposed by</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.AgentItem agent='tune' data-testid='attr-proposed-by-agent'>
+              <DS.AvatarContent>
+                <DS.AvatarName>Tune</DS.AvatarName>
+              </DS.AvatarContent>
+            </DS.AgentItem>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal' data-testid='attr-approved-by'>
+          <DS.AttributeLabel>Approved by</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Avatar size='sm' data-testid='attr-approved-by-person'>
+              <DS.AvatarFallback name='Artem Miskevich' />
+              <DS.AvatarContent>
+                <DS.AvatarName>Artem Miskevich</DS.AvatarName>
+              </DS.AvatarContent>
+            </DS.Avatar>
+          </DS.AttributeValue>
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const HorizontalLoading: Story = () => {
+export const HorizontalLoading: Story = () => (
   // DS: HorizontalLoading (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px] flex flex-col gap-8'>
-          <Attribute orientation='horizontal' loading>
-            <AttributeLabel>Created at</AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-          <Attribute orientation='horizontal' loading>
-            <AttributeLabel>Status</AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[400px] flex-col gap-8'>
+        <Attribute orientation='horizontal' loading>
+          <AttributeLabel>Created at</AttributeLabel>
+          <AttributeValue />
+        </Attribute>
+        <Attribute orientation='horizontal' loading>
+          <AttributeLabel>Status</AttributeLabel>
+          <AttributeValue />
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px] flex flex-col gap-8'>
-          <DS.Attribute orientation='horizontal' loading>
-            <DS.AttributeLabel>Created at</DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal' loading>
-            <DS.AttributeLabel>Status</DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[400px] flex-col gap-8'>
+        <DS.Attribute orientation='horizontal' loading>
+          <DS.AttributeLabel>Created at</DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal' loading>
+          <DS.AttributeLabel>Status</DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 
-export const HorizontalEmpty: Story = () => {
+export const HorizontalEmpty: Story = () => (
   // DS: HorizontalEmpty (from components/Attribute/Attribute.stories.tsx)
 
-  return (
-    <VStack gap={32} align='start'>
-      <div data-testid='lab'>
-        <p className={label}>Lab</p>
-        <div className='w-[400px] flex flex-col gap-8'>
-          <Attribute orientation='horizontal'>
-            <AttributeLabel width={160}>
-              Region
-              <AttributeLabelDescription>Manual composition</AttributeLabelDescription>
-            </AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-          <Attribute orientation='horizontal' isEmpty>
-            <AttributeLabel width={160}>Region</AttributeLabel>
-            <AttributeValue>
-              <Text size='sm'>This text is replaced by the em-dash placeholder</Text>
-            </AttributeValue>
-          </Attribute>
-          <Attribute orientation='horizontal' isEmpty>
-            <AttributeLabel width={160}>
-              Owner
-              <AttributeEmptyDescription>Not yet assigned</AttributeEmptyDescription>
-            </AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-          <Attribute orientation='horizontal' isEmpty>
-            <AttributeLabel width={160}>
-              SSO provider
-              <AttributeEmptyDescription>
-                Not connected —{' '}
-                <Link href='#' size='md'>
-                  set up integration
-                </Link>
-              </AttributeEmptyDescription>
-            </AttributeLabel>
-            <AttributeValue />
-          </Attribute>
-        </div>
+  <VStack gap={32} align='start'>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <div className='flex w-[400px] flex-col gap-8'>
+        <Attribute orientation='horizontal'>
+          <AttributeLabel width={160}>
+            Region
+            <AttributeLabelDescription>Manual composition</AttributeLabelDescription>
+          </AttributeLabel>
+          <AttributeValue />
+        </Attribute>
+        <Attribute orientation='horizontal' isEmpty>
+          <AttributeLabel width={160}>Region</AttributeLabel>
+          <AttributeValue>
+            <Text size='sm'>This text is replaced by the em-dash placeholder</Text>
+          </AttributeValue>
+        </Attribute>
+        <Attribute orientation='horizontal' isEmpty>
+          <AttributeLabel width={160}>
+            Owner
+            <AttributeEmptyDescription>Not yet assigned</AttributeEmptyDescription>
+          </AttributeLabel>
+          <AttributeValue />
+        </Attribute>
+        <Attribute orientation='horizontal' isEmpty>
+          <AttributeLabel width={160}>
+            SSO provider
+            <AttributeEmptyDescription>
+              Not connected —{' '}
+              <Link href='#' size='md'>
+                set up integration
+              </Link>
+            </AttributeEmptyDescription>
+          </AttributeLabel>
+          <AttributeValue />
+        </Attribute>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <div className='w-[400px] flex flex-col gap-8'>
-          <DS.Attribute orientation='horizontal'>
-            <DS.AttributeLabel width={160}>
-              Region
-              <DS.AttributeLabelDescription>Manual composition</DS.AttributeLabelDescription>
-            </DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal' isEmpty>
-            <DS.AttributeLabel width={160}>Region</DS.AttributeLabel>
-            <DS.AttributeValue>
-              <DS.Text size='sm'>This text is replaced by the em-dash placeholder</DS.Text>
-            </DS.AttributeValue>
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal' isEmpty>
-            <DS.AttributeLabel width={160}>
-              Owner
-              <DSAttribute.AttributeEmptyDescription>
-                Not yet assigned
-              </DSAttribute.AttributeEmptyDescription>
-            </DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-          <DS.Attribute orientation='horizontal' isEmpty>
-            <DS.AttributeLabel width={160}>
-              SSO provider
-              <DSAttribute.AttributeEmptyDescription>
-                Not connected —{' '}
-                <DS.Link href='#' size='md'>
-                  set up integration
-                </DS.Link>
-              </DSAttribute.AttributeEmptyDescription>
-            </DS.AttributeLabel>
-            <DS.AttributeValue />
-          </DS.Attribute>
-        </div>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[400px] flex-col gap-8'>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel width={160}>
+            Region
+            <DS.AttributeLabelDescription>Manual composition</DS.AttributeLabelDescription>
+          </DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal' isEmpty>
+          <DS.AttributeLabel width={160}>Region</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.Text size='sm'>This text is replaced by the em-dash placeholder</DS.Text>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal' isEmpty>
+          <DS.AttributeLabel width={160}>
+            Owner
+            <DSAttribute.AttributeEmptyDescription>
+              Not yet assigned
+            </DSAttribute.AttributeEmptyDescription>
+          </DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
+        <DS.Attribute orientation='horizontal' isEmpty>
+          <DS.AttributeLabel width={160}>
+            SSO provider
+            <DSAttribute.AttributeEmptyDescription>
+              Not connected —{' '}
+              <DS.Link href='#' size='md'>
+                set up integration
+              </DS.Link>
+            </DSAttribute.AttributeEmptyDescription>
+          </DS.AttributeLabel>
+          <DS.AttributeValue />
+        </DS.Attribute>
       </div>
-    </VStack>
-  );
-};
+    </div>
+  </VStack>
+);
 /** The value keeps its own interactivity; the menu opens from the space around it. */
 export const HorizontalWithActions: Story = () => {
   const handleInvestigate = () => {
@@ -1694,7 +1670,7 @@ export const HorizontalWithActions: Story = () => {
     <VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='w-[400px] flex flex-col gap-8'>
+        <div className='flex w-[400px] flex-col gap-8'>
           <Attribute orientation='horizontal'>
             <AttributeLabel>Source IP</AttributeLabel>
             <AttributeValue>
@@ -1855,7 +1831,7 @@ export const HorizontalWithActions: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='w-[400px] flex flex-col gap-8'>
+        <div className='flex w-[400px] flex-col gap-8'>
           <DS.Attribute orientation='horizontal'>
             <DS.AttributeLabel>Source IP</DS.AttributeLabel>
             <DS.AttributeValue>
@@ -2042,7 +2018,7 @@ export const HorizontalWithActionsMenuOnly: Story = () => {
     <VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='w-[400px] flex flex-col gap-8'>
+        <div className='flex w-[400px] flex-col gap-8'>
           <Attribute orientation='horizontal'>
             <AttributeLabel>Source IP</AttributeLabel>
             <AttributeValue>
@@ -2203,7 +2179,7 @@ export const HorizontalWithActionsMenuOnly: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='w-[400px] flex flex-col gap-8'>
+        <div className='flex w-[400px] flex-col gap-8'>
           <DS.Attribute orientation='horizontal'>
             <DS.AttributeLabel>Source IP</DS.AttributeLabel>
             <DS.AttributeValue>
@@ -2490,7 +2466,7 @@ export const Mixed: Story = () => {
     <VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='w-[420px] flex flex-col gap-16'>
+        <div className='flex w-[420px] flex-col gap-16'>
           <Attribute data-testid='attr-plain'>
             <AttributeLabel>Request ID</AttributeLabel>
             <AttributeValue>
@@ -2533,7 +2509,7 @@ export const Mixed: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='w-[420px] flex flex-col gap-16'>
+        <div className='flex w-[420px] flex-col gap-16'>
           <DS.Attribute data-testid='attr-plain'>
             <DS.AttributeLabel>Request ID</DS.AttributeLabel>
             <DS.AttributeValue>
@@ -2603,7 +2579,7 @@ export const HorizontalMixed: Story = () => {
     <VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='w-[420px] flex flex-col gap-8'>
+        <div className='flex w-[420px] flex-col gap-8'>
           <Attribute orientation='horizontal' data-testid='attr-plain'>
             <AttributeLabel>Request ID</AttributeLabel>
             <AttributeValue>
@@ -2646,7 +2622,7 @@ export const HorizontalMixed: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='w-[420px] flex flex-col gap-8'>
+        <div className='flex w-[420px] flex-col gap-8'>
           <DS.Attribute orientation='horizontal' data-testid='attr-plain'>
             <DS.AttributeLabel>Request ID</DS.AttributeLabel>
             <DS.AttributeValue>

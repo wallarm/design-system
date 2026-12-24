@@ -91,8 +91,9 @@ export function createLoadMore({
       end === requestedLast &&
       search === requestedFor &&
       current !== 'error'
-    )
+    ) {
       return;
+    }
     requestedAt = now;
     requestedLast = end;
     requestedFor = search;

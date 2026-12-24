@@ -4,18 +4,20 @@
 // (R357), an alert dialog is a dialog's `role`, the drawer shares the dialog's parts, and there
 // is no date picker primitive.
 import { useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { createAgent } from '../../agent';
 import { dialog } from '../../primitives/dialog/dialogPrimitive';
 import { menu } from '../../primitives/menu/menuPrimitive';
 import { popover } from '../../primitives/popover/popoverPrimitive';
 import { select } from '../../primitives/select/selectPrimitive';
 import { tour } from '../../primitives/tour/tourPrimitive';
-import { Portal } from '../../react/Portal';
 import * as Dialog from '../../react/parts/dialog/Dialog';
 import * as Menu from '../../react/parts/menu/Menu';
 import * as Popover from '../../react/parts/popover/Popover';
+import { Portal } from '../../react/Portal';
 import { keys, settle } from '../../testing/input';
 import { mount } from '../../testing/mount';
 import { defined, ofType, query } from '../../tests/dom';

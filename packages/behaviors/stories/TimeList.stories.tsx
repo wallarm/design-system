@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ISOTime } from '@wallarm-org/behaviors';
 import {
   DateInputHiddenInput,
@@ -18,6 +18,8 @@ import {
   TimeListOption,
   TimeListRoot,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Calendar, Check, Clock } from './icons';
 
 const meta = {

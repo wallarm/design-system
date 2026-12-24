@@ -229,8 +229,9 @@ export const pagination = definePrimitive({
       const page = currentPage(state);
       const pageCount = pageCountOf(state);
       const key = `${page}:${pageCount}:${state.siblings}:${state.boundaries}`;
-      if (cached?.key !== key)
+      if (cached?.key !== key) {
         cached = { key, items: paginationRange({ ...state, page, pageCount }) };
+      }
       return cached.items;
     }
 
@@ -283,8 +284,9 @@ export const pagination = definePrimitive({
         const state = store.get();
         if (state.pageSize === seen) return;
         seen = state.pageSize;
-        if (state.page < 1 || state.page > pageCountOf(state))
+        if (state.page < 1 || state.page > pageCountOf(state)) {
           change('page', 1, { reason: 'page-size-reset', pageSize: state.pageSize });
+        }
       },
     };
   },

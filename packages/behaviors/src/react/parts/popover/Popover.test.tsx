@@ -1,6 +1,8 @@
 import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { layerCount, pushLayer, topLayer } from '../../../behaviors/popups-and-layers/layers';
 import { createController } from '../../../kernel/controller';
 import type { PopoverApi } from '../../../primitives/popover/popoverPrimitive';
@@ -460,7 +462,14 @@ describe('popover primitive', () => {
 
   it('measures a virtual anchor (a rect with no element) when one is given', async () => {
     const getBoundingClientRect = rs.fn(() => ({
-      ...{ x: 10, y: 20, left: 10, top: 20, right: 60, bottom: 40, width: 50, height: 20 },
+      x: 10,
+      y: 20,
+      left: 10,
+      top: 20,
+      right: 60,
+      bottom: 40,
+      width: 50,
+      height: 20,
     }));
     render(<Fixture anchor={{ getBoundingClientRect }} />);
     await openByClick();

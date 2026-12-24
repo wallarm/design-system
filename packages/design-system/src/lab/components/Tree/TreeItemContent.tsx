@@ -1,4 +1,5 @@
 import { type FC, useContext, useLayoutEffect } from 'react';
+
 import type { TreeItemContentProps } from '../../../components/Tree/TreeItemContent';
 import { useTreeItemContext } from '../../../components/Tree/TreeItemContext';
 import { cn } from '../../../utils/cn';

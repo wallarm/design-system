@@ -1,6 +1,7 @@
 // The DS oracle: components/FilterInput/__tests__/useSizerWidth.test.ts, unchanged but for the import lines, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
 import { renderHook } from '@testing-library/react';
+
 import {
   CHAR_WIDTH_PX,
   MAX_INPUT_WIDTH,

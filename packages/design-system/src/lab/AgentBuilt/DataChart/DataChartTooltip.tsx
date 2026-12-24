@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartTooltip, ChartTooltipItems } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { tooltipClasses } from './classes';
 import { DataChartTooltipRow } from './DataChartTooltipRow';

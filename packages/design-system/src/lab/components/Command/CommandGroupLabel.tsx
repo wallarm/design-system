@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react';
+
 import { commandGroupLabelVariants } from '../../../components/Command/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -6,8 +7,7 @@ import { commandParts } from './parts';
 
 /** `id` is the kernel's (the group's `aria-labelledby`). */
 export interface CommandGroupLabelProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'children' | 'id'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'children' | 'id'>, TestableProps {
   children: ReactNode;
 }
 

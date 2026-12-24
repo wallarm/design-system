@@ -183,7 +183,7 @@ export const eventScheduler = definePrimitive({
 
     /** The event as an arrow leaves it: Up and Down by a step, with Shift its end, Left and Right a day. */
     const stepped = (current: SchedulerEvent, event: KeyboardEvent) => {
-      if (!ARROWS.includes(event.key)) return undefined;
+      if (!ARROWS.includes(event.key)) return;
       const { step } = get();
       const vertical = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
       if (vertical && event.shiftKey) return resized(current, current.end + vertical * step);
@@ -275,8 +275,9 @@ export const eventScheduler = definePrimitive({
           }
           return true;
         }
-        if ((event.key !== ' ' && event.key !== 'Enter') || event.ctrlKey || event.metaKey)
+        if ((event.key !== ' ' && event.key !== 'Enter') || event.ctrlKey || event.metaKey) {
           return false;
+        }
         event.preventDefault();
         return grab(id, 'grabbed');
       }
@@ -345,8 +346,9 @@ export const eventScheduler = definePrimitive({
           preview.el.removeAttribute('data-dragging');
           preview.el.removeAttribute('data-moving');
           // Test ids stay unique to the event itself.
-          for (const node of [preview.el, ...preview.el.querySelectorAll('[data-testid]')])
+          for (const node of [preview.el, ...preview.el.querySelectorAll('[data-testid]')]) {
             node.removeAttribute('data-testid');
+          }
         },
         onMove: ({ x, y, event }) => {
           event.preventDefault();

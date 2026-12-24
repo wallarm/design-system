@@ -1,11 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 // The scenarios of components/Skeleton/Skeleton.e2e.ts on the lab stories, under the same titles
 // (R364). jsdom computes no animations, so the motion is read off the markup (the `animate-skeleton`
 // class) and the stylesheet that defines it: its animation, and `animation: none` under
 // `prefers-reduced-motion: reduce`. The Visual (screenshot) tests are not scenarios.
 import { describe, expect, it } from '@rstest/core';
 import { screen } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './Skeleton.stories';
 

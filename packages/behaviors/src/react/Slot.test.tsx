@@ -1,7 +1,9 @@
 import { createRef } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { toggle, unbound } from '../tests/togglePrimitive';
 import { createParts } from './createParts';
 import { Slot } from './Slot';

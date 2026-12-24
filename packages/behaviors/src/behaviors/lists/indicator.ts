@@ -146,7 +146,7 @@ function bindIndicator(options: IndicatorOptions) {
         for (let node: Element | null = target; node && node !== list; node = node.parentElement) {
           if (items.has(node) && node instanceof viewOf(node).HTMLElement) return node;
         }
-        return undefined;
+        return;
       }
       const item = options.itemSelector ? target.closest<HTMLElement>(options.itemSelector) : null;
       return item && list?.contains(item) ? item : undefined;

@@ -1,5 +1,7 @@
 import { use } from 'react';
+
 import { devError } from '#dev';
+
 import type { ChartGeometry } from '../../../primitives/chart/chartLayout';
 import { ChartGeometryContext } from './ChartGeometryContext';
 

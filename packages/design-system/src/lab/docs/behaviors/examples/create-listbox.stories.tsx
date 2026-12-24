@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   allToggled,
   type ChangeDetails,
@@ -13,6 +13,8 @@ import {
   toggledKeys,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Check, Minus } from '../../../../icons';
 import {
   checkboxClasses,

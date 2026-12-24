@@ -4,12 +4,15 @@
 // the portal container and the pattern check.
 
 import { type FC, type ReactNode, type Ref, useRef, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { PositionOptions } from '@wallarm-org/behaviors';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { Button } from '../../../components/Button';
 import { Kbd } from '../../../components/Kbd';
 import { Link } from '../../../components/Link';

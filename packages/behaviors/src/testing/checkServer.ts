@@ -86,7 +86,7 @@ function isolated<T>(what: (reading: string) => void, read: () => T) {
       replace(globalThis, name, {
         get() {
           what(`reads \`${name}\``);
-          return undefined;
+          return;
         },
       });
     }

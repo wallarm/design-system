@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The live regions empty seven seconds after a message, each region on its own timers.
 import { afterEach, beforeEach, expect, rs, test } from '@rstest/core';
+
 import { announce } from './announce';
 
 const region = (priority: 'polite' | 'assertive', doc = document) =>

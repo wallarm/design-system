@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react';
+
 import { Portal, useMergedRef } from '@wallarm-org/behaviors/react';
+
 import { Overlay } from '../../../../components/Overlay/Overlay';
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
@@ -41,14 +43,13 @@ export const panelContentClasses = cn(
   '[&:has([data-slot=drawer-header]+[data-slot=tabs-list])_[data-slot=drawer-body]]:border-t-0',
 
   // Animations
-  'data-[state=open]:animate-in data-[state=closed]:animate-out',
-  'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
-  'data-[state=open]:duration-300 data-[state=closed]:duration-150',
+  'data-[state=closed]:animate-out data-[state=open]:animate-in',
+  'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+  'data-[state=closed]:duration-150 data-[state=open]:duration-300',
 );
 
 export interface PanelContentProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'children' | 'id'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'children' | 'id'>, TestableProps {
   children: ReactNode;
   asChild?: boolean;
 }

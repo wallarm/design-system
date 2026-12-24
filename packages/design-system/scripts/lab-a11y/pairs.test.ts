@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { storyPairs } from '../lab-a11y';
 
 const entry = (

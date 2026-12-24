@@ -5,9 +5,11 @@
 // the last describe (`valueText`, `live`, rendering) is ours.
 
 import { useState } from 'react';
+
 import { describe, expect, test } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
+
 import { progress } from '../../../primitives/progress/progressPrimitive';
 import { partAttrs, partState } from '../../../testing/parts';
 import { Indicator, Label, Root, Track, Value } from './Progress';

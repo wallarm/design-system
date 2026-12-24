@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createResizableController,
   type ResizableController,
 } from '@wallarm-org/behaviors';
 import { ResizableHandle, ResizablePanel, ResizableRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Resizable',

@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes } from 'react';
+
 import { SelectTrigger, useSelectState } from '@wallarm-org/behaviors/react';
+
 import { selectInputVariants } from '../../../components/Select/classes';
 import { cn } from '../../../utils/cn';
 import { definedProps } from '../Field/FieldContext';
@@ -13,7 +15,8 @@ import {
 } from './SelectTriggerParts';
 
 export interface SelectInputProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'color' | 'id'>,
+  extends
+    Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'color' | 'id'>,
     Pick<SelectValueTextProps, 'placeholder'> {
   'data-testid'?: string;
   size?: 'small' | 'medium' | 'default' | 'inline-edit';

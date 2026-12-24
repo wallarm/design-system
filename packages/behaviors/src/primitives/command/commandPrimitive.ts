@@ -292,8 +292,9 @@ export const command = definePrimitive({
     };
     const setQuery = (query: string, reason: CommandReason = 'imperative', event?: Event) => {
       const accepted = change('query', query, { reason, event });
-      if (accepted)
+      if (accepted) {
         settle(reason === 'input-change' ? { reason, event } : { reason: 'imperative' });
+      }
       return accepted;
     };
     // UI SDK: result counts are said once typing pauses, unless a status part (a live region of
@@ -405,8 +406,9 @@ export const command = definePrimitive({
       on: {
         change: (event, ctx) => {
           const { target } = event;
-          if (target && 'value' in target && typeof target.value === 'string')
+          if (target && 'value' in target && typeof target.value === 'string') {
             ctx.api.setQuery(target.value, 'input-change', event);
+          }
         },
         keydown: (event, ctx) => ctx.api.keydown(event),
       },

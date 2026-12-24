@@ -1,4 +1,5 @@
 import { afterEach, expect, rs, test } from '@rstest/core';
+
 import { createFlip } from './flip';
 
 const at = (el: Element, top: number) => {

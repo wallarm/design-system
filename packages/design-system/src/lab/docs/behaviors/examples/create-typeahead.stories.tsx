@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   createRovingFocus,
   createTypeahead,
@@ -7,6 +6,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Trash } from '../../../../icons';
 import {
   cn,
@@ -143,7 +144,7 @@ const meta = {
 export default meta;
 
 // The DS Select list, in the page: its panel without the shadow of a floating layer, and its rows.
-const list = cn(menuPanelClasses, 'w-240 max-h-240 overflow-y-auto shadow-none');
+const list = cn(menuPanelClasses, 'max-h-240 w-240 overflow-y-auto shadow-none');
 const item = cn(
   menuItemRecipe({ variant: 'default', inset: false }),
   'aria-selected:bg-states-primary-active',

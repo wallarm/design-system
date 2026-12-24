@@ -2,6 +2,7 @@
 // Federation version group, hears and finds the components the first copy made.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
+
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Slider from '../react/parts/slider/Slider';
 import { type ObservedChange, observe } from './observe';

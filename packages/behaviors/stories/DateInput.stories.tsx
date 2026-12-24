@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { ChangeDetails, DateInputSegmentData, LayoutItem } from '@wallarm-org/behaviors';
 import {
   DateInputClear,
@@ -13,6 +13,8 @@ import {
   TimeInputRoot,
   TimeInputSegments,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Calendar, Clock, X } from './icons';
 
 const meta = {

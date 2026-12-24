@@ -1,5 +1,7 @@
 import type { FC, Ref } from 'react';
+
 import { useSliderState } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 import { useSliderContext } from './SliderContext';

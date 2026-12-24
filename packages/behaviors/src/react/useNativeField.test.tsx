@@ -1,8 +1,10 @@
 // A plain `<input>` or `<textarea>` joins the watchers (and so the agent bridge) through
 // `useNativeField`, with no change to its markup.
 import { type ChangeEvent, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createAgent } from '../agent/agent';
 import { observe } from '../agent/observe';
 import { isRecord } from '../kernel/narrow';
@@ -31,7 +33,7 @@ function spyAdd() {
 // The first instance `add` saw, with its api checked to be a native field's.
 function fieldOf(add: ReturnType<typeof spyAdd>) {
   const instance = add.mock.calls[0]?.[0];
-  if (!instance) return undefined;
+  if (!instance) return;
   const { api, parts, store } = instance;
   if (!isFieldApi(api)) throw new Error('Expected a native field api');
   return { api, parts, store };

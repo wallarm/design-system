@@ -6,8 +6,10 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import { bindOverflowFit } from '@wallarm-org/behaviors';
 import { useMergedRef } from '@wallarm-org/behaviors/react';
+
 import { buildFullPathLabel } from '../../../components/ParameterPath/buildFullPathLabel';
 import { jointVariants } from '../../../components/ParameterPath/classes';
 import { EXPAND_KEYS } from '../../../components/ParameterPath/constants';
@@ -124,7 +126,7 @@ export const ParameterPath: FC<ParameterPathProps> = ({
           onKeyDown={interactive ? handleKeyDown : undefined}
           className={cn(
             // `w-full`: the observed width is the space given, never the row's own (AS-1205).
-            'relative flex w-full items-center min-w-0',
+            'relative flex w-full min-w-0 items-center',
             interactive && 'cursor-pointer',
             className,
           )}
@@ -146,7 +148,7 @@ export const ParameterPath: FC<ParameterPathProps> = ({
             data-slot='parameter-path-row'
             data-row='measure'
             aria-hidden='true'
-            className='flex items-center gap-0 absolute left-[-9999px] top-0 invisible pointer-events-none'
+            className='pointer-events-none invisible absolute top-0 left-[-9999px] flex items-center gap-0'
           >
             <TestIdProvider value={undefined}>
               {method && (

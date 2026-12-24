@@ -4,6 +4,7 @@
 // React, inline styles are style objects; the rendering test is ours.
 import { describe, expect, test } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { meter } from '../../../primitives/meter/meterPrimitive';
 import { partAttrs, partState } from '../../../testing/parts';
 import { Indicator, Label, Root, Track, Value } from './Meter';

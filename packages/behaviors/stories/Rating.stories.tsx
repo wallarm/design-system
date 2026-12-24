@@ -1,7 +1,8 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { createRatingController } from '@wallarm-org/behaviors';
 import { RatingInput, RatingItem, RatingRadio, RatingRoot } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Rating',

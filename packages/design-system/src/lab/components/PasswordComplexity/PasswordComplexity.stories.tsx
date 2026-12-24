@@ -1,5 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { Input } from '../Input';
@@ -174,7 +176,7 @@ export const Interactive: StoryFn<typeof meta> = () => {
     <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <div className='flex flex-col gap-16 w-[320px]'>
+        <div className='flex w-[320px] flex-col gap-16'>
           <Input
             type='password'
             placeholder='New password...'
@@ -194,7 +196,7 @@ export const Interactive: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <div className='flex flex-col gap-16 w-[320px]'>
+        <div className='flex w-[320px] flex-col gap-16'>
           <DS.Input
             type='password'
             placeholder='New password...'

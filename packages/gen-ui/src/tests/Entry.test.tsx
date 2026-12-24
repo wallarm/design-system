@@ -1,9 +1,11 @@
 import type { ComponentProps, FC } from 'react';
+
 import { describe, expect, it, rstest } from '@rstest/core';
 import { render } from '@testing-library/react';
-import * as z from 'zod';
 import { checkComponent } from '@wallarm-org/behaviors/testing';
 import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
+import * as z from 'zod';
+
 import { RatingParts } from '../../../behaviors/scripts/fixtures/consumer-primitive';
 import { defineComponent, type GenUiComponent } from '../core/define';
 import { checkEntry } from '../core/entry';

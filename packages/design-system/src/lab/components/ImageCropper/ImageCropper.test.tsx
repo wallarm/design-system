@@ -6,10 +6,12 @@
 // image `transform`, the selection rect or the selection ARIA instead, named at each case.
 
 import { createRef, type ReactNode, StrictMode, useLayoutEffect, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ChangeSource } from '@wallarm-org/behaviors';
 import { patternProblems } from '@wallarm-org/behaviors/testing';
+
 import * as Ds from '../../../components/ImageCropper';
 import { defined, ofType } from '../../testing/dom';
 import { labStory } from '../../testing/labStory';
@@ -232,8 +234,9 @@ describe('ImageCropper (DS unit cases, ported)', () => {
   it('cascades test ids and starts unavailable until measured', () => {
     const onCropChange = rs.fn<NonNullable<ImageCropperProps['onCropChange']>>();
     render(<Cropper onCropChange={onCropChange} />);
-    for (const slot of ['frame', 'viewport', 'image', 'selection', 'grid'])
+    for (const slot of ['frame', 'viewport', 'image', 'selection', 'grid']) {
       expect(byId(slot)).toBeInTheDocument();
+    }
     // DS `api.ready` false → no crop yet, and busy.
     expect(onCropChange).not.toHaveBeenCalled();
     expect(byId()).toHaveAttribute('aria-busy', 'true');

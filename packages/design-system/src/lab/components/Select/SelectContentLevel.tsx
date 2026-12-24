@@ -1,9 +1,11 @@
 import type { FC, FormEvent, FormHTMLAttributes, Ref } from 'react';
+
 import {
   SelectContentLevel as ContentLevelPart,
   useSelectLevels,
   useSelectState,
 } from '@wallarm-org/behaviors/react';
+
 import { filterCascadePanelClassNames } from '../../../components/FilterCascade/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';

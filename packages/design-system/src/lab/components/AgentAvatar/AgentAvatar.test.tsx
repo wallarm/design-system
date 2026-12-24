@@ -4,8 +4,10 @@
 // contract on the svg, the lab stories by test id, and the same public API.
 
 import type { ReactElement } from 'react';
+
 import { afterAll, beforeAll, describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/AgentAvatar';
 import { CAST } from '../../../lib/agent-characters/data.gen';
 import { defaultLook } from '../../../lib/agent-characters/look';
@@ -107,18 +109,20 @@ describe('AgentAvatar', () => {
 
   it('draws the cast in every state frame', () => {
     renderStory(Stories.States);
-    for (const p of CAST)
+    for (const p of CAST) {
       for (const state of STATES)
         expect(screen.getByTestId(`agent-avatar-${p.id}-${state}`)).toHaveAttribute(
           'data-state',
           state,
         );
+    }
   });
 
   it('draws the crown on the partial coverage story', () => {
     renderStory(Stories.PartialCoverage);
-    for (const p of CAST)
+    for (const p of CAST) {
       expect(screen.getByTestId(`agent-avatar-partial-${p.id}`)).toHaveAttribute('data-ghosting');
+    }
   });
 
   it('renders the 16 cards of the Team story', () => {

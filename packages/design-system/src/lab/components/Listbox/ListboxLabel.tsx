@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import { ListboxItemText } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useListboxItemContext } from './ListboxContext';
 

@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { Kbd } from '../../../../../components/Kbd/Kbd';
 import { KbdGroup } from '../../../../../components/Kbd/KbdGroup';
 

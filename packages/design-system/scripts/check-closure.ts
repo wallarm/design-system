@@ -6,8 +6,10 @@
  * Usage: pnpm --filter @wallarm-org/behaviors build && pnpm check:closure
  */
 
-import { pluginReact } from '@rsbuild/plugin-react';
 import path from 'node:path';
+
+import { pluginReact } from '@rsbuild/plugin-react';
+
 import { bundle } from '../../behaviors/scripts/bundle';
 
 const ROOT = path.resolve(import.meta.dirname, '..');

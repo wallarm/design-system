@@ -1,8 +1,10 @@
 // @rstest-environment node
 
-import { beforeAll, describe, expect, it } from '@rstest/core';
 import { readdirSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
+
+import { beforeAll, describe, expect, it } from '@rstest/core';
+
 import { REASON_EVENTS } from '../../kernel/reasons';
 import { defined } from '../dom';
 import { BEHAVIOR_GROUPS } from './groups';
@@ -118,8 +120,9 @@ describe('docs render', () => {
       'reasons.md',
       ...llmsParts(meta).flatMap(part => part.pages.map(([path]) => path)),
     ]);
-    for (const path of paths)
+    for (const path of paths) {
       expect(full.split(`\n# ${path}\n\nBody of ${path}.\n`).length - 1, path).toBe(1);
+    }
   });
 
   it('a summary in a part is at most 100 characters', () => {
@@ -137,10 +140,12 @@ describe('docs render', () => {
   });
 
   it('each page stays under 15 000 bytes', () => {
-    for (const p of meta.primitives)
+    for (const p of meta.primitives) {
       expect(bytes(renderPrimitive(p)), p.name).toBeLessThanOrEqual(15_000);
-    for (const b of meta.behaviors)
+    }
+    for (const b of meta.behaviors) {
       expect(bytes(renderBehavior(b)), b.name).toBeLessThanOrEqual(15_000);
+    }
   });
 
   it('README links the skill at ../skills/wallarm-ui/SKILL.md', () => {
@@ -148,8 +153,9 @@ describe('docs render', () => {
   });
 
   it('README lists every guide', () => {
-    for (const g of meta.guides)
+    for (const g of meta.guides) {
       expect(renderReadme(meta)).toContain(`- [${g.title}](guides/${g.topic}.md)`);
+    }
   });
 
   // Without them an options interface reads as empty, and agents dig through `dist/**/*.d.ts`.

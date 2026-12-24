@@ -2,10 +2,11 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
+import { AssistantMessage, AssistantMessageContent } from '.';
 import { TestIdProvider } from '../../../utils/testId';
 import { ChainOfThought, ChainOfThoughtStep } from '../ChainOfThought';
 import { MessageAction, MessageActions } from '../MessageActions';
-import { AssistantMessage, AssistantMessageContent } from '.';
 
 describe('AssistantMessage', () => {
   it('renders an article named "Wally" with its data-slot', () => {

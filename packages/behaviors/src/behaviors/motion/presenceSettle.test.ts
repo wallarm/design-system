@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+
 import { animateIn, animateOut, settled, whenExitEnds, whenFinished } from './presence';
 
 // A fake `AnimationEffect`: the computed timing it's given, and the element it moves.

@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, ReactElement } from 'react';
+
 import { cva, type VariantProps } from 'class-variance-authority';
+
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
 
@@ -14,7 +16,8 @@ const footerControlsVariants = cva('flex items-center gap-8', {
 });
 
 export interface PanelFooterControlsProps
-  extends ComponentPropsWithRef<'div'>,
+  extends
+    ComponentPropsWithRef<'div'>,
     VariantProps<typeof footerControlsVariants>,
     TestableProps {}
 

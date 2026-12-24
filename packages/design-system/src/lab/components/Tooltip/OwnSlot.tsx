@@ -1,4 +1,5 @@
 import { isValidElement, type ReactNode, type Ref } from 'react';
+
 import { Slot } from '@wallarm-org/behaviors/react';
 
 /** A string prop of `child`, an element, when it has one. */

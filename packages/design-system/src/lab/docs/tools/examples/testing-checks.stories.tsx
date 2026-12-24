@@ -1,7 +1,5 @@
 import { type ChangeEvent, type ReactElement, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { createRoot, type Root } from 'react-dom/client';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   TabsContent,
   TabsIndicator,
@@ -16,6 +14,10 @@ import {
   type PartCheckProps,
   patternProblems,
 } from '@wallarm-org/behaviors/testing';
+import { flushSync } from 'react-dom';
+import { createRoot, type Root } from 'react-dom/client';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   buttonBaseRecipe,
   buttonRecipe,

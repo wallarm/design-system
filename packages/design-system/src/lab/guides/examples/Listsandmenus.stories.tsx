@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { AsyncOptionsContext, TextChangeDetails } from '@wallarm-org/behaviors';
 import {
   ComboboxContent,
@@ -11,6 +10,8 @@ import {
   ComboboxStatus,
   useAsyncOptions,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   cn,
   fieldLabelClasses,
@@ -29,7 +30,7 @@ export default meta;
 
 const root = 'flex w-240 flex-col gap-4';
 const input = inputRecipe({ error: false, size: 'default' });
-const panel = cn(menuPanelClasses, 'w-240 max-h-240');
+const panel = cn(menuPanelClasses, 'max-h-240 w-240');
 const list = 'flex flex-col gap-1';
 const item = cn(
   menuItemRecipe({ variant: 'default', inset: false }),

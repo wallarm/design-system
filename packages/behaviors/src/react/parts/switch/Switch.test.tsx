@@ -1,8 +1,10 @@
 import { type ComponentProps, StrictMode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import type { ChangeDetails } from '../../../kernel/types';
 import type { SwitchReason } from '../../../primitives/switch/switchPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
@@ -172,8 +174,9 @@ describe('Switch primitive', () => {
     const onCheckedChange = rs.fn();
     render(<Toggle disabled onCheckedChange={onCheckedChange} />);
     expect(control()).toBeDisabled();
-    for (const id of ['switch', 'switch--control', 'switch--thumb', 'switch--label'])
+    for (const id of ['switch', 'switch--control', 'switch--thumb', 'switch--label']) {
       expect(screen.getByTestId(id)).toHaveAttribute('data-disabled', '');
+    }
     await userEvent.click(screen.getByText('Wi-Fi'));
     expect(onCheckedChange).not.toHaveBeenCalled();
     expect(control()).not.toBeChecked();
@@ -348,8 +351,9 @@ describe('Switch primitive', () => {
       </Root>,
     );
     const root = screen.getByTestId('switch');
-    for (const attr of ['name', 'value', 'required', 'disabled', 'defaultchecked', 'checked'])
+    for (const attr of ['name', 'value', 'required', 'disabled', 'defaultchecked', 'checked']) {
       expect(root).not.toHaveAttribute(attr);
+    }
     expect(root).toHaveAttribute('data-slot', 'switch');
     expect(screen.getByTestId('switch--control')).toHaveAttribute('data-slot', 'switch-control');
     expect(screen.getByTestId('switch--thumb')).toHaveAttribute('data-slot', 'switch-thumb');

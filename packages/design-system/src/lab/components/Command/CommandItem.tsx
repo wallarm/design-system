@@ -7,6 +7,7 @@ import {
   type ReactElement,
   useId,
 } from 'react';
+
 import { commandItemVariants } from '../../../components/Command/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -15,8 +16,7 @@ import { commandParts, dialogParts } from './parts';
 export type CommandItemSelectDetails = { event: Event };
 
 export interface CommandItemProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'onSelect'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'onSelect'>, TestableProps {
   /** Render as the child element (an `<a>` link). */
   asChild?: boolean;
   /** Skipped by the arrows and the pointer; a press does nothing (a link does not navigate). */

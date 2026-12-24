@@ -123,8 +123,9 @@ export function validateFiles(
     const reasons: FileRejectionReason[] = [];
     if (!acceptsFile(file, rules.accept)) reasons.push('file-type');
     if (rules.maxSize !== undefined && file.size > rules.maxSize) reasons.push('file-too-large');
-    else if (rules.minSize !== undefined && file.size < rules.minSize)
+    else if (rules.minSize !== undefined && file.size < rules.minSize) {
       reasons.push('file-too-small');
+    }
     if ([...held, ...accepted].some(other => sameFile(other, file))) reasons.push('file-exists');
     reasons.push(...(rules.validate?.(file, { accepted }) ?? []));
     if (reasons.length) rejected.push({ file, reasons });
@@ -145,7 +146,7 @@ export function validateFiles(
 function acceptsType(type: string, tokens: string[]) {
   const mime = type.toLowerCase();
   if (!tokens.length || mime === 'application/x-moz-file') return true;
-  if (!mime) return undefined;
+  if (!mime) return;
   const typesOf = (token: string) => MIME_BY_EXTENSION[token.slice(1)];
   const matches = tokens.some(token =>
     token.startsWith('.') ? typesOf(token)?.includes(mime) : matchesType(mime, token),

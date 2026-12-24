@@ -1,7 +1,9 @@
 // The DS oracle: components/FilterInput/__tests__/useBlurCommit.test.ts, unchanged but for the import lines and its casts, run on the lab twin.
 import { useRef } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { renderHook } from '@testing-library/react';
+
 import type { FieldMetadata, FilterOperator } from '../../../../components/FilterInput/types';
 import type { BuildingBase } from '../hooks/useFilterInputAutocomplete/useAutocompleteState';
 import { useBlurCommit } from '../hooks/useFilterInputAutocomplete/useBlurCommit';

@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import * as DsIndex from '../../../components/HttpMethod';
 import type { HttpMethodProps as DsHttpMethodProps } from '../../../components/HttpMethod/HttpMethod';
 import { renderStory } from '../../testing/labStory';

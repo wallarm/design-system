@@ -5,18 +5,22 @@ import {
   isValidElement,
   type ReactNode,
 } from 'react';
+
 import {
   Portal,
   SelectPositioner as PositionerPart,
   SelectContent,
 } from '@wallarm-org/behaviors/react';
+
 import { filterCascadePositionerClassNames } from '../../../components/FilterCascade/classes';
 import { cn } from '../../../utils/cn';
 import { contentClassNames } from '../DropdownMenu/classes';
 import { usePortalContainer } from '../Popover/usePortalContainer';
 
-export interface SelectPositionerProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'id' | 'children'> {
+export interface SelectPositionerProps extends Omit<
+  ComponentPropsWithRef<'div'>,
+  'id' | 'children'
+> {
   children?: ReactNode;
   /**
    * Props for the content element (the popup panel around the listbox): a ref, an inline
@@ -66,7 +70,7 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
             'origin-(--transform-origin)',
             // SelectLevels' panels carry the surface (FilterCascadeContent's overrides), and drop
             // the flat list's widths.
-            hasLevels && cn(filterCascadePositionerClassNames, 'min-w-0 max-w-[none]'),
+            hasLevels && cn(filterCascadePositionerClassNames, 'max-w-[none] min-w-0'),
             className,
           )}
         >

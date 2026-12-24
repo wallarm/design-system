@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { ChartRects, ChartRows } from '@wallarm-org/behaviors/react';
+
 import { chartCellClasses, chartSeriesColor, cn } from '../../../recipes';
 
 export type DataChartCellsProps = Omit<ComponentProps<typeof ChartRects>, 'row' | 'group'> & {

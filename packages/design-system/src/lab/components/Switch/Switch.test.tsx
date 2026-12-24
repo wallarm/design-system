@@ -8,12 +8,15 @@
 
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { createRef, useState } from 'react';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+
 import { VStack } from '../../../components/Stack';
 import {
   Switch as ArkSwitch,

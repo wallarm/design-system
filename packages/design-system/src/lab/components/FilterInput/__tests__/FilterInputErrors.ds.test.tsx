@@ -1,6 +1,7 @@
 // The DS oracle: components/FilterInput/__tests__/FilterInputErrors.test.tsx, unchanged but for the import lines and its casts, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
 import { render } from '@testing-library/react';
+
 import { query } from '../../../testing/dom';
 import { FilterInputErrors } from '../FilterInputErrors/FilterInputErrors';
 

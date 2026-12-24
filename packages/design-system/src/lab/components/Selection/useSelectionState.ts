@@ -1,5 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
+
 import { createKeySelection } from '@wallarm-org/behaviors';
+
 import type {
   ToggleItemOptions,
   UseSelectionStateParams,

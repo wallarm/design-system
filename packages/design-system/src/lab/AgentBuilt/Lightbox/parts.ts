@@ -1,4 +1,5 @@
 import { createParts } from '@wallarm-org/behaviors/react';
+
 import { lightbox } from './lightboxPrimitive';
 
 export const LightboxParts = createParts(lightbox, {

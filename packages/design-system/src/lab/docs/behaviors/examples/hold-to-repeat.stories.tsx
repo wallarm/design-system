@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   bindRepeat,
   type ChangeDetails,
@@ -8,6 +8,8 @@ import {
   holdToRepeat,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Minus, Plus, ZoomIn, ZoomOut } from '../../../../icons';
 import { buttonBaseRecipe, buttonRecipe, cn } from '../../../../recipes';
 

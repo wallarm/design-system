@@ -5,8 +5,10 @@
 // Ours: through the React parts in jsdom instead of fake elements and `part()` reads; the undo
 // rule of `setValue` in the focused field. The group's cases are in `InputGroup.test.tsx`.
 import { type ReactElement, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { createAgent } from '../../../agent/agent';
 import { setPlatform } from '../../../behaviors/focus-and-keys/shortcut';
 import { createInputController } from '../../../primitives/input/inputPrimitive';

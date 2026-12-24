@@ -1,5 +1,7 @@
 import type { ComponentType, FC, HTMLAttributes, Ref } from 'react';
+
 import { AvatarFallback as AvatarFallbackPart } from '@wallarm-org/behaviors/react';
+
 import { useAvatarSize } from '../../../components/Avatar/AvatarContext';
 import { avatarFallbackVariants, avatarPlateVariants } from '../../../components/Avatar/classes';
 import { type SvgIconProps, UserRound } from '../../../icons';

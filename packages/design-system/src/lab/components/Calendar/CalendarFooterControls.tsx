@@ -1,4 +1,5 @@
 import type { FC, ReactNode, Ref } from 'react';
+
 import { cn } from '../../../utils/cn';
 
 export interface CalendarFooterControlsProps {
@@ -17,7 +18,7 @@ export const CalendarFooterControls: FC<CalendarFooterControlsProps> = ({
   <div
     ref={ref}
     data-slot='calendar-footer-controls'
-    className={cn('flex items-center gap-10 ml-auto', className)}
+    className={cn('ml-auto flex items-center gap-10', className)}
   >
     {children}
   </div>

@@ -1,9 +1,11 @@
 import { type ComponentProps, StrictMode, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+
 import { createAgent } from '../../../agent';
 import { groupChecked, toggleAll } from '../../../behaviors/selection/checked';
 import {
@@ -224,7 +226,7 @@ describe('Checkbox primitive', () => {
     await userEvent.click(box());
     expect(box().indeterminate).toBe(true);
     expect(box()).not.toBeChecked();
-    rerender(<Box checked={true} onCheckedChange={onCheckedChange} />);
+    rerender(<Box checked onCheckedChange={onCheckedChange} />);
     expect(box().indeterminate).toBe(false);
     expect(box()).toBeChecked();
   });
@@ -240,8 +242,9 @@ describe('Checkbox primitive', () => {
     const onCheckedChange = rs.fn();
     render(<Box disabled onCheckedChange={onCheckedChange} />);
     expect(box()).toBeDisabled();
-    for (const id of ['box', 'box--control', 'box--label'])
+    for (const id of ['box', 'box--control', 'box--label']) {
       expect(screen.getByTestId(id)).toHaveAttribute('data-disabled', '');
+    }
     await userEvent.click(screen.getByText('Accept'));
     expect(onCheckedChange).not.toHaveBeenCalled();
     expect(box()).not.toBeChecked();
@@ -250,8 +253,9 @@ describe('Checkbox primitive', () => {
   it('readOnly blocks press and Space, and keeps focus', async () => {
     const onCheckedChange = rs.fn();
     render(<Box readOnly onCheckedChange={onCheckedChange} />);
-    for (const id of ['box', 'box--control', 'box--label'])
+    for (const id of ['box', 'box--control', 'box--label']) {
       expect(screen.getByTestId(id)).toHaveAttribute('data-readonly', '');
+    }
     // UI SDK: `aria-readonly` on the input, which stays focusable (no native `readonly`).
     expect(box()).not.toHaveAttribute('readonly');
     expect(box()).toHaveAttribute('aria-readonly', 'true');
@@ -270,8 +274,9 @@ describe('Checkbox primitive', () => {
     expect(screen.getByTestId('box')).not.toHaveAttribute('data-invalid');
     rerender(<Box invalid />);
     expect(box()).toHaveAttribute('aria-invalid', 'true');
-    for (const id of ['box', 'box--control', 'box--label'])
+    for (const id of ['box', 'box--control', 'box--label']) {
       expect(screen.getByTestId(id)).toHaveAttribute('data-invalid', '');
+    }
   });
 
   it('the control shows hover, press and keyboard focus (data-hover, data-active, data-focus-visible)', async () => {
@@ -440,8 +445,9 @@ describe('Checkbox primitive', () => {
       'readonly',
       'defaultchecked',
       'checked',
-    ])
+    ]) {
       expect(root).not.toHaveAttribute(attr);
+    }
     expect(root).toHaveAttribute('data-slot', 'checkbox');
     expect(screen.getByTestId('box--control')).toHaveAttribute('data-slot', 'checkbox-control');
     expect(screen.getByTestId('box--label')).toHaveAttribute('data-slot', 'checkbox-label');
@@ -632,8 +638,9 @@ describe('CheckboxGroup primitive', () => {
   it('keeps options off the group DOM and cascades its own test id', () => {
     render(<Group name='fw' defaultValue={['vue']} disabled={false} />);
     const group = screen.getByTestId('group');
-    for (const attr of ['name', 'value', 'defaultvalue', 'disabled'])
+    for (const attr of ['name', 'value', 'defaultvalue', 'disabled']) {
       expect(group).not.toHaveAttribute(attr);
+    }
   });
 });
 

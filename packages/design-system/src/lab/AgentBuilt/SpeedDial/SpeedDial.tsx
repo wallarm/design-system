@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { cn } from '../../../recipes';
 import { speedDialClasses } from './classes';
 import { SpeedDialParts } from './parts';

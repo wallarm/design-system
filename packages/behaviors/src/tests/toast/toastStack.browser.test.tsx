@@ -5,8 +5,10 @@
 // Run with `pnpm test:browser`.
 
 import { useSyncExternalStore } from 'react';
+
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
 import { createToastStore, type ToastStore } from '../../primitives/toast/toaster';
 import { ToastRegion, ToastRoot } from '../../react/parts/toast/ToastRegion';
 

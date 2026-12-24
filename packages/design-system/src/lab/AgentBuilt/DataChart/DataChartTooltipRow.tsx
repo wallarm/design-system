@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
+
 import type { ChartPointInfo } from '@wallarm-org/behaviors';
 import { useChartState, useTestId } from '@wallarm-org/behaviors/react';
+
 import { chartSeriesColor, chartTooltipRowClasses, cn } from '../../../recipes';
 import { dotClasses } from './classes';
 

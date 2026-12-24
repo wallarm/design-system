@@ -4,6 +4,7 @@
 // server renders each page once and never binds, so nothing would ever leave.
 // Ours: an instance joins the watchers when it connects, so each one connects.
 import { expect, it } from '@rstest/core';
+
 import { watchers } from '../kernel/watchers';
 import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
 import { createAgent } from './index';

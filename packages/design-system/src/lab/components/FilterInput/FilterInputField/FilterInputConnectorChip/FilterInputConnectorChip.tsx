@@ -1,4 +1,5 @@
 import { type FC, useEffect, useRef, useState } from 'react';
+
 import { VARIANT_LABELS } from '../../../../../components/FilterInput/lib/constants';
 import { Kbd, KbdGroup } from '../../../../../components/Kbd';
 import { CirclePlus } from '../../../../../icons/CirclePlus';

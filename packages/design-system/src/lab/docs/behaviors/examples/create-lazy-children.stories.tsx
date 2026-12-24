@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createDisclosure,
@@ -13,6 +13,8 @@ import {
   visibleTreeRows,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { ChevronRight, FileText, Folder, LoaderCircle, TriangleAlert } from '../../../../icons';
 import { cn, focusRingClasses, treeRowRecipe } from '../../../../recipes';
 

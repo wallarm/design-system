@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react';
+
 import { clampStep } from '@wallarm-org/behaviors';
 import { useStepperState } from '@wallarm-org/behaviors/react';
+
 import type { StepperStatusLabels, StepperVisualStatus } from '../../../components/Stepper/types';
 
 interface StepperRootContextValue {

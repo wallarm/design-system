@@ -3,6 +3,7 @@ import { searchPanelOpen } from '@codemirror/search';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import type { EditorHandle, EngineOptions } from '../../../../components/CodeEditor/engine/types';
 import { PortalOutlet } from '../../../../components/CodeEditor/lib/PortalOutlet';
 import { createPortalRegistry } from '../../../../components/CodeEditor/lib/portalRegistry';

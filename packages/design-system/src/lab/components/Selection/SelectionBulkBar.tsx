@@ -1,5 +1,7 @@
 import { Children, type FC, isValidElement, type ReactElement, type ReactNode } from 'react';
+
 import { Portal } from '@wallarm-org/behaviors/react';
+
 import {
   BulkBarSummary,
   BulkBarSummaryClear,

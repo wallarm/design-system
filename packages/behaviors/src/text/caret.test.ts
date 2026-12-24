@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { describe, expect, rs, test } from '@rstest/core';
+
 import { trustSent } from '../kernel/trusted';
 import { textDiff, textFieldAdapter } from './caret';
 import type { EditorChange } from './textEditor';

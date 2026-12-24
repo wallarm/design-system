@@ -13,6 +13,7 @@ import {
   keys,
   mount,
 } from '@wallarm-org/behaviors/testing';
+
 import { defined } from '../../testing/dom';
 import {
   MediaScrubber,
@@ -239,8 +240,9 @@ it('an agent can find it, seek and jump chapters', async () => {
   const entries = agent
     .snapshot()
     .filter(entry => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed');
-  for (const entry of entries)
+  for (const entry of entries) {
     expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+  }
   expect(entries.map(entry => entry.label)).toContain('Seek');
 
   const result = await agent.act({

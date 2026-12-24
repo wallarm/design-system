@@ -4,10 +4,12 @@
 // rows (recon date-input.md §2) and the named fixes (OB-DI1, OB-DI2, OB-DI3, OB-DI8, OB-DI10,
 // OB-DI11, OB-DI15).
 import { type ComponentProps, StrictMode, useState } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+
 import { setAnnouncer } from '../../../behaviors/platform/announce';
 import { prop } from '../../../kernel/narrow';
 import type {

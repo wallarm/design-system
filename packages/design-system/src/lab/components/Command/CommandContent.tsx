@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react';
+
 import { Portal } from '@wallarm-org/behaviors/react';
+
 import { commandContentVariants } from '../../../components/Command/classes';
 import { Overlay } from '../../../components/Overlay/Overlay';
 import { cn } from '../../../utils/cn';
@@ -9,8 +11,7 @@ import { dialogParts } from './parts';
 
 /** `id` is the kernel's. */
 export interface CommandContentProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'children' | 'id'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'children' | 'id'>, TestableProps {
   children: ReactNode;
 }
 

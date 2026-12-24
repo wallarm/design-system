@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { type ChangeDetails, createSwitchController } from '@wallarm-org/behaviors';
 import {
   SwitchControl,
@@ -9,6 +9,7 @@ import {
   SwitchRoot,
   SwitchThumb,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Switch',

@@ -174,8 +174,9 @@ function foundAttrs(
   // A plain button, like a combobox's trigger, is named by the label and its own text (UI SDK
   // `namedByContent`, 6eb12cca): some name computations stop at a `<label for>`.
   const byContent = el instanceof HTMLButtonElement && !el.hasAttribute('role');
-  if (state.labelled && !named && (byContent || !el.matches(LABELABLE)))
+  if (state.labelled && !named && (byContent || !el.matches(LABELABLE))) {
     dom.set('aria-labelledby', byContent ? `${id('label')} ${el.id}` : id('label'));
+  }
   return dom;
 }
 
@@ -224,8 +225,9 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
     const own = tokens(el.getAttribute('aria-describedby')).filter(ref => !added.includes(ref));
     const describedBy = [...own, ...refs].join(' ');
     if (!describedBy) el.removeAttribute('aria-describedby');
-    else if (el.getAttribute('aria-describedby') !== describedBy)
+    else if (el.getAttribute('aria-describedby') !== describedBy) {
       el.setAttribute('aria-describedby', describedBy);
+    }
     added = refs;
   };
   const sync = () => {
@@ -236,8 +238,9 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
   };
   const release = () => {
     write(new Map(), []);
-    if (current && gaveName !== undefined && current.getAttribute('name') === gaveName)
+    if (current && gaveName !== undefined && current.getAttribute('name') === gaveName) {
       current.removeAttribute('name');
+    }
     gaveName = undefined;
     if (current && given !== undefined && current.id === given) current.removeAttribute('id');
     given = undefined;

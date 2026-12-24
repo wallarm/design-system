@@ -7,6 +7,7 @@
 // `WDS-B060`, and `owner` names who registered a shortcut. Ours: key sequences (`"g then d"`).
 // Fixes from c0159a7b: c615d15f (one key listener per document, like an iframe's).
 import { DEV, devWarn, exposeShortcuts } from '#dev';
+
 import { isComposing } from '../../kernel/events';
 import { isRecord, shared } from '../../kernel/narrow';
 import type { Store } from '../../kernel/types';
@@ -143,7 +144,7 @@ function splitKeys(keys: string) {
   while (at < tokens.length) {
     const steps = [tokens[at] ?? ''];
     at++;
-    for (let next = tokens[at + 1]; tokens[at] === 'then' && next !== undefined; ) {
+    for (let next = tokens[at + 1]; tokens[at] === 'then' && next !== undefined;) {
       steps.push(next);
       at += 2;
       next = tokens[at + 1];
@@ -230,8 +231,9 @@ function activatesControl(target: EventTarget | null | undefined, key: string) {
   const el: Partial<HTMLInputElement> = target;
   if (!el.tagName) return false;
   if (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY') return true;
-  if (el.tagName === 'A' || el.tagName === 'AREA')
+  if (el.tagName === 'A' || el.tagName === 'AREA') {
     return key === 'Enter' && el.hasAttribute?.('href') === true;
+  }
   if (el.tagName !== 'INPUT') return false;
   const type = el.type ?? '';
   return (
@@ -298,7 +300,7 @@ export function createShortcuts(): Shortcuts {
 
   // The shortcut this key press runs, if any.
   function shortcutFor(event: KeyboardEvent) {
-    if (event.defaultPrevented || isComposing(event)) return undefined;
+    if (event.defaultPrevented || isComposing(event)) return;
     // Read only once some keys match, so typing that matches nothing allocates nothing.
     let context: { typing: boolean; activates: boolean; blocking: number | undefined } | undefined;
     let best: { entry: Entry; order: number } | undefined;
@@ -328,7 +330,7 @@ export function createShortcuts(): Shortcuts {
       (event.repeat && !best.entry.options.repeat) ||
       (event.key === 'Escape' && escapesLayerAbove(best.order, best.entry.doc))
     ) {
-      return undefined;
+      return;
     }
     return best.entry;
   }

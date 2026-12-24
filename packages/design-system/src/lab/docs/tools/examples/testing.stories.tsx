@@ -1,5 +1,5 @@
 import { type ChangeEvent, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -13,6 +13,8 @@ import {
   mount,
   patternProblems,
 } from '@wallarm-org/behaviors/testing';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { buttonBaseRecipe, buttonRecipe, cn, focusRingClasses } from '../../../../recipes';
 
 // The testing kit run in the page: the `mount` test from "Use it", then `checkServer` and

@@ -1,6 +1,7 @@
 // The DS oracle: components/FilterInput/__tests__/useValueMenuDisplayValues.test.ts, unchanged but for the import lines, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
 import { act, renderHook } from '@testing-library/react';
+
 import type { ValueOption } from '../FilterInputMenu/FilterInputValueMenu/FilterInputValueMenu';
 import { useValueMenuDisplayValues } from '../FilterInputMenu/FilterInputValueMenu/useValueMenuDisplayValues';
 

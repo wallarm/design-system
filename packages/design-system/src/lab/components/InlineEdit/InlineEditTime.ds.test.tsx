@@ -3,6 +3,7 @@
 // MIGRATION.md `time-input-api` 1).
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { InlineEdit } from './InlineEdit';
 import { useInlineEdit } from './InlineEditContext';
 import { InlineEditControl } from './InlineEditControl';
@@ -10,7 +11,7 @@ import { InlineEditTime } from './InlineEditTime';
 
 function Harness() {
   return (
-    <InlineEdit defaultValue={'14:30'} defaultEdit data-testid='ie'>
+    <InlineEdit defaultValue='14:30' defaultEdit data-testid='ie'>
       <InlineEditControl>
         <InlineEditTime />
       </InlineEditControl>
@@ -26,7 +27,7 @@ describe('InlineEditTime', () => {
 
   it('forwards data-analytics-id to the TimeInput wrapper, not the focusable segments', () => {
     render(
-      <InlineEdit defaultValue={'14:30'} defaultEdit data-testid='ie'>
+      <InlineEdit defaultValue='14:30' defaultEdit data-testid='ie'>
         <InlineEditControl>
           <InlineEditTime data-analytics-id='time-edit' />
         </InlineEditControl>
@@ -47,7 +48,7 @@ describe('InlineEditTime', () => {
       return <span data-testid='mode'>{submitMode}</span>;
     }
     render(
-      <InlineEdit defaultValue={'14:30'} defaultEdit submitMode='both' data-testid='ie'>
+      <InlineEdit defaultValue='14:30' defaultEdit submitMode='both' data-testid='ie'>
         <InlineEditControl>
           <InlineEditTime />
           <ModeProbe />

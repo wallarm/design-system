@@ -1,5 +1,7 @@
 import { type ComponentProps, type CSSProperties, type ReactNode, useLayoutEffect } from 'react';
+
 import { useMergedRef, useTestId, useVirtualizer } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { AttackLogRowContext, useAttackLog } from './AttackLogContext';
 import { listClasses, viewportClasses } from './classes';

@@ -1,9 +1,11 @@
 // What `OverlayHost` renders for `confirm()` (R305): one question at a time, in order, an
 // alertdialog an outside press leaves open, and a `requiresHuman` answer only a person can give.
 import { StrictMode } from 'react';
+
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { createAgent } from '../agent';
 import { createOverlays } from '../behaviors/popups-and-layers/overlays';
 import { confirmQuestion, createConfirm, type HostedConfirm } from '../primitives/dialog/confirm';

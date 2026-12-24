@@ -1,6 +1,7 @@
-import { globSync } from 'glob';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { globSync } from 'glob';
 
 const BEHAVIORS = '@wallarm-org/behaviors';
 // A relative specifier that walks into a `lab` folder: './lab', '../../lab/Rating'.
@@ -19,10 +20,11 @@ export function noLabProblems(
   for (const rel of globSync('**/*.{js,d.ts}', { cwd: dist, ignore: 'lab/**' }).sort()) {
     const code = readFileSync(path.join(dist, rel), 'utf8');
     if (LAB_IMPORT.test(code)) problems.push(`dist/${rel} imports lab code`);
-    if (!behaviorsIsDependency && code.includes(BEHAVIORS))
+    if (!behaviorsIsDependency && code.includes(BEHAVIORS)) {
       problems.push(
         `dist/${rel} imports ${BEHAVIORS}, which is not in dependencies (publish it first, see packages/behaviors/README.md)`,
       );
+    }
   }
   return problems;
 }

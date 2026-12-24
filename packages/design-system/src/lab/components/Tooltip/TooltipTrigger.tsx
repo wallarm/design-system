@@ -1,11 +1,12 @@
 import { type ComponentPropsWithRef, type FC, isValidElement } from 'react';
+
 import { TooltipTrigger as TriggerPart } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { childProp, OwnSlot } from './OwnSlot';
 
 export interface TooltipTriggerProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'value'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'value'>, TestableProps {
   asChild?: boolean;
   /** A real `<button>`'s `value` DOM attribute is always a string at runtime. */
   value?: string;

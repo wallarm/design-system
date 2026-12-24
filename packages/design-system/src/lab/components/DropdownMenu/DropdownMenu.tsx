@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+
 import type {
   ChangeDetails,
   MenuHighlightReason,
@@ -7,6 +8,7 @@ import type {
   VirtualReference,
 } from '@wallarm-org/behaviors';
 import { MenuRoot } from '@wallarm-org/behaviors/react';
+
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { DropdownMenuContext, useDropdownMenuContext } from './DropdownMenuContext';
 

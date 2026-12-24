@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import type { TriggerDefinition, TriggerMenuSelectDetails } from '@wallarm-org/behaviors';
 import {
   TokenInputEditor,
@@ -18,6 +18,8 @@ import {
   TriggerMenuSeparator,
   TriggerMenuStatus,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { FileText, Folder, Globe, Server } from './icons';
 
 const meta = {

@@ -10,6 +10,7 @@
 // list never needs its items mounted. Filtering plugs in from listboxFilter.ts, so
 // a list nobody types into, like Listbox, doesn't ship it.
 import { DEV, devWarn } from '#dev';
+
 import { watchMoveWait } from '../behaviors/focus-and-keys/moveWait';
 import { prop } from '../kernel/narrow';
 import { createOrder, isAfter } from '../kernel/order';
@@ -406,7 +407,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
   function data() {
     const items = config.items();
     if (!items) {
-      return undefined;
+      return;
     }
     dataMemo = memoOf(items, dataMemo);
     return dataMemo;
@@ -415,7 +416,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
   function emptySource() {
     const items = config.emptyItems?.();
     if (!items) {
-      return undefined;
+      return;
     }
     emptyMemo = memoOf(items, emptyMemo);
     return emptyMemo;
@@ -424,7 +425,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
   // The data shown while the query is empty, when there's any. It needs `items` too.
   function emptyData() {
     if (!config.items() || !(config.showEmpty?.() ?? !config.query().trim())) {
-      return undefined;
+      return;
     }
     return emptySource();
   }
@@ -439,7 +440,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
   function visibleData() {
     const source = emptyData() ?? data();
     if (!source) {
-      return undefined;
+      return;
     }
     const query = config.query();
     const filter = config.filter();
@@ -468,7 +469,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
   function matchingKeys() {
     const visible = config.query().trim() ? visibleData() : undefined;
     if (!visible) {
-      return undefined;
+      return;
     }
     visible.keys ??= new Set(visible.flat.map(({ key }) => key));
     return visible.keys;

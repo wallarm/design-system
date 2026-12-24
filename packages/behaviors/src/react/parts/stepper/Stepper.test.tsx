@@ -1,7 +1,9 @@
 import type { ComponentProps, MouseEvent, Ref } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { clampStep } from '../../../primitives/stepper/stepperPrimitive';
 import {
   Content,
@@ -239,10 +241,12 @@ describe('Stepper primitive', () => {
       expect(el).not.toHaveAttribute('id');
     }
     expect(open()).toEqual([1]);
-    for (const el of screen.getAllByTestId('st--indicator'))
+    for (const el of screen.getAllByTestId('st--indicator')) {
       expect(el).toHaveAttribute('aria-hidden', 'true');
-    for (const el of screen.getAllByTestId('st--separator'))
+    }
+    for (const el of screen.getAllByTestId('st--separator')) {
       expect(el).toHaveAttribute('aria-hidden', 'true');
+    }
     expect(prev()).toHaveAttribute('type', 'button');
     expect(next()).toHaveAttribute('type', 'button');
   });
@@ -260,8 +264,9 @@ describe('Stepper primitive', () => {
       ['st--previous', 'stepper-previous'],
       ['st--next', 'stepper-next'],
     ];
-    for (const [testId, slot] of slots)
+    for (const [testId, slot] of slots) {
       expect(screen.getAllByTestId(testId)[0]).toHaveAttribute('data-slot', slot);
+    }
     for (const testId of [
       'st',
       'st--list',
@@ -269,8 +274,9 @@ describe('Stepper primitive', () => {
       'st--trigger',
       'st--content',
       'st--separator',
-    ])
+    ]) {
       expect(screen.getAllByTestId(testId)[0]).toHaveAttribute('data-orientation', 'horizontal');
+    }
     expect(screen.getAllByTestId('st--indicator')[0]).not.toHaveAttribute('data-orientation');
   });
 });

@@ -1,7 +1,9 @@
 import { useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { type TreeItemData, visibleTreeRows } from '../../collections/treeCollection';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';

@@ -3,9 +3,11 @@
 // generated parts). `scripts/docs.ts` renders it to `docs/**` and `dist/metadata/behaviors.json`.
 // TypeScript 7 has no JS API, so the program is ts-morph's (its bundled TypeScript).
 
-import { type Symbol as MorphSymbol, type Node, SyntaxKind, type Type } from 'ts-morph';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
+
+import { type Symbol as MorphSymbol, type Node, SyntaxKind, type Type } from 'ts-morph';
+
 import * as core from '../../index';
 import { isRecord, prop } from '../../kernel/narrow';
 import { slotName } from '../../kernel/slotAttrs';
@@ -119,8 +121,9 @@ function entryExports(root: string) {
     for (const symbol of file.getExportSymbols()) {
       const target = symbol.isAlias() ? symbol.getAliasedSymbolOrThrow() : symbol;
       const decl = target.getDeclarations()[0];
-      if (decl && !found.has(symbol.getName()))
+      if (decl && !found.has(symbol.getName())) {
         found.set(symbol.getName(), { symbol, decl, entry });
+      }
     }
   }
   return found;
@@ -142,8 +145,9 @@ function propertiesOf(type: Type): MorphSymbol[] {
     for (const property of member.getProperties()) {
       if (docOf(property).tags.has('internal')) continue;
       const known = byName.get(property.getName());
-      if (!known || (!docOf(known).text && docOf(property).text))
+      if (!known || (!docOf(known).text && docOf(property).text)) {
         byName.set(property.getName(), property);
+      }
     }
   }
   return [...byName.values()];
@@ -171,8 +175,13 @@ function reasonsOf(options: Type | undefined, at: Node): string[] {
             .getTypeAtLocation(at)
             .getProperty('reason')
             ?.getTypeAtLocation(at);
-          for (const literal of reason?.isUnion() ? reason.getUnionTypes() : reason ? [reason] : [])
+          for (const literal of reason?.isUnion()
+            ? reason.getUnionTypes()
+            : reason
+              ? [reason]
+              : []) {
             if (literal.isStringLiteral()) reasons.add(String(literal.getLiteralValue()));
+          }
         }
       }
     }
@@ -236,8 +245,9 @@ function signatureOf(name: string, decl: Node): string {
     return clip(oneLine(head.replace(/^export\s+/, '')));
   }
   // A type is its whole text: a clipped union hides the members a reader picks from.
-  if (decl.isKind(SyntaxKind.TypeAliasDeclaration))
+  if (decl.isKind(SyntaxKind.TypeAliasDeclaration)) {
     return oneLine(code(decl.getText()).replace(/^export\s+/, ''));
+  }
   const typeNode = decl.asKind(SyntaxKind.VariableDeclaration)?.getTypeNode();
   const type = typeNode ? typeNode.getText() : decl.getType().getText(decl);
   return clip(oneLine(`const ${name}: ${type}`));
@@ -291,15 +301,17 @@ export function missingDocs(root: string): string[] {
     if (!docOf(symbol).text) missing.push(`${file}: ${name} has no summary`);
     const { options } = primitiveTypes(decl);
     for (const option of options ? propertiesOf(options) : []) {
-      if (!docOf(option).text)
+      if (!docOf(option).text) {
         missing.push(`${file}: ${name} option ${option.getName()} has no doc`);
+      }
     }
   }
   for (const [file, members] of behaviorModules(root, exports)) {
     const [first] = members;
     if (!first) continue;
-    if (!headerOf(first[1].decl) && !docOf(first[1].symbol).text)
+    if (!headerOf(first[1].decl) && !docOf(first[1].symbol).text) {
       missing.push(`${rel(root, file)}: no header comment`);
+    }
   }
   return missing.sort();
 }
@@ -358,7 +370,7 @@ function runtimePrimitive(value: unknown) {
   const config = prop(value, 'config');
   const slots = prop(config, 'slots');
   if (!isRecord(value) || typeof name !== 'string' || !isRecord(schema) || !isRecord(slots)) {
-    return undefined;
+    return;
   }
   return { key: value, name, schema, slots, agent: prop(config, 'agent') };
 }
@@ -372,8 +384,9 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
   // The name `/react` exports each generated part under: its displayName follows the DS data-slot
   // (`TreeViewRoot`), the export may not (`TreeRoot`). A part `/react` re-wraps keeps no name.
   const exportName = new Map<unknown, string>();
-  for (const [key, value] of Object.entries(react))
+  for (const [key, value] of Object.entries(react)) {
     if (!exportName.has(value)) exportName.set(value, key);
+  }
   const primitives: PrimitiveDoc[] = [];
   for (const [name, { symbol, decl }] of primitiveExports(exports)) {
     const primitive = runtimePrimitive(prop(core, name));

@@ -1,4 +1,3 @@
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   ToggleGroupItem,
   ToggleGroupRoot,
@@ -10,6 +9,7 @@ import {
   ToolbarRoot,
   ToolbarSeparator,
 } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 const meta = {
   title: 'Behaviors/Primitives/Toolbar',

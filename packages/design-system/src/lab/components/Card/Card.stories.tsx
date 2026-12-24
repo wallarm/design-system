@@ -1,6 +1,8 @@
 import { type MouseEvent, useState } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import { Badge } from '../../../components/Badge';
 import * as DSCodeSnippet from '../../../components/CodeSnippet';
 import { HStack, VStack } from '../../../components/Stack';

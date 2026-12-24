@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import type { PositionOptions } from '@wallarm-org/behaviors';
+
 import { Text } from '../../../components/Text';
 import { cn } from '../../../utils/cn';
 import { type DurationValue, describeDuration, toDurationMs } from '../../../utils/formatDuration';

@@ -1,8 +1,10 @@
 // The DS Selection stories (components/Selection/Selection.stories.tsx) on the lab twin, for the
 // scenario tests; each one shows the DS story of the same name below it.
 import { useEffect, useState } from 'react';
-import { fn } from 'storybook/test';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import { Badge } from '../../../components/Badge';
 import * as DSBulkBar from '../../../components/BulkBar';
 import {

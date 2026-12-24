@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+
 import { type ListItemProps, TriggerMenuList } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { menuItemClasses, menuListClasses } from './classes';
 

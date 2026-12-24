@@ -6,6 +6,7 @@
 // is our `onConnect`, which only `connect()` runs; the collapsible case runs
 // on our accordion (R292, scaffolding).
 import { describe, expect, it } from '@rstest/core';
+
 import { createController, isControllerAttached } from '../kernel/controller';
 import { definePrimitive } from '../kernel/definePrimitive';
 import { accordion } from '../primitives/accordion/accordionPrimitive';

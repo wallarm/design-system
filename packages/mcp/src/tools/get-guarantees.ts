@@ -1,4 +1,5 @@
 import type { BehaviorsMetadata, DesignSystemMetadata } from '@wallarm-org/mcp-core';
+
 import { paginate } from './format';
 import { call, findSubComponentOwner, getComponent } from './get-component';
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   type ChangeDetails,
   createChange,
@@ -9,6 +9,8 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cardRecipe, cn, focusRingClasses } from '../../../../recipes';
 
 // The primitives of the "createLasso" page, as the page writes them: a grid of files whose
@@ -149,7 +151,7 @@ export default meta;
 // edge; `touch-none select-none` keep a drag from scrolling the page or selecting text.
 const surface = cn(
   cardRecipe({ color: 'secondary', interactive: false, disabled: false }),
-  'relative min-w-0 touch-none select-none p-16',
+  'relative min-w-0 touch-none p-16 select-none',
 );
 const fileGrid = cn(surface, 'grid w-[480px] max-w-full grid-cols-4 gap-16');
 // A file is an interactive DS Card: brand when selected, a strong border while the rectangle

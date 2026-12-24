@@ -1,5 +1,7 @@
 import { type ComponentProps, use } from 'react';
+
 import { TestIdProvider, useTestId } from '@wallarm-org/behaviors/react';
+
 import { cn } from '../../../recipes';
 import { AttackLogRowContext } from './AttackLogContext';
 import { rowClasses } from './classes';

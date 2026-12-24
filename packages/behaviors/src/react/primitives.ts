@@ -542,11 +542,7 @@ export {
   ToastTitle,
   useToastRegionState,
 } from './parts/toast/ToastRegion';
-export {
-  Icon as ToggleIcon,
-  Root as ToggleRoot,
-  useToggleState,
-} from './parts/toggle/Toggle';
+export { Icon as ToggleIcon, Root as ToggleRoot, useToggleState } from './parts/toggle/Toggle';
 export {
   Item as ToggleGroupItem,
   ItemIcon as ToggleGroupItemIcon,

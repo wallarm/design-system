@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { bindSizeHandle } from '@wallarm-org/behaviors';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { cn } from '../../../../recipes';
 
 // The example of the "bindSizeHandle" page: a side panel sized by its edge.
