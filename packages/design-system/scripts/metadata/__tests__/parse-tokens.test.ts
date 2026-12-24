@@ -70,4 +70,18 @@ describe('parseTokens', () => {
       expect(cat.description).toBeDefined();
     }
   });
+
+  it('reads motion roles from the static theme without including recipe overrides', () => {
+    const motion = result.find(c => c.name === 'motion');
+    expect(motion?.tokens).toContainEqual({ name: '--transition-duration-popup', value: '150ms' });
+    expect(motion?.tokens).toContainEqual({
+      name: '--transition-duration-popup-exit',
+      value: '120ms',
+    });
+    expect(motion?.tokens).toContainEqual({
+      name: '--ease-panel',
+      value: 'cubic-bezier(0.2, 0.4, 0.2, 1)',
+    });
+    expect(motion?.tokens.some(t => t.name.startsWith('--ds-motion'))).toBe(false);
+  });
 });

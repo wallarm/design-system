@@ -2,6 +2,8 @@
 
 Step-by-step guide for creating new components in Wallarm Design System.
 
+For transitions and feedback, follow the [Motion foundation](../src/guidelines/foundations/motion.md): role tokens, shorter exits and reduced motion.
+
 ## File Structure
 
 All components live in `packages/design-system/src/components/`. The structure depends on component complexity:
