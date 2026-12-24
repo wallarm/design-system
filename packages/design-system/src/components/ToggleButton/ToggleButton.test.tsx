@@ -4,6 +4,20 @@ import { userEvent } from '@testing-library/user-event';
 
 import { ToggleButton } from './ToggleButton';
 
+describe('Transitions', () => {
+  it.each([false, true])('transitions the ghost background when active is %s', active => {
+    render(
+      <ToggleButton data-testid='toggle' variant='ghost' active={active}>
+        Wrap
+      </ToggleButton>,
+    );
+
+    expect(screen.getByTestId('toggle')).toHaveClass(
+      'transition-[color,background-color,border-color,box-shadow,opacity]',
+    );
+  });
+});
+
 describe('Attribute pass-through', () => {
   it('forwards data-analytics-id to the <button>', () => {
     render(<ToggleButton data-analytics-id='TOGGLE_WRAP'>Wrap</ToggleButton>);
