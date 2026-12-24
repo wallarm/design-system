@@ -2,15 +2,19 @@ import { type FC, type PointerEvent, type ReactNode, useEffect, useRef, useState
 
 import { Popover as ArkUiPopover } from '@ark-ui/react/popover';
 
+import { MOTION_DURATION_MS } from '../../theme/motion';
+import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { PopoverContent } from '../Popover/PopoverContent';
+import { tableOfContentsViewVariants } from './classes';
 import { TableOfContentsContext } from './TableOfContentsContext';
 
-const OPEN_DELAY = 100;
-const CLOSE_DELAY = 300;
+const OPEN_DELAY = MOTION_DURATION_MS.press;
+const CLOSE_DELAY = MOTION_DURATION_MS.sheet;
 const POPOVER_WIDTH = '220px';
 
 interface TableOfContentsMinimizedProps {
+  active: boolean;
   /** Id of the header row with the expand button — the popover anchors under it. */
   anchorId: string;
   /** Accessible name of the popover. */
@@ -22,6 +26,7 @@ interface TableOfContentsMinimizedProps {
 
 /** Dashes plus the popover that opens over them: hover (mouse) or tap (touch / pen). */
 export const TableOfContentsMinimized: FC<TableOfContentsMinimizedProps> = ({
+  active,
   anchorId,
   label,
   value,
@@ -35,16 +40,18 @@ export const TableOfContentsMinimized: FC<TableOfContentsMinimizedProps> = ({
   const dashesTestId = useTestId('dashes');
   const popoverTestId = useTestId('popover');
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => clearTimeout(timer.current), [active]);
+
+  if (!active && open) setOpen(false);
 
   const setOpenNow = (next: boolean) => {
     clearTimeout(timer.current);
-    setOpen(next);
+    setOpen(active && next);
   };
 
   const setOpenLater = (next: boolean, delay: number) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(next), delay);
+    if (active) timer.current = setTimeout(() => setOpen(next), delay);
   };
 
   const handleOpenChange = (details: ArkUiPopover.OpenChangeDetails) => setOpenNow(details.open);
@@ -86,13 +93,18 @@ export const TableOfContentsMinimized: FC<TableOfContentsMinimizedProps> = ({
       <div
         ref={setDashes}
         aria-hidden
+        inert={!active}
         data-slot='table-of-contents-dashes'
         data-testid={dashesTestId}
         onPointerDown={handlePointerDown}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
         onClick={handleDashesClick}
-        className='flex min-h-0 cursor-pointer flex-col overflow-hidden px-4 pb-4'
+        className={cn(
+          'flex min-h-0 w-48 cursor-pointer flex-col overflow-hidden px-4 pb-4',
+          tableOfContentsViewVariants({ visible: active }),
+          !active && 'absolute top-0 left-0',
+        )}
       >
         <TableOfContentsContext value={{ value, onValueChange, mode: 'dash' }}>
           {children}

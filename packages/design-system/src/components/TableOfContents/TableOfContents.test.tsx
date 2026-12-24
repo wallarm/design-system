@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 
 import { describe, expect, it, rs } from '@rstest/core';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { TableOfContents, TableOfContentsItem, type TableOfContentsProps } from '.';
@@ -133,6 +133,27 @@ describe('TableOfContents', () => {
     }
   });
 
+  it('keeps each marker mounted when the active item changes', () => {
+    const { rerender } = render(
+      <TableOfContents value='a'>
+        <TableOfContentsItem value='a'>A</TableOfContentsItem>
+        <TableOfContentsItem value='b'>B</TableOfContentsItem>
+      </TableOfContents>,
+    );
+    const firstMarker = link('A').firstElementChild;
+    const secondMarker = link('B').firstElementChild;
+    rerender(
+      <TableOfContents value='b'>
+        <TableOfContentsItem value='a'>A</TableOfContentsItem>
+        <TableOfContentsItem value='b'>B</TableOfContentsItem>
+      </TableOfContents>,
+    );
+    expect(link('A').firstElementChild).toBe(firstMarker);
+    expect(link('B').firstElementChild).toBe(secondMarker);
+    expect(firstMarker).toHaveClass('opacity-0');
+    expect(secondMarker).toHaveClass('opacity-100');
+  });
+
   it('level 2 item carries data-level="2"', () => {
     renderToc();
     expect(link('Critical')).toHaveAttribute('data-level', '2');
@@ -180,11 +201,13 @@ describe('TableOfContents', () => {
     await userEvent.click(screen.getByTestId('toc--toggle'));
     expect(onViewChange).toHaveBeenCalledExactlyOnceWith('minimized');
     expect(screen.getByTestId('toc')).toHaveAttribute('data-view', 'full');
-    rerender(
-      <TableOfContents data-testid='toc' view='minimized' onViewChange={onViewChange}>
-        <TableOfContentsItem value='a'>A</TableOfContentsItem>
-      </TableOfContents>,
-    );
+    await act(async () => {
+      rerender(
+        <TableOfContents data-testid='toc' view='minimized' onViewChange={onViewChange}>
+          <TableOfContentsItem value='a'>A</TableOfContentsItem>
+        </TableOfContents>,
+      );
+    });
     expect(screen.getByTestId('toc')).toHaveAttribute('data-view', 'minimized');
   });
 
@@ -362,9 +385,36 @@ describe('TableOfContents — minimized', () => {
     expect(popover()).toBeInTheDocument();
   });
 
-  it('toggle from minimized back to full keeps aria-current on the same item', () => {
+  it('toggle from minimized back to full keeps aria-current on the same item', async () => {
     renderMinimized();
     fireEvent.click(screen.getByTestId('toc--toggle'));
+    await settle();
     expect(screen.getByRole('link', { current: 'location' })).toHaveTextContent('Findings');
+  });
+
+  it('expanding cancels a pending hover open and keeps the hidden dashes inert', async () => {
+    renderMinimized();
+    hover(dashes());
+    await advance(50);
+    fireEvent.click(screen.getByTestId('toc--toggle'));
+    await settle();
+    await advance(500);
+    expect(dashes()).toHaveAttribute('inert');
+    expect(popover()).toBeNull();
+    fireEvent.click(screen.getByTestId('toc--toggle'));
+    await settle();
+    expect(dashes()).not.toHaveAttribute('inert');
+    expect(popover()).toBeNull();
+  });
+
+  it('expanding dismisses the popover and does not reopen it on the next minimize', async () => {
+    renderMinimized();
+    await openByTap();
+    fireEvent.click(screen.getByTestId('toc--toggle'));
+    await settle();
+    expect(popover()).toBeNull();
+    fireEvent.click(screen.getByTestId('toc--toggle'));
+    await settle();
+    expect(popover()).toBeNull();
   });
 });

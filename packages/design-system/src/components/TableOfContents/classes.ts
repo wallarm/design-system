@@ -20,7 +20,7 @@ export const tableOfContentsItemVariants = cva(
 
 /** Minimized-view dash: a 2px bar, long for level 1, short for level 2, longest and dark when active. */
 export const tableOfContentsDashVariants = cva(
-  'relative block h-14 w-full before:absolute before:top-6 before:left-4 before:h-2 before:rounded-2',
+  'relative block h-14 w-full before:absolute before:top-6 before:left-4 before:h-2 before:rounded-2 before:transition-[width,background-color] before:duration-fast before:ease-out motion-reduce:before:transition-colors',
   {
     variants: {
       level: { 1: '', 2: '' },
@@ -36,3 +36,17 @@ export const tableOfContentsDashVariants = cva(
     defaultVariants: { level: 1, active: false },
   },
 );
+
+/** Opacity-only Presence surface; the closed hold retains outgoing rows through the fade. */
+export const tableOfContentsListVariants = cva(
+  'motion-popup [--ds-motion-enter:var(--transition-duration-fade)] [--ds-motion-exit:var(--transition-duration-fade-exit)] [--ds-motion-scale:1]',
+);
+
+export const tableOfContentsViewVariants = cva('transition-[opacity,visibility] ease-out', {
+  variants: {
+    visible: {
+      true: 'visible opacity-100 duration-fade',
+      false: 'invisible opacity-0 duration-fade-exit',
+    },
+  },
+});
