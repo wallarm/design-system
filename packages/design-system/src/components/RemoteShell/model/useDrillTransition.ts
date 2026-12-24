@@ -1,10 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { MOTION_DURATION_MS } from '../../../theme/motion';
 import { prefersReducedMotion } from '../../../utils/prefersReducedMotion';
 import type { NavStackEntry } from './types';
 
-export const DRILL_ANIMATION_DURATION = '220ms';
-export const DRILL_ANIMATION_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
+export const DRILL_ANIMATION_MS = MOTION_DURATION_MS.panel;
 
 export interface DrillTransition {
   fromLevel: number;
@@ -38,17 +38,27 @@ export const useDrillTransition = (
     if (prefersReducedMotion() || previous.scope !== scope) {
       setTransition(null);
     } else if (previous.drillLevel !== drillLevel) {
-      setTransition({
-        fromLevel: previous.drillLevel,
-        direction: drillLevel > previous.drillLevel ? 'forward' : 'backward',
-        fromNavStack: previous.navStack,
-        scope,
-      });
+      setTransition(
+        current =>
+          current ?? {
+            fromLevel: previous.drillLevel,
+            direction: drillLevel > previous.drillLevel ? 'forward' : 'backward',
+            fromNavStack: previous.navStack,
+            scope,
+          },
+      );
     }
     previousRef.current = { drillLevel, navStack, scope };
   }, [drillLevel, navStack, scope]);
 
   const clearTransition = () => setTransition(null);
+
+  useEffect(() => {
+    if (!transition) return;
+    // Detached or hidden panels may never deliver animationend.
+    const timer = setTimeout(clearTransition, DRILL_ANIMATION_MS + MOTION_DURATION_MS.fade);
+    return () => clearTimeout(timer);
+  }, [transition]);
 
   // A transition captured for another scope is dropped in the very render the scope
   // changes, before the layout effect above clears it.

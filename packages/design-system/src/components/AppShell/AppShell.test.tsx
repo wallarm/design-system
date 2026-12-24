@@ -2,10 +2,10 @@ import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { MOTION_DURATION_MS } from '../../theme/motion';
 import { AppShell } from './AppShell';
 import { AppShellAside } from './AppShellAside';
 import { AppShellRemote } from './AppShellRemote';
-import { ASIDE_SLIDE_EASE, ASIDE_SLIDE_MS } from './constants';
 
 describe('AppShell ambient', () => {
   it('renders the Frame ambient layer by default, hidden from assistive tech', () => {
@@ -116,8 +116,10 @@ describe('AppShellAside', () => {
     );
 
     const shell = screen.getByTestId('shell');
-    expect(shell.style.getPropertyValue('--app-shell-aside-duration')).toBe(`${ASIDE_SLIDE_MS}ms`);
-    expect(shell.style.getPropertyValue('--app-shell-aside-ease')).toBe(ASIDE_SLIDE_EASE);
+    expect(shell.style.getPropertyValue('--app-shell-aside-duration')).toBe(
+      `${MOTION_DURATION_MS.sheet}ms`,
+    );
+    expect(shell.style.getPropertyValue('--app-shell-aside-ease')).toBe('var(--ease-panel)');
   });
 
   it('sizes the panel from --app-shell-aside-width, which the shell className overrides', () => {
@@ -200,6 +202,8 @@ describe('AppShellAside', () => {
 
     const shell = screen.getByTestId('shell');
     expect(shell.style.minWidth).toBe('1024px');
-    expect(shell.style.getPropertyValue('--app-shell-aside-duration')).toBe(`${ASIDE_SLIDE_MS}ms`);
+    expect(shell.style.getPropertyValue('--app-shell-aside-duration')).toBe(
+      `${MOTION_DURATION_MS.sheet}ms`,
+    );
   });
 });

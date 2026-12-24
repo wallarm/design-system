@@ -45,6 +45,11 @@ SplashScreen has nothing to operate, and it announces only its progress bar.
 
 ## Related
 
+The entrance and shrink use `reveal` timing (400ms); the outgoing content uses
+`reveal-exit` (250ms). With no shrink target, content stays mounted until its fade
+finishes. Reduced motion settles the phase immediately without waiting for a
+transition event. The revealed children use an opacity fade; auto height is not animated.
+
 - `AppShell`: the frame of the app, with its own first-load reveal.
 - `Loader`: a short wait inside the app.
 - `Skeleton`: a page loading its layout.
