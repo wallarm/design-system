@@ -6,7 +6,7 @@ export const buttonBaseVariants = cva(
   cn(
     'min-w-0 shrink-0 items-center justify-center rounded-8',
     'font-sans text-sm font-medium whitespace-nowrap',
-    'cursor-pointer overflow-hidden transition-[color,border,box-shadow,opacity]',
+    'cursor-pointer overflow-hidden transition-[color,background-color,border-color,box-shadow,opacity]',
     'focus-visible:ring-3 focus-visible:outline-none',
     'data-[focus=true]:ring-3 data-[focus=true]:outline-none',
     '[&_svg]:pointer-events-none [&_svg]:icon-md [&_svg]:shrink-0',

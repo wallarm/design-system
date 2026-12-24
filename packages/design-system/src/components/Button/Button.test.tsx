@@ -1,7 +1,24 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 
-import { Button } from './Button';
+import { Button, type ButtonProps } from './Button';
+
+describe('Transitions', () => {
+  it.each<ButtonProps['variant']>(['ghost', 'secondary'])(
+    'transitions the background along with the other emphasis properties for %s buttons',
+    variant => {
+      render(
+        <Button data-testid='button' variant={variant}>
+          Save
+        </Button>,
+      );
+
+      expect(screen.getByTestId('button')).toHaveClass(
+        'transition-[color,background-color,border-color,box-shadow,opacity]',
+      );
+    },
+  );
+});
 
 describe('Attribute pass-through', () => {
   it('forwards arbitrary data-* to the click target', () => {

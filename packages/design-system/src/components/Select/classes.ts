@@ -23,7 +23,7 @@ export const selectFooterVariants = cva('shrink-0 border-t', {
 export const selectInputVariants = cva(
   [
     // Layout & container
-    'flex w-fit items-center gap-4 rounded-8 border bg-component-input-bg pr-12 shadow-xs transition-[colors,border,box-shadow]',
+    'flex w-fit items-center gap-4 rounded-8 border bg-component-input-bg pr-12 shadow-xs transition-[color,border-color,box-shadow]',
 
     // Typography
     'font-sans text-sm text-text-primary placeholder:text-text-secondary',
