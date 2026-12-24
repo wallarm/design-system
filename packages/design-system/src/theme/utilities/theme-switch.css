@@ -1,0 +1,10 @@
+/* ThemeProvider holds this attribute until the next frame. Include pseudo-elements
+   so hover overlays and other generated decorations switch palettes together. */
+html[data-theme-changing],
+html[data-theme-changing]::before,
+html[data-theme-changing]::after,
+html[data-theme-changing] *,
+html[data-theme-changing] *::before,
+html[data-theme-changing] *::after {
+    transition: none !important;
+}
