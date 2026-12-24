@@ -44,7 +44,7 @@ export const Link: FC<LinkProps> = ({
       className={cn(linkVariants({ type, size, weight, disabled }), className)}
     >
       <Slot {...props} ref={ref}>
-        {/* biome-ignore lint/a11y/useValidAnchor: the consumer's href lands through the part. */}
+        {/* oxlint-disable-next-line jsx-a11y/anchor-is-valid -- the consumer's href lands through the Slot */}
         {asChild ? children : <a>{children}</a>}
       </Slot>
     </ButtonRoot>

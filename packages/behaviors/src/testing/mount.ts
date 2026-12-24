@@ -112,29 +112,34 @@ function holdTestingStyle(doc: Document): () => void {
   };
 }
 
+// Shown unless it or an ancestor is hidden, not displayed or invisible.
+function shown(el: Element): boolean {
+  if (!el.isConnected) {
+    return false;
+  }
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    if (node instanceof HTMLElement && node.hidden) {
+      return false;
+    }
+    const style = getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden') {
+      return false;
+    }
+  }
+  return true;
+}
+
 // What a DOM made for tests leaves out that primitives call: animations, which
 // it never runs, visibility, which it can't compute without layout, and hit
 // testing, answered from the boxes parts are given.
 function fillGaps(doc: Document) {
   // Optional here: a test DOM may lack them.
-  const proto: Partial<Pick<Element, 'getAnimations' | 'checkVisibility'>> = Element.prototype;
+  const proto: Partial<Pick<Element, 'getAnimations' | 'checkVisibility' | 'scrollIntoView'>> =
+    Element.prototype;
   proto.getAnimations ??= () => [];
-  Element.prototype.scrollIntoView ??= () => undefined;
-  // Shown unless it or an ancestor is hidden, not displayed or invisible.
+  proto.scrollIntoView ??= () => undefined;
   proto.checkVisibility ??= function (this: Element) {
-    if (!this.isConnected) {
-      return false;
-    }
-    for (let node: Element | null = this; node; node = node.parentElement) {
-      if (node instanceof HTMLElement && node.hidden) {
-        return false;
-      }
-      const style = getComputedStyle(node);
-      if (style.display === 'none' || style.visibility === 'hidden') {
-        return false;
-      }
-    }
-    return true;
+    return shown(this);
   };
   // Ours: over a stub a setup file left, like `() => []`, too; never over a browser's own.
   const native: Partial<Pick<Document, 'elementsFromPoint'>> = Document.prototype;
@@ -199,10 +204,12 @@ function writeAttrs(el: HTMLElement, next: Attrs, last: Attrs) {
     }
     const attr = domName(name);
     const enumerated = /^(aria|data)-/.test(attr);
+    // As React writes it: an object anywhere but `style` turns into its default string.
+    const text = typeof value === 'object' ? '[object Object]' : String(value ?? '');
     if (value === undefined || (value === false && !enumerated)) el.removeAttribute(attr);
-    else el.setAttribute(attr, value === true && !enumerated ? '' : String(value));
-    if (el instanceof HTMLInputElement && name === 'value' && el.value !== String(value ?? '')) {
-      el.value = String(value ?? '');
+    else el.setAttribute(attr, value === true && !enumerated ? '' : text);
+    if (el instanceof HTMLInputElement && name === 'value' && el.value !== text) {
+      el.value = text;
     }
   }
 }
@@ -264,7 +271,7 @@ export interface Mounted<S, A, O = Record<string, unknown>> {
   /** Renders again with these options over the current ones, as a framework does after its first render. */
   rerender(options: Partial<O>): void;
   /** Unbinds every part, disconnects the instance and removes the markup. */
-  unmount(): void;
+  unmount: () => void;
 }
 
 interface Entry {
@@ -380,6 +387,7 @@ function mount<O, S, A>(
     const given = Object.fromEntries(extra);
     // React keys a part by its `value` or `id` prop, declared with `slotProps` or not.
     const ownKey = root ? undefined : (props.value ?? props.id ?? given.value ?? given.id);
+    // oxlint-disable-next-line typescript/no-base-to-string -- keyed as `createParts` keys it: React's String() of the prop
     const key = ownKey === undefined ? undefined : String(ownKey);
     const view = (): SlotView<A> => ({ id: committedId, key, props, api });
     const read = () => slotAttrs(primitive.name, slot, def, state(), view(), given);
@@ -418,8 +426,7 @@ function mount<O, S, A>(
         add('click', onChange);
       }
     }
-    const { press } = def;
-    if (press) {
+    if (def.press) {
       let armed = false;
       const ownPress = (event: Event, name: string) =>
         !ignoredKey(event) &&
@@ -427,7 +434,8 @@ function mount<O, S, A>(
         event.key === name &&
         event.target === el &&
         !activatesOn(el, name);
-      const pressed = (event: Event) => press(context(), isPressEvent(event) ? event : undefined);
+      const pressed = (event: Event) =>
+        def.press?.(context(), isPressEvent(event) ? event : undefined);
       add('click', pressed);
       // Enter presses on keydown, Space on keyup (its keydown is prevented so the page doesn't scroll).
       add('keydown', event => {

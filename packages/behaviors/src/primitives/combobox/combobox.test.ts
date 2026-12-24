@@ -476,12 +476,11 @@ describe('highlight', () => {
   });
 
   test('autoHighlight highlights the match for a controlled query once it arrives', async () => {
-    let view: ReturnType<typeof combo> | undefined;
-    view = combo({
+    const view: ReturnType<typeof combo> = combo({
       items: ['Apple', 'Banana', 'Blueberry'],
       autoHighlight: true,
       query: '',
-      onQueryChange: next => queueMicrotask(() => view?.rerender({ query: next })),
+      onQueryChange: next => queueMicrotask(() => view.rerender({ query: next })),
     });
     await view.type('b');
     await settle();

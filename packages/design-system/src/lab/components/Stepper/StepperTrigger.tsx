@@ -33,7 +33,6 @@ export const StepperTrigger: FC<StepperTriggerProps> = ({
   const { triggerId } = useStepperRootContext('StepperTrigger');
   const testId = useTestId('trigger', testIdProp);
   if (process.env.NODE_ENV !== 'production' && rest.id !== undefined) {
-    // biome-ignore lint/suspicious/noConsole: dev-only authoring guard (matches the DS Stepper).
     console.warn(
       `[Stepper] id="${rest.id}" on StepperTrigger: set the root \`id\`; the trigger ids derive from it, or StepperContent's aria-labelledby points at nothing.`,
     );

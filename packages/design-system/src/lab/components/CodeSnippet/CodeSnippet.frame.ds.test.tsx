@@ -16,7 +16,7 @@ import { CodeSnippetRoot } from './CodeSnippetRoot';
 const copyText = rs.fn((_text: string) => Promise.resolve());
 
 beforeEach(() => {
-  rs.stubGlobal('navigator', { ...navigator, clipboard: { writeText: copyText } });
+  rs.stubGlobal('navigator', { clipboard: { writeText: copyText } });
 });
 
 const makeCode = (lineCount: number) =>

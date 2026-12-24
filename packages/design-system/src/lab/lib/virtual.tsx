@@ -54,22 +54,21 @@ export function useVirtualWindows<V extends string | null>(
 /** @internal A dev warning, once per mount while `on` holds. */
 export function useDevWarning(on: boolean, message: string) {
   useEffect(() => {
-    // biome-ignore lint/suspicious/noConsole: dev-only authoring guard
     if (process.env.NODE_ENV !== 'production' && on) console.warn(message);
   }, [on, message]);
 }
 
 interface VirtualRowsProps extends Required<VirtualOptions> {
   count: number;
-  keyAt(index: number): string;
+  keyAt: (index: number) => string;
   /** Rows rendered wherever the scroller is: the highlight, the tab stop, an opener (R89). */
-  keep(): number[];
+  keep: () => number[];
   /** The element the virtualizer's `connect` binds to. */
   scroller: HTMLElement | null;
   /** Each row's box beyond its place; `pb-1` makes a list's `gap-1` part of the pitch (R93). */
   rowClassName?: string;
   /** With `findable`, row `index`'s label: what find in page matches while the row is out of view. */
-  findableAt?(index: number): string;
+  findableAt?: (index: number) => string;
   /**
    * A row. With `findable` (and `findableAt`), `text` is the ref of the row's label element, which
    * renders empty: the virtualizer fills it, so a match highlights the row's own text (R111).
@@ -137,9 +136,10 @@ export function VirtualRows({
   // The count `size` holds: the virtualizer reads a new `count` only in the refresh below.
   const [sized, setSized] = useState(count);
   // R90: the rows changed without a scroll (a search, an open branch, a new highlight to keep).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the inputs are what re-reads the list
+  // The inputs are what re-reads the list.
   useLayoutEffect(() => {
     virtualizer.refresh();
+    // oxlint-disable-next-line react/set-state-in-effect -- the count follows the external virtualizer's refresh, so the next render reads the size it measured
     setSized(count);
   }, [virtualizer, count, keyAt, keep, margin]);
   useEffect(() => {

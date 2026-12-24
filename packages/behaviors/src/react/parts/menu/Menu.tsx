@@ -4,7 +4,7 @@ import { formatShortcut } from '../../../behaviors/focus-and-keys/shortcut';
 import { changeDetails } from '../../../kernel/changeDetails';
 import type { ChangeDetails } from '../../../kernel/types';
 import { type MenuInternals, menu } from '../../../primitives/menu/menuPrimitive';
-import { createParts, type PartProps, usePart } from '../../createParts';
+import { createParts, usePart } from '../../createParts';
 import { type LayerParent, LayerParentContext, useLayerParent } from '../../LayerParentContext';
 
 const parts = createParts(menu, {

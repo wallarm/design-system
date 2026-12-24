@@ -142,7 +142,7 @@ describe('Look parity with components/Banner', () => {
     'Closable',
   ] as const)('%s looks the same', async name => {
     const Story = storyComponent(DsStories, name);
-    expect(await lookParity(labStory(LabStories[name]), <Story />, opts)).toBe('');
+    expect(await lookParity(labStory(Reflect.get(LabStories, name)), <Story />, opts)).toBe('');
   });
 
   it('Default (every part on) looks the same', async () => {

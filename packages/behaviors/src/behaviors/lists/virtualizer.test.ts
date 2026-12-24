@@ -199,7 +199,12 @@ describe('createVirtualizer', () => {
     Object.defineProperties(el, {
       clientHeight: { get: () => 50 },
       clientWidth: { get: () => 300 },
-      scrollLeft: { get: () => left, set: (value: number) => (left = value) },
+      scrollLeft: {
+        get: () => left,
+        set: (value: number) => {
+          left = value;
+        },
+      },
     });
     el.scrollTo = (options?: ScrollToOptions | number) => {
       if (typeof options === 'object') left = options.left ?? left;

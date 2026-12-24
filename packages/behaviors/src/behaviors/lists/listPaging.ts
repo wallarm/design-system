@@ -35,9 +35,9 @@ export function createListPaging<
   ctx: PrimitiveContext<O, S>,
   list: {
     /** How many rows the list has, growing by a page. */
-    count(): number;
+    count: () => number;
     /** The last row focus can move to. */
-    last(): string | undefined;
+    last: () => string | undefined;
     /** Whether the list pages now (a flat Tree); defaults to yes. */
     pages?(): boolean;
   },

@@ -132,7 +132,7 @@ const noSubscribe = () => () => undefined;
     const [html] = useState(() => ({
       __html: handle ? renderStaticHtml(handle.instance.store.get().value) : '',
     }));
-    // biome-ignore lint/security/noDangerouslySetInnerHtml: renderStaticHtml escapes every label and type
+    // oxlint-disable-next-line react/no-danger -- the editor is contenteditable and owned by the core; renderStaticHtml escapes every label and type
     return <EditorPart {...props} dangerouslySetInnerHTML={html} suppressHydrationWarning />;
   }
   Editor.displayName = parts.Editor.displayName;

@@ -96,7 +96,7 @@ function sharedOf(view: Window | undefined) {
     queries,
     listeners,
     notify: () => {
-      for (const listener of [...listeners]) {
+      for (const listener of Array.from(listeners)) {
         listener();
       }
     },
@@ -161,7 +161,7 @@ function createPointerKind(options: PointerKindOptions = {}) {
   const listeners = new Set<(state: PointerKindState) => void>();
   const notify = () => {
     const next = get();
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       listener(next);
     }
   };

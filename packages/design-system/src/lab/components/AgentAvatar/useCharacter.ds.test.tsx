@@ -27,12 +27,8 @@ class FakeMql extends EventTarget implements MediaQueryList {
     super();
   }
   // The deprecated listener API: the runtime uses addEventListener.
-  addListener() {
-    return;
-  }
-  removeListener() {
-    return;
-  }
+  addListener() {}
+  removeListener() {}
 }
 
 const stateOf = (c: HTMLElement) => c.querySelector('svg')?.getAttribute('data-state');
@@ -73,7 +69,9 @@ describe('AgentAvatar live', () => {
   it('plays Done in full, then shows the data state and reports the beat', () => {
     const handle = createRef<AgentAvatarHandle>();
     const ended: string[] = [];
-    const onBeatEnd = (b: string) => void ended.push(b);
+    const onBeatEnd = (b: string) => {
+      ended.push(b);
+    };
     const { container } = render(
       <AgentAvatar
         agent='tune'
@@ -183,7 +181,9 @@ describe('AgentAvatar live', () => {
   it('plays a static beat for its static length when not live', () => {
     const handle = createRef<AgentAvatarHandle>();
     const ended: string[] = [];
-    const onBeatEnd = (b: string) => void ended.push(b);
+    const onBeatEnd = (b: string) => {
+      ended.push(b);
+    };
     const { container } = render(
       <AgentAvatar agent='lens' seed='p1' size={48} handleRef={handle} onBeatEnd={onBeatEnd} />,
     );
@@ -222,7 +222,7 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
     rt.onFrame = () => {
       let running = 0;
       for (const cs of clipsOf()) {
-        for (const k of cs)
+        for (const k of cs) {
           if (k.act && !k.rel) {
             running++;
             if (!seen.has(k)) {
@@ -230,6 +230,7 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
               starts.push(t0Of(k));
             }
           }
+        }
       }
       most = Math.max(most, running);
     };
@@ -263,12 +264,13 @@ describe('AgentAvatar idle life, setup states and coverage (WDS-202)', () => {
     const seen = new Set<Clip>();
     rt.onFrame = () => {
       for (const c of rt.live) {
-        for (const k of c.clips)
+        for (const k of c.clips) {
           if (k.inv && !seen.has(k)) {
             seen.add(k);
             inviters.add(c);
             invites++;
           }
+        }
       }
     };
     advance(40_000);
@@ -447,7 +449,9 @@ describe('AgentAvatar live engine review fixes', () => {
 
   it('does not report a beat for a data state of Done or Hello', () => {
     const ended: string[] = [];
-    const onBeatEnd = (b: string) => void ended.push(b);
+    const onBeatEnd = (b: string) => {
+      ended.push(b);
+    };
     render(
       <AgentAvatar agent='tune' seed='d2' size={72} live state='done' onBeatEnd={onBeatEnd} />,
     );
@@ -542,7 +546,9 @@ describe('AgentAvatar live engine review fixes', () => {
       setAgentMotion(from);
       const handle = createRef<AgentAvatarHandle>();
       const ended: string[] = [];
-      const onBeatEnd = (b: string) => void ended.push(b);
+      const onBeatEnd = (b: string) => {
+        ended.push(b);
+      };
       const { unmount } = render(
         <AgentAvatar
           agent='tune'

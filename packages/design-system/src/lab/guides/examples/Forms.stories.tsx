@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import type { ChangeDetails, CheckboxReason, CheckedState } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
@@ -67,7 +67,7 @@ export const Submit: StoryFn<typeof meta> = () => {
   const [serverError, setServerError] = useState('');
   const [sent, setSent] = useState('');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     if (data.get('email') === TAKEN) {
@@ -75,7 +75,11 @@ export const Submit: StoryFn<typeof meta> = () => {
       setSent('');
       return;
     }
-    setSent([...data].map(([name, value]) => `${name}=${value}`).join('&'));
+    setSent(
+      [...data]
+        .map(([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`)
+        .join('&'),
+    );
   };
   const handleReset = () => {
     setServerError('');

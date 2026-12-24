@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { afterEach, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
@@ -12,7 +12,10 @@ import type { DialogApi, DialogReason } from '../dialog/dialogPrimitive';
 
 let api: DialogApi | undefined;
 function Probe() {
-  api = useDialogState((_state, instance) => instance);
+  const instance = useDialogState((_state, next) => next);
+  useEffect(() => {
+    api = instance;
+  }, [instance]);
   return null;
 }
 
@@ -149,7 +152,9 @@ let closeOwner: () => void = () => undefined;
 function Guarded() {
   const [open, setOpen] = useState(false);
   const [refused, setRefused] = useState(0);
-  closeOwner = () => setOpen(false);
+  useEffect(() => {
+    closeOwner = () => setOpen(false);
+  }, []);
   const handleOpenChange = (next: boolean) => {
     if (next) setOpen(true);
     else setRefused(count => count + 1);

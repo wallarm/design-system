@@ -177,10 +177,13 @@ function insertText(field: TextField, range: TextRange, text: string) {
   field.setSelectionRange(range.start, range.end);
   let inserted = false;
   try {
-    inserted =
-      text === '' && range.start !== range.end
-        ? field.ownerDocument.execCommand('delete', false)
-        : field.ownerDocument.execCommand('insertText', false, text);
+    if (text === '' && range.start !== range.end) {
+      // oxlint-disable-next-line typescript/no-deprecated -- the one edit a field's own undo history keeps; setRangeText below when refused
+      inserted = field.ownerDocument.execCommand('delete', false);
+    } else {
+      // oxlint-disable-next-line typescript/no-deprecated -- the one edit a field's own undo history keeps; setRangeText below when refused
+      inserted = field.ownerDocument.execCommand('insertText', false, text);
+    }
   } catch {
     // Refused: setRangeText below.
   }

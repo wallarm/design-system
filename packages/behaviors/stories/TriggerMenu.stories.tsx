@@ -59,6 +59,7 @@ export const Textarea: StoryFn<typeof meta> = () => {
     setChosen(`${details.trigger}${value} ${Object.values(details.arguments).join(' ')}`.trim());
   return (
     <TriggerMenuRoot data-testid='trigger-menu' triggers={TRIGGERS} onSelect={onSelect}>
+      {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- TriggerMenuInput renders the field this label wraps */}
       <label>
         Message (type / or @)
         <TriggerMenuInput />
@@ -99,6 +100,7 @@ const PLACES = [{ char: '#' }];
 /** The `#` trigger has no `items`, so the list shows the items composed in it: two groups with icons and a rule between them. Type `#a`: only api-gateway and attacks are left. Enter inserts the highlighted one. */
 export const ComposedItems: StoryFn<typeof meta> = () => (
   <TriggerMenuRoot data-testid='trigger-menu' triggers={PLACES}>
+    {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- TriggerMenuInput renders the field this label wraps */}
     <label>
       Note (type #)
       <TriggerMenuInput />
@@ -178,6 +180,7 @@ export const LoadingItems: StoryFn<typeof meta> = () => {
 
   return (
     <TriggerMenuRoot data-testid='trigger-menu' triggers={triggers} status={status}>
+      {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- TriggerMenuInput renders the field this label wraps */}
       <label>
         Message (type @ for a file)
         <TriggerMenuInput />

@@ -1,4 +1,4 @@
-import type { FC, FormEvent, FormHTMLAttributes, Ref } from 'react';
+import type { FC, FormHTMLAttributes, SubmitEvent, Ref } from 'react';
 
 import {
   SelectContentLevel as ContentLevelPart,
@@ -39,7 +39,7 @@ export const SelectContentLevel: FC<SelectContentLevelProps> = ({
   const api = useSelectState((_state, select) => select);
   if (!parent) return null;
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     api?.commitContent(parent, toValue(new FormData(event.currentTarget)), event.nativeEvent);
   };

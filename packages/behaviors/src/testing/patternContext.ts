@@ -111,11 +111,13 @@ function createContext(root: Element, act: Act = fn => fn()) {
       const event = new KeyboardEvent('keydown', {
         key,
         code: key,
+        // oxlint-disable-next-line typescript/no-deprecated -- 229 is the IME composition keyCode the widget must ignore; `key` has no equivalent
         keyCode: 229,
         bubbles: true,
         cancelable: true,
         composed: true,
       });
+      // oxlint-disable-next-line typescript/no-deprecated -- 229 is the IME composition keyCode the widget must ignore; `key` has no equivalent
       if (event.keyCode !== 229) Object.defineProperty(event, 'keyCode', { value: 229 });
       target.dispatchEvent(event);
       await settle();

@@ -1,14 +1,13 @@
 // The scenarios of components/Tour/Tour.e2e.ts on the lab stories, under the same titles (R364).
 import { describe, expect, it } from '@rstest/core';
-import { act, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { ofType } from '../../testing/dom';
-import { renderStory, runFor, withFakeTimers } from '../../testing/labStory';
+import { frame, renderStory, runFor, withFakeTimers } from '../../testing/labStory';
 import * as Stories from './Tour.stories';
 
 const content = () => screen.queryByTestId('tour--content');
-const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 const shows = async (text: string) => {
   await waitFor(() => expect(content()).toHaveTextContent(text));
   expect(content()).toBeVisible();

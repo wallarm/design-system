@@ -55,7 +55,6 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
       const key = row.item.value;
       if (roving.focus(key)) return key;
     }
-    return;
   }
 
   function handle(event: KeyboardEvent, key: string): string | undefined {

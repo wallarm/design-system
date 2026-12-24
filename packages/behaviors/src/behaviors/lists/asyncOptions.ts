@@ -72,20 +72,20 @@ export type AsyncOptionsLoad<Item> = (
 /** @experimental */
 export interface AsyncOptions<Item> {
   /** The current items, text and status. A new object after each change. */
-  getState(): AsyncOptionsState<Item>;
+  getState: () => AsyncOptionsState<Item>;
   /** Runs `listener` after every change. Returns an unsubscribe. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /**
    * Loads for new text once typing pauses, replacing any load still running. Text an input method
    * is still composing, with `details.composing`, waits until it's committed. Text a choice or a
    * close puts in the field, by `details.reason`, loads the full list. Pass a combobox's
    * `onQueryChange` details straight through.
    */
-  setQuery(query: string, details?: { composing?: boolean; reason?: string }): void;
+  setQuery: (query: string, details?: { composing?: boolean; reason?: string }) => void;
   /** Loads the current text again, now, from page 0. */
-  reload(): void;
+  reload: () => void;
   /** Loads the next page and appends it, when `load` said there's more. After a failed page 0 it retries page 0. */
-  loadMore(): void;
+  loadMore: () => void;
   /** Stops any pending or running load. */
   cancel(): void;
 }

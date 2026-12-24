@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -548,7 +548,7 @@ export const MinMaxWidth: Story = () => {
             <p className='sb-annotation mb-8'>
               200px container — holds its 256px minimum and overflows
             </p>
-            <div className={`w-[200px] ${dsEdge}`}>
+            <div className={DS.cn('w-[200px]', dsEdge)}>
               <DS.Alert color='info'>
                 <DS.AlertIcon />
                 <DS.AlertContent>
@@ -559,7 +559,7 @@ export const MinMaxWidth: Story = () => {
           </div>
           <div>
             <p className='sb-annotation mb-8'>600px container — fills it</p>
-            <div className={`w-[600px] ${dsEdge}`}>
+            <div className={DS.cn('w-[600px]', dsEdge)}>
               <DS.Alert color='warning'>
                 <DS.AlertIcon />
                 <DS.AlertContent>
@@ -578,7 +578,7 @@ export const MinMaxWidth: Story = () => {
           </div>
           <div className='overflow-x-auto'>
             <p className='sb-annotation mb-8'>1100px container — stops at the 980px ceiling</p>
-            <div className={`w-[1100px] ${dsEdge}`}>
+            <div className={DS.cn('w-[1100px]', dsEdge)}>
               <DS.Alert color='primary'>
                 <DS.AlertIcon />
                 <DS.AlertContent>
@@ -598,7 +598,7 @@ export const MinMaxWidth: Story = () => {
             <p className='sb-annotation mb-8'>
               600px container — maxWidth 500 brings the ceiling down
             </p>
-            <div className={`w-[600px] ${dsEdge}`}>
+            <div className={DS.cn('w-[600px]', dsEdge)}>
               <DS.Alert color='success' maxWidth={500}>
                 <DS.AlertIcon />
                 <DS.AlertContent>

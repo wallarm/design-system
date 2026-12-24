@@ -65,6 +65,7 @@ const PARITY = {
 // kernel writes `button` (lab/components/Button/Button.test.tsx). Every other unslotted <button> is the same
 // DS markup on both sides, so naming them all `button` pairs the halves without hiding anything.
 const slotButtons = async () => {
+  // oxlint-disable-next-line wds/no-data-slot-locator -- writes the slot lookParity pairs by, nothing is located for an assertion
   for (const el of document.body.querySelectorAll('button:not([data-slot]):not([data-part])')) {
     el.setAttribute('data-slot', 'button');
   }
@@ -118,8 +119,9 @@ describe('Public API', () => {
       'useWallyComposerContext',
       'WallyComposerProvider',
     ] as const;
-    for (const name of same) expect(LabIndex[name]).toBe(DsIndex[name]);
     const lab: Record<string, unknown> = LabIndex;
+    const dsIndex: Record<string, unknown> = DsIndex;
+    for (const name of same) expect(lab[name]).toBe(dsIndex[name]);
     for (const [name, ds] of Object.entries(DsIndex)) {
       if (!same.some(kept => kept === name)) expect(lab[name]).not.toBe(ds);
     }

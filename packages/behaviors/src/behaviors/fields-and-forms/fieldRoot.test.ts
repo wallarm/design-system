@@ -6,8 +6,8 @@ import { ofType } from '../../tests/dom';
 import { closeToFields, fieldOf } from './fieldRoot';
 
 test("a field doesn't reach the controls inside an element closed to it, but those it lets through", () => {
-  document.body.innerHTML = `<div data-slot="field"><div id="popup"><input id="search" /><input id="moved" /></div></div>`;
-  const field = document.querySelector('[data-slot="field"]');
+  document.body.innerHTML = `<div data-slot="field" data-testid="field"><div id="popup"><input id="search" /><input id="moved" /></div></div>`;
+  const field = document.querySelector(`[data-testid="field"]`);
   const popup = ofType(document.getElementById('popup'), HTMLElement, '#popup');
   const search = ofType(document.getElementById('search'), HTMLElement, '#search');
   const moved = ofType(document.getElementById('moved'), HTMLElement, '#moved');

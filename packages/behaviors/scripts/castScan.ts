@@ -75,10 +75,17 @@ const isFreeGeneric = (node: Node) => {
   const returned = isNode(node.returnType) ? node.returnType.typeAnnotation : undefined;
   if (!Array.isArray(own) || !own.length || !isNode(returned)) return false;
   const used = namesIn(node.params);
+  // A type parameter's name is a string in the TypeScript AST and Babel 7, an Identifier in Babel 8.
+  const nameOf = (param: unknown) => {
+    const name = isNode(param) ? param.name : null;
+    if (typeof name === 'string') return name;
+    return isNode(name) && typeof name.name === 'string' ? name.name : null;
+  };
   const free = new Set(
-    own.flatMap(param =>
-      isNode(param) && typeof param.name === 'string' && !used.has(param.name) ? [param.name] : [],
-    ),
+    own.flatMap(param => {
+      const name = nameOf(param);
+      return name !== null && !used.has(name) ? [name] : [];
+    }),
   );
   if (returned.type === 'TSTypePredicate') {
     return [...namesIn(returned.typeAnnotation)].some(name => free.has(name));

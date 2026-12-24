@@ -99,11 +99,12 @@ describe('AgentGlyph', () => {
   it('draws the cast in every state frame', () => {
     renderStory(Stories.Cast);
     for (const p of CAST) {
-      for (const state of STATES)
+      for (const state of STATES) {
         expect(screen.getByTestId(`agent-glyph-${p.id}-${state}`)).toHaveAttribute(
           'data-state',
           state,
         );
+      }
     }
   });
 

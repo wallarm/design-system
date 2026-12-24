@@ -42,12 +42,7 @@ import { slotId } from '../../kernel/ids';
 import { viewOf } from '../../kernel/narrow';
 import type { EventOf } from '../../kernel/reasons';
 import { clickForKey, withCause } from '../../kernel/source';
-import type {
-  ChangeDetails,
-  PrimitiveContext,
-  SlotDefinition,
-  SlotProps,
-} from '../../kernel/types';
+import type { ChangeDetails, SlotDefinition, SlotProps } from '../../kernel/types';
 import { reportChange } from '../../kernel/watchers';
 import { isTypeaheadKey } from '../../text/typeahead';
 import {
@@ -283,7 +278,7 @@ export interface MenuInternals extends MenuApi {
   /** A key on the context trigger: Shift+F10 or the menu key opens it under `area`, first item highlighted. */
   contextKey(event: KeyboardEvent, area: HTMLElement): void;
   registerItem(key: string, el: HTMLElement, props: () => Registered): () => void;
-  keep(key: string, value: boolean | string): void;
+  keep: (key: string, value: boolean | string) => void;
   /** This menu's key among its parent's items: its TriggerItem's value. */
   readonly key: string;
   isOpen(): boolean;
@@ -1097,12 +1092,10 @@ export const menu = definePrimitive({
                   y: point.y,
                   left: point.x,
                   top: point.y,
-                  ...{
-                    right: point.x,
-                    bottom: point.y,
-                    width: 0,
-                    height: 0,
-                  },
+                  right: point.x,
+                  bottom: point.y,
+                  width: 0,
+                  height: 0,
                 }),
                 contextElement: contextTrigger ?? trigger() ?? undefined,
               }

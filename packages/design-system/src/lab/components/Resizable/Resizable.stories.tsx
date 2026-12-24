@@ -1,6 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
-import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './index';

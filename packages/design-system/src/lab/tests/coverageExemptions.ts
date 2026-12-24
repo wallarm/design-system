@@ -49,7 +49,7 @@ export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string
  * title (`*` matches any text). `browser`: it needs layout, so `lab:a11y` runs it from
  * `BROWSER_SCENARIOS`.
  */
-export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser' | string }[]> = {
+export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: string }[]> = {
   AgentAvatar: [
     { title: 'Should request no animation frames when static via the Team story', why: 'browser' },
     { title: 'Should stop requesting frames when reduced motion is switched on', why: 'browser' },

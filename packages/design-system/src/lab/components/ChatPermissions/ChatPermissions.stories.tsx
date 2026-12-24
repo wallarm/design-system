@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
-import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { Separator } from '../Separator';
 import {

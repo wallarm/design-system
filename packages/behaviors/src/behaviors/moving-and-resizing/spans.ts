@@ -382,7 +382,7 @@ function createSpans<
     setDraft,
     shown: (current: SpansDraft<S>) => current.spans,
     same: sameSpans,
-    putDown: current => ({ ...current, id: '' }),
+    putDown: (current: SpansDraft<S>) => ({ ...current, id: '' }),
   });
   // Ours: `onConnect` where UI SDK takes `onDestroy`; a reconnect picks up a dropped draft's wait.
   context.onConnect(() => {
@@ -397,7 +397,7 @@ function createSpans<
   const derive = (
     state: State,
   ): Partial<Record<Draft, SpansDraft<S> | null | undefined>> | undefined => {
-    const current = state[options.draft];
+    const current: SpansDraft<S> | null | undefined = state[options.draft];
     const now = latest(state[options.key]);
     if (!current || !held) {
       return;

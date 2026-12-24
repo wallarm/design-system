@@ -100,10 +100,8 @@ export const HighlightMatches: StoryFn = () => {
             <span>
               {matchSegments(city, matchRanges(city, query, current)).map((segment, index) =>
                 segment.match ? (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional
                   <mark key={index}>{segment.text}</mark>
                 ) : (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional
                   <span key={index}>{segment.text}</span>
                 ),
               )}
@@ -155,10 +153,8 @@ export const RankCommands: StoryFn = () => {
               {matchSegments(command.label, matchRanges(command.label, query, 'fuzzy')).map(
                 (segment, index) =>
                   segment.match ? (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional
                     <mark key={index}>{segment.text}</mark>
                   ) : (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional
                     <span key={index}>{segment.text}</span>
                   ),
               )}
@@ -206,7 +202,6 @@ export const ChatHistory: StoryFn = () => {
     <div data-testid='chat-history' className={column}>
       <ul aria-label='Sent messages' className={list}>
         {messages.map((message, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a message can be sent twice
           <li key={index} className={row}>
             {message}
           </li>

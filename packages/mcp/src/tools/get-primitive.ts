@@ -1,12 +1,7 @@
 import type { BehaviorsMetadata, PrimitiveDoc } from '@wallarm-org/mcp-core';
 
 import { paginate } from './format';
-import {
-  DATA_SCHEMAS,
-  type DataSchemaName,
-  resultName,
-  searchPrimitives,
-} from './search-primitive';
+import { DATA_SCHEMAS, resultName, searchPrimitives } from './search-primitive';
 
 export const PRIMITIVE_SECTIONS = [
   'parts',
@@ -62,7 +57,10 @@ const sections: Record<Exclude<PrimitiveSection, 'schema'>, (p: PrimitiveDoc) =>
   example: p => (p.example ? `\`\`\`tsx\n${p.example}\n\`\`\`` : 'No example.'),
 };
 
-const TITLES: Record<keyof typeof sections, string> = {
+type SectionKey = keyof typeof sections;
+const SECTION_KEYS = PRIMITIVE_SECTIONS.filter((s): s is SectionKey => s !== 'schema');
+
+const TITLES: Record<SectionKey, string> = {
   parts: 'Parts',
   options: 'Options',
   api: 'API',
@@ -92,17 +90,17 @@ function formatPrimitive(p: PrimitiveDoc, section?: string): string {
       .join(', ')} (\`get_primitive({ name: 'list-data', section: 'schema' })\`).`;
   }
   if (section) {
-    const key = section.toLowerCase() as keyof typeof sections;
-    if (!(key in sections)) {
+    const key = SECTION_KEYS.find(k => k === section.toLowerCase());
+    if (!key) {
       return `Section "${section}" not found. Sections: ${PRIMITIVE_SECTIONS.map(code).join(', ')}.`;
     }
     return `# ${p.name}: ${TITLES[key]}\n\n${sections[key](p)}`;
   }
   return [
     header,
-    ...(Object.keys(sections) as (keyof typeof sections)[])
-      .filter(k => k !== 'example' || p.example)
-      .map(k => `## ${TITLES[k]}\n\n${sections[k](p)}`),
+    ...SECTION_KEYS.filter(k => k !== 'example' || p.example).map(
+      k => `## ${TITLES[k]}\n\n${sections[k](p)}`,
+    ),
   ].join('\n\n');
 }
 
@@ -116,10 +114,11 @@ export function getPrimitiveText(
   const key = name.trim().toLowerCase();
   const next = (n: number) =>
     `\`{ name: '${name}'${section ? `, section: '${section}'` : ''}, page: ${n} }\``;
-  if (key in DATA_SCHEMAS) {
-    const schema = metadata.schemas[DATA_SCHEMAS[key as DataSchemaName].key];
+  const data = Object.entries(DATA_SCHEMAS).find(([n]) => n === key)?.[1];
+  if (data) {
+    const schema = metadata.schemas[data.key];
     return paginate(
-      `# ${key}\n\n${DATA_SCHEMAS[key as DataSchemaName].summary}\n\n\`\`\`json\n${JSON.stringify(schema, null, 2)}\n\`\`\``,
+      `# ${key}\n\n${data.summary}\n\n\`\`\`json\n${JSON.stringify(schema, null, 2)}\n\`\`\``,
       page,
       next,
     );

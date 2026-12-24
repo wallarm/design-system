@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import type { ListStatus } from '@wallarm-org/behaviors';
 import {
@@ -245,9 +245,11 @@ export const Loading: StoryFn<typeof meta> = () => {
 export const Forms: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('nothing');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const fields = [...new FormData(event.currentTarget)].map(([key, value]) => `${key}=${value}`);
+    const fields = [...new FormData(event.currentTarget)].map(
+      ([key, value]) => `${key}=${typeof value === 'string' ? value : value.name}`,
+    );
     setSent(fields.join('&'));
   };
 

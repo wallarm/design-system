@@ -75,6 +75,7 @@ export function useShortcut(
  */
 export function useShortcutHint(keys: string): { text: string; ariaKeyshortcuts: string } {
   const [apple, setApple] = useState(initialApple);
+  // oxlint-disable-next-line react/set-state-in-effect -- the platform is read after mount on purpose, so the first client render matches the server's
   useEffect(() => setApple(isApple()), []);
   return {
     text: formatShortcut(keys, apple),

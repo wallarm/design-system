@@ -29,7 +29,11 @@ beforeEach(() => {
   rs.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
+    // The positioning measures the bar it finds by data-slot (QUERY_BAR_SELECTOR); the stand-in
+    // layout answers for the same element.
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the selector the component itself measures, not a test locator
     if (this.matches('[data-slot="filter-input"]')) return rect(0, 100, 900, 40);
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the selector the component itself measures, not a test locator
     if (this.matches('[data-slot="filter-input"] input[type="text"]')) {
       return rect(inputLeft(), 108, 120, 24);
     }

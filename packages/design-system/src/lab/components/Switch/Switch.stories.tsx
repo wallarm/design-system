@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -268,10 +268,12 @@ export const FormAndVeto: Story = () => {
   const handleCheckedChange = (checked: boolean, details: SwitchCheckedChangeDetails) => {
     if (!checked && !window.confirm('Turn off email notifications?')) details.cancel();
   };
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(
-      [...new FormData(event.currentTarget)].map(([name, value]) => `${name}=${value}`).join('&'),
+      [...new FormData(event.currentTarget)]
+        .map(([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`)
+        .join('&'),
     );
   };
   return (

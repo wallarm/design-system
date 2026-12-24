@@ -19,10 +19,10 @@ type MatchRange = { start: number; end: number };
 type MatchSegment = { text: string; match: boolean };
 
 // Letters NFD can't take apart, like ø or ł, are tried against these.
-const latinLetters = 'abcdefghijklmnopqrstuvwxyz';
+const latinLetters = 'abcdefghijklmnopqrstuvwxyz'.split('');
 const diacritics = /\p{Diacritic}/gu;
 const latin = /\p{Script=Latin}/u;
-// biome-ignore lint/suspicious/noControlCharactersInRegex: ASCII range is the point
+// oxlint-disable-next-line eslint/no-control-regex -- the ASCII range is the point
 const ascii = /^[\u0000-\u007f]*$/;
 
 // Locales whose lowercase differs from the default, like Turkish dotless i.
@@ -67,7 +67,7 @@ function createFolder(locale?: string): {
     ) {
       folded = stripped;
     } else if (latin.test(char)) {
-      folded = [...latinLetters].find(letter => collator.compare(char, letter) === 0);
+      folded = latinLetters.find(letter => collator.compare(char, letter) === 0);
     }
     folded ??= lowered.length === char.length ? lowered : char;
     chars.set(char, folded);

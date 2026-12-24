@@ -25,7 +25,6 @@ const find = (name: string): PrimitiveMeta => {
 const Links: FC<{ text: string }> = ({ text }) =>
   text.split(/\[([^\]]+)\]\(([^)\s]+)\)/).map((chunk, i, all) =>
     i % 3 === 1 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the chunks of a fixed string never reorder.
       <AnchorMdx key={i} href={all[i + 1] ?? ''} target=''>
         {chunk}
       </AnchorMdx>
@@ -39,20 +38,17 @@ const Links: FC<{ text: string }> = ({ text }) =>
  * links; the rest stays text.
  */
 const Prose: FC<{ text: string }> = ({ text }) =>
-  text.split('`').map((chunk, i) =>
-    // biome-ignore lint/suspicious/noArrayIndexKey: the chunks of a fixed string never reorder.
-    i % 2 ? <Code key={i}>{chunk}</Code> : <Links key={i} text={chunk} />,
-  );
+  text
+    .split('`')
+    .map((chunk, i) => (i % 2 ? <Code key={i}>{chunk}</Code> : <Links key={i} text={chunk} />));
 
 /** A TSDoc text that may hold ``` fences: prose paragraphs, and each fence as a code block. */
 const Doc: FC<{ text: string }> = ({ text }) =>
   text.split(/```(?:\w+)?/).map((chunk, i) =>
     i % 2 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the chunks of a fixed string never reorder.
       <Source key={i} code={chunk.trim()} language='typescript' dark />
     ) : (
       chunk.trim() && (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the chunks of a fixed string never reorder.
         <p key={i}>
           <Prose text={chunk.trim()} />
         </p>
@@ -328,10 +324,7 @@ export const BehaviorApi: FC<{ names: string[] }> = ({ names }) =>
             <Code>{importPath(item.entry)}</Code>
           </h4>
           <Source
-            code={withMembers(
-              item.signature,
-              'members' in item ? (item.members as readonly Member[]) : undefined,
-            )}
+            code={withMembers(item.signature, 'members' in item ? item.members : undefined)}
             language='typescript'
             dark
           />

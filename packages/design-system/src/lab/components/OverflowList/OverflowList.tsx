@@ -139,7 +139,6 @@ export const OverflowList = <T,>({
       <OverflowListProvider value={measuring}>
         <div ref={layerRef} className='pointer-events-none invisible absolute' aria-hidden='true'>
           {items.map((item, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: items carry no identity; a new array measures again
             <div key={index} className='inline-flex'>
               {itemRenderer(item, index)}
             </div>

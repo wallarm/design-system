@@ -250,7 +250,7 @@ describe('typed before bind', () => {
 
   test("a host deleted from the server's markup reads without its token", () => {
     serverRender(value);
-    editor.querySelector('[data-slot="token-input-host"]')?.remove();
+    defined(editor.firstElementChild, 'the host').remove();
     expect(viewOf(editor).typedBeforeBind(value)).toEqual(['Hi ', ' there\n']);
   });
 

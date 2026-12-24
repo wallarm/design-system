@@ -180,7 +180,8 @@ function reasonsOf(options: Type | undefined, at: Node): string[] {
             : reason
               ? [reason]
               : []) {
-            if (literal.isStringLiteral()) reasons.add(String(literal.getLiteralValue()));
+            const value = literal.getLiteralValue();
+            if (typeof value === 'string') reasons.add(value);
           }
         }
       }

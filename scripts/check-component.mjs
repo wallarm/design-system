@@ -1,7 +1,7 @@
 // `pnpm check:component <path>`: a component's one-shot checks (tier 2, L4-01).
 // Plain Node so it runs before any build: the owning package's tests that call
-// `checkComponent(`, then `compiler:audit` when the package has it, then biome, then
-// axe on the component's stories when Storybook runs (`STORYBOOK_URL`, default :6007).
+// `checkComponent(`, then `compiler:audit` when the package has it, then oxlint and oxfmt,
+// then axe on the component's stories when Storybook runs (`STORYBOOK_URL`, default :6007).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -38,7 +38,8 @@ export function planFor(target, root) {
       pkg.scripts?.['compiler:audit']
         ? { name: 'compiler:audit', cmd: [...filter, 'compiler:audit'] }
         : { name: 'compiler:audit', cmd: null, why: `${pkg.name} has no compiler:audit script` },
-      { name: 'biome', cmd: ['pnpm', 'exec', 'biome', 'check', path] },
+      { name: 'oxlint', cmd: ['pnpm', 'exec', 'oxlint', '--type-aware', '--deny-warnings', path] },
+      { name: 'oxfmt', cmd: ['pnpm', 'exec', 'oxfmt', '--check', path] },
       { name: 'axe', cmd: ['node', 'scripts/check-axe.mjs', path] },
     ],
   };

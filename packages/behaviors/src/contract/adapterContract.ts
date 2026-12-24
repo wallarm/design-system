@@ -347,12 +347,12 @@ interface ValueControl {
   name: string;
   /** Inside the form's `reset` event, as Zag, or a task later. */
   when: 'inside' | 'after';
-  mount(): {
+  mount: () => {
     form: HTMLFormElement;
-    set(): void;
-    value(): unknown;
+    set: () => void;
+    value: () => unknown;
     reasons: () => string[];
-    unmount(): void;
+    unmount: () => void;
   };
 }
 

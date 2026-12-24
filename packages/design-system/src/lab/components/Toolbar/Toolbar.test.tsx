@@ -297,7 +297,6 @@ const linkOf = (label: ReactNode) => (
 const labTree = (items: LookItem[], orientation: 'horizontal' | 'vertical' = 'horizontal') => (
   <Toolbar aria-label='Look' orientation={orientation}>
     {items.map(({ label, link, ...item }, i) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: a fixed table
       <ToolbarItem key={i} asChild={link} {...item}>
         {link ? linkOf(label) : label}
       </ToolbarItem>
@@ -310,7 +309,6 @@ const buttonTree = (items: LookItem[], orientation: 'horizontal' | 'vertical' = 
   <div>
     {items.map(({ label, link, ...item }, i) => (
       <Button
-        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed table
         key={i}
         {...item}
         asChild={link}
@@ -332,6 +330,7 @@ const buttonTree = (items: LookItem[], orientation: 'horizontal' | 'vertical' = 
 // lookParity sees slotted elements only; an item's icons and loader spans have no data-slot.
 const inner = (tree: ReactElement) => {
   const { container, unmount } = render(tree);
+  // oxlint-disable-next-line wds/no-data-slot-locator -- every item of the lab and DS trees, which render no test ids; the slot is what both share
   const looks = [...container.querySelectorAll('[data-slot="toolbar-item"]')].map(el =>
     [...el.querySelectorAll('*')]
       .map(child => `${child.tagName} ${[...child.classList].sort().join(' ')}`)

@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { Fragment, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
@@ -257,14 +257,14 @@ ErrorWithDelete.args = {
 
 /** Removing chips one at a time, with the connectors closing up behind them. */
 export const InteractiveDeleteExample: StoryFn = () => {
-  const [chips, setChips] = React.useState([
+  const [chips, setChips] = useState([
     { id: 1, attribute: 'IP Address', operator: 'is', value: '192.168.1.1' },
     { id: 2, attribute: 'Country', operator: 'is', value: 'US' },
     { id: 3, attribute: 'Status', operator: 'is', value: 'Active' },
   ]);
   const handleRemove = (id: number) => () => setChips(chips.filter(c => c.id !== id));
   // DS: InteractiveDeleteExample (from components/FilterInput/stories/FilterInputChip.stories.tsx)
-  const [dsChips, setDsChips] = React.useState([
+  const [dsChips, setDsChips] = useState([
     { id: 1, attribute: 'IP Address', operator: 'is', value: '192.168.1.1' },
     { id: 2, attribute: 'Country', operator: 'is', value: 'US' },
     { id: 3, attribute: 'Status', operator: 'is', value: 'Active' },
@@ -277,7 +277,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
         <MockFilterInputProvider>
           <div className='flex flex-wrap items-center gap-4'>
             {chips.map((chip, index) => (
-              <React.Fragment key={chip.id}>
+              <Fragment key={chip.id}>
                 {index > 0 && (
                   <FilterInputConnectorChip
                     variant='and'
@@ -292,7 +292,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
                   value={chip.value}
                   onRemove={handleRemove(chip.id)}
                 />
-              </React.Fragment>
+              </Fragment>
             ))}
             {chips.length === 0 && (
               <p className='text-sm text-text-secondary'>All filters removed</p>
@@ -305,7 +305,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
         <DsMockFilterInputProvider>
           <div className='flex flex-wrap items-center gap-4'>
             {dsChips.map((chip, index) => (
-              <React.Fragment key={chip.id}>
+              <Fragment key={chip.id}>
                 {index > 0 && (
                   <DSFilterInputFilterInputField.FilterInputConnectorChip
                     variant='and'
@@ -320,7 +320,7 @@ export const InteractiveDeleteExample: StoryFn = () => {
                   value={chip.value}
                   onRemove={() => setDsChips(dsChips.filter(c => c.id !== chip.id))}
                 />
-              </React.Fragment>
+              </Fragment>
             ))}
             {dsChips.length === 0 && (
               <p className='text-sm text-text-secondary'>All filters removed</p>

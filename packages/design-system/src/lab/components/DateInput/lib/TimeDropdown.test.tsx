@@ -57,7 +57,7 @@ const H12 = ({ children }: { children: ReactNode }) => (
 describe('Options (recon date-core.md §8 row 10)', () => {
   it('48 options at a 30 minute step, 00:00 to 23:30 on a 24 hour clock', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown timeStep={30} />, { wrapper: H24 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     const all = labels();
     expect(all).toHaveLength(48);
     expect([all[0], all.at(-1)]).toEqual(['00:00', '23:30']);
@@ -65,7 +65,7 @@ describe('Options (recon date-core.md §8 row 10)', () => {
 
   it('96 options at 15, 12:00 AM to 11:45 PM on a 12 hour clock', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown timeStep={15} />, { wrapper: H12 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     const all = labels();
     expect(all).toHaveLength(96);
     expect([all[0], all.at(-1)]).toEqual(['12:00 AM', '11:45 PM']);
@@ -73,27 +73,27 @@ describe('Options (recon date-core.md §8 row 10)', () => {
 
   it('12:00 AM to 11:30 PM at 30 on a 12 hour clock', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown />, { wrapper: H12 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     const all = labels();
     expect([all[0], all.at(-1)]).toEqual(['12:00 AM', '11:30 PM']);
   });
 
   it('zero-pads a single-digit 12 hour label, as DS formatTime: 02:00 AM, 02:30 PM', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown />, { wrapper: H12 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     const all = labels();
     expect([all[4], all[29]]).toEqual(['02:00 AM', '02:30 PM']);
   });
 
   it('highlights the option closest to the value: 10:44 at 30 is 10:30', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown defaultValue='10:44' />, { wrapper: H24 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     expect(highlighted()).toBe('10:30');
   });
 
   it('marks the option equal to the value selected (aria-selected), the others not', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown defaultValue='10:30' />, { wrapper: H24 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     const selected = within(list())
       .getAllByRole('option')
       .filter(el => el.getAttribute('aria-selected') === 'true');
@@ -103,7 +103,7 @@ describe('Options (recon date-core.md §8 row 10)', () => {
   it('OB-DI4 fixed: with no provider the labels follow the input hour cycle (en-US: 12 h)', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown defaultValue='22:00' />);
     expect(seg('day-period')).toHaveTextContent('PM');
-    await focus(seg('hour'));
+    focus(seg('hour'));
     expect(labels()[0]).toBe('12:00 AM');
     expect(highlighted()).toBe('10:00 PM');
   });
@@ -115,9 +115,9 @@ describe('Options (recon date-core.md §8 row 10)', () => {
         <DateInput data-testid='di' showTimeDropdown />
       </>,
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     expect(noList()).toBeNull();
-    await focus(seg('day', 'di'));
+    focus(seg('day', 'di'));
     expect(noList('di')).toBeNull();
     expect(screen.queryByRole('listbox')).toBeNull();
   });
@@ -126,7 +126,7 @@ describe('Options (recon date-core.md §8 row 10)', () => {
 describe('Keys (useTimeDropdownKeyCapture.ts, OB-DI5 copied)', () => {
   it('opens on focus; ↓ from no highlight goes to the first option, ↑ wraps to the last', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown />, { wrapper: H24 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     expect(list()).toBeInTheDocument();
     expect(highlighted()).toBeNull();
     await userEvent.keyboard('{ArrowDown}');
@@ -139,7 +139,7 @@ describe('Keys (useTimeDropdownKeyCapture.ts, OB-DI5 copied)', () => {
 
   it('↑ from no highlight goes to the last option', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown />, { wrapper: H24 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('{ArrowUp}');
     expect(highlighted()).toBe('23:30');
   });
@@ -155,7 +155,7 @@ describe('Keys (useTimeDropdownKeyCapture.ts, OB-DI5 copied)', () => {
       />,
       { wrapper: H24 },
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('{ArrowUp}');
     expect(highlighted()).toBe('09:30');
     expect(seg('hour')).toHaveTextContent('10');
@@ -164,7 +164,7 @@ describe('Keys (useTimeDropdownKeyCapture.ts, OB-DI5 copied)', () => {
 
   it('←/→ are swallowed while open: focus stays on the hour', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown />, { wrapper: H24 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('{ArrowRight}');
     expect(seg('hour')).toHaveFocus();
   });
@@ -180,7 +180,7 @@ describe('Keys (useTimeDropdownKeyCapture.ts, OB-DI5 copied)', () => {
       />,
       { wrapper: H24 },
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(calls(onValueChange)).toEqual([['10:30', 'item-press']]);
     expect(noList()).toBeNull();
@@ -199,7 +199,7 @@ describe('Keys (useTimeDropdownKeyCapture.ts, OB-DI5 copied)', () => {
       />,
       { wrapper: H24 },
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('{Escape}');
     expect(noList()).toBeNull();
     await userEvent.keyboard('5{ArrowUp}{ArrowDown}');
@@ -211,14 +211,14 @@ describe('Keys (useTimeDropdownKeyCapture.ts, OB-DI5 copied)', () => {
 
   it('digits type into the segment while the list is open', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown />, { wrapper: H24 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('09');
     expect(seg('hour')).toHaveTextContent('09');
   });
 
   it('closed, a date segment takes digits (only time segments swallow them)', async () => {
     render(<DateInput data-testid='di' granularity='minute' showTimeDropdown />, { wrapper: H24 });
-    await focus(seg('day', 'di'));
+    focus(seg('day', 'di'));
     expect(list('di')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}5');
     expect(seg('day', 'di')).toHaveTextContent('5');
@@ -246,7 +246,7 @@ describe('Pick (OB-DI13 copied)', () => {
       />,
       { wrapper: H24 },
     );
-    await focus(seg('hour', 'di'));
+    focus(seg('hour', 'di'));
     expect(highlighted('hour', 'di')).toBe('22:00');
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(calls(onValueChange)).toEqual([['2026-01-01T22:30:00', 'item-press']]);
@@ -263,7 +263,7 @@ describe('Pick (OB-DI13 copied)', () => {
       />,
       { wrapper: H24 },
     );
-    await focus(seg('hour', 'di'));
+    focus(seg('hour', 'di'));
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
     expect(calls(onValueChange)).toEqual([['2026-07-08T00:30', 'item-press']]);
   });
@@ -292,7 +292,7 @@ describe('Pick (OB-DI13 copied)', () => {
       <TimeInput data-testid='ti' showTimeDropdown defaultValue='10:00' onValueChange={veto} />,
       { wrapper: H24 },
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(veto).toHaveBeenCalledTimes(1);
     expect(seg('minute')).toHaveTextContent('00');
@@ -304,7 +304,7 @@ describe('ARIA and focus (OB-DI6, OB-DI7 fixed)', () => {
     render(<TimeInput data-testid='ti' showTimeDropdown defaultValue='10:00' />, {
       wrapper: H24,
     });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     const listbox = screen.getByRole('listbox', { name: 'Time selection' });
     // A spinbutton can't take `aria-expanded` (axe aria-allowed-attr).
     expect(seg('hour')).not.toHaveAttribute('aria-expanded');
@@ -319,7 +319,7 @@ describe('ARIA and focus (OB-DI6, OB-DI7 fixed)', () => {
 
   it('options are div[role=option] with no tabindex: Tab goes from the hour to the minute', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown />, { wrapper: H24 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     for (const option of within(list()).getAllByRole('option')) {
       expect(option.tagName).toBe('DIV');
       expect(option).not.toHaveAttribute('tabindex');
@@ -331,7 +331,7 @@ describe('ARIA and focus (OB-DI6, OB-DI7 fixed)', () => {
 
   it('the scroller is out of the Tab order too (Chromium makes a bare scroller a Tab stop)', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown />, { wrapper: H24 });
-    await focus(seg('hour'));
+    focus(seg('hour'));
     // The one element with a tabindex inside the list is the scroller, at -1.
     const stops = [...list().querySelectorAll('[tabindex]')].map(el => el.getAttribute('tabindex'));
     expect(stops).toEqual(['-1']);
@@ -347,9 +347,9 @@ describe('ARIA and focus (OB-DI6, OB-DI7 fixed)', () => {
       </>,
       { wrapper: H24 },
     );
-    await focus(seg('minute'));
+    focus(seg('minute'));
     expect(list()).toBeInTheDocument();
-    await focus(screen.getByTestId('after'));
+    focus(screen.getByTestId('after'));
     expect(noList()).toBeNull();
   });
 });
@@ -381,7 +381,7 @@ describe('Inside a lab Drawer (cross-widget, Task 18)', () => {
       { wrapper: H24 },
     );
     await flush();
-    await focus(seg('hour', 'di'));
+    focus(seg('hour', 'di'));
     // Inline in the field (DS placement), inside the drawer content: no portal, no inert.
     expect(screen.getByTestId('drawer--content').contains(list('di'))).toBe(true);
     expect(list('di').closest('[inert]')).toBeNull();
@@ -436,7 +436,7 @@ describe('List and option classes against DS', () => {
         <TimeInput data-testid='lab' showTimeDropdown timeStep={60} defaultValue='10:00' />,
         { wrapper: Provider },
       );
-      await focus(seg('hour', 'lab'));
+      focus(seg('hour', 'lab'));
       await userEvent.keyboard('{ArrowDown}');
       const labLook = read(lab.container);
       lab.unmount();
@@ -444,7 +444,7 @@ describe('List and option classes against DS', () => {
         <DsTimeInput showTimeDropdown timeStep={60} defaultValue={new Time(10, 0)} />,
         { wrapper: Provider },
       );
-      await focus(defined(within(ds.container).getAllByRole('spinbutton')[0], 'the hour'));
+      focus(defined(within(ds.container).getAllByRole('spinbutton')[0], 'the hour'));
       await userEvent.keyboard('{ArrowDown}');
       expect(labLook).toEqual(read(ds.container));
     });
@@ -476,7 +476,7 @@ describe('Look parity (open TimeDropdownSteps against DS)', () => {
   );
   it('TimeDropdownSteps, the first field open', async () => {
     const openFirst = async () => {
-      await focus(defined(screen.getAllByRole('spinbutton')[0], 'the hour'));
+      focus(defined(screen.getAllByRole('spinbutton')[0], 'the hour'));
     };
     expect(
       await lookParity(<LabSteps />, <DsSteps />, {

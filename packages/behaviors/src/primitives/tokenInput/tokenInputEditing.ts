@@ -429,6 +429,7 @@ function bindTokenEditing(el: HTMLElement, view: TokenView, api: TokenInputInter
     if (position) {
       return [position.offsetNode, position.offset];
     }
+    // oxlint-disable-next-line typescript/no-deprecated -- the fallback for engines without caretPositionFromPoint
     const range = doc.caretRangeFromPoint?.(event.clientX, event.clientY);
     return range ? [range.startContainer, range.startOffset] : null;
   }

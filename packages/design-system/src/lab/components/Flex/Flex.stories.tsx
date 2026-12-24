@@ -27,7 +27,7 @@ const box =
   'flex h-40 py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info';
 const small = cn(box, 'h-32 px-4 py-2 text-sm');
 const square = cn(box, 'h-16 w-16 text-xs');
-const cells = new Array(40).fill(null).map((_, index) => `${index + 1}`);
+const cells = Array.from({ length: 40 }, (_, index) => `${index + 1}`);
 
 /** A row of three with a gap, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
@@ -211,7 +211,7 @@ export const Wrap: StoryFn<typeof meta> = () => (
       <DS.VStack>
         <p className='sb-annotation'>wrap</p>
         <DS.Flex wrap='wrap' gap={2} fullWidth>
-          {new Array(40).fill(null).map((_, index) => {
+          {Array.from({ length: 40 }, (_, index) => {
             const key = `${index + 1}`;
             return (
               <div

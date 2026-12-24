@@ -23,7 +23,7 @@ export interface LazyChildren<T> {
   /** Re-runs a failed (or never asked) key. */
   retry(key: string): boolean;
   children(key: string): T[] | undefined;
-  status(key: string): LoadStatus | undefined;
+  status: (key: string) => LoadStatus | undefined;
   /**
    * Aborts every running load, or only `key`'s; their results are ignored (R41) and the keys
    * forgotten, so a later `load` starts again (a tree's second expand cancels, as UI SDK's).

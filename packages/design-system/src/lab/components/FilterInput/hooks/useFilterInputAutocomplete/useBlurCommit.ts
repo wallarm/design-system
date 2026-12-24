@@ -155,7 +155,7 @@ export const useBlurCommit = ({
   // refs during render.
   useLayoutEffect(() => {
     commitBuildingOnBlurRef.current = commitBuildingOnBlur;
-  }, [commitBuildingOnBlur, commitBuildingOnBlurRef]);
+  });
 
   /** True if a building chip is alive; tells blur/menu-close to skip resetState. */
   const hasIncompleteBuilding = (): boolean => selectedFieldRef.current !== null && !editingChipId;
@@ -220,7 +220,7 @@ export const useBlurCommit = ({
 
   useLayoutEffect(() => {
     commitBuildingForceRef.current = commitBuildingForce;
-  }, [commitBuildingForce, commitBuildingForceRef]);
+  });
 
   // commitBuildingForce is reached exclusively through commitBuildingForceRef
   // (set in the useLayoutEffect above) — handleAreaClick reads it that way to

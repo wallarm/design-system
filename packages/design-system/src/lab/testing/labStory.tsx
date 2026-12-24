@@ -1,7 +1,7 @@
 import { Children, type FC, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import { afterEach, beforeEach, rs } from '@rstest/core';
-import { act, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 
 import { isNode } from '../lib/isNode';
 
@@ -74,9 +74,18 @@ export const withFakeTimers = () => {
     // Testing Library steps over faked timers only when it finds Jest.
     rs.stubGlobal('jest', { advanceTimersByTime: rs.advanceTimersByTime });
   });
-  afterEach(() => {
-    rs.useRealTimers();
-    rs.unstubAllGlobals();
+  afterEach(async () => {
+    // jsdom schedules its frames on the faked timer: unmount (a mounted loop asks for frame after
+    // frame) and flush them, or the next suite's frames wait on a timer no clock moves.
+    try {
+      cleanup();
+      await act(async () => {
+        rs.runOnlyPendingTimers();
+      });
+    } finally {
+      rs.useRealTimers();
+      rs.unstubAllGlobals();
+    }
   });
 };
 
@@ -84,3 +93,11 @@ export const runFor = (ms: number): Promise<void> =>
   act(async () => {
     rs.advanceTimersByTime(ms);
   });
+
+/** The next animation frame. jsdom runs frames on its timer, so on the fake clock it steps it. */
+export const frame = (): Promise<void> =>
+  rs.isFakeTimers()
+    ? act(async () => {
+        rs.advanceTimersToNextFrame();
+      })
+    : act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));

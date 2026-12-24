@@ -12,7 +12,7 @@ export interface BandScale {
   /** The distance from one band's start to the next one's. */
   readonly step: number;
   /** The middle of band `index`. */
-  center(index: number): number;
+  center: (index: number) => number;
   /** The band nearest a pixel, clamped to the first and the last: the pointer's hit-test. -1 when there are none. */
   indexAt(px: number): number;
 }

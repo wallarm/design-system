@@ -270,6 +270,7 @@ describe('lab Field', () => {
     const { rerender } = render(
       <Field id='own' invalid>
         <FieldLabel id='my-label'>Name</FieldLabel>
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the Field names this found control through aria-labelledby, which is what the test pins */}
         <div role='textbox' tabIndex={0} />
         <FieldDescription id='my-hint'>Hint</FieldDescription>
         <FieldError id='my-error'>Oops</FieldError>
@@ -286,6 +287,7 @@ describe('lab Field', () => {
     rerender(
       <Field id='own' invalid>
         <FieldLabel>Name</FieldLabel>
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the Field names this found control through aria-labelledby, which is what the test pins */}
         <div role='textbox' tabIndex={0} />
       </Field>,
     );

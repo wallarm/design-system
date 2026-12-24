@@ -5,7 +5,6 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import * as DSAssistantMessage from '../../../components/AssistantMessage';
 import { COT_TEXT, HOSTILE, WALLY_ANSWER } from '../../../components/AssistantMessage/mocks';
 import * as DSCodeSnippet from '../../../components/CodeSnippet';
-import { VStack } from '../../../components/Stack';
 import {
   Brain,
   Database,

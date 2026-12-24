@@ -70,7 +70,7 @@ function createUndoStack<State>(
       open = group ? { group, time } : null;
     },
     /** Ends the open group, so the next edit starts an entry, like after a caret jump. */
-    seal() {
+    seal: () => {
       open = null;
     },
     /** Steps back, and returns the state to show, or `undefined` at the first entry. */

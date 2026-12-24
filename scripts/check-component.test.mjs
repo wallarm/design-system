@@ -17,14 +17,11 @@ test('planFor finds the owning package, its sibling tests and compiler:audit', (
   assert.ok(plan.tests.includes('src/lab/components/Dialog/Dialog.test.tsx'));
   const audit = plan.steps.find(step => step.name === 'compiler:audit');
   assert.deepEqual(audit.cmd, ['pnpm', '--filter', '@wallarm-org/design-system', 'compiler:audit']);
-  const biome = plan.steps.find(step => step.name === 'biome');
-  assert.deepEqual(biome.cmd, [
-    'pnpm',
-    'exec',
-    'biome',
-    'check',
-    'packages/design-system/src/lab/components/Dialog/ConfirmHost.tsx',
-  ]);
+  const file = 'packages/design-system/src/lab/components/Dialog/ConfirmHost.tsx';
+  const oxlint = plan.steps.find(step => step.name === 'oxlint');
+  assert.deepEqual(oxlint.cmd, ['pnpm', 'exec', 'oxlint', '--type-aware', '--deny-warnings', file]);
+  const oxfmt = plan.steps.find(step => step.name === 'oxfmt');
+  assert.deepEqual(oxfmt.cmd, ['pnpm', 'exec', 'oxfmt', '--check', file]);
 });
 
 test('planFor runs only the tests that call checkComponent(', () => {
@@ -79,14 +76,14 @@ test('axe runs last, and is skipped when it has nothing to run on', () => {
   assert.equal(lines({ status: 3, stderr })[0], 'SKIP axe - no Storybook at http://localhost:6007');
   assert.match(lines({ status: 1, stderr: '' })[0], /^FAIL axe/);
   assert.equal(lines({ status: 0, stderr: '' })[0], 'PASS axe');
-  assert.equal(resultFor({ name: 'biome' }, { status: 3 }).status, 'fail');
+  assert.equal(resultFor({ name: 'oxlint' }, { status: 3 }).status, 'fail');
 });
 
 test('formatSummary prints one line per step and counts failures', () => {
   const results = [
     { name: 'checkComponent', status: 'pass', detail: '1 test file' },
     { name: 'compiler:audit', status: 'fail', detail: 'exit 1' },
-    { name: 'biome', status: 'pass', detail: '' },
+    { name: 'oxlint', status: 'pass', detail: '' },
     { name: 'axe', status: 'skip', detail: 'no Storybook at http://localhost:6007' },
   ];
   const lines = formatSummary(results).split('\n');

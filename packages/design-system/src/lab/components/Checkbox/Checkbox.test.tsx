@@ -259,7 +259,12 @@ const FRAMEWORKS = ['react', 'solid', 'vue', 'svelte'];
 const label = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 
 const plainGroup = (variant?: 'card') => (
-  <CheckboxGroup variant={variant} name='framework' defaultValue={['vue']}>
+  <CheckboxGroup
+    variant={variant}
+    name='framework'
+    defaultValue={['vue']}
+    data-testid='framework-group'
+  >
     {FRAMEWORKS.map(name => (
       <Checkbox key={name} value={name}>
         <CheckboxIndicator />
@@ -351,8 +356,9 @@ const IGNORE = { ignoreSlots: ['checkbox-input'] };
 // data-slot, so every element inside each checkbox (the input aside) is compared here too.
 const inner = (tree: ReactElement) => {
   const { container, unmount } = render(tree);
-  const looks = [...container.querySelectorAll('[data-slot="checkbox"], [data-part="root"]')]
-    .filter(el => el.tagName === 'LABEL')
+  // Both roots are the <label> holding the checkbox input (Ark's and the lab's).
+  const looks = [...container.querySelectorAll('label')]
+    .filter(el => el.querySelector('input[type="checkbox"]') !== null)
     .map(box =>
       [...box.querySelectorAll('*')]
         .filter(el => el.tagName !== 'INPUT')
@@ -405,8 +411,8 @@ describe('Look parity with components/Checkbox', () => {
   const boxAttrs = ['data-state', 'data-hover', 'data-active', 'data-focus-visible'];
   const steps = async (tree: ReactElement) => {
     const { container, unmount } = render(tree);
-    const box = () =>
-      container.querySelector('[data-slot="checkbox-control"], [data-part="control"]');
+    // The box is the indicator's only child in both.
+    const box = () => within(container).queryByTestId('box--indicator')?.firstElementChild;
     const snap = () => boxAttrs.map(attr => `${attr}=${box()?.getAttribute(attr)}`).join(' ');
     const root = query(container, 'label', HTMLElement);
     const seen: string[] = [];
@@ -416,7 +422,10 @@ describe('Look parity with components/Checkbox', () => {
     seen.push(snap());
     fireEvent.pointerUp(root);
     await userEvent.click(root);
-    seen.push(snap());
+    // jsdom 31 matches :focus-visible on any first focus (nothing focused before), a click too;
+    // a browser doesn't (lab:a11y checks it there). Ark tracks the modality itself, so the click
+    // step leaves focus-visible out.
+    seen.push(snap().replace(/ data-focus-visible=\S*/, ''));
     await userEvent.unhover(root);
     act(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -431,13 +440,13 @@ describe('Look parity with components/Checkbox', () => {
 
   it('hover, press, click and keyboard focus put the same state attributes on the box as Ark', async () => {
     const lab = await steps(
-      <Checkbox>
+      <Checkbox data-testid='box'>
         <CheckboxIndicator />
         <CheckboxLabel>Accept</CheckboxLabel>
       </Checkbox>,
     );
     const ark = await steps(
-      <ArkCheckbox>
+      <ArkCheckbox data-testid='box'>
         <ArkCheckboxIndicator />
         <ArkCheckboxLabel>Accept</ArkCheckboxLabel>
       </ArkCheckbox>,
@@ -479,7 +488,7 @@ describe('Behavior', () => {
   for (const [name, story] of Object.entries(patternCases)) {
     it(`${name}: passes checkPattern checkbox`, async () => {
       const { container } = render(story);
-      const groups = [...container.querySelectorAll('[data-slot="checkbox-group"]')];
+      const groups = within(container).queryAllByTestId('framework-group');
       for (const root of name === 'FormField'
         ? groups
         : [defined(container.firstElementChild, 'the root')]) {
@@ -649,7 +658,10 @@ describe('Behavior', () => {
     await userEvent.click(box('Accept'));
     await userEvent.click(box('React'));
     await userEvent.click(box('Vue'));
-    const data = () => [...new FormData(form)].map(([name, value]) => `${name}=${value}`);
+    const data = () =>
+      [...new FormData(form)].map(
+        ([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`,
+      );
     expect(data()).toEqual(['tos=on', 'framework=react']);
     act(() => form.reset());
     await waitFor(() => expect(data()).toEqual(['framework=vue']));

@@ -1,5 +1,5 @@
 // Storybook reprints a story's source with Babel's generator, which drops the file's line breaks:
-// JSX props land on one long line and nesting loses its parentheses. Re-format it the way Biome
+// JSX props land on one long line and nesting loses its parentheses. Re-format it the way Oxfmt
 // formats the repo, narrower so the "Show code" panel doesn't scroll. Prettier loads on first use,
 // so a page that never opens the code pays nothing.
 export const formatSource = async (code: string): Promise<string> => {

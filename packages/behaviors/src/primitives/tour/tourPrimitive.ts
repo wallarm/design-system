@@ -18,7 +18,7 @@ import {
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';
-import type { ChangeDetails, Store } from '../../kernel/types';
+import type { ChangeDetails } from '../../kernel/types';
 import { contentUpdate, holdExit, presenceUpdate, stopExit, whileOpen } from '../overlay/overlay';
 import { SPOTLIGHT_OFFSET, SPOTLIGHT_RADIUS, spotlightPath } from './spotlightPath';
 
@@ -58,8 +58,8 @@ export type TourStepChange = ChangeDetails<TourStepReason> & { index: number; to
 /** @experimental */
 export interface TourEffectArgs {
   /** Shows the step: until then the previous one stays on screen. */
-  show(): void;
-  next(): void;
+  show: () => void;
+  next: () => void;
   goto(id: string): void;
   dismiss(): void;
   target?: () => HTMLElement | null;
@@ -133,7 +133,7 @@ export interface TourActions {
   previous(): void;
   dismiss(): void;
   skip(): void;
-  goto(id: string): void;
+  goto: (id: string) => void;
 }
 /** @experimental */
 export type TourAction =
@@ -169,7 +169,7 @@ export interface TourApi {
   /** A step comes before the shown one. */
   hasPrevious(): boolean;
   /** The tour's layer while a step shows: the logical parent of an overlay opened inside it. */
-  layer(): Layer | null;
+  layer: () => Layer | null;
   /** For the parts: each binds its element, and the returned cleanup unbinds it. */
   bindBackdrop(el: HTMLElement): () => void;
   /** Binds the spotlight part; the returned cleanup unbinds it. */
@@ -361,7 +361,6 @@ export const tour = definePrimitive({
         if (cleanup && effect !== own) cleanup();
         else if (cleanup) own.cleanup = cleanup;
       } catch (error) {
-        // biome-ignore lint/suspicious/noConsole: Zag logs a throwing effect and stops the transition
         console.error(error);
         if (effect === own) effect = null;
         return;
@@ -372,7 +371,6 @@ export const tour = definePrimitive({
     const goto = (id: string, reason: TourStepReason = 'imperative') => {
       const index = indexOf(id);
       if (index === -1) {
-        // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
         if (DEV) console.warn(`[tour] Step "${id}" not found`);
         return;
       }

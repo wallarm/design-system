@@ -130,7 +130,7 @@ function waitFor(
   if (!animations.length) {
     finish();
   } else {
-    Promise.allSettled(animations.map(animation => animation.finished)).then(finish);
+    void Promise.allSettled(animations.map(animation => animation.finished)).then(finish);
   }
   return () => {
     finished = true;

@@ -97,7 +97,7 @@ describe('DS oracle', () => {
 
 describe('look parity with components/Separator', () => {
   for (const orientation of ['horizontal', 'vertical'] as const) {
-    for (const decorative of [true, false])
+    for (const decorative of [true, false]) {
       it(`${orientation}, decorative ${decorative}`, async () => {
         // The DS root has no data-slot of its own; lookParity pairs elements by it.
         expect(
@@ -117,6 +117,7 @@ describe('look parity with components/Separator', () => {
           ),
         ).toBe('');
       });
+    }
   }
 });
 

@@ -156,15 +156,15 @@ export const FilterInput: FC<FilterInputProps> = ({
   });
 
   // Dismiss paste error when expression changes (chip created/removed/cleared)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when the chip count changes, not on every pasteError/handler change
   useEffect(() => {
     if (pasteError) dismissPasteError();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs only when the chip count changes, not on every pasteError/handler change
   }, [conditions.length]);
 
   // Re-parse input text while user edits after a failed paste
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when the input text changes, not on every pasteError/handler change
   useEffect(() => {
     if (pasteError) retryParse(autocomplete.inputText);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs only when the input text changes, not on every pasteError/handler change
   }, [autocomplete.inputText]);
 
   const fieldErrors = parseFilterInputErrors(conditions, fields);
@@ -172,9 +172,11 @@ export const FilterInput: FC<FilterInputProps> = ({
 
   useEffect(() => {
     onErrorsChange?.(errors);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler memoizes `errors` on conditions, fields and pasteError (DS useMemo'd it)
   }, [errors, onErrorsChange]);
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- The wrapper handles bubbled input/chip keys and clipboard selection; its children own the normal tab stops.
     <div
       ref={containerRef}
       className={cn('group/filter-input relative flex w-full flex-col gap-4', className)}

@@ -49,7 +49,7 @@ function Nodes({ nodes, off, checks }: { nodes: Node[]; off: string[]; checks: b
       disabled={off.includes(node.value)}
       data-testid={node.value}
     >
-      <Row>
+      <Row data-testid={`${node.value}-row`}>
         {node.children && <Toggle aria-label='Toggle' data-testid={`${node.value}-toggle`} />}
         {checks && (
           <Checkbox data-testid={`${node.value}-check`} aria-label={`Check ${node.value}`} />
@@ -160,10 +160,7 @@ describe('Tree primitive', () => {
     expect(open).not.toHaveAttribute('inert');
     expect(closed).toHaveAttribute('data-state', 'closed');
     expect(closed).toHaveAttribute('inert');
-    expect(item('docs').querySelector('[data-slot="tree-view-row"]')).toHaveAttribute(
-      'data-state',
-      'open',
-    );
+    expect(item('docs-row')).toHaveAttribute('data-state', 'open');
     expect(item('tree')).not.toHaveAttribute('aria-multiselectable');
   });
 
@@ -357,9 +354,7 @@ describe('Tree primitive', () => {
     expect(item('src')).toHaveAttribute('aria-disabled', 'true');
     expect(item('src')).not.toHaveAttribute('aria-selected');
     expect(item('src')).toHaveAttribute('tabindex', '-1');
-    expect(item('src').querySelector('[data-slot="tree-view-row"]')).toHaveAttribute(
-      'data-disabled',
-    );
+    expect(item('src-row')).toHaveAttribute('data-disabled');
     expect(item('src-toggle')).toBeDisabled();
     await click('src');
     expect(item('src')).toHaveFocus();
@@ -708,6 +703,7 @@ describe('Tree primitive', () => {
     it('aria-level, aria-posinset and aria-setsize come from the data', () => {
       let api: { rows(): unknown; row(key: string): unknown } | undefined;
       function Probe() {
+        // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
         api = useTreeState((_state, a) => a);
         return null;
       }
@@ -1181,15 +1177,15 @@ describe('UI SDK c0159a7b: onAction, current and loadChildren', () => {
     },
     { value: 'docs', label: 'docs', children: [{ value: 'README.md', label: 'README.md' }] },
   ];
+  function Rows() {
+    const expanded = useTreeState(state => state.expanded) ?? [];
+    return visibleTreeRows(small, expanded).map(row => (
+      <Item key={row.item.value} value={row.item.value} data-testid={row.item.value}>
+        <Row>{row.item.label}</Row>
+      </Item>
+    ));
+  }
   function All(props: ComponentProps<typeof Root>) {
-    function Rows() {
-      const expanded = useTreeState(state => state.expanded) ?? [];
-      return visibleTreeRows(small, expanded).map(row => (
-        <Item key={row.item.value} value={row.item.value} data-testid={row.item.value}>
-          <Row>{row.item.label}</Row>
-        </Item>
-      ));
-    }
     return (
       <Root data-testid='tree' aria-label='Files' items={small} {...props}>
         <Rows />

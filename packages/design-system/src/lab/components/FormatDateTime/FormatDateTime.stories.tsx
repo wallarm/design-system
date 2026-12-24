@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { subDays, subHours, subMinutes, subMonths, subSeconds, subYears } from 'date-fns';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -288,19 +290,23 @@ export const NullValue: Story = () => (
   </DS.VStack>
 );
 
-export const FutureDate: Story = () => (
-  <DS.VStack gap={32}>
-    <div data-testid='lab'>
-      <p className={label}>Lab</p>
-      <FormatDateTime value={FIVE_MINUTES_AHEAD} format='relative' />
-    </div>
-    {/* DS: FutureDate (from components/FormatDateTime/FormatDateTime.stories.tsx) */}
-    <div data-testid='ds'>
-      <p className={label}>DS</p>
-      <DS.FormatDateTime value={new Date(Date.now() + 5 * 60 * 1000)} format='relative' />
-    </div>
-  </DS.VStack>
-);
+export const FutureDate: Story = () => {
+  // DS: FutureDate (from components/FormatDateTime/FormatDateTime.stories.tsx)
+  const [value] = useState(() => new Date(Date.now() + 5 * 60 * 1000));
+
+  return (
+    <DS.VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <FormatDateTime value={FIVE_MINUTES_AHEAD} format='relative' />
+      </div>
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.FormatDateTime value={value} format='relative' />
+      </div>
+    </DS.VStack>
+  );
+};
 
 const ORDER_CYCLES = [
   ['Day-first, 24-hour (default)', 'day-first', 24],

@@ -21,6 +21,7 @@ export interface PresetConfig {
   value:
     | string
     | [string, string]
+    // oxlint-disable-next-line typescript/no-redundant-type-constituents -- string covers it for the checker; it names the ranges for the docs and editor completion
     | DateRangePreset
     | ((today: string) => string | [string, string]);
 }

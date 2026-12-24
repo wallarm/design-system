@@ -13,7 +13,6 @@ let drain: (() => string[]) | undefined;
 export function collectNameWarnings(): () => string[] {
   if (drain) return drain;
   const seen: string[] = [];
-  // biome-ignore lint/suspicious/noConsole: wraps console.warn to collect the name warnings
   const original = console.warn;
   console.warn = (...args: unknown[]) => {
     if (typeof args[0] === 'string' && NAME_WARNING.test(args[0])) seen.push(args[0]);

@@ -26,7 +26,7 @@ const escapeHtml = (text: string) =>
 const cssText = (style: Record<string, unknown>) =>
   Object.entries(style)
     .filter(([, value]) => value !== undefined && value !== null && value !== '')
-    .map(([property, value]) => `${kebab(property)}: ${value}`)
+    .map(([property, value]) => `${kebab(property)}: ${String(value)}`)
     .join('; ');
 
 // Ours: React's rules: `className` is `class`, `aria-*`/`data-*` write `true`
@@ -86,7 +86,6 @@ function isolated<T>(what: (reading: string) => void, read: () => T) {
       replace(globalThis, name, {
         get() {
           what(`reads \`${name}\``);
-          return;
         },
       });
     }
@@ -192,6 +191,7 @@ function checkServer<O, S, A, Slots>(
       return `${id}-${slot}-${count}`;
     });
     const ownKey = slot === 'root' ? undefined : (props.value ?? props.id);
+    // oxlint-disable-next-line typescript/no-base-to-string -- keyed as `createParts` keys it: React's String() of the prop
     const key = ownKey === undefined ? undefined : String(ownKey);
     const given = Object.fromEntries(extra);
     const state = readState(primitive, instance.store.get(), options);
@@ -212,7 +212,7 @@ function checkServer<O, S, A, Slots>(
       } catch (error) {
         // A read this check stopped was reported already; render on, so parts inside are checked too.
         if (!stopped(error)) {
-          report(`throws while rendering: ${prop(error, 'message')}`);
+          report(`throws while rendering: ${String(prop(error, 'message'))}`);
         }
         return { attributes: {}, shown: true };
       }

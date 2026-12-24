@@ -269,7 +269,7 @@ describe('Combobox parts', () => {
       const reveal = () => setStart(Math.max(0, (indexes.at(-1) ?? 0) - 19));
       return (
         <>
-          <button type='button' data-testid='reveal' onClick={reveal} />
+          <button type='button' aria-label='Reveal' data-testid='reveal' onClick={reveal} />
           <Root data-testid='combobox' items={items} onHighlight={onHighlight}>
             <Input aria-label='Item' />
             <Content>

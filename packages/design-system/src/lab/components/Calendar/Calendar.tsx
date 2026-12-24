@@ -106,7 +106,6 @@ const warned = new Set<string>();
 const warnOnce = (message: string) => {
   if (process.env.NODE_ENV === 'production' || warned.has(message)) return;
   warned.add(message);
-  // biome-ignore lint/suspicious/noConsole: dev-only guard for a consumer value the kernel would throw on
   console.warn(`[Calendar] ${message}`);
 };
 
@@ -195,7 +194,6 @@ const CalendarFrame: FC<FrameProps> = ({
   const check = <T,>(prop: string, given: T, valid: (v: T) => boolean, what: string) => {
     if (given === undefined || given === null || valid(given)) return given;
     problems.push(`${prop} ${JSON.stringify(given)} is not ${what}; it is ignored.`);
-    return;
   };
   const valueWhat = mode === 'single' ? 'an ISO date' : 'an ISO date range [start, end | null]';
   const isModeValue = (v: unknown) => isValue(mode, v);

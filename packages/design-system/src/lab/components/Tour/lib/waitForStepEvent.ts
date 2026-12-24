@@ -28,7 +28,7 @@ export const waitForStepEvent = <T extends HTMLElement = HTMLElement>(
       ? waitForDebouncedEvent(args.target, event, options.delay, options.predicate)
       : waitForEvent(args.target, event, { predicate: options?.predicate });
     disposables.push(removeListener);
-    fired.then(() => {
+    void fired.then(() => {
       teardown();
       args.next();
     });

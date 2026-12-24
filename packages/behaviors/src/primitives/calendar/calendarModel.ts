@@ -22,7 +22,7 @@ import {
   monthGrid,
   weekday,
 } from '../../date/plainDate';
-import { dateOf, type ISODateTime, isISOTime } from '../../date/time';
+import { dateOf, isISOTime } from '../../date/time';
 
 /**
  * A month as `YYYY-MM`, like `"2026-10"`, which is what `<input type="month">` submits.
@@ -241,7 +241,6 @@ function dateForKey(
     case 'PageDown':
       return event.shiftKey ? addYears(from, 1) : addMonths(from, 1);
     default:
-      return;
   }
 }
 

@@ -6,7 +6,6 @@ import { AgentGlyph, defaultLook } from '../../../components/AgentGlyph';
 import { Button } from '../../../components/Button';
 import * as DSDropdownMenu from '../../../components/DropdownMenu';
 import { Kbd, KbdGroup } from '../../../components/Kbd';
-import { VStack } from '../../../components/Stack';
 import { CirclePlus, Earth, LayoutTemplate, Maximize, Plus, UserPlus } from '../../../icons';
 import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';

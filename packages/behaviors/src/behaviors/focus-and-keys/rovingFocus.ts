@@ -119,15 +119,15 @@ export interface RovingFocus {
    * not re-read); `update` replaces it when the item's props change. Items that join before the
    * group connects take their stop when it connects, so a mount puts them in order once.
    */
-  register(key: string, el: HTMLElement, item: RovingItem): () => void;
+  register: (key: string, el: HTMLElement, item: RovingItem) => () => void;
   /** Replaces a registered item's data and recomputes the stop; call it from the slot's `update`. */
-  update(key: string, item: RovingItem): void;
+  update: (key: string, item: RovingItem) => void;
   /**
    * The item's `tabIndex`: `0` for the stop, `-1` for the rest. Pure, so `attrs` can call it.
    * With no stop yet (server render, or before any item registered) every enabled item is `0`,
    * so the group stays reachable by Tab; it collapses to one stop once the items register.
    */
-  tabIndex(stop: string | null, key: string, disabled?: boolean): 0 | -1;
+  tabIndex: (stop: string | null, key: string, disabled?: boolean) => 0 | -1;
   /** Moves focus for a key pressed in an item; returns the key moved to and prevents the default. */
   keydown(event: KeyboardEvent): string | undefined;
   /** Focuses an item and moves the stop to it; an item that can't take focus is ignored (`false`). */
@@ -620,7 +620,6 @@ export function createRovingFocus<O, S>(
     },
     keyOf(el) {
       for (const [key, entry] of entries) if (entry.el === el) return key;
-      return;
     },
     keys: () =>
       rows()

@@ -68,7 +68,6 @@ const warned = new Set<string>();
 const warnOnce = (message: string) => {
   if (process.env.NODE_ENV === 'production' || warned.has(message)) return;
   warned.add(message);
-  // biome-ignore lint/suspicious/noConsole: dev-only guard for a consumer value the kernel would throw on
   console.warn(`[DateInput] ${message}`);
 };
 
@@ -270,11 +269,13 @@ export function DateInputBody({
     return null;
   };
   const checkBound = (prop: string, given: string | undefined) => {
-    if (given === undefined || isValue(kind, given)) return given;
-    problems.push(
-      `${prop} "${given}" is not an ISO ${kind === 'date' ? 'date' : 'time'}; it is ignored.`,
-    );
-    return;
+    const valid = given === undefined || isValue(kind, given);
+    if (!valid) {
+      problems.push(
+        `${prop} "${given}" is not an ISO ${kind === 'date' ? 'date' : 'time'}; it is ignored.`,
+      );
+    }
+    return valid ? given : undefined;
   };
   const safeValue = checkValue('value', value);
   const safeDefault = checkValue('defaultValue', defaultValue);
@@ -319,6 +320,7 @@ export function DateInputBody({
           readOnly={isReadOnly}
           disabled={isDisabled}
           invalid={isInvalid}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- forwards the consumer's own autoFocus prop (DS DateInput API)
           autoFocus={autoFocus}
           id={id ?? textOf(control?.attrs.id)}
           aria-label={ariaLabel}

@@ -16,7 +16,7 @@ export interface OverflowListMoreItemsProps<T = unknown>
    * `T` is not linked to the list's item type — annotate the parameter. A method, so a renderer
    * annotated with the list's item type fits.
    */
-  renderItem?(item: T, index: number): ReactNode;
+  renderItem?(this: void, item: T, index: number): ReactNode;
   ref?: Ref<HTMLDivElement>;
 }
 
@@ -29,8 +29,8 @@ export const OverflowListMoreItems = ({
   ...props
 }: OverflowListMoreItemsProps) => {
   const testId = useTestId('items', testIdProp);
-  const { allItems, hiddenItems, itemRenderer, collapseFrom } = useOverflowListContext();
-  const render = renderItem ?? itemRenderer;
+  const list = useOverflowListContext();
+  const { allItems, hiddenItems, collapseFrom } = list;
   // The split is always a head and a tail, so classify by position — a Set of
   // values would misfile duplicates. The hidden part is the tail, or the head
   // with `collapseFrom='start'`.
@@ -53,14 +53,13 @@ export const OverflowListMoreItems = ({
           if (show === 'hidden' && !isHidden) return null;
           return (
             <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: items carry no identity; the source index is stable for a given list
               key={index}
               data-slot='overflow-list-more-item'
               data-testid={itemTestId}
               data-state={isHidden ? 'hidden' : 'visible'}
               className={overflowListMoreItemVariants({ dimmed: dimVisible && !isHidden })}
             >
-              {render(item, index)}
+              {renderItem ? renderItem(item, index) : list.itemRenderer(item, index)}
             </div>
           );
         })}

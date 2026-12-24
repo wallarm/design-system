@@ -2,9 +2,7 @@ import { clampStep } from '@wallarm-org/behaviors';
 
 import { STEPPER_MAX_STEPS } from '../../../components/Stepper/constants';
 
-const warn = (message: string) =>
-  // biome-ignore lint/suspicious/noConsole: dev-only authoring guard (matches the DS Stepper).
-  console.warn(`[Stepper] ${message}`);
+const warn = (message: string) => console.warn(`[Stepper] ${message}`);
 
 /**
  * The DS root guards, verbatim: clamps `step` / `defaultStep` to `[0, count - 1]` and warns in

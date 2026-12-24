@@ -269,6 +269,7 @@ const IGNORE = { ignoreSlots: ['switch-input'] };
 const inner = (tree: ReactElement) => {
   const { container, unmount } = render(tree);
   const looks = [
+    // oxlint-disable-next-line wds/no-data-slot-locator -- every track of the lab and Ark stories, which render no test ids; the slot and part are what both share
     ...container.querySelectorAll('[data-slot="switch-control"], [data-part="control"]'),
   ].map(track =>
     [...track.querySelectorAll('*')]
@@ -300,6 +301,7 @@ describe('Look parity with components/Switch', () => {
   const steps = async (tree: ReactElement) => {
     const { container, unmount } = render(tree);
     const track = () =>
+      // oxlint-disable-next-line wds/no-data-slot-locator -- the same steps run on the Ark tree, which has no test ids; the slot and part are what both share
       container.querySelector('[data-slot="switch-control"], [data-part="control"]');
     const snap = () => trackAttrs.map(attr => `${attr}=${track()?.getAttribute(attr)}`).join(' ');
     const root = query(container, 'label', HTMLElement);
@@ -310,7 +312,10 @@ describe('Look parity with components/Switch', () => {
     seen.push(snap());
     fireEvent.pointerUp(root);
     await userEvent.click(root);
-    seen.push(snap());
+    // jsdom 31 matches :focus-visible on any first focus (nothing focused before), a click too;
+    // a browser doesn't (lab:a11y checks it there). Ark tracks the modality itself, so the click
+    // step leaves focus-visible out.
+    seen.push(snap().replace(/ data-focus-visible=\S*/, ''));
     await userEvent.unhover(root);
     act(() => {
       const { activeElement } = document;
@@ -494,7 +499,10 @@ describe('Behavior', () => {
       </form>,
     );
     const form = ofType(screen.getByTestId('form'), HTMLFormElement);
-    const data = () => [...new FormData(form)].map(([name, value]) => `${name}=${value}`);
+    const data = () =>
+      [...new FormData(form)].map(
+        ([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`,
+      );
     expect(form.checkValidity()).toBe(false);
     expect(data()).toEqual(['bt=yes']);
     await userEvent.click(control('Wi-Fi'));

@@ -75,7 +75,7 @@ export const Vertical: StoryFn<typeof meta> = () => (
           <DS.ScrollAreaViewport>
             <DS.ScrollAreaContent>
               <DS.VStack>
-                {new Array(50).fill(null).map((_, index) => {
+                {Array.from({ length: 50 }, (_, index) => {
                   const value = `${index + 1}`;
                   return (
                     <div
@@ -128,7 +128,7 @@ export const Horizontal: StoryFn<typeof meta> = () => (
           <DS.ScrollAreaViewport>
             <DS.ScrollAreaContent>
               <DS.HStack>
-                {new Array(50).fill(null).map((_, index) => {
+                {Array.from({ length: 50 }, (_, index) => {
                   const value = `${index + 1}`;
                   return (
                     <div
@@ -328,7 +328,7 @@ export const RTL: StoryFn<typeof meta> = () => (
             <DS.ScrollAreaViewport>
               <DS.ScrollAreaContent>
                 <DS.VStack>
-                  {new Array(50).fill(null).map((_, index) => {
+                  {Array.from({ length: 50 }, (_, index) => {
                     const value = `${index + 1}`;
                     return (
                       <div

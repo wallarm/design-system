@@ -1,4 +1,4 @@
-import { type FC, type ReactElement, type ReactNode, useEffect, useState } from 'react';
+import { type FC, type ReactNode, useEffect, useState } from 'react';
 
 import { Slot, useCopy } from '@wallarm-org/behaviors/react';
 
@@ -50,7 +50,7 @@ export const Copyable: FC<CopyableProps> = ({
 
   const handleClick = () => {
     setDismissed(false);
-    copy(text);
+    void copy(text);
   };
   const handleOpenChange = (open: boolean) => setHovering(open);
 

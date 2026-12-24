@@ -151,7 +151,6 @@ export const collapsible = definePrimitive({
     const reason = createPendingReason<CollapsibleOpenChangeReason>('imperative');
     const trigger = () => {
       for (const part of ctx.parts()) if (part.slot === 'trigger') return part.el;
-      return;
     };
 
     let previous = store.get().open;
@@ -205,7 +204,7 @@ export const collapsible = definePrimitive({
           return () => store.set({ panel: false, exiting: false });
         },
         exited: () => store.set({ exiting: false }),
-        settled(open: boolean) {
+        settled: (open: boolean) => {
           openedBy = undefined;
           ctx.options().onOpenChangeComplete?.(open);
         },

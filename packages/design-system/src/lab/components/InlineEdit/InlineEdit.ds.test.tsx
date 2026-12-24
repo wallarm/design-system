@@ -17,7 +17,9 @@ function Harness() {
   return (
     <div>
       <span data-testid='editing'>{String(editing)}</span>
+      {/* oxlint-disable-next-line typescript/no-base-to-string -- the harness prints the unknown value as String() reads it */}
       <span data-testid='value'>{String(value ?? '')}</span>
+      {/* oxlint-disable-next-line typescript/no-base-to-string -- the harness prints the unknown value as String() reads it */}
       <span data-testid='committed'>{String(committedValue ?? '')}</span>
       <span data-testid='status'>{status}</span>
       <span data-testid='invalid'>{String(invalid)}</span>

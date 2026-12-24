@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { PanelParts } from './parts';
+/** The kernel panel state `useExitComplete` reads, from the caller's own parts (`useRoot`). */
+interface PanelPresence {
+  open: boolean;
+  mounted: boolean;
+  backdropMounted: boolean;
+}
 
 /**
- * DS `onExitComplete` for the lab Dialog and Drawer; returns the `overlay` to render. Call inside
- * the kernel Root.
+ * DS `onExitComplete` for the lab Dialog and Drawer; returns the `overlay` to render. The state
+ * comes in as values, not as the parts: a hook read off a parameter is a React Compiler bailout.
  */
 export const useExitComplete = (
-  parts: PanelParts,
+  { open, mounted, backdropMounted }: PanelPresence,
   overlay: boolean,
   onExitComplete: (() => void) | undefined,
 ) => {
-  const open = parts.useRoot(state => state.open) ?? false;
   // DS DrawerProvider: unmounting the backdrop mid-fade would skip its exit, and onExitComplete
   // with it. While closed, keep the overlay value the panel was last open with.
   const [openOverlay, setOpenOverlay] = useState(overlay);
@@ -19,8 +23,7 @@ export const useExitComplete = (
   const shownOverlay = open ? overlay : openOverlay;
   // The kernel ends the content's and the backdrop's exits apart (`mounted`, `backdropMounted`);
   // the exit is complete once the last of them is out. Without a backdrop, only the content counts.
-  const present =
-    parts.useRoot(state => state.mounted || (shownOverlay && state.backdropMounted)) ?? false;
+  const present = mounted || (shownOverlay && backdropMounted);
   const wasPresent = useRef(present);
   useEffect(() => {
     if (wasPresent.current && !present) onExitComplete?.();

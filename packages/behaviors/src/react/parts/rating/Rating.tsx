@@ -61,7 +61,6 @@ export function Root({
   children?: ReactNode | ((star: { index: number; step: number }) => ReactNode);
 }) {
   const stars = Array.from({ length: max }, (_, at) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: a star is its place in the row
     <StarContext.Provider key={at} value={{ index: at + 1, step }}>
       {typeof children === 'function' ? children({ index: at + 1, step }) : (children ?? <Item />)}
     </StarContext.Provider>

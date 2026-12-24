@@ -248,7 +248,7 @@ function createTriggerLevels({
     enter,
     end,
     reopen,
-    onEditorChange(change: EditorChange) {
+    onEditorChange: (change: EditorChange) => {
       if (change.type === 'input') {
         onInput(change);
       } else if (change.type === 'selection') {

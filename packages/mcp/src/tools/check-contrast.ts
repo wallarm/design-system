@@ -31,15 +31,18 @@ function readColor(value: string, tokens: Map<string, string>): Color | undefine
 }
 
 // Rounded, as a screen paints it.
-const over = ({ rgb, alpha }: Color, under: Rgb): Rgb =>
-  rgb.map((c, i) => Math.round(c * alpha + (under[i] ?? 0) * (1 - alpha))) as Rgb;
+const blend = (c: number, u: number, alpha: number) => Math.round(c * alpha + u * (1 - alpha));
+const over = ({ rgb: [r, g, b], alpha }: Color, [ur, ug, ub]: Rgb): Rgb => [
+  blend(r, ur, alpha),
+  blend(g, ug, alpha),
+  blend(b, ub, alpha),
+];
 
 /** WCAG 2 relative luminance. */
-function luminance(rgb: Rgb): number {
-  const [r, g, b] = rgb.map(c =>
-    c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4,
-  ) as Rgb;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const linear = (c: number) =>
+  c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4;
+function luminance([r, g, b]: Rgb): number {
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
 const shortName = (token: TokenMetadata) => token.name.replace('--color-', '');

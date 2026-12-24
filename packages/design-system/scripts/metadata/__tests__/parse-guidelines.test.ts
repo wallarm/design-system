@@ -407,11 +407,12 @@ describe('foundations/custom-components', () => {
     );
     // A variant parseRecipes can't read would drop out of the comparison: fail on it instead.
     for (const r of toPass) {
-      for (const [key, options] of Object.entries(r.variants))
+      for (const [key, options] of Object.entries(r.variants)) {
         expect(
           options.length,
           `${r.name}.${key} has no options parseRecipes can read`,
         ).toBeGreaterThan(0);
+      }
     }
     expect(Object.fromEntries(listed)).toEqual(
       Object.fromEntries(toPass.map(r => [r.name, { variants: r.variants, defaults: r.defaults }])),

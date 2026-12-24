@@ -106,7 +106,9 @@ describe('Look parity with components/Copyable', () => {
   it.each(['IconButton', 'LabelledButton'] as const)('%s looks the same', async name => {
     const Ds = storyComponent(DsStories, name);
     expect(
-      await lookParity(labStory(LabStories[name]), <Ds />, { ignoreSlots: ['tooltip-trigger'] }),
+      await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />, {
+        ignoreSlots: ['tooltip-trigger'],
+      }),
     ).toBe('');
   });
 });

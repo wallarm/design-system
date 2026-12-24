@@ -7,7 +7,6 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Input } from '../../../components/Input';
-import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
 import {
   ChevronsDownUp,

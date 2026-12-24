@@ -1,5 +1,13 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-import { type ReactNode, StrictMode, Suspense, startTransition, use, useState } from 'react';
+import {
+  type ReactNode,
+  StrictMode,
+  Suspense,
+  startTransition,
+  use,
+  useEffect,
+  useState,
+} from 'react';
 
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -27,7 +35,7 @@ afterEach(() => {
 });
 
 // UI SDK `compose-popover.test.tsx`: an emoji picker that owns `open` and renders a Popover.
-type PickReason = 'trigger-press' | 'item-press' | string;
+type PickReason = 'trigger-press' | 'item-press' | (string & {});
 interface PickerOptions {
   open?: boolean;
   defaultOpen?: boolean;
@@ -180,7 +188,9 @@ function Result({ value }: { value: string }) {
 let search = (_query: string): void => undefined;
 function Results() {
   const [query, setQuery] = useState('a');
-  search = setQuery;
+  useEffect(() => {
+    search = setQuery;
+  }, []);
   return (
     <>
       {[0, 1, 2].map(i => (
@@ -194,7 +204,9 @@ function Results() {
 let results: PrimitiveHandle<Record<never, never>, object, object> | undefined;
 function List() {
   const handle = usePrimitive(list, {});
-  results = handle;
+  useEffect(() => {
+    results = handle;
+  }, [handle]);
   const children = (
     <Suspense fallback={null}>
       <Results />
@@ -224,7 +236,9 @@ const clicker = definePrimitive({
 let disable = (): void => undefined;
 function Clicker() {
   const [disabled, setDisabled] = useState(false);
-  disable = () => startTransition(() => setDisabled(true));
+  useEffect(() => {
+    disable = () => startTransition(() => setDisabled(true));
+  }, []);
   const handle = usePrimitive(clicker, {});
   const button = usePart(
     handle,
@@ -314,7 +328,10 @@ describe('usePart and useNearest (R301)', () => {
   it('a hand-written item inside a generated Root binds like a generated one', () => {
     let handle: { instance: { parts: ReadonlyMap<string, unknown> } } | undefined;
     function Grab() {
-      handle = useNearest(listbox);
+      const nearest = useNearest(listbox);
+      useEffect(() => {
+        handle = nearest;
+      }, [nearest]);
       return null;
     }
     render(

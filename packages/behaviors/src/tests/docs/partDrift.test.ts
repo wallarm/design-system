@@ -19,6 +19,7 @@ const OWNED = /^data-(slot|testid|analytics-.*)$/;
 
 /** `slot: name` for each attribute or variable a `[data-slot]` element shows. */
 function shown(container: HTMLElement, name: string, seen: Set<string>) {
+  // oxlint-disable-next-line wds/no-data-slot-locator -- every part of every primitive is the subject, named by its slot
   for (const el of container.ownerDocument.querySelectorAll<HTMLElement>('[data-slot]')) {
     const dataSlot = el.getAttribute('data-slot') ?? '';
     const slot = dataSlot === name ? 'root' : dataSlot.replace(`${name}-`, '');

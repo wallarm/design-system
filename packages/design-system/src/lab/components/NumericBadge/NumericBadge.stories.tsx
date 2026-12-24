@@ -131,7 +131,10 @@ export const Types: StoryFn<typeof meta> = () => (
               {type} / {color}
             </span>
             <div
-              className={`inline-flex items-center gap-12 p-8 ${color === 'neutral-alt' ? 'bg-component-tooltip-bg' : ''}`}
+              className={DS.cn(
+                'inline-flex items-center gap-12 p-8',
+                color === 'neutral-alt' && 'bg-component-tooltip-bg',
+              )}
             >
               <DS.NumericBadge type={type} color={color} size='default'>
                 1

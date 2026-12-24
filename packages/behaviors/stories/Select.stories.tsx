@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type ChangeEvent, useState } from 'react';
 
 import type { ListStatus, PathNode, PositionOptions } from '@wallarm-org/behaviors';
 import {
@@ -588,7 +588,7 @@ export const Search: StoryFn<typeof meta> = () => {
   const shown = COUNTRIES.filter(node => node.label.toLowerCase().includes(query.toLowerCase()));
   const items = () => shown;
 
-  const handleQueryChange = (event: FormEvent<HTMLInputElement>) =>
+  const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) =>
     setQuery(event.currentTarget.value);
 
   return (

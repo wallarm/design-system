@@ -109,14 +109,14 @@ function nameWithin(el: Element, labelling: boolean, hidden: boolean) {
 // The text an element's content names it with, without its hidden descendants.
 // A hidden element can still name another through aria-labelledby, and then
 // gives all its text, as browsers do.
-function contentOf(el: Element, labelling = false, hidden?: boolean): string {
+function contentOf(el: Element, labelling = false, hiddenGiven?: boolean): string {
   let text = '';
+  let hidden = hiddenGiven;
   for (const node of el.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) {
       text += node.nodeValue;
     } else if (node.nodeType === Node.ELEMENT_NODE) {
       // Asked only here, since it reads computed styles and plain text never needs them.
-      // biome-ignore lint/style/noParameterAssign: upstream's lazy read, kept as ported.
       hidden ??= isHidden(el);
       if (!(node instanceof viewOf(el).Element) || (!hidden && isHidden(node))) {
         continue;

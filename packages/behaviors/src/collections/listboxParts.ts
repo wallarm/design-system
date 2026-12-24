@@ -361,7 +361,7 @@ function createTouchPress() {
   }
 
   return {
-    start(event: PointerEvent) {
+    start: (event: PointerEvent) => {
       if (event.pointerType !== 'touch') return;
       const doc = targetElement(event)?.ownerDocument ?? document;
       const types = ['click', 'pointercancel', 'pointerdown'] as const;

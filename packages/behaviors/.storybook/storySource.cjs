@@ -1,4 +1,4 @@
-// Shows each story's code as written in its `.stories.tsx` (Biome-formatted), not as Storybook's
+// Shows each story's code as written in its `.stories.tsx` (Oxfmt-formatted), not as Storybook's
 // CSF transform regenerates it: sets `parameters.docs.source.code` per exported story, which both
 // "Show code" on the docs page and the Code panel read first.
 // A story is `export const Name: StoryFn<typeof meta> = () => (` or `() => {`, closed by `);` or

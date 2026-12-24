@@ -104,6 +104,7 @@ export function countLayout(): LayoutCounter {
   }
   for (const [target, names] of geometry) {
     for (const name of names) {
+      // oxlint-disable-next-line typescript/unbound-method -- a getter, called on its own receiver with `call`
       const get = Object.getOwnPropertyDescriptor(target, name)?.get;
       if (!get) continue;
       // Setting scrollTop / scrollLeft scrolls, which lays nothing out: the setter stays as it is.

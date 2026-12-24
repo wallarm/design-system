@@ -38,6 +38,7 @@ const editable = (el: TextControl, value: string, root = el.getRootNode()) =>
   'activeElement' in root &&
   root.activeElement === el &&
   el.selectionStart !== null &&
+  // oxlint-disable-next-line typescript/no-deprecated -- execCommand is the only edit the browser's undo stack records; checked here before use
   typeof el.ownerDocument.execCommand === 'function' &&
   (el.maxLength < 0 || value.length <= el.maxLength);
 

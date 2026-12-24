@@ -90,7 +90,9 @@ describe('Look parity with components/ParameterPath', () => {
       resize.restore();
       const Ds = storyComponent(DsStories, name);
       expect(
-        await lookParity(labStory(LabStories[name]), <Ds />, { ignoreSlots: ['tooltip-trigger'] }),
+        await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />, {
+          ignoreSlots: ['tooltip-trigger'],
+        }),
       ).toBe('');
     },
   );

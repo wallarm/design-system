@@ -27,6 +27,7 @@ function load(html: string) {
       configurable: true,
       value: script,
     });
+    // oxlint-disable-next-line typescript/no-implied-eval -- runs the inline script as the page would, which is what this tests
     new Function(defined(script.textContent, 'the script'))();
   }
   Object.defineProperty(document, 'currentScript', {

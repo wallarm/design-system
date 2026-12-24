@@ -1,4 +1,4 @@
-import { type FC, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FC, Fragment, useEffect, useRef, useState } from 'react';
 
 import {
   createMemoryHistory,

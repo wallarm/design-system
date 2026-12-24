@@ -332,6 +332,7 @@ describe('popover primitive', () => {
   it('a close by a pick or an action inside (item-press, action) focuses the trigger', async () => {
     let api: PopoverApi | undefined;
     function Probe() {
+      // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
       api = usePopoverState((_state, instance) => instance);
       return null;
     }

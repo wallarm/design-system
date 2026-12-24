@@ -28,7 +28,7 @@ const stepCount = (distance: number, step: number) => Number((distance / step).t
  * past the bounds. When the thumbs are too close to keep the gap, the bounds win.
  */
 export function thumbBounds(values: readonly number[], index: number, range: SliderRange) {
-  const before = index > 0 ? values[index - 1] : undefined;
+  const before = values[index - 1];
   const after = values[index + 1];
   const gap = range.minStepsBetweenThumbs * range.step;
   const end = maxOnGrid(range);

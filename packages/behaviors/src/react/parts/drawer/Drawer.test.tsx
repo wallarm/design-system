@@ -42,6 +42,7 @@ afterAll(() => {
 let api: DrawerApi;
 const Api = () => {
   const found = useDrawerState((_state, drawerApi) => drawerApi);
+  // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
   if (found) api = found;
   return null;
 };

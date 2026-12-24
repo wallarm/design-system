@@ -270,9 +270,9 @@ describe('createUndoStack', () => {
   });
 
   test('options given as a getter apply when they change after creation', () => {
-    let options: { limit?: number } | undefined;
+    const options: { limit?: number } = {};
     const stack = createUndoStack(0, () => options);
-    options = { limit: 1 };
+    options.limit = 1;
     stack.record(1);
     stack.record(2);
     expect(stack.undo()).toBe(1);

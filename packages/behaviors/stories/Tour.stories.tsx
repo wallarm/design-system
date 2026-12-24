@@ -119,6 +119,7 @@ export const Basic: StoryFn<typeof meta> = () => {
                 ) : (
                   <TourAction action='previous'>Back</TourAction>
                 )}
+                {/* oxlint-disable-next-line react/refs -- `steps` reads the refs only in its `target` callbacks, which the tour calls after render */}
                 {index === steps.length - 1 ? (
                   <TourAction action='dismiss'>Finish</TourAction>
                 ) : (
@@ -181,6 +182,7 @@ export const WaitForPress: StoryFn<typeof meta> = () => {
               <TourDescription>{text}</TourDescription>
               <TourControl>
                 <TourProgress />
+                {/* oxlint-disable-next-line react/refs -- `steps` reads the refs only in its `target` callbacks, which the tour calls after render */}
                 {index === steps.length - 1 && (
                   <>
                     <TourAction action='previous'>Back</TourAction>

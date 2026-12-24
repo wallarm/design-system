@@ -44,6 +44,7 @@ export const OverflowListMore: FC<OverflowListMoreProps> = ({
   // `cover`: against the row, pulled up to the chip's top. Measured after each layout, since
   // the popover reads its anchor as it opens.
   const [cover, setCover] = useState<{ anchor: Element; lift: number } | null>(null);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- measured after every layout on purpose; the update bails out when nothing moved
   useLayoutEffect(() => {
     const row = containerRef.current;
     if (placement !== 'cover' || !row) return;

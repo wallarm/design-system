@@ -64,7 +64,7 @@ describe('agent', () => {
     const asked: string[] = [];
     const remove = registerTools(agent, {
       allow: step => {
-        asked.push(`${step.action} ${step.args[0]}`);
+        asked.push(`${step.action} ${String(step.args[0])}`);
         return step.args[0] !== false;
       },
     });

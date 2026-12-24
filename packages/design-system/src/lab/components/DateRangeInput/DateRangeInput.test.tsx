@@ -139,7 +139,7 @@ describe('Per-field analytics: details.field (replaces the removed compound targ
   it('a start edit reports field "start" (was RANGE_START on DateRangeStartValue)', async () => {
     const onValueChange = rs.fn();
     render(<DateRangeInput data-testid='r' defaultValue={filled} onValueChange={onValueChange} />);
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('{ArrowUp}');
     expect(calls(onValueChange)).toEqual([[['2026-01-02', '2026-01-16'], 'step-key', 'start']]);
   });
@@ -147,7 +147,7 @@ describe('Per-field analytics: details.field (replaces the removed compound targ
   it('an end edit reports field "end" (was RANGE_END on DateRangeEndValue)', async () => {
     const onValueChange = rs.fn();
     render(<DateRangeInput data-testid='r' defaultValue={filled} onValueChange={onValueChange} />);
-    await focus(seg('end', 'day'));
+    focus(seg('end', 'day'));
     await userEvent.keyboard('{ArrowDown}');
     expect(calls(onValueChange)).toEqual([[['2026-01-01', '2026-01-15'], 'step-key', 'end']]);
   });
@@ -202,7 +202,7 @@ describe('DS e2e scenarios (DateRangeInput.e2e.ts, by test id)', () => {
 
   it('typing 10 into the start day shows 10 (:83-92)', async () => {
     render(<DateRangeInput data-testid='r' />);
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('10');
     expect(seg('start', 'day')).toHaveTextContent(/^10$/);
   });
@@ -231,13 +231,13 @@ describe('DS e2e scenarios (DateRangeInput.e2e.ts, by test id)', () => {
     expect(day).toHaveAttribute('role', 'spinbutton');
     expect(day).toHaveAttribute('aria-readonly', 'true');
     expect(day).not.toHaveAttribute('tabindex');
-    await focus(day);
+    focus(day);
     expect(day).not.toHaveFocus();
   });
 
   it('ArrowRight from the start year focuses the end day (:119-131)', async () => {
     render(<DateRangeInput data-testid='r' />);
-    await focus(seg('start', 'year'));
+    focus(seg('start', 'year'));
     await userEvent.keyboard('{ArrowRight}');
     expect(seg('end', 'day')).toHaveFocus();
   });
@@ -287,7 +287,7 @@ describe('Text, Tab order and pointer (recon §6 items 2, 3, 5)', () => {
     ]);
     unmount();
     render(<DateRangeInput data-testid='r' defaultValue={filled} />);
-    await focus(seg('end', 'year'));
+    focus(seg('end', 'year'));
     await userEvent.tab();
     expect(focusedTestId()).toBe('r--clear');
   });
@@ -305,7 +305,7 @@ describe('Text, Tab order and pointer (recon §6 items 2, 3, 5)', () => {
 describe('Golden key scripts (recon §6 item 4)', () => {
   it('15 → month, 3 → year, 2026 → end day (crosses fields)', async () => {
     render(<DateRangeInput data-testid='r' />);
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('15');
     expect(seg('start', 'month')).toHaveFocus();
     await userEvent.keyboard('3');
@@ -319,7 +319,7 @@ describe('Golden key scripts (recon §6 item 4)', () => {
   it('a reversed range: group aria-invalid and the InputGroup error hook, no emit (OB-R1)', async () => {
     const onValueChange = rs.fn();
     render(<DateRangeInput data-testid='r' onValueChange={onValueChange} />);
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('1532026');
     await userEvent.keyboard('1032026');
     expect(shown('end')).toBe('10 Mar, 2026');
@@ -330,7 +330,7 @@ describe('Golden key scripts (recon §6 item 4)', () => {
       'has-[[data-slot][aria-invalid=true]]:border-border-strong-danger',
     );
     // Correcting the end back in order emits the range.
-    await focus(seg('end', 'month'));
+    focus(seg('end', 'month'));
     await userEvent.keyboard('4');
     expect(calls(onValueChange)).toEqual([[['2026-03-15', '2026-04-10'], 'input-change', 'end']]);
     expect(group()).not.toHaveAttribute('aria-invalid');
@@ -338,7 +338,7 @@ describe('Golden key scripts (recon §6 item 4)', () => {
 
   it('Backspace ×2, ArrowUp, ArrowLeft, Home, End, PageUp', async () => {
     render(<DateRangeInput data-testid='r' defaultValue={filled} />);
-    await focus(seg('end', 'year'));
+    focus(seg('end', 'year'));
     await userEvent.keyboard('{Backspace}');
     expect(seg('end', 'year')).toHaveTextContent(/^202$/);
     await userEvent.keyboard('{Backspace}');
@@ -357,15 +357,15 @@ describe('Golden key scripts (recon §6 item 4)', () => {
 
   it('an empty day ArrowUp is today; ArrowDown; 4 advances; 3 waits, 5 → 5 and advances', async () => {
     render(<DateRangeInput data-testid='r' />);
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('{ArrowUp}');
     expect(seg('start', 'day')).toHaveTextContent(/^8$/);
     await userEvent.keyboard('{ArrowDown}');
     expect(seg('start', 'day')).toHaveTextContent(/^7$/);
-    await focus(seg('end', 'day'));
+    focus(seg('end', 'day'));
     await userEvent.keyboard('4');
     expect(seg('end', 'month')).toHaveFocus();
-    await focus(seg('end', 'day'));
+    focus(seg('end', 'day'));
     await userEvent.keyboard('3');
     expect(seg('end', 'day')).toHaveFocus();
     await userEvent.keyboard('5');
@@ -375,13 +375,13 @@ describe('Golden key scripts (recon §6 item 4)', () => {
 
   it('Backspace on an empty end day → start year; ArrowLeft / ArrowRight stop at the ends', async () => {
     render(<DateRangeInput data-testid='r' />);
-    await focus(seg('end', 'day'));
+    focus(seg('end', 'day'));
     await userEvent.keyboard('{Backspace}');
     expect(seg('start', 'year')).toHaveFocus();
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('{ArrowLeft}');
     expect(seg('start', 'day')).toHaveFocus();
-    await focus(seg('end', 'year'));
+    focus(seg('end', 'year'));
     await userEvent.keyboard('{ArrowRight}');
     expect(seg('end', 'year')).toHaveFocus();
   });
@@ -392,7 +392,7 @@ describe('Golden key scripts (recon §6 item 4)', () => {
         <DateRangeInput data-testid='r' granularity='minute' />
       </DateFormatProvider>,
     );
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('0101202609');
     await userEvent.keyboard('30');
     expect(seg('start', 'day-period')).toHaveFocus();
@@ -414,24 +414,24 @@ describe('Placeholder and Clear (recon §6 items 6, 7; spec States)', () => {
 
   it('overlay: shown, hidden on focus, hidden after blur with a partial, back after Clear and blur', async () => {
     render(<DateRangeInput data-testid='r' />);
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     expect(overlay()).toBeNull();
     await userEvent.keyboard('1');
-    await blur();
+    blur();
     expect(overlay()).toBeNull();
     expect(clearButton()).toBeEnabled();
     expect(clearButton().parentElement).not.toHaveClass('invisible');
     await userEvent.click(clearButton());
-    await blur();
+    blur();
     expect(overlay()).not.toBeNull();
   });
 
   it('Clear on a partial: fields empty, no emit, focus on the start day (OB-R11)', async () => {
     const onValueChange = rs.fn();
     render(<DateRangeInput data-testid='r' onValueChange={onValueChange} />);
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('1');
-    await blur();
+    blur();
     await userEvent.click(clearButton());
     expect(shown('start')).toBe('dd mm, yyyy');
     expect(onValueChange).not.toHaveBeenCalled();
@@ -523,7 +523,7 @@ describe('Value, form and cancel', () => {
     const onValueChange = (_value: unknown, details: DateRangeInputValueChangeDetails) =>
       details.cancel();
     render(<DateRangeInput data-testid='r' defaultValue={filled} onValueChange={onValueChange} />);
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('{ArrowUp}');
     expect(shown('start')).toBe('1 Jan, 2026');
   });
@@ -542,10 +542,10 @@ describe('Value, form and cancel', () => {
 
   it('a controlled null clears a partial once focus has left (OB-R5)', async () => {
     render(<DateRangeInput data-testid='r' value={null} />);
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('1');
     expect(seg('start', 'day')).toHaveTextContent(/^1$/);
-    await blur();
+    blur();
     expect(shown('start')).toBe('dd mm, yyyy');
   });
 
@@ -586,7 +586,7 @@ describe('TimeDropdown per field (recon §6 item 9)', () => {
 
   it('closed, digits on a time segment are swallowed (OB-DI5 copied)', async () => {
     renderMinute();
-    await focus(seg('end', 'hour'));
+    focus(seg('end', 'hour'));
     expect(list('end')).not.toBeNull();
     await userEvent.keyboard('{Escape}5');
     expect(seg('end', 'hour')).toHaveTextContent('––');
@@ -602,7 +602,7 @@ describe('TimeDropdown per field (recon §6 item 9)', () => {
 
   it('a pick keeps the date of a complete end in a partial range', async () => {
     renderMinute();
-    await focus(seg('start', 'day'));
+    focus(seg('start', 'day'));
     await userEvent.keyboard('0101202609');
     await userEvent.keyboard('30p');
     await userEvent.click(seg('start', 'minute'));

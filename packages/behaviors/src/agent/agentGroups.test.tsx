@@ -220,6 +220,7 @@ describe('agent toggle group disabled', () => {
     let check: (value: string[]) => void = () => undefined;
     function Channels() {
       const [value, setValue] = useState<string[]>([]);
+      // oxlint-disable-next-line react/globals -- the test checks the box from outside the tree, as the app would
       check = setValue;
       return (
         <Checkbox.GroupRoot aria-label='Channels' value={value} onValueChange={setValue}>
@@ -521,13 +522,16 @@ describe('agent checkbox group items', () => {
     ['inert', { inert: true }],
   ] as const)("a checkbox group's items leave out a checkbox hidden by %s", async (_, hiddenBy) => {
     const checkVisibility = HTMLElement.prototype.checkVisibility;
-    HTMLElement.prototype.checkVisibility = function (this: HTMLElement) {
-      for (let el: HTMLElement | null = this; el; el = el.parentElement) {
+    const shows = (start: HTMLElement) => {
+      for (let el: HTMLElement | null = start; el; el = el.parentElement) {
         if (el.hidden || el.style.display === 'none' || el.style.visibility === 'hidden') {
           return false;
         }
       }
       return true;
+    };
+    HTMLElement.prototype.checkVisibility = function (this: HTMLElement) {
+      return shows(this);
     };
     try {
       render(

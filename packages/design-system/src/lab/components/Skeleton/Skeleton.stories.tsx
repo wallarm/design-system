@@ -2,7 +2,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { Badge } from '../../../components/Badge';
 import { Heading } from '../../../components/Heading';
-import { HStack, VStack } from '../../../components/Stack';
+import { HStack } from '../../../components/Stack';
 import { Tag, TagClose } from '../../../components/Tag';
 import { Text } from '../../../components/Text';
 import { CircleDashed, Globe } from '../../../icons';

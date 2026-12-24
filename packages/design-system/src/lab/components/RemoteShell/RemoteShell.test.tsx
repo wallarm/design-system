@@ -35,7 +35,7 @@ describe('Public API', () => {
       'useLocationPathname',
       'useRemoteShellContext',
     ] as const) {
-      expect(LabIndex[name]).toBe(DsIndex[name]);
+      expect(Reflect.get(LabIndex, name)).toBe(Reflect.get(DsIndex, name));
     }
     expect(LabIndex.RemoteShellBreadcrumb).not.toBe(DsIndex.RemoteShellBreadcrumb);
     expect(LabIndex.RemoteShellPanel).not.toBe(DsIndex.RemoteShellPanel);
@@ -59,6 +59,7 @@ describe('Look parity with components/RemoteShell stories', () => {
   // their ButtonRoot writes (the DS Link has none); Link.test.tsx compares them, so drop it here.
   const mounted = async () => {
     await screen.findByRole('navigation');
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the stray slot itself is what is dropped
     for (const link of document.querySelectorAll('a[data-slot=button]')) {
       link.removeAttribute('data-slot');
     }

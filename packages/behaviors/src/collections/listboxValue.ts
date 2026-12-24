@@ -216,7 +216,7 @@ function createValueSelection(config: {
     isSelected,
     labelOf,
     // Each value's label, the same list while nothing changed, so a part that reads it doesn't re-render.
-    labels(): string[] {
+    labels: (): string[] => {
       const next = values().map(labelOf);
       if (
         next.length !== lastLabels.length ||

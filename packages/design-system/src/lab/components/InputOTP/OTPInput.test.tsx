@@ -188,7 +188,7 @@ describe('DOM per story fixture (recon §5 check 1)', () => {
     for (const span of separators) {
       expect(span.getAttribute('aria-hidden')).toBe('true');
       expect(span.textContent).toBe('—');
-      expect(span.getAttribute('class')).toBe('text-text-secondary select-none shrink-0 text-sm');
+      expect(span.getAttribute('class')).toBe('shrink-0 text-text-secondary select-none text-sm');
     }
     for (const group of control.querySelectorAll('div')) {
       expect(group.querySelectorAll('input')).toHaveLength(2);

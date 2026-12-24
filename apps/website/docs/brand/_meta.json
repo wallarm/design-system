@@ -141,6 +141,11 @@
       },
       {
         "type": "custom-link",
+        "label": "Custom components",
+        "link": "/foundations/custom-components"
+      },
+      {
+        "type": "custom-link",
         "label": "Code",
         "link": "/foundations/code"
       },

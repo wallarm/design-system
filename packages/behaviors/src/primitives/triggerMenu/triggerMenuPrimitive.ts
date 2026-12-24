@@ -30,7 +30,7 @@ import {
 } from '../../behaviors/popups-and-layers/layers';
 import { autoPosition, type Placement } from '../../behaviors/popups-and-layers/position';
 import { itemIconPart, optionIcon } from '../../collections/itemIcon';
-import type { Listbox, ListFilter } from '../../collections/listboxEngine';
+import { itemKey, type Listbox, type ListFilter } from '../../collections/listboxEngine';
 import { createFilteredListbox } from '../../collections/listboxFilter';
 import { keepListing, type Listing, noListing } from '../../collections/listboxListing';
 import {
@@ -483,7 +483,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
   let statusText = false;
   const itemPropsByKey = new Map<string, ItemMeta>();
 
-  const toKey = (value: unknown) => String(value ?? '');
+  const toKey = (value: unknown) => itemKey(value);
   const editor = () => ownEditor ?? store.get().editor;
   const rules = () => options().triggers ?? [];
   const loadingStatus = () => options().status ?? store.get().loading;
@@ -533,7 +533,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     loop: () => options().loop ?? true,
     active: () => store.get().open,
     onHighlight: (key, index, event) =>
-      options().onHighlight?.(key === null ? null : String(listbox.valueOf(key) ?? key), {
+      options().onHighlight?.(key === null ? null : itemKey(listbox.valueOf(key) ?? key), {
         index,
         event,
       }),

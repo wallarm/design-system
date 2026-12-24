@@ -230,6 +230,7 @@ describe('agent', () => {
     const agent = createAgent();
     render(
       <>
+        {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the input names itself with aria-labelledby, which the rule doesn't follow */}
         <label id='people-label'>People</label>
         <NumberInput.Root defaultValue={2}>
           <NumberInput.DecrementTrigger aria-label='One fewer person' />
@@ -535,7 +536,6 @@ describe('agent press', () => {
     const onClick = rs.fn((event: { preventDefault(): void }) => event.preventDefault());
     render(
       <Button.Root asChild>
-        {/* biome-ignore lint/a11y/useValidAnchor: a Button rendered as a link is what this pins */}
         <a href='#docs' onClick={onClick}>
           Get started
         </a>

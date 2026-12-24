@@ -552,6 +552,7 @@ describe('focus', () => {
     let openFromApp: (open: boolean) => void = () => undefined;
     function Controlled() {
       const [open, setOpen] = useState(false);
+      // oxlint-disable-next-line react/globals -- the test opens it from outside the tree, as the app would
       openFromApp = setOpen;
       const onOpenChange = (next: boolean) => setOpen(next);
       return <Pop open={open} onOpenChange={onOpenChange} />;
@@ -581,7 +582,9 @@ describe('focus', () => {
     function Ignoring() {
       const [open, setOpen] = useState(false);
       const [renders, setRenders] = useState(0);
+      // oxlint-disable-next-line react/globals -- the test opens it from outside the tree, as the app would
       openFromApp = setOpen;
+      // oxlint-disable-next-line react/globals -- the test renders the owner again from outside the tree
       renderAgain = () => setRenders(renders + 1);
       // The owner ignores every request: only the app opens it.
       const onOpenChange = () => undefined;

@@ -32,6 +32,7 @@ type RootProps = ComponentProps<typeof CalendarRoot>;
 
 let api: CalendarApi | undefined;
 function ApiProbe() {
+  // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
   api = useCalendarState((_state, instance) => instance);
   return null;
 }
@@ -56,6 +57,7 @@ function Month({ offset }: { offset: number }) {
             <CalendarWeek key={week[0]?.date} data-testid='cal--week'>
               {week.map(cell =>
                 cell.hidden ? (
+                  // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- an empty filler cell outside the month, not a control
                   <td key={cell.date} data-testid='cal--empty' />
                 ) : (
                   <CalendarDay

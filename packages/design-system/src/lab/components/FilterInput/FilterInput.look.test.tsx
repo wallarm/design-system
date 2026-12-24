@@ -116,13 +116,17 @@ const CALENDAR_PARITY = {
 // `[&_[data-part=x]]:y`: move `y` onto them (the date menu's presets viewport takes `overscroll-none`).
 const SLOT_CLASS = /^\[&_\[data-slot=([\w-]+)\]\]:(.+)$/;
 const resolveSlotClasses = () => {
+  // oxlint-disable-next-line wds/no-data-slot-locator -- the data-slot CSS hooks are the subject: their classes are resolved here, nothing is located for an assertion
   for (const el of document.body.querySelectorAll('[class*="[data-slot="]')) {
-    for (const token of [...el.classList]) {
+    // A copy: the loop removes tokens from the live list.
+    for (const token of Array.from(el.classList)) {
       const [, slot, utility] = token.match(SLOT_CLASS) ?? [];
       if (!slot || !utility) continue;
       el.classList.remove(token);
-      for (const target of el.querySelectorAll(`[data-slot="${slot}"]`))
+      // oxlint-disable-next-line wds/no-data-slot-locator -- the elements the `[&_[data-slot=x]]` class styles, found as the CSS finds them
+      for (const target of el.querySelectorAll(`[data-slot="${slot}"]`)) {
         target.classList.add(utility);
+      }
     }
   }
 };

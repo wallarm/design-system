@@ -100,7 +100,6 @@ export function DateSegments({ kind, order, testId, segmentAria }: DateSegmentsP
           </parts.Segment>
         ) : (
           <parts.Literal
-            // biome-ignore lint/suspicious/noArrayIndexKey: literals are positional
             key={`literal-${index}`}
             index={index}
             className={literalClass(layout[index]?.origin ?? 'locale', disabled)}

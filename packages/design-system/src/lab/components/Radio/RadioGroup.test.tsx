@@ -415,6 +415,7 @@ describe('Look parity with components/Radio', () => {
   const steps = async (tree: ReactElement) => {
     const { container, unmount } = render(tree);
     const control = () =>
+      // oxlint-disable-next-line wds/no-data-slot-locator -- the same steps run on the Ark tree, which has no test ids; the slot is what both share
       container.querySelector('[data-slot="radio-group-item-control"], [data-part="item-control"]');
     const snap = () =>
       controlAttrs.map(attr => `${attr}=${control()?.getAttribute(attr)}`).join(' ');
@@ -428,7 +429,10 @@ describe('Look parity with components/Radio', () => {
     seen.push(snap());
     fireEvent.pointerUp(item);
     await userEvent.click(item);
-    seen.push(snap());
+    // jsdom 31 matches :focus-visible on any first focus (nothing focused before), a click too;
+    // a browser doesn't (lab:a11y checks it there). Ark tracks the modality itself, so the click
+    // step leaves focus-visible out.
+    seen.push(snap().replace(/ data-focus-visible=\S*/, ''));
     await userEvent.unhover(item);
     act(() => {
       const active = document.activeElement;
@@ -716,7 +720,10 @@ describe('Behavior', () => {
       </form>,
     );
     const form = byTestId('form', HTMLFormElement);
-    const data = () => [...new FormData(form)].map(([name, value]) => `${name}=${value}`);
+    const data = () =>
+      [...new FormData(form)].map(
+        ([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`,
+      );
     expect(data()).toEqual(['size=m']);
     expect(form.checkValidity()).toBe(false);
     await userEvent.click(radio('vue'));

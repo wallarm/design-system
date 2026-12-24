@@ -46,7 +46,6 @@ function Field({ end }: { end?: boolean }) {
             {segment.text}
           </DateRangeInputSegment>
         ) : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: literals are positional
           <DateRangeInputLiteral key={`literal-${index}`} index={index} end={end}>
             {segment.text}
           </DateRangeInputLiteral>
@@ -63,6 +62,7 @@ function Description() {
 
 let api: DateRangeInputApi | undefined;
 function ApiProbe() {
+  // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
   api = useDateRangeInputState((_state, instance) => instance);
   return null;
 }
@@ -290,6 +290,7 @@ describe('emission (recon §2.6, OB-R2)', () => {
     const u = user();
     let ends: unknown;
     function Ends() {
+      // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
       ends = useDateRangeInputState(state => state.ends);
       return null;
     }

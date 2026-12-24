@@ -15,7 +15,7 @@ export const checkboxVariants = cva(
     // Active
     '[&:not([data-disabled])]:cursor-pointer',
     // Disabled
-    'data-disabled:pointer-none data-disabled:cursor-not-allowed',
+    'data-disabled:cursor-not-allowed',
   ],
   {
     variants: {

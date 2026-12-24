@@ -54,7 +54,7 @@ import {
   SelectPositioner,
 } from '../Select';
 import { Separator } from '../Separator';
-import { HStack, VStack } from '../Stack';
+import { HStack } from '../Stack';
 import { UserMessage, UserMessageBubble } from '../UserMessage';
 import {
   Chat,

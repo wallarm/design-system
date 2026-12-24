@@ -58,7 +58,6 @@ export type ComboboxParts<E extends ComboboxElements> = Parts<ComboboxOptions, E
         {marked
           ? marked.segments.map((segment, index) =>
               segment.match ? (
-                // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional and never reorder
                 <mark key={index} data-matched=''>
                   {segment.text}
                 </mark>

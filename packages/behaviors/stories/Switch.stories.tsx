@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import { type ChangeDetails, createSwitchController } from '@wallarm-org/behaviors';
 import {
@@ -135,10 +135,12 @@ export const CancelAChange: StoryFn<typeof meta> = () => {
 /** Press Submit: the form sends bluetooth=enabled. Turn on Wi-Fi and submit again: wifi=on comes first. Turn Bluetooth off, then press Reset: it is on again. Submitting with Airplane mode off is blocked: it is `required`. */
 export const FormValue: StoryFn<typeof meta> = () => {
   const [submitted, setSubmitted] = useState('');
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(
-      [...new FormData(event.currentTarget)].map(([name, value]) => `${name}=${value}`).join('&'),
+      [...new FormData(event.currentTarget)]
+        .map(([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`)
+        .join('&'),
     );
   };
   return (

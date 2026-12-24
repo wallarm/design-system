@@ -301,7 +301,7 @@ export const Wrap: StoryFn<typeof meta> = () => (
       <DS.Flex direction='column'>
         <p className='sb-annotation'>wrap</p>
         <DS.HStack gap={2} wrap='wrap'>
-          {new Array(40).fill(null).map((_, index) => {
+          {Array.from({ length: 40 }, (_, index) => {
             const key = `${index + 1}`;
             return (
               <div

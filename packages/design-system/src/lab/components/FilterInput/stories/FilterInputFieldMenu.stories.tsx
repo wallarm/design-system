@@ -1,4 +1,4 @@
-import { type FC, useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -218,14 +218,11 @@ export const Default: StoryFn = () => {
   // DS: Default (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = () => setDsOpen(false);
@@ -301,14 +298,11 @@ export const FewFields: StoryFn = () => {
   // DS: FewFields (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = () => setDsOpen(false);
@@ -412,14 +406,11 @@ export const Interactive: StoryFn = () => {
   const [dsOpen, setDsOpen] = useState(false);
   const [dsSelected, setDsSelected] = useState<DS.FieldMetadata | null>(null);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = (field: DS.FieldMetadata) => {
@@ -500,14 +491,11 @@ export const WithSearch: StoryFn = () => {
   // DS: WithSearch (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = () => setDsOpen(false);
@@ -599,14 +587,11 @@ export const WithRecentFields: StoryFn = () => {
   // DS: WithRecentFields (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = () => setDsOpen(false);
@@ -684,14 +669,11 @@ export const WithSuggestions: StoryFn = () => {
   // DS: WithSuggestions (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = () => setDsOpen(false);
@@ -772,14 +754,11 @@ export const WithGroups: StoryFn = () => {
   // DS: WithGroups (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = () => setDsOpen(false);
@@ -927,14 +906,11 @@ export const WithDescriptions: StoryFn = () => {
   // DS: WithDescriptions (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = () => setDsOpen(false);
@@ -1036,14 +1012,11 @@ export const WithScrollableDescriptions: StoryFn = () => {
   // DS: WithScrollableDescriptions (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = () => setDsOpen(false);
@@ -1123,14 +1096,11 @@ export const WithRecentAndSuggestions: StoryFn = () => {
   // DS: WithRecentAndSuggestions (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = () => setDsOpen(false);

@@ -51,7 +51,7 @@ Every path ends the same way:
 ## When you're done
 
 1. **Typecheck** with the project's command. If the root `tsconfig.json` has `"files": []` and `references`, `npx tsc --noEmit` checks nothing: run `npx tsc -b` or `npx tsc --noEmit -p <app config>`.
-2. **Write and run tests** ([references/testing.md](references/testing.md)). A new component gets a `checkComponent` test; every interface gets the agent test from [references/agent-ready.md](references/agent-ready.md). In the design-system repo, `pnpm check:component <path>` runs them with `compiler:audit`, Biome and, when Storybook runs, axe.
+2. **Write and run tests** ([references/testing.md](references/testing.md)). A new component gets a `checkComponent` test; every interface gets the agent test from [references/agent-ready.md](references/agent-ready.md). In the design-system repo, `pnpm check:component <path>` runs them with `compiler:audit`, Oxlint and Oxfmt and, when Storybook runs, axe.
 3. **Break it on purpose** for a new component: remove each key behavior once, confirm a test fails, restore it. Report how many breaks the tests caught.
 4. **Read every comment in your diff.** Delete it unless it names a browser quirk, an APG rule or a trade-off.
 5. **Report** each command you ran with its exit code, anything you couldn't check, and anything the docs or types got wrong or left out.

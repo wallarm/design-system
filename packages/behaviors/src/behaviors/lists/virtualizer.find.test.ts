@@ -487,7 +487,7 @@ describe('findable rows, ours', () => {
     // Rendered rows measure 30px instead of the 20px estimate.
     const measureShown = () => {
       for (let pass = 0; pass < 10; pass++) {
-        for (const [index, row] of [...shown]) {
+        for (const [index, row] of Array.from(shown)) {
           if (row.offsetHeight) continue;
           Object.defineProperty(row, 'offsetHeight', { value: 30 });
           rows.measure(index, row);

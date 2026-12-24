@@ -114,6 +114,7 @@ export const useValueMenuState = ({
     return () => {
       blurCommitRef.current = null;
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler memoizes `commitChecked` (DS useCallback'd it)
   }, [multiSelect, blurCommitRef, commitChecked]);
 
   // Memoized: `flatItems` depends on it, and a fresh array each render would

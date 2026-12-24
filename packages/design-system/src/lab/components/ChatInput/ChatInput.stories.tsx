@@ -2,7 +2,6 @@ import { type MouseEvent, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
-import { VStack } from '../../../components/Stack';
 import { Quote } from '../../../icons';
 import * as DS from '../../../index';
 import { Badge } from '../Badge';

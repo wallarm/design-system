@@ -182,6 +182,7 @@ describe('agent', () => {
     const agent = createAgent();
     render(
       <>
+        {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the input names itself with aria-labelledby, which the rule doesn't follow */}
         <label id='people-label'>People</label>
         <NumberInput.Root defaultValue={2}>
           <NumberInput.DecrementTrigger aria-label='One fewer person' />

@@ -184,11 +184,13 @@ describe('look parity with components/Button', () => {
     </DsButton>,
   ];
   for (const variant of variants) {
-    for (const color of colors)
-      for (const state of states)
+    for (const color of colors) {
+      for (const state of states) {
         it(`${variant} ${color} ${Object.keys(state)[0] ?? 'rest'}`, async () => {
           expect(await lookParity(...pair({ variant, color, ...state }), opts)).toBe('');
         });
+      }
+    }
   }
   for (const size of ['small', 'medium', 'large', 'inline-edit'] as const) {
     it(`size ${size}, full width`, async () => {

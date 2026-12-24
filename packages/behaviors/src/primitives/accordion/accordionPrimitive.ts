@@ -234,7 +234,6 @@ export const accordion = definePrimitive({
   api: ctx => {
     const itemOf = (key: string) => {
       for (const part of ctx.parts()) if (part.slot === 'item' && part.key === key) return part;
-      return;
     };
     // An item's own prop (`OwnItemProps`); parts hold their props untyped.
     const own = (key: string, name: keyof OwnItemProps) => prop(itemOf(key)?.props, name);

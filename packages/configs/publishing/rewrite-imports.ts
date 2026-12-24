@@ -14,5 +14,5 @@ export function rewriteImports(imports: Record<string, unknown>): Record<string,
     }
     return target;
   };
-  return rewrite(imports) as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(imports).map(([key, value]) => [key, rewrite(value)]));
 }

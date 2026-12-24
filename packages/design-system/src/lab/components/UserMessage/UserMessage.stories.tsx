@@ -1,6 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
-import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { Copyable, CopyableIcon } from '../Copyable';
 import { MessageAction, MessageActions, MessageTimestamp } from '../MessageActions';

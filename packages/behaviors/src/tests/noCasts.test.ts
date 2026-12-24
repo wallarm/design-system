@@ -76,12 +76,6 @@ const ALLOWED: Allowed[] = [
     count: 1,
     why: "`isParts`: a mapped type over runtime-built keys; it checks each slot's component, the props are the primitive's",
   },
-  {
-    at: 'src/rstest-env.d.ts',
-    kind: 'any',
-    count: 1,
-    why: "interface merging must repeat @rstest/core's `Matchers<T = any>` exactly",
-  },
 ];
 
 // Babel has no types in this package: its exports are read as unknown and checked.

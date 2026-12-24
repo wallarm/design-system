@@ -52,10 +52,13 @@ describe('ChatPermissions — look parity with components/ChatPermissions', () =
             [...el.classList].filter(token => /^(aria|data)-disabled:/.test(token)).join(' '),
         },
       };
-      expect(await lookParity(labStory(LabStories[name]), <Ds />, opts)).toBe('');
-      expect(await lookParity(labStory(LabStories[name]), <Ds />, { ...opts, prepare: open })).toBe(
-        '',
-      );
+      expect(await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />, opts)).toBe('');
+      expect(
+        await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />, {
+          ...opts,
+          prepare: open,
+        }),
+      ).toBe('');
     },
   );
 });

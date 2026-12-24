@@ -69,7 +69,6 @@ export const ParameterPath: FC<ParameterPathProps> = ({
   const rootRef = useMergedRef(ref, containerRef);
   const [isTruncated, setTruncated] = useState(false);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: these change the measuring row's elements, so it binds again
   useLayoutEffect(() => {
     const container = containerRef.current;
     const layer = measureRef.current;
@@ -157,7 +156,6 @@ export const ParameterPath: FC<ParameterPathProps> = ({
                 </span>
               )}
               {segments.map((segment, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: a path's segments are positional
                 <span key={index} data-fit='item' className={FIT}>
                   {(index > 0 || method) && <ParameterPathJoint />}
                   <ParameterPathSegment

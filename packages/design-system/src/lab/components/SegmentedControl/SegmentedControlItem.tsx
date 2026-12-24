@@ -35,8 +35,8 @@ export interface SegmentedControlItemProps
 // draws it on the label only, so its ring vanishes once Space or a click focuses the input.
 // Written out, so Tailwind's scanner sees the classes.
 const itemClassNames = segmentedControlItemClassNamesBase.replace(
-  'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
-  '[&:focus-visible,&:has(:focus-visible)]:outline-none [&:focus-visible,&:has(:focus-visible)]:ring-3 [&:focus-visible,&:has(:focus-visible)]:ring-focus-primary',
+  'focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none',
+  '[&:focus-visible,&:has(:focus-visible)]:ring-3 [&:focus-visible,&:has(:focus-visible)]:ring-focus-primary [&:focus-visible,&:has(:focus-visible)]:outline-none',
 );
 
 /**

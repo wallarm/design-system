@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import {
   type ChangeDetails,
@@ -40,7 +40,7 @@ export const Basic: StoryFn<typeof meta> = () => (
 
 /** Show the password, then press Sign in: the field turns back into a password field before the form submits. Reset does the same. */
 export const HidesOnSubmit: StoryFn<typeof meta> = () => {
-  const handleSubmit = (event: FormEvent) => event.preventDefault();
+  const handleSubmit = (event: SubmitEvent) => event.preventDefault();
   return (
     <form onSubmit={handleSubmit} data-testid='sign-in'>
       <PasswordInputRoot

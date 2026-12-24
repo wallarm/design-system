@@ -508,7 +508,7 @@ function toLatinDigits(text: string, locale: string | undefined) {
   let digits = digitMaps.get(key);
   if (!digits) {
     const native = new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210);
-    digits = new Map([...native].map((digit, index) => [digit, String(9 - index)]));
+    digits = new Map(Array.from(native, (digit, index) => [digit, String(9 - index)]));
     digitMaps.set(key, digits);
   }
   const latin = digits;

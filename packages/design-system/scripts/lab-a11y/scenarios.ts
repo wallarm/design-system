@@ -4,9 +4,19 @@ interface ScenarioArgs {
   page: Page;
   expect: Expect;
   /** Opens the twin's lab story of that name. */
-  goto(story: string): Promise<void>;
+  goto: (story: string) => Promise<void>;
 }
 type Scenario = (args: ScenarioArgs) => Promise<void>;
+
+declare global {
+  /** What the scenarios' init scripts leave on the page. */
+  interface Window {
+    /** How many frames the story requests over 32 browser frames. */
+    sampleFrames?: () => Promise<number>;
+    /** The chat log's `[scrollTop, max scrollTop, button shown]` at every frame. */
+    __frames?: number[][];
+  }
+}
 
 /**
  * Whether the element is what a press at its center hits. A tooltip takes no pointer events, which
@@ -15,11 +25,14 @@ type Scenario = (args: ScenarioArgs) => Promise<void>;
 const isTopmost = (locator: Locator) =>
   locator.evaluate(async el => {
     await Promise.all(el.getAnimations().map(animation => animation.finished));
-    const { pointerEvents } = (el as HTMLElement).style;
-    (el as HTMLElement).style.pointerEvents = 'auto';
+    if (!(el instanceof HTMLElement || el instanceof SVGElement)) {
+      throw new Error('no style to set');
+    }
+    const { pointerEvents } = el.style;
+    el.style.pointerEvents = 'auto';
     const rect = el.getBoundingClientRect();
     const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    (el as HTMLElement).style.pointerEvents = pointerEvents;
+    el.style.pointerEvents = pointerEvents;
     return !!top && el.contains(top);
   });
 
@@ -100,7 +113,7 @@ const BLUE = [0, 0, 255, 255];
 
 const boxOf = async (locator: Locator) => {
   const box = await locator.boundingBox();
-  if (!box) throw new Error(`${locator} has no box`);
+  if (!box) throw new Error(`${locator.toString()} has no box`);
   return box;
 };
 
@@ -128,8 +141,8 @@ const openCropper = async ({ page, expect, goto }: ScenarioArgs, story: string) 
     /** Saves the crop and reads the image: its size, and the middle of three of its quarters. */
     save: async () => {
       await part('-save').click();
-      return part('-result').evaluate(async node => {
-        const image = node as HTMLImageElement;
+      return part('-result').evaluate(async image => {
+        if (!(image instanceof HTMLImageElement)) throw new Error('the result is not an image');
         await image.decode();
         const canvas = document.createElement('canvas');
         canvas.width = image.naturalWidth;
@@ -159,7 +172,6 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
   AgentAvatar: (() => {
     // Sample browser frames instead of assuming CI can render 30 frames per second.
     // The probe uses the original RAF so its own requests never enter the count.
-    type FrameWindow = typeof window & { sampleFrames: () => Promise<number> };
     const countFrames = (page: Page) =>
       page.addInitScript(() => {
         const raf = window.requestAnimationFrame.bind(window);
@@ -168,14 +180,17 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
           requests++;
           return raf(cb);
         };
-        (window as FrameWindow).sampleFrames = async () => {
+        window.sampleFrames = async () => {
           const before = requests;
           for (let i = 0; i < 32; i++) await new Promise<number>(resolve => raf(resolve));
           return requests - before;
         };
       });
     const sampleFrames = (page: Page) =>
-      page.evaluate(() => (window as FrameWindow).sampleFrames());
+      page.evaluate(() => {
+        if (!window.sampleFrames) throw new Error('no frame probe on the page');
+        return window.sampleFrames();
+      });
     // The lab half's shown layers are decoded (the DS copy is hidden by lab:a11y).
     const baked = (page: Page) =>
       page.waitForFunction(
@@ -259,7 +274,9 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
         .evaluateAll(svgs =>
           svgs.map(svg => {
             const r = svg.getBoundingClientRect();
-            const row = (svg.parentElement as HTMLElement).getBoundingClientRect();
+            const parent = svg.parentElement;
+            if (!parent) throw new Error('a glyph with no row');
+            const row = parent.getBoundingClientRect();
             const s = Math.min(r.width / 136, r.height / 128);
             const top = r.top + (r.height - 128 * s) / 2;
             const optY =
@@ -532,7 +549,8 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       const trail = breadcrumbTrail(page);
       // The trail as a page header: a 320px column over a main area that takes the rest.
       await trail.evaluate(nav => {
-        const column = nav.parentElement as HTMLElement;
+        const column = nav.parentElement;
+        if (!column) throw new Error('the trail has no column');
         column.style.cssText = 'display: flex; flex-direction: column; width: 320px; height: 400px';
         const main = document.createElement('div');
         main.setAttribute('data-testid', 'page-main');
@@ -554,7 +572,8 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       const trail = breadcrumbTrail(page);
       // The trail and a search field that takes the rest of the row, in a row too narrow for it.
       await trail.evaluate(nav => {
-        const row = nav.parentElement as HTMLElement;
+        const row = nav.parentElement;
+        if (!row) throw new Error('the trail has no row');
         row.style.cssText = 'display: flex; width: 600px';
         const search = document.createElement('div');
         search.setAttribute('data-testid', 'row-search');
@@ -565,13 +584,17 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
 
       // Room for the whole trail: it unfolds, and the search field gets what is left.
       await trail.evaluate(nav => {
-        (nav.parentElement as HTMLElement).style.width = '1400px';
+        if (!nav.parentElement) throw new Error('the trail has no row');
+        nav.parentElement.style.width = '1400px';
       });
       await expect(trail.getByTestId('breadcrumbs--ellipsis')).toBeHidden();
       await expect(trail.getByTestId('breadcrumbs--item')).toHaveCount(6);
       // The trail takes only its own width; the search field gets all the rest of the row (as wide
       // as the window lets it be, not the 1400px asked for).
-      const rowWidth = await trail.evaluate(nav => (nav.parentElement as HTMLElement).clientWidth);
+      const rowWidth = await trail.evaluate(nav => {
+        if (!nav.parentElement) throw new Error('the trail has no row');
+        return nav.parentElement.clientWidth;
+      });
       const trailWidth = (await trail.boundingBox())?.width ?? 0;
       const searchWidth = (await page.getByTestId('row-search').boundingBox())?.width ?? 0;
       // `clientWidth` is whole pixels; the boxes are not.
@@ -587,7 +610,8 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await goto('Folded');
       const trail = breadcrumbTrail(page);
       await trail.evaluate(nav => {
-        const column = nav.parentElement as HTMLElement;
+        const column = nav.parentElement;
+        if (!column) throw new Error('the trail has no column');
         column.style.cssText =
           'display: flex; flex-direction: column; align-items: center; width: 320px';
       });
@@ -692,7 +716,8 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
     };
     const stats = (page: Page, fromPinned = false) =>
       page.evaluate(pinned => {
-        const all = (window as unknown as { __frames: number[][] }).__frames;
+        const all = window.__frames;
+        if (!all) throw new Error('no frame log on the page');
         const start = pinned ? all.findIndex(([top = 0, end = 0]) => end - top <= 1) : 0;
         const frames = all.slice(Math.max(0, start));
         const deltas = frames.slice(1).map(([top = 0], i) => top - (frames[i]?.[0] ?? 0));
@@ -705,7 +730,8 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       }, fromPinned);
     const reset = (page: Page) =>
       page.evaluate(() => {
-        (window as unknown as { __frames: number[][] }).__frames.length = 0;
+        if (!window.__frames) throw new Error('no frame log on the page');
+        window.__frames.length = 0;
       });
     const pinnedWhileBusy = (page: Page) =>
       log(page).evaluate(

@@ -1967,7 +1967,7 @@ export const combobox = definePrimitive({
             case 'Escape':
               event.preventDefault();
               input?.focus();
-              return;
+              break;
             default:
           }
         },

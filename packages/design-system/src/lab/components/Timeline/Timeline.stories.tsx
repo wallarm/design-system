@@ -1,6 +1,6 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
-import { HStack, VStack } from '../../../components/Stack';
+import { HStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
 import * as DS from '../../../index';
 import { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } from '../Avatar';

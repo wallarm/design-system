@@ -18,7 +18,7 @@ const rows = (snippet: string) =>
 describe('CodeSnippet', () => {
   it('Copy button - copies code and shows tooltip', async () => {
     const writeText = rs.fn(() => Promise.resolve());
-    rs.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    rs.stubGlobal('navigator', { clipboard: { writeText } });
     renderStory(Stories.WithTabsAndActions);
 
     const copy = screen.getByTestId('tabs-snippet--copy-button');

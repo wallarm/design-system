@@ -169,9 +169,10 @@ const ROWS = [
 
 /** One tooltip for many triggers: each trigger has a `value` and a `payload`, and the content renders the payload of the one it is open for. Hover Ada, then move to Grace: the tooltip moves there at once. */
 export const SharedTriggers: StoryFn<typeof meta> = () => {
-  const [role, setRole] = useState<unknown>();
+  const [role, setRole] = useState('');
 
-  const handlePayloadChange = (payload: unknown) => setRole(payload);
+  const handlePayloadChange = (payload: unknown) =>
+    setRole(typeof payload === 'string' ? payload : '');
 
   return (
     <TooltipRoot data-testid='tooltip' onPayloadChange={handlePayloadChange}>
@@ -184,7 +185,7 @@ export const SharedTriggers: StoryFn<typeof meta> = () => {
       </div>
       <Portal>
         <TooltipPositioner>
-          <TooltipContent>{String(role ?? '')}</TooltipContent>
+          <TooltipContent>{role}</TooltipContent>
         </TooltipPositioner>
       </Portal>
     </TooltipRoot>

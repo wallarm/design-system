@@ -4,7 +4,6 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { Button } from '../../../components/Button';
 import * as DSOverflowTooltip from '../../../components/OverflowTooltip';
-import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { OverflowTooltip, OverflowTooltipContent, OverflowTooltipTrigger } from './index';
 

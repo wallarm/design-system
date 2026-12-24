@@ -399,13 +399,16 @@ it('the secret check held a value in every component that takes text or a number
 it("a component hidden with visibility: hidden isn't on the page", async () => {
   const prototype = HTMLElement.prototype;
   const own = Object.getOwnPropertyDescriptor(prototype, 'checkVisibility');
-  prototype.checkVisibility = function (this: HTMLElement, options) {
-    for (let el: Element | null = this; el; el = el.parentElement) {
+  const shows = (start: Element, options?: CheckVisibilityOptions) => {
+    for (let el: Element | null = start; el; el = el.parentElement) {
       const style = getComputedStyle(el);
       if (style.display === 'none') return false;
       if (options?.visibilityProperty && style.visibility === 'hidden') return false;
     }
     return true;
+  };
+  prototype.checkVisibility = function (this: HTMLElement, options) {
+    return shows(this, options);
   };
   try {
     const component = defined(componentCases[0], 'a component case');

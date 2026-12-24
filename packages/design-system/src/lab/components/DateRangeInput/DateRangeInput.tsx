@@ -109,7 +109,6 @@ const warned = new Set<string>();
 const warnOnce = (message: string) => {
   if (process.env.NODE_ENV === 'production' || warned.has(message)) return;
   warned.add(message);
-  // biome-ignore lint/suspicious/noConsole: dev-only guard for a consumer value the kernel would throw on
   console.warn(`[DateRangeInput] ${message}`);
 };
 
@@ -230,7 +229,6 @@ function RangeField({
             </parts.Segment>
           ) : (
             <parts.Literal
-              // biome-ignore lint/suspicious/noArrayIndexKey: literals are positional
               key={`literal-${index}`}
               index={index}
               end={end}

@@ -8,6 +8,7 @@ import { renderStory, runFor, withFakeTimers } from '../../testing/labStory';
 import * as Stories from './HoverCard.stories';
 
 const OPEN_DELAY = 600;
+const TOOLTIP_OPEN_DELAY = 400;
 const CLOSE_DELAY = 300;
 
 const trigger = () => screen.getByTestId('lab-lens-card--trigger');
@@ -35,16 +36,31 @@ const focusOpen = async () => {
 withFakeTimers();
 
 describe('Interactions', () => {
-  it('Should open card when trigger is hovered', async () => {
-    const user = setup();
-    expect(content()).toBeNull();
+  it('Should respect tooltip, open and close delays', async () => {
+    const user = setup(Stories.WithTooltip);
+    const card = () => screen.queryByTestId('lab-tooltip-card--content');
+    const tooltip = () => screen.queryByTestId('lab-tooltip-card-tooltip--content');
+    expect(card()).toBeNull();
+    expect(tooltip()).toBeNull();
 
-    await user.hover(trigger());
-    await runFor(OPEN_DELAY - 100);
-    expect(content()).toBeNull();
+    await user.hover(screen.getByTestId('lab-tooltip-card--trigger'));
+    await runFor(TOOLTIP_OPEN_DELAY - 1);
+    expect(tooltip()).toBeNull();
+    expect(card()).toBeNull();
+    await runFor(1);
+    expect(tooltip()).toBeVisible();
+    expect(card()).toBeNull();
 
-    await runFor(100);
-    expect(content()).toBeVisible();
+    await runFor(OPEN_DELAY - TOOLTIP_OPEN_DELAY - 1);
+    expect(card()).toBeNull();
+    await runFor(1);
+    expect(card()).toBeVisible();
+
+    await user.unhover(screen.getByTestId('lab-tooltip-card--trigger'));
+    await runFor(CLOSE_DELAY - 1);
+    expect(card()).toHaveAttribute('data-state', 'open');
+    await runFor(1);
+    expect(card()).toBeNull();
   });
 
   it('Should stay open when pointer moves onto the card', async () => {
@@ -90,7 +106,7 @@ describe('Accessibility', () => {
   it.each(['Agent', 'User'] as const)(
     'Should be announced via the trigger name with no popup role in %s card',
     async story => {
-      const user = setup(Stories[story]);
+      const user = setup(Reflect.get(Stories, story));
       const card = `lab-${story.toLowerCase()}-card`;
       const name = screen.getByTestId(`${card}--trigger`);
       await user.hover(name);

@@ -70,8 +70,10 @@ const config: StorybookConfig = {
           (rspackConfig, { rspack }) => {
             rspackConfig.plugins = rspackConfig.plugins?.map(plugin =>
               // `instanceof` would miss it: the shared config holds its own copy of @rspack/core.
+              // oxlint-disable-next-line typescript/no-deprecated -- finds the plugin the shared rsbuild config adds, which stays on it
               plugin?.constructor.name === rspack.CircularDependencyRspackPlugin.name
-                ? new rspack.CircularDependencyRspackPlugin({
+                ? // oxlint-disable-next-line typescript/no-deprecated -- the same detector as the shared config, with the lab's `exclude`
+                  new rspack.CircularDependencyRspackPlugin({
                     failOnError: true,
                     exclude: /node_modules|packages\/design-system\/(dist|src\/components)\//,
                   })

@@ -218,6 +218,7 @@ describe('bindShortcut', () => {
   it('a matching keydown with keyCode 229 does not run the shortcut', () => {
     const handler = rs.fn();
     unbinds.push(bindShortcut(document, event => matchesKey(event, 'k'), handler));
+    // oxlint-disable-next-line typescript/no-deprecated -- 229 is the IME composition keyCode (Safari, no isComposing), which this pins
     press({ keyCode: 229 });
     expect(handler).not.toHaveBeenCalled();
   });

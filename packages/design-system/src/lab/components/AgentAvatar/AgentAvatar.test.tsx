@@ -110,11 +110,12 @@ describe('AgentAvatar', () => {
   it('draws the cast in every state frame', () => {
     renderStory(Stories.States);
     for (const p of CAST) {
-      for (const state of STATES)
+      for (const state of STATES) {
         expect(screen.getByTestId(`agent-avatar-${p.id}-${state}`)).toHaveAttribute(
           'data-state',
           state,
         );
+      }
     }
   });
 

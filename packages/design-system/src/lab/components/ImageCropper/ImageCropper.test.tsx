@@ -578,7 +578,8 @@ describe('ImageCropper (DS e2e scenarios as jsdom geometry; pixels are probes P3
       </ImageCropper>,
     );
     completeImage(byId('image'), 600, 300);
-    expect(byId('frame').style.aspectRatio).toBe(`${320 / 180} / 1`);
+    // jsdom 31 serializes the ratio to five decimals.
+    expect(byId('frame').style.aspectRatio).toBe(`${Number((320 / 180).toFixed(5))} / 1`);
     const selection = byId('selection');
     const width = Number.parseFloat(selection.style.width);
     expect(width).toBe(240);

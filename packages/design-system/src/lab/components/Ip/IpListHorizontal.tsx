@@ -57,7 +57,6 @@ export const IpListHorizontal: FC<IpListHorizontalProps> = ({
         className={cn('flex w-full max-w-full min-w-0 items-center gap-6', className)}
       >
         {visibleItems.map((item, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: order-preserving prefix slice from useOverflowItems
           <Fragment key={i}>
             {i > 0 && <IpListSeparator />}
             <div className='shrink-0'>{item}</div>

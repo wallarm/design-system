@@ -341,7 +341,7 @@ describe('Pagination links (getHref)', () => {
         onClick?.(event);
         navigated.push(!event.defaultPrevented);
       };
-      // biome-ignore lint/a11y/useValidAnchor: a router's link, with the href the part gives it
+      // oxlint-disable-next-line jsx-a11y/anchor-has-content, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router's link: the part gives it its href and children
       return <a {...props} onClick={handleClick} />;
     }
     render(

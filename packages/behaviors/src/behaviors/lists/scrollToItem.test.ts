@@ -17,7 +17,12 @@ function list(scale = 1) {
     clientHeight: { get: () => 100 },
     offsetHeight: { get: () => 102 },
     scrollHeight: { get: () => 400 },
-    scrollTop: { get: () => top, set: (value: number) => (top = value) },
+    scrollTop: {
+      get: () => top,
+      set: (value: number) => {
+        top = value;
+      },
+    },
   });
   root.getBoundingClientRect = () => new DOMRect(0, 0, 95 * scale, 102 * scale);
   const options = Array.from({ length: 20 }, (_, index) => {

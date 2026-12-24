@@ -463,7 +463,7 @@ describe('a cell that moves', () => {
     );
     render(
       <Grid.Root>
-        {[...new Array(100).keys()].map(row => (
+        {Array.from({ length: 100 }, (_, row) => (
           <Grid.Cell key={row} row={row} col={0} />
         ))}
       </Grid.Root>,

@@ -224,10 +224,7 @@ describe('useSelectionState (the DS suite, on createKeySelection)', () => {
             getItemId,
             value,
             disabledIds,
-            onChange: ids => {
-              value = ids;
-              onChange(ids);
-            },
+            onChange,
           }),
         { initialProps: { value, disabledIds: new Set(['b']) } },
       );
@@ -248,10 +245,7 @@ describe('useSelectionState (the DS suite, on createKeySelection)', () => {
             getItemId,
             value,
             disabledIds,
-            onChange: ids => {
-              value = ids;
-              onChange(ids);
-            },
+            onChange,
           }),
         { initialProps: { value, disabledIds: new Set(['b']) } },
       );

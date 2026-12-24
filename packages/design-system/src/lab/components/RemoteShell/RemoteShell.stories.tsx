@@ -1,4 +1,4 @@
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 
 import { Link as RouterLink, useNavigate, useRouterState } from '@tanstack/react-router';
 import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
@@ -117,7 +117,7 @@ const DsEdgeShell: FC = () => {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: state => state.location.pathname });
   const handleDsNavigate = (to: string) => {
-    navigate({ to });
+    void navigate({ to });
   };
 
   return (
@@ -151,7 +151,7 @@ export const Basic: Story = () => {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: state => state.location.pathname });
   const handleNavigate = (to: string) => {
-    navigate({ to });
+    void navigate({ to });
   };
 
   return (

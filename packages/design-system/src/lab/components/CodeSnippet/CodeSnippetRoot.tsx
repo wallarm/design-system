@@ -1,7 +1,7 @@
 // components/CodeSnippet/CodeSnippetRoot.tsx with the lab fullscreen frame (no Zag) and no `finally`
 // (a React Compiler bailout); the rest is the DS's.
 import type { HTMLAttributes, ReactNode, Ref } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { VariantProps } from 'class-variance-authority';
 
@@ -83,6 +83,11 @@ const anyLanguagePlainAdapter: SyntaxAdapter<string> = {
  * wrapper, not the snippet. Put spacing on the snippet's own `className` (e.g. `mt-16`) or use
  * `gap` on the parent.
  */
+const computeCollapsedFolds = (folds: FoldRegion[] | undefined) => {
+  if (!folds) return new Set<string>();
+  return new Set(folds.filter(f => f.defaultCollapsed === true).map(f => f.id));
+};
+
 export const CodeSnippetRoot = <TLanguage extends string = string>({
   code,
   language: languageProp,
@@ -112,7 +117,7 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
   const adapter = adapterContext?.adapter ?? anyLanguagePlainAdapter;
 
   // Normalize line endings once before any adapter or fallback sees the code
-  const normalizedCode = useMemo(() => code.replace(/\r\n?/g, '\n'), [code]);
+  const normalizedCode = code.replace(/\r\n?/g, '\n');
 
   // Highlight code when code or language changes
   useEffect(() => {
@@ -140,44 +145,37 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
       }
     };
 
-    highlight();
+    void highlight();
 
     return () => {
       cancelled = true;
     };
   }, [normalizedCode, language, adapter]);
 
-  const copyToClipboard = useCallback(async () => {
+  const copyToClipboard = async () => {
     await copyText(code);
     onCopy?.(code);
-  }, [code, onCopy]);
+  };
 
-  const getCode = useCallback(() => code, [code]);
+  const getCode = () => code;
 
-  const notifyCopied = useCallback(() => {
+  const notifyCopied = () => {
     onCopy?.(code);
-  }, [code, onCopy]);
+  };
 
   const totalLines = tokens?.length ?? code.split('\n').length;
 
-  const validatedFolds = useMemo(
-    () => (foldsProp ? validateFolds(foldsProp, totalLines, startingLineNumber) : []),
-    [foldsProp, totalLines, startingLineNumber],
-  );
-
-  const computeCollapsedFolds = useCallback((folds: FoldRegion[] | undefined) => {
-    if (!folds) return new Set<string>();
-    return new Set(folds.filter(f => f.defaultCollapsed === true).map(f => f.id));
-  }, []);
+  const validatedFolds = foldsProp ? validateFolds(foldsProp, totalLines, startingLineNumber) : [];
 
   const [collapsedFolds, setCollapsedFolds] = useState(() => computeCollapsedFolds(foldsProp));
 
   // Re-initialize when folds prop identity changes (e.g. tab switch)
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- reset local fold state when the consumer passes a new folds set (tab switch).
     setCollapsedFolds(computeCollapsedFolds(foldsProp));
-  }, [foldsProp, computeCollapsedFolds]);
+  }, [foldsProp]);
 
-  const toggleFold = useCallback((foldId: string) => {
+  const toggleFold = (foldId: string) => {
     setCollapsedFolds(prev => {
       const next = new Set(prev);
       if (next.has(foldId)) {
@@ -187,95 +185,66 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
       }
       return next;
     });
-  }, []);
+  };
 
-  const foldByStartLine = useMemo(
-    () => new Map(validatedFolds.map(f => [f.startLine, f])),
-    [validatedFolds],
-  );
+  const foldByStartLine = new Map(validatedFolds.map(f => [f.startLine, f]));
 
-  const displayItems = useMemo(
-    () => buildDisplayItems(totalLines, validatedFolds, collapsedFolds, startingLineNumber),
-    [totalLines, validatedFolds, collapsedFolds, startingLineNumber],
+  const displayItems = buildDisplayItems(
+    totalLines,
+    validatedFolds,
+    collapsedFolds,
+    startingLineNumber,
   );
 
   const hasExplicitShowMore = hasExplicitShowMoreButton(children);
 
   const hiddenLineCount = getHiddenLineCount(displayItems.length, maxLines);
 
-  const visibleDisplayItems = useMemo(
-    () => (isClamped(hiddenLineCount, isExpanded) ? displayItems.slice(0, maxLines) : displayItems),
-    [displayItems, hiddenLineCount, maxLines, isExpanded],
-  );
+  const visibleDisplayItems = isClamped(hiddenLineCount, isExpanded)
+    ? displayItems.slice(0, maxLines)
+    : displayItems;
 
-  const contextValue = useMemo<CodeSnippetContextValue>(
-    () => ({
-      code,
-      language,
-      tokens,
-      isLoading,
-      size: size ?? 'sm',
-      wrapLines,
-      startingLineNumber,
-      inlineGutter: false,
-      showLineNumbers: false,
-      lines: new Map(Object.entries(lines).map(([k, v]) => [Number(k), v])),
-      totalLines,
-      displayItems,
-      visibleDisplayItems,
-      folds: validatedFolds,
-      foldByStartLine,
-      collapsedFolds,
-      toggleFold,
-      isExpanded,
-      maxLines,
-      isFullscreen,
-      copyToClipboard,
-      setWrapLines,
-      setIsExpanded,
-      setIsFullscreen,
-      adapter,
-    }),
-    [
-      code,
-      language,
-      tokens,
-      isLoading,
-      size,
-      wrapLines,
-      startingLineNumber,
-      lines,
-      totalLines,
-      displayItems,
-      visibleDisplayItems,
-      validatedFolds,
-      foldByStartLine,
-      collapsedFolds,
-      toggleFold,
-      isExpanded,
-      maxLines,
-      isFullscreen,
-      copyToClipboard,
-      adapter,
-    ],
-  );
+  const contextValue: CodeSnippetContextValue = {
+    code,
+    language,
+    tokens,
+    isLoading,
+    size: size ?? 'sm',
+    wrapLines,
+    startingLineNumber,
+    inlineGutter: false,
+    showLineNumbers: false,
+    lines: new Map(Object.entries(lines).map(([k, v]) => [Number(k), v])),
+    totalLines,
+    displayItems,
+    visibleDisplayItems,
+    folds: validatedFolds,
+    foldByStartLine,
+    collapsedFolds,
+    toggleFold,
+    isExpanded,
+    maxLines,
+    isFullscreen,
+    copyToClipboard,
+    setWrapLines,
+    setIsExpanded,
+    setIsFullscreen,
+    adapter,
+  };
 
-  const frameValue = useMemo<CodeSnippetFrameContextValue>(
-    () => ({
-      size: size ?? 'sm',
-      getCode,
-      notifyCopied,
-      wrapLines,
-      setWrapLines,
-      isFullscreen,
-      setIsFullscreen,
-      maxLines,
-      isExpanded,
-      setIsExpanded,
-      hiddenLineCount,
-    }),
-    [size, getCode, notifyCopied, wrapLines, isFullscreen, maxLines, isExpanded, hiddenLineCount],
-  );
+  const frameValue: CodeSnippetFrameContextValue = {
+    size: size ?? 'sm',
+    getCode,
+    notifyCopied,
+    wrapLines,
+    setWrapLines,
+    isFullscreen,
+    setIsFullscreen,
+    maxLines,
+    isExpanded,
+    setIsExpanded,
+    hiddenLineCount,
+  };
 
   const snippet = (
     <CodeSnippetFrame

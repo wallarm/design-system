@@ -42,7 +42,7 @@ const svgOf = (el: HTMLElement) => query(el, 'svg', SVGSVGElement);
 describe('AgentGlyph', () => {
   it('renders the page glyph for every preset and state', () => {
     for (const p of CAST) {
-      for (const st of STATES)
+      for (const st of STATES) {
         for (const size of [16, 20, 24, 32] as const) {
           const { container, unmount } = render(<AgentGlyph agent={p.id} size={size} state={st} />);
           expect(norm(svgOf(container).innerHTML), `${p.id} ${st} ${size}`).toBe(
@@ -50,6 +50,7 @@ describe('AgentGlyph', () => {
           );
           unmount();
         }
+      }
     }
   });
 

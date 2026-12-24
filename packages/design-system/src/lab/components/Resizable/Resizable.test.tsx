@@ -362,14 +362,14 @@ describe('look parity with components/Resizable', () => {
       ) => {
         const { container, unmount } = render(
           <Group disabled={variant === 'group'}>
-            <Panel id='a' defaultSize='50%' disabled={variant === 'panel'} />
+            <Panel id='a' data-testid='panel-a' defaultSize='50%' disabled={variant === 'panel'} />
             <Handle disabled={variant === 'handle'} />
             <Panel id='b' defaultSize='50%' />
           </Group>,
         );
         await flush();
         const handle = container.querySelector('[role=separator]');
-        const panel = container.querySelector('[data-slot=resizable-panel]');
+        const panel = container.querySelector('[data-testid=panel-a]');
         const seen = [handle?.getAttribute('data-separator'), panel?.getAttribute('data-disabled')];
         unmount();
         return seen;

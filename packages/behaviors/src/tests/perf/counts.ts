@@ -51,6 +51,7 @@ export function countCalls(): CallCounter {
 
   const countGetter = (target: object, name: string) => {
     const descriptor = Object.getOwnPropertyDescriptor(target, name);
+    // oxlint-disable-next-line typescript/unbound-method -- a getter, called on its own receiver with `call`
     const get = descriptor?.get;
     if (!descriptor || !get) return;
     Object.defineProperty(target, name, {
@@ -108,7 +109,7 @@ export const sizes = (process.env.PERF_SIZES ?? '10,100').split(',').map(Number)
 
 /** Prints a gate's counts when PERF_REPORT is set. */
 export function report(name: string, n: number, counts: Counts) {
-  // biome-ignore lint/suspicious/noConsole: the report PERF_REPORT asks for
+  // oxlint-disable-next-line eslint/no-console -- the report PERF_REPORT asks for
   if (process.env.PERF_REPORT) console.log(`[perf] ${name} n=${n} ${JSON.stringify(counts)}`);
 }
 

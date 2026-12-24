@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import {
   type FileInputChangeDetails,
@@ -209,7 +209,7 @@ export const States: StoryFn<typeof meta> = () => (
 export const InForm: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('nothing yet');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const file = new FormData(event.currentTarget).get('evidence');
     setSent(file instanceof File ? file.name : 'nothing');

@@ -3,7 +3,7 @@
 // (the lab copy button copies through behaviors `useCopy`, as CodeSnippet.frame.ds.test.tsx); and
 // the modal Drawer is read by `inert` instead of `pointer-events: none` on <body> (the lab Drawer
 // makes the page outside it inert, as CodeSnippet.drawer.ds.test.tsx).
-import { act, createRef, StrictMode } from 'react';
+import { act, createRef, StrictMode, useLayoutEffect } from 'react';
 
 import { EditorView } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
@@ -27,7 +27,7 @@ import { loadEngine } from './lib/loadEngine';
 const copyText = rs.fn((_text: string) => Promise.resolve());
 
 beforeEach(() => {
-  rs.stubGlobal('navigator', { ...navigator, clipboard: { writeText: copyText } });
+  rs.stubGlobal('navigator', { clipboard: { writeText: copyText } });
 });
 
 const makeValue = (lineCount: number) =>
@@ -253,7 +253,10 @@ describe('CodeEditor', () => {
       const apiRef = createRef<CodeEditorApi>();
       let fromHook: CodeEditorApi | null = null;
       const Probe = () => {
-        fromHook = useCodeEditor();
+        const api = useCodeEditor();
+        useLayoutEffect(() => {
+          fromHook = api;
+        });
         return null;
       };
       render(

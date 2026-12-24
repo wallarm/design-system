@@ -66,7 +66,6 @@ describe("a part's shortcut", () => {
     render(
       <Dialog.Root>
         {Array.from({ length: 100 }, (_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a static list
           <Dialog.Trigger key={index}>Open {index}</Dialog.Trigger>
         ))}
       </Dialog.Root>,

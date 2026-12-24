@@ -165,6 +165,7 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
 
   useEffect(() => {
     if (phase !== 'feedback') {
+      // oxlint-disable-next-line react/set-state-in-effect -- Reset the completed reveal timer when leaving feedback; the clipping transition depends on its committed phase.
       setRevealDone(false);
       return;
     }

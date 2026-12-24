@@ -759,7 +759,10 @@ describe('Behavior', () => {
       </form>,
     );
     const form = byTestId('form', HTMLFormElement);
-    const data = () => [...new FormData(form)].map(([name, value]) => `${name}=${value}`);
+    const data = () =>
+      [...new FormData(form)].map(
+        ([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`,
+      );
     expect(data()).toEqual(['view=list']);
     await userEvent.click(screen.getByText('Grid'));
     await userEvent.click(screen.getByText('M'));

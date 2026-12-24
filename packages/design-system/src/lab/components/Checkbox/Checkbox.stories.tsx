@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
@@ -468,10 +468,12 @@ export const FormAndVeto: Story = () => {
   ) => {
     if (!checked && !window.confirm('Unsubscribe?')) details.cancel();
   };
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(
-      [...new FormData(event.currentTarget)].map(([name, value]) => `${name}=${value}`).join('&'),
+      [...new FormData(event.currentTarget)]
+        .map(([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`)
+        .join('&'),
     );
   };
   return (

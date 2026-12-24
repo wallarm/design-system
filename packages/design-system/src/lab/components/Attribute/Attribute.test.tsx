@@ -126,7 +126,7 @@ describe('Look parity with components/Attribute', () => {
     const Ds = storyComponent(DsStories, name);
     // The lab Link carries the `button` primitive's data-slot, which the DS Link lacks (Link/API.md).
     expect(
-      await lookParity(labStory(LabStories[name]), <Ds />, {
+      await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />, {
         ignoreSlots: ['tooltip-trigger', 'button'],
       }),
     ).toBe('');

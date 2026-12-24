@@ -136,13 +136,12 @@ describe('checkServer', () => {
     expect(reads(() => new Date().toISOString())).toThrow(
       /creating it reads the clock or randomness \(`new Date\(\)`\)/,
     );
-    // biome-ignore lint/style/useConsistentBuiltinInstantiation: `Date()` called as a function is the case.
     expect(reads(() => Date())).toThrow(/\(`Date\(\)`\)/);
     expect(reads(() => crypto.randomUUID())).toThrow(/\(`crypto.randomUUID`\)/);
     expect(reads(() => String(crypto.getRandomValues(new Uint8Array(1))[0]))).toThrow(
       /\(`crypto.getRandomValues`\)/,
     );
-    // biome-ignore lint/style/noRestrictedGlobals: reading `location` is the case.
+    // oxlint-disable-next-line eslint/no-restricted-globals -- reading `location` is the case.
     expect(reads(() => typeof location)).toThrow(/creating it reads `location`/);
     expect(reads(() => new Date(0).toISOString())()).toContain(
       'data-value="1970-01-01T00:00:00.000Z"',
@@ -335,6 +334,7 @@ describe('server references everywhere', () => {
     template.innerHTML = html;
     const root = template.content;
     const ids = new Set([...root.querySelectorAll('[id]')].map(el => el.id));
+    // oxlint-disable-next-line wds/no-data-slot-locator -- every part of the server markup is the subject, named by its slot
     return [...root.querySelectorAll('[data-slot]')].flatMap(el =>
       attributes.flatMap(attribute =>
         (el.getAttribute(attribute) ?? '')

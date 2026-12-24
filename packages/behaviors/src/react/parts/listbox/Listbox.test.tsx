@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 
 import { setAnnouncer } from '../../../behaviors/platform/announce';
-import { type ListboxInternals, listbox } from '../../../primitives/listbox/listboxPrimitive';
+import { listbox } from '../../../primitives/listbox/listboxPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
 import { mount as mountMarkup } from '../../../testing/mount';
 import type { Assignable } from '../../../testing/typeEquals';
@@ -132,6 +132,7 @@ describe('Listbox primitive', () => {
     render(
       <Root data-testid='list' aria-label='Fruit'>
         <Item value='apple'>Apple</Item>
+        {/* oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- the broken option the case reports */}
         <div role='option' tabIndex={-1}>
           Plain
         </div>
@@ -143,7 +144,7 @@ describe('Listbox primitive', () => {
 
   // UI SDK c1a9a865 (`page-keys.test.ts`); its scroll-picker case has no counterpart here.
   it("a listbox's page keys move a page, and stop at the ends", async () => {
-    render(<Fixture aria-label='Letter' keys={[...'abcdefghijkl']} />);
+    render(<Fixture aria-label='Letter' keys={'abcdefghijkl'.split('')} />);
     expect(await keys('a', '{PageDown}')).toBe(option('k'));
     await userEvent.keyboard('{PageDown}');
     expect(document.activeElement).toBe(option('l'));
@@ -944,6 +945,7 @@ describe('UI SDK 64223f12 listbox fixes', () => {
 let toggle: (shown: boolean) => void = () => undefined;
 function Toggled({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState(true);
+  // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
   toggle = setShown;
   return shown ? children : null;
 }

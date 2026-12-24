@@ -44,7 +44,7 @@ describe('look parity with components/Alert', () => {
   it.each(STORIES)('%s looks the same', async name => {
     const Ds = storyComponent(DsStories, name);
     expect(
-      await lookParity(labStory(LabStories[name]), <Ds />, {
+      await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />, {
         ignoreSlots: ['tooltip-trigger', 'button'],
       }),
     ).toBe('');
@@ -52,7 +52,7 @@ describe('look parity with components/Alert', () => {
 
   it.each(STORIES)('%s has the same classes on every element', name => {
     const Ds = storyComponent(DsStories, name);
-    const lab = render(labStory(LabStories[name]));
+    const lab = render(labStory(Reflect.get(LabStories, name)));
     const labClasses = classesIn(lab.container);
     lab.unmount();
     const ds = render(<Ds />);

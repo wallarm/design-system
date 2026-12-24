@@ -2,7 +2,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { Button } from '../../../components/Button';
 import * as DSField from '../../../components/Field';
-import { HStack, VStack } from '../../../components/Stack';
+import { HStack } from '../../../components/Stack';
 import { Info } from '../../../icons';
 import * as DS from '../../../index';
 import { Checkbox, CheckboxDescription, CheckboxIndicator, CheckboxLabel } from '../Checkbox';

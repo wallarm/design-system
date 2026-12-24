@@ -63,10 +63,9 @@ describe('Look parity with components/CodeEditor CodeEditor', () => {
       await userEvent.keyboard('x');
       // The DS Button and ToggleButton have no data-slot of their own, which lookParity pairs by;
       // name them as the lab ones are (as Button.test.tsx passes `data-slot='button'` to both).
-      for (const button of document.querySelectorAll(
-        '[data-slot=code-editor-search] button:not([data-slot])',
-      )) {
-        button.setAttribute('data-slot', 'button');
+      const panel = screen.getByTestId('editing--search');
+      for (const button of panel.querySelectorAll('button')) {
+        if (!button.hasAttribute('data-slot')) button.setAttribute('data-slot', 'button');
       }
     };
     expect(

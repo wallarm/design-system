@@ -223,6 +223,7 @@ export const useFocusManagement = ({
       cancelAnimationFrame(outerRaf);
       cancelAnimationFrame(innerRaf);
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler memoizes `segmentInputRefsMap` on its three stable refs (DS useMemo'd it)
   }, [menuState, isFocused, inputRef, editingSegment, containerRef, segmentInputRefsMap]);
 
   // Keep focus on chip input while pointer hovers menu items: zag.js fires
@@ -257,6 +258,7 @@ export const useFocusManagement = ({
 
     document.addEventListener('focusin', handleFocusIn);
     return () => document.removeEventListener('focusin', handleFocusIn);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler memoizes `segmentInputRefsMap` on its three stable refs (DS useMemo'd it)
   }, [menuState, isFocused, editingSegment, inputRef, segmentInputRefsMap]);
 
   return { handleFocus, handleBlur };

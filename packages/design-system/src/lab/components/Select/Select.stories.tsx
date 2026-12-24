@@ -124,7 +124,7 @@ const skills: SelectDataItem[] = [
   { label: 'MongoDB', value: 'mongodb', icon: LayoutGrid, category: 'Database' },
 ];
 
-const skillsWithoutIcons: SelectDataItem[] = skills.map(({ icon, ...skill }) => skill);
+const skillsWithoutIcons: SelectDataItem[] = skills.map(({ icon: _icon, ...skill }) => skill);
 
 const manySkills = ['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript'];
 
@@ -158,7 +158,9 @@ const dsSkills: DS.SelectDataItem[] = [
   },
 ];
 
-const dsSkillsWithoutIcons: DS.SelectDataItem[] = dsSkills.map(({ icon, ...skill }) => skill);
+const dsSkillsWithoutIcons: DS.SelectDataItem[] = dsSkills.map(
+  ({ icon: _icon, ...skill }) => skill,
+);
 
 /**
  * The minimum composition: a trigger, a `SelectPositioner`, and `SelectContent` holding the
@@ -2300,7 +2302,10 @@ const scopeAccessors = {
   getLabel: (scope: DsScope) => scope.name,
   hasChildren: (scope: DsScope) => scope.kind === 'deployment',
   getIcon: (scope: DsScope) => (
-    <span aria-hidden className={`inline-block size-6 shrink-0 rounded-full ${DOT[scope.kind]}`} />
+    <span
+      aria-hidden
+      className={DS.cn('inline-block size-6 shrink-0 rounded-full', DOT[scope.kind])}
+    />
   ),
   getDescription: (scope: DsScope) => dsPolicies(scope.policies),
 };
@@ -2902,9 +2907,13 @@ const periods = createListCollection({
   isContent: item => item.value === 'custom',
 });
 type Range = { from: string; to: string };
+const textField = (data: FormData, name: string) => {
+  const value = data.get(name);
+  return typeof value === 'string' ? value : '';
+};
 const toRange = (data: FormData): Range => ({
-  from: String(data.get('from') ?? ''),
-  to: String(data.get('to') ?? ''),
+  from: textField(data, 'from'),
+  to: textField(data, 'to'),
 });
 const formatRange = (custom: unknown) =>
   typeof custom === 'object' && custom !== null && 'from' in custom && 'to' in custom

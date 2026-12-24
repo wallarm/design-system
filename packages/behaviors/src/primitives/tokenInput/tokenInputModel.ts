@@ -226,7 +226,7 @@ function lineBoundary(value: TokenInputValue, offset: number, direction: -1 | 1)
 // `\`, `(` and `)`. In plain text, `[@` is escaped by an odd run of
 // backslashes before it, so text that looks like a token stays text.
 const escapeIn = (text: string, special: RegExp) => text.replace(special, char => `\\${char}`);
-// Ours: renamed from `unescape`, which shadows the global (biome).
+// Ours: renamed from `unescape`, which shadows the global (lint).
 const unescapeText = (text: string) => text.replace(/\\([\s\S])/g, '$1');
 const linkPattern = /\[@((?:\\[\s\S]|[^\\\]])*)\]\(([\w-]+):((?:\\[\s\S]|[^\\()])*)\)/y;
 

@@ -1,11 +1,10 @@
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import { Button } from '../../../components/Button';
 import { Kbd } from '../../../components/Kbd';
-import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
 import {
   ChevronRight,
@@ -289,8 +288,8 @@ export const Basic: Story = () => {
   // DS: Basic (from components/Command/Command.stories.tsx)
   const [open, setOpen] = useState(false);
   const [dsQuery, setDsQuery] = useState('');
-  const dsFilteredRecents = useMemo(() => dsFilterItems(DS_RECENT_ITEMS, dsQuery), [dsQuery]);
-  const dsFilteredJumpTo = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
+  const dsFilteredRecents = dsFilterItems(DS_RECENT_ITEMS, dsQuery);
+  const dsFilteredJumpTo = dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery);
   const dsHasResults = dsFilteredRecents.length > 0 || dsFilteredJumpTo.length > 0;
 
   return (
@@ -491,7 +490,7 @@ export const EmptyRecents: Story = () => {
   // DS: EmptyRecents (from components/Command/Command.stories.tsx)
   const [open, setOpen] = useState(false);
   const [dsQuery, setDsQuery] = useState('');
-  const dsFilteredJumpTo = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
+  const dsFilteredJumpTo = dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery);
 
   return (
     <DS.VStack gap={32}>
@@ -707,17 +706,14 @@ export const SubList: Story = () => {
   // DS: SubList (from components/Command/Command.stories.tsx)
   const [open, setOpen] = useState(false);
   const [dsQuery, setDsQuery] = useState('');
-  const dsFiltered = useMemo(() => dsFilterItems(DS_CREATE_ITEMS, dsQuery), [dsQuery]);
-  const grouped = useMemo(() => {
-    const map = new Map<string, DsNavItem[]>();
-    for (const item of dsFiltered) {
-      const key = item.section ?? 'Other';
-      const list = map.get(key);
-      if (list) list.push(item);
-      else map.set(key, [item]);
-    }
-    return map;
-  }, [dsFiltered]);
+  const dsFiltered = dsFilterItems(DS_CREATE_ITEMS, dsQuery);
+  const grouped = new Map<string, DsNavItem[]>();
+  for (const item of dsFiltered) {
+    const key = item.section ?? 'Other';
+    const list = grouped.get(key);
+    if (list) list.push(item);
+    else grouped.set(key, [item]);
+  }
 
   return (
     <DS.VStack gap={32}>
@@ -849,7 +845,7 @@ export const ItemsAsLinks: Story = () => {
   // DS: ItemsAsLinks (from components/Command/Command.stories.tsx)
   const [open, setOpen] = useState(false);
   const [dsQuery, setDsQuery] = useState('');
-  const dsFiltered = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
+  const dsFiltered = dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery);
 
   return (
     <DS.VStack gap={32}>
@@ -957,17 +953,13 @@ export const DisabledItems: Story = () => {
   // DS: DisabledItems (from components/Command/Command.stories.tsx)
   const [open, setOpen] = useState(false);
   const [dsQuery, setDsQuery] = useState('');
-  const dsActions = useMemo(
-    () =>
-      dsFilterItems(
-        [
-          { id: 'ask-wally', label: 'Ask Wally', icon: <DS.AgentGlyph agent='wally' size={20} /> },
-          { id: 'switch-tenant', label: 'Switch tenant', icon: <Users className='!icon-md' /> },
-          { id: 'create', label: 'Create\u2026', icon: <Plus className='!icon-md' /> },
-        ],
-        dsQuery,
-      ),
-    [dsQuery],
+  const dsActions = dsFilterItems(
+    [
+      { id: 'ask-wally', label: 'Ask Wally', icon: <DS.AgentGlyph agent='wally' size={20} /> },
+      { id: 'switch-tenant', label: 'Switch tenant', icon: <Users className='!icon-md' /> },
+      { id: 'create', label: 'Create\u2026', icon: <Plus className='!icon-md' /> },
+    ],
+    dsQuery,
   );
 
   return (
@@ -1102,12 +1094,9 @@ export const CloseOnSelectFalse: Story = () => {
   const [open, setOpen] = useState(false);
   const [dsQuery, setDsQuery] = useState('');
   const [dsSelected, setDsSelected] = useState<string[]>([]);
-  const dsFiltered = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
-  const toggleItem = useCallback(
-    (id: string) =>
-      setDsSelected(prev => (prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id])),
-    [],
-  );
+  const dsFiltered = dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery);
+  const toggleItem = (id: string) =>
+    setDsSelected(prev => (prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id]));
 
   return (
     <DS.VStack gap={32}>
@@ -1234,7 +1223,7 @@ export const Controlled: Story = () => {
   // DS: Controlled (from components/Command/Command.stories.tsx)
   const [dsOpen, setDsOpen] = useState(false);
   const [dsQuery, setDsQuery] = useState('');
-  const dsFiltered = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
+  const dsFiltered = dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery);
   const handleDsOpen = () => setDsOpen(true);
 
   return (
@@ -1324,16 +1313,12 @@ export const Scrollable: Story = () => {
   // DS: Scrollable (from components/Command/Command.stories.tsx)
   const [open, setOpen] = useState(false);
   const [dsQuery, setDsQuery] = useState('');
-  const allItems = useMemo(
-    () =>
-      Array.from({ length: 30 }, (_, i) => ({
-        id: `item-${i}`,
-        label: `Feature ${i + 1}`,
-        icon: <Compass className='!icon-md text-text-primary' />,
-      })),
-    [],
-  );
-  const dsFiltered = useMemo(() => dsFilterItems(allItems, dsQuery), [allItems, dsQuery]);
+  const allItems = Array.from({ length: 30 }, (_, i) => ({
+    id: `item-${i}`,
+    label: `Feature ${i + 1}`,
+    icon: <Compass className='!icon-md text-text-primary' />,
+  }));
+  const dsFiltered = dsFilterItems(allItems, dsQuery);
 
   return (
     <DS.VStack gap={32}>

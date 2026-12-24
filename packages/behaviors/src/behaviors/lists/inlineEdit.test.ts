@@ -281,13 +281,14 @@ describe('createInlineEdit (ours)', () => {
 
 describe('createInlineEdit (re-entry)', () => {
   it('a commit that moves focus re-enters as a focus-out, which waits', () => {
-    let edit: ReturnType<typeof playlist>['edit'] | undefined;
+    const late: { edit?: ReturnType<typeof playlist>['edit'] } = {};
     const commit = rs.fn(() => {
-      expect(edit?.end('focus-out')).toBe(false);
+      expect(late.edit?.end('focus-out')).toBe(false);
       return new Promise<boolean>(() => undefined);
     });
     const harness = playlist({ a: 'x' }, { commit });
-    edit = harness.edit;
+    const { edit } = harness;
+    late.edit = edit;
     edit.start('a');
     defined(harness.input()).value = 'y';
     edit.end('enter-key');

@@ -35,9 +35,9 @@ export type Overlays = {
   /** Removes an overlay. */
   unmount(id: string): void;
   /** The overlays to render, oldest first. The same array until something changes. */
-  entries(): readonly OverlayEntry[];
+  entries: () => readonly OverlayEntry[];
   /** Calls `listener` whenever an overlay is added or removed. Returns a function that stops it. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /**
    * Counts a host that renders this registry's overlays of `type`, or of every type when it names
    * none. Hosts call it while mounted. Returns a release.

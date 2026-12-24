@@ -47,7 +47,6 @@ export const InlineEditSelect = ({
     if (process.env.NODE_ENV === 'production') return;
     const hasItems = items !== undefined;
     if (hasItems === (collection !== undefined)) {
-      // biome-ignore lint/suspicious/noConsole: dev-only warning surface
       console.warn(
         `InlineEditSelect: provide exactly one of \`items\` or \`collection\` (got ${
           hasItems ? 'both' : 'neither'

@@ -103,7 +103,7 @@ function createTriggerMenuKeyboard({
       case 'Home':
       case 'End':
         caretMove(event);
-        return;
+        break;
       default:
     }
   }

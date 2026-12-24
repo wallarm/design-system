@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import type {
   NumberInputChangeDetails,
@@ -202,9 +202,10 @@ export const States: StoryFn<typeof meta> = () => (
 export const InForm: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('nothing yet');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSent(String(new FormData(event.currentTarget).get('replicas')));
+    const value = new FormData(event.currentTarget).get('replicas');
+    setSent(typeof value === 'string' ? value : '');
   };
 
   return (

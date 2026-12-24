@@ -3,7 +3,6 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
 import * as DSDialog from '../../../components/Dialog';
 import { Kbd } from '../../../components/Kbd';
-import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
 import { ChevronRight } from '../../../icons';
 import * as DS from '../../../index';

@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useRef, useState } from 'react';
+import { type SubmitEvent, useRef, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -394,7 +394,7 @@ export const InDrawer: StoryFn<StepperProps> = () => {
   };
   const [submitted, setSubmitted] = useState(0);
   const last = step === POLICY_STEPS.length - 1;
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     setSubmitted(n => n + 1);
   };
@@ -411,12 +411,12 @@ export const InDrawer: StoryFn<StepperProps> = () => {
   };
   const dsNextRef = useRef<HTMLButtonElement>(null);
   const dsFocusSubmit = useRef(false);
-  const dsSubmitRef = useCallback((node: HTMLButtonElement | null) => {
+  const dsSubmitRef = (node: HTMLButtonElement | null) => {
     if (node && dsFocusSubmit.current) {
       dsFocusSubmit.current = false;
       node.focus();
     }
-  }, []);
+  };
   const dsOnBackClick = () => {
     if (dsStep === 1) dsNextRef.current?.focus();
   };
@@ -425,7 +425,7 @@ export const InDrawer: StoryFn<StepperProps> = () => {
   };
   const [dsSubmitted, setDsSubmitted] = useState(0);
   const dsLast = dsStep === POLICY_STEPS.length - 1;
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     setDsSubmitted(n => n + 1);
   };
@@ -778,12 +778,12 @@ export const WithFooter: StoryFn<StepperProps> = () => {
   };
   const dsNextRef = useRef<HTMLButtonElement>(null);
   const dsFocusSubmit = useRef(false);
-  const dsSubmitRef = useCallback((node: HTMLButtonElement | null) => {
+  const dsSubmitRef = (node: HTMLButtonElement | null) => {
     if (node && dsFocusSubmit.current) {
       dsFocusSubmit.current = false;
       node.focus();
     }
-  }, []);
+  };
   const dsOnBackClick = () => {
     if (dsStep === 1) dsNextRef.current?.focus();
   };
@@ -791,7 +791,7 @@ export const WithFooter: StoryFn<StepperProps> = () => {
     dsFocusSubmit.current = dsStep === POLICY_STEPS.length - 2;
   };
   const dsLast = dsStep === POLICY_STEPS.length - 1;
-  const onSubmit = (event: FormEvent) => event.preventDefault();
+  const onSubmit = (event: SubmitEvent) => event.preventDefault();
   return (
     <DS.VStack gap={32}>
       <div data-testid='lab'>

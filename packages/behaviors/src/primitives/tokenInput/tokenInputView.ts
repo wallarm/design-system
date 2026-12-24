@@ -468,7 +468,7 @@ function holdsStaticMarkup(el: Element, value: TokenInputValue) {
  * `style-src` refuses; the core re-renders them with it on mount.
  */
 function renderStaticHtml(value: TokenInputValue) {
-  // Ours: `escapeText` (upstream `escape`, biome noShadowRestrictedNames).
+  // Ours: `escapeText` (upstream `escape`, no-shadow-restricted-names).
   const escapeText = (text: string) => text.replace(/[&<>"]/g, char => `&#${char.charCodeAt(0)};`);
   let tokens = 0;
   return layout(value)

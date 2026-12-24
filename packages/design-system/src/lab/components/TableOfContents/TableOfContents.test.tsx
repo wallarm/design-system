@@ -69,7 +69,13 @@ describe('Look parity with components/TableOfContents stories', () => {
 
   it.each(names)('%s', async name => {
     // A DS story has no lab half, so `labStory` renders it whole, its state kept as a hook's.
-    expect(await lookParity(labStory(Stories[name]), labStory(DsStories[name]), base)).toBe('');
+    expect(
+      await lookParity(
+        labStory(Reflect.get(Stories, name)),
+        labStory(Reflect.get(DsStories, name)),
+        base,
+      ),
+    ).toBe('');
   });
 
   it('Minimized, popover open', async () => {

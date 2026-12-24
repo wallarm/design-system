@@ -11,7 +11,7 @@ import { Link } from '../../../components/Link';
 import * as DSOverflowTooltip from '../../../components/OverflowTooltip';
 import { Separator } from '../../../components/Separator';
 import { Skeleton } from '../../../components/Skeleton';
-import { HStack, VStack } from '../../../components/Stack';
+import { HStack } from '../../../components/Stack';
 import { Table, type TableColumnDef } from '../../../components/Table';
 import { Tag } from '../../../components/Tag';
 import { Zap } from '../../../icons';
@@ -74,6 +74,7 @@ export const Agent: Story = () => (
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-agent-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Radar</span>
               </HoverCardTrigger>
             </AvatarName>
@@ -130,6 +131,7 @@ export const Agent: Story = () => (
           <DS.AvatarContent>
             <DS.AvatarName>
               <DS.HoverCardTrigger data-testid='agent-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Radar</span>
               </DS.HoverCardTrigger>
             </DS.AvatarName>
@@ -196,6 +198,7 @@ export const User: Story = () => {
             <AvatarContent>
               <AvatarName>
                 <HoverCardTrigger data-testid='lab-user-card--trigger'>
+                  {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                   <span tabIndex={0}>Artem Miskevich</span>
                 </HoverCardTrigger>
               </AvatarName>
@@ -240,6 +243,7 @@ export const User: Story = () => {
             <DS.AvatarContent>
               <DS.AvatarName>
                 <DS.HoverCardTrigger data-testid='user-card--trigger'>
+                  {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                   <span tabIndex={0}>Artem Miskevich</span>
                 </DS.HoverCardTrigger>
               </DS.AvatarName>
@@ -289,6 +293,7 @@ export const WithoutAction: Story = () => (
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-lens-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Lens</span>
               </HoverCardTrigger>
             </AvatarName>
@@ -327,6 +332,7 @@ export const WithoutAction: Story = () => (
           <DS.AvatarContent>
             <DS.AvatarName>
               <DS.HoverCardTrigger data-testid='lens-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Lens</span>
               </DS.HoverCardTrigger>
             </DS.AvatarName>
@@ -370,6 +376,7 @@ export const Loading: Story = () => (
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-loading-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Artem Miskevich</span>
               </HoverCardTrigger>
             </AvatarName>
@@ -408,6 +415,7 @@ export const Loading: Story = () => (
           <DS.AvatarContent>
             <DS.AvatarName>
               <DS.HoverCardTrigger data-testid='loading-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Artem Miskevich</span>
               </DS.HoverCardTrigger>
             </DS.AvatarName>
@@ -450,6 +458,7 @@ export const Unavailable: Story = () => (
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-unavailable-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Former Employee</span>
               </HoverCardTrigger>
             </AvatarName>
@@ -475,6 +484,7 @@ export const Unavailable: Story = () => (
           <DS.AvatarContent>
             <DS.AvatarName>
               <DS.HoverCardTrigger data-testid='unavailable-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Former Employee</span>
               </DS.HoverCardTrigger>
             </DS.AvatarName>
@@ -511,6 +521,7 @@ export const LongValues: Story = () => (
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-long-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Konstantin Aleksandrovich Konstantinopolsky</span>
               </HoverCardTrigger>
             </AvatarName>
@@ -572,6 +583,7 @@ export const LongValues: Story = () => (
           <DS.AvatarContent>
             <DS.AvatarName>
               <DS.HoverCardTrigger data-testid='long-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Konstantin Aleksandrovich Konstantinopolsky</span>
               </DS.HoverCardTrigger>
             </DS.AvatarName>
@@ -664,6 +676,7 @@ export const InTable: Story = () => {
               <AvatarContent>
                 <AvatarName>
                   <HoverCardTrigger data-testid={`lab-user-card-${row.id}--trigger`}>
+                    {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                     <span tabIndex={0}>{row.original.name}</span>
                   </HoverCardTrigger>
                 </AvatarName>
@@ -723,6 +736,7 @@ export const InTable: Story = () => {
               <DS.AvatarContent>
                 <DS.AvatarName>
                   <DS.HoverCardTrigger data-testid={`user-card-${row.id}--trigger`}>
+                    {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                     <span tabIndex={0}>{row.original.name}</span>
                   </DS.HoverCardTrigger>
                 </DS.AvatarName>
@@ -812,6 +826,7 @@ export const WithTooltip: Story = () => {
           <Tooltip data-testid='lab-tooltip-card-tooltip'>
             <HoverCardTrigger data-testid='lab-tooltip-card--trigger'>
               <TooltipTrigger asChild>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Artem Miskevich</span>
               </TooltipTrigger>
             </HoverCardTrigger>
@@ -838,6 +853,7 @@ export const WithTooltip: Story = () => {
           <DS.Tooltip data-testid='tooltip-card-tooltip' ids={{ trigger: triggerId }}>
             <DS.HoverCardTrigger data-testid='tooltip-card--trigger'>
               <DS.TooltipTrigger asChild>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0}>Artem Miskevich</span>
               </DS.TooltipTrigger>
             </DS.HoverCardTrigger>
@@ -871,6 +887,7 @@ export const Analytics: Story = () => (
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-analytics-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0} data-analytics-id='history.agent'>
                   Radar
                 </span>
@@ -910,6 +927,7 @@ export const Analytics: Story = () => (
           <DS.AvatarContent>
             <DS.AvatarName>
               <DS.HoverCardTrigger data-testid='analytics-card--trigger'>
+                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- HoverCard guide (Focus): a plain-text trigger takes tabIndex={0} to open from the keyboard */}
                 <span tabIndex={0} data-analytics-id='history.agent'>
                   Radar
                 </span>

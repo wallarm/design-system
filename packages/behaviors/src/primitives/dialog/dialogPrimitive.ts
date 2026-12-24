@@ -31,7 +31,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';
 import { changeSource } from '../../kernel/source';
-import type { ChangeDetails, Store } from '../../kernel/types';
+import type { ChangeDetails } from '../../kernel/types';
 import {
   type CloseOptions,
   closeOnDialogForm,
@@ -166,7 +166,7 @@ export interface DialogApi {
   settled(): Promise<void>;
   isOpen(): boolean;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
-  setOpen(open: boolean, reason?: DialogReason, event?: Event, close?: CloseOptions): boolean;
+  setOpen: (open: boolean, reason?: DialogReason, event?: Event, close?: CloseOptions) => boolean;
   /**
    * Closes it as a person's dismissal would, so `dismissible: false` refuses it; false when refused
    * or canceled. An agent's close calls it; `event` is for `onDismissAttempt`.

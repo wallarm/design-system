@@ -1381,6 +1381,7 @@ describe('Flat mode (UI SDK composition)', () => {
     expect(leftOf('src').style.paddingLeft).toBe('0px');
     expect(leftOf('lib').style.paddingLeft).toBe(leftOf('main.ts').style.paddingLeft);
     expect(leftOf('lib').style.paddingLeft).not.toBe('0px');
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the rails are decorative aria-hidden spans with no test id; their count is the subject
     expect(treeitem('lib').querySelectorAll('[data-slot=tree-view-rail]')).toHaveLength(1);
     expect(treeitem('lib')).toHaveAttribute('aria-level', '2');
     // Branches come from the data: lib has a toggle though its child is not rendered. Flat mode is
@@ -1403,6 +1404,7 @@ describe('Flat mode (UI SDK composition)', () => {
     render(<FlatFiles />);
     await userEvent.click(within(treeitem('lib')).getByTestId('flat--toggle'));
     expect(treeitem('util.ts')).toHaveAttribute('aria-level', '3');
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the rails are decorative aria-hidden spans with no test id; their count is the subject
     expect(treeitem('util.ts').querySelectorAll('[data-slot=tree-view-rail]')).toHaveLength(2);
     expect(screen.getAllByTestId('flat--item')).toHaveLength(5);
   });

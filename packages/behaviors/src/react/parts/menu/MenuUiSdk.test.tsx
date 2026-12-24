@@ -91,6 +91,7 @@ describe('a menu item whose action returns a Promise', () => {
     const save = deferred();
     let errors: Record<string, unknown> = {};
     function Errors() {
+      // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
       errors = useMenuState(state => state.errors) ?? {};
       return null;
     }

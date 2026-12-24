@@ -141,7 +141,7 @@ async function drag(
 }
 
 function check(name: keyof typeof budgets, moves: Record<string, number>[]) {
-  // biome-ignore lint/suspicious/noConsole: the report PERF_REPORT asks for
+  // oxlint-disable-next-line eslint/no-console -- the report PERF_REPORT asks for
   if (process.env.PERF_REPORT) console.log(`[layout] ${name}`, JSON.stringify(moves));
   const budget: Budget = budgets[name];
   const most = (key: string, list = moves) => Math.max(...list.map(move => move[key] ?? 0));
@@ -289,7 +289,9 @@ describe('layout per pointer move (real browser)', () => {
     );
     await settle();
     const plot = screen.getByTestId('plot');
-    let { x, y } = center(plot);
+    const start = center(plot);
+    const { y } = start;
+    let { x } = start;
     await act(async () => {
       plot.dispatchEvent(pointer('pointermove', x - 1, y, 'mouse', 0));
     });

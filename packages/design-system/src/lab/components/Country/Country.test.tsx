@@ -98,7 +98,7 @@ describe('Country (lab)', () => {
 describe('look parity with components/Country', () => {
   it.each(['Sizes', 'FlagOnly', 'NameOnly', 'Examples'] as const)('%s', async story => {
     const Ds = storyComponent(DsStories, story);
-    expect(await lookParity(labStory(LabStories[story]), <Ds />)).toBe('');
+    expect(await lookParity(labStory(Reflect.get(LabStories, story)), <Ds />)).toBe('');
   });
 
   it.each(['small', 'medium'] as const)('Basic, %s', async size => {

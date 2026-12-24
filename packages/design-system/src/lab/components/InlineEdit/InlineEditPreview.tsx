@@ -1,12 +1,4 @@
-import type {
-  FC,
-  HTMLAttributes,
-  KeyboardEvent,
-  PointerEvent,
-  ReactElement,
-  ReactNode,
-  Ref,
-} from 'react';
+import type { FC, HTMLAttributes, KeyboardEvent, ReactElement, ReactNode, Ref } from 'react';
 import { Children, isValidElement } from 'react';
 
 import { inlineEditPreviewVariants } from '../../../components/InlineEdit/classes';

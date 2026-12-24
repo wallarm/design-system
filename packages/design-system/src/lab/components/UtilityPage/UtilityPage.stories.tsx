@@ -1,6 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
-import { VStack } from '../../../components/Stack';
 import { ArrowRight } from '../../../icons';
 import * as DS from '../../../index';
 import { Button } from '../Button';

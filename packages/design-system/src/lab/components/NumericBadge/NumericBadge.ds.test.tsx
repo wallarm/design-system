@@ -187,6 +187,7 @@ describe('NumericBadge interactions', () => {
     const onClick = rs.fn();
     render(
       <NumericBadge asChild>
+        {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the asChild badge gives the span its role and keys: the subject of the test */}
         <span onClick={onClick}>5</span>
       </NumericBadge>,
     );

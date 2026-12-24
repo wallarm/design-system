@@ -18,21 +18,21 @@ export type ListStatus = 'idle' | 'loading' | 'error';
  */
 export interface LoadMoreOptions {
   /** How many rows the list shows now, after filtering. */
-  count(): number;
+  count: () => number;
   /** The list's status. `undefined` counts as `idle`. */
-  status(): ListStatus | undefined;
+  status: () => ListStatus | undefined;
   /** Loads the next page. Nothing pages while it returns `undefined`. */
-  onLoadMore(): (() => void) | undefined;
+  onLoadMore: () => (() => void) | undefined;
   /**
    * The key of the list's last row. With it, a list at the asked count whose last row changed is
    * a new list, and pages again. Without it only the count tells pages apart, as in UI SDK.
    */
-  last?(): string | undefined;
+  last?: () => string | undefined;
   /**
    * The list's search text. A new search starts over at a first page that can be as long as the
    * last ask, so a changed query asks again at the same count.
    */
-  query?(): string;
+  query?: () => string;
   /**
    * Which end of the list asks for more: `start` asks near the top, like older messages or a
    * table's previous page (keep what's in view still with the virtualizer's `prepend`), and `last`
@@ -47,7 +47,7 @@ export interface LoadMore {
    * The user reached the end of the list. Calls `onLoadMore` unless the list is loading, or it
    * already asked at this count, last row and query (after an `error` it asks again, to retry).
    */
-  reached(): void;
+  reached: () => void;
   /**
    * Calls `reached` whenever something inside `el` scrolls within 40px of its end (its start with
    * `edge: 'start'`), until the returned function runs; the document hears the page's own scroll. `accept` picks which scrollers count, like only the top panel of a

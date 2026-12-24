@@ -18,9 +18,8 @@ import { ofType } from '../../../tests/dom';
 import { Item, Root } from './Rating';
 
 const radio = (name: string) => screen.getByRole('radio', { name });
-const items = (root: HTMLElement) => [
-  ...root.querySelectorAll<HTMLElement>('[data-slot="rating-item"]'),
-];
+// The stars, by the keyed test ids a root with `data-testid='quality'` gives them.
+const items = (root: HTMLElement) => within(root).getAllByTestId(/^quality--item-/);
 const fills = (root: HTMLElement) =>
   items(root).map(el => Number(el.style.getPropertyValue('--rating-fill')));
 // What a form submits, as a query string.
@@ -44,7 +43,7 @@ describe('rating (UI SDK core rating.test.ts)', () => {
   });
 
   it('stars fill up to the score, with a partial star for a fraction', () => {
-    render(<Root aria-label='Quality' defaultValue={2.5} step={0.5} />);
+    render(<Root aria-label='Quality' data-testid='quality' defaultValue={2.5} step={0.5} />);
     expect(fills(group()).slice(0, 4)).toEqual([1, 1, 0.5, 0]);
     expect(items(group())[2]).toHaveAttribute('data-partial', '');
     expect(items(group())[2]).toHaveAttribute('data-checked', '');
@@ -109,7 +108,7 @@ describe('rating (UI SDK core rating.test.ts)', () => {
   });
 
   it('a read-only rating is an image named by its score', () => {
-    render(<Root value={4.2} readOnly />);
+    render(<Root value={4.2} readOnly data-testid='quality' />);
     const image = screen.getByRole('img', { name: '4.2 stars' });
     expect(within(image).queryAllByRole('radio')).toHaveLength(0);
     expect(fills(image)).toEqual([1, 1, 1, 1, 0.2]);
@@ -120,7 +119,7 @@ describe('rating (UI SDK core rating.test.ts)', () => {
 
 describe('rating (UI SDK tests/specs/rating.spec.ts)', () => {
   it('the default score is checked, and the stars up to it are full', () => {
-    render(<Quality />);
+    render(<Quality data-testid='quality' />);
     expect(radio('3 stars')).toBeChecked();
     expect(fills(group())).toEqual([1, 1, 1, 0, 0]);
     expect(items(group())[2]).toHaveAttribute('data-filled', '');
@@ -129,7 +128,7 @@ describe('rating (UI SDK tests/specs/rating.spec.ts)', () => {
 
   it('clicking a star checks it and says why', async () => {
     const onValueChange = rs.fn();
-    render(<Quality onValueChange={onValueChange} />);
+    render(<Quality data-testid='quality' onValueChange={onValueChange} />);
     await userEvent.click(radio('4 stars'));
     expect(radio('4 stars')).toBeChecked();
     expect(onValueChange).toHaveBeenCalledWith(
@@ -146,7 +145,7 @@ describe('rating (UI SDK tests/specs/rating.spec.ts)', () => {
   });
 
   it('a pointer over a star previews its score, and leaving shows the score again', () => {
-    render(<Root aria-label='Quality' step={0.5} />);
+    render(<Root aria-label='Quality' data-testid='quality' step={0.5} />);
     fireEvent.pointerMove(radio('3.5 stars'), { pointerType: 'mouse' });
     expect(fills(group())).toEqual([1, 1, 1, 0.5, 0]);
     expect(items(group())[3]).toHaveAttribute('data-highlighted', '');
@@ -285,7 +284,7 @@ describe('rating (ours)', () => {
 
   it('a star renders a function child with its state', () => {
     render(
-      <Root aria-label='Quality' defaultValue={2}>
+      <Root aria-label='Quality' data-testid='quality' defaultValue={2}>
         <Item>{state => <span>{state.checked ? 'end' : state.fill}</span>}</Item>
       </Root>,
     );

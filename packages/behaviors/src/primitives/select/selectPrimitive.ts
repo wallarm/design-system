@@ -758,7 +758,6 @@ export const select = definePrimitive({
       for (const [key, el] of contentLevels) {
         if (target instanceof Node && el.contains(target)) return key;
       }
-      return;
     };
     // R79: a level holding the focus or a pointer press stays open on hover-out.
     const holds = () =>

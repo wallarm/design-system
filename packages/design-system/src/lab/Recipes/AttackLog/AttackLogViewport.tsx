@@ -33,7 +33,6 @@ export function AttackLogViewport({
   );
 
   // The rows grow without a scroll, so the virtualizer reads them again.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for each new count
   useLayoutEffect(() => virtualizer.refresh(), [count, virtualizer]);
   const listStyle: CSSProperties & Record<`--${string}`, string> = { '--log-height': `${size}px` };
 
@@ -43,7 +42,7 @@ export function AttackLogViewport({
       role='region'
       data-slot='attack-log-viewport'
       data-testid={testId}
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys (axe scrollable-region-focusable)
       tabIndex={0}
       {...props}
       className={cn(viewportClasses, className)}

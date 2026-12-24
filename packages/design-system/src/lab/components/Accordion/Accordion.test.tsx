@@ -382,6 +382,7 @@ describe('Look parity with components/Accordion', () => {
     const { container, unmount } = render(tree);
     const looks = [
       ...container.querySelectorAll(
+        // oxlint-disable-next-line wds/no-data-slot-locator -- compares the CSS slots themselves against the DS stories, which render no test ids
         '[data-slot="accordion-trigger"], [data-slot="accordion-content"]',
       ),
     ].map(part =>
@@ -429,6 +430,7 @@ describe('Look parity with components/Accordion', () => {
         'accordion-indicator',
         'accordion-content',
       ].map(slot => {
+        // oxlint-disable-next-line wds/no-data-slot-locator -- the DS indicator has no test id; the CSS slots are what both trees share
         const el = container.querySelector(`[data-slot="${slot}"]`);
         return `${slot} ${el?.getAttribute('data-state')} ${el?.hasAttribute('hidden')} ${el?.getAttribute('class')?.split(' ').sort().join(' ')}`;
       });

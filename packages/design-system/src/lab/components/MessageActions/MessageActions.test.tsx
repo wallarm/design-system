@@ -25,7 +25,7 @@ const base = {
 describe('Look parity with components/MessageActions', () => {
   it.each(NAMES)('%s looks the same', async name => {
     const Ds = storyComponent(DsStories, name);
-    expect(await lookParity(labStory(LabStories[name]), <Ds />, base)).toBe('');
+    expect(await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />, base)).toBe('');
   });
 
   it('the hovered action with its tooltip looks the same', async () => {

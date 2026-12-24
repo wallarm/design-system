@@ -1,10 +1,8 @@
-import type { ReactNode } from 'react';
-
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { HStack, VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
-import { Country, type CountryCode, CountryFlag, CountryName, type CountryProps } from './index';
+import { Country, type CountryCode, CountryFlag, CountryName } from './index';
 
 const DESCRIPTION = [
   'The lab Country (the name on the lab OverflowTooltip, the root and the flag the DS files) above, today’s `Country` below, in the same state.',

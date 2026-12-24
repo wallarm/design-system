@@ -152,6 +152,7 @@ function naturalHeight(el: HTMLElement) {
   }
   style.setProperty('height', value, priority);
   // Read again with its height back, so the next change transitions from it rather than from auto.
+  // oxlint-disable-next-line no-unused-expressions -- the read forces a style recalc, which is the point
   getComputedStyle(el).height;
   return height;
 }
@@ -299,7 +300,7 @@ const persistsAttr = (toast: ToastRecord) =>
 function createRegion(
   store: Store<ToastRegionState>,
   options: () => ToastRegionOptions,
-): ToastRegionApi & { connect(): () => void; applyPauses(): void } {
+): ToastRegionApi & { connect(): () => void; applyPauses: () => void } {
   const toastEls = new Map<string, HTMLElement>();
   const heights = new Map<string, number>();
   const mounted = new Set<string>();
@@ -627,7 +628,7 @@ function createRegion(
         pointerWithin = false;
         windowAway = false;
         closingUnderPointer.clear();
-        for (const reason of [...reasons]) setPaused(reason, false);
+        for (const reason of Array.from(reasons)) setPaused(reason, false);
         collapse();
         if (region === el) {
           region = undefined;

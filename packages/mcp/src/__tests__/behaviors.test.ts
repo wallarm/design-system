@@ -32,6 +32,17 @@ const metadata: BehaviorsMetadata = behaviorsMetadataSchema.parse(
 );
 const ds: DesignSystemMetadata = JSON.parse(fs.readFileSync(COMPONENTS_FIXTURE, 'utf-8'));
 const noInstalled = async () => undefined;
+// callTool's result type also allows the legacy `{ toolResult }` shape, which has no content.
+const textOf = (result: Record<string, unknown>): string => {
+  const content: unknown = result.content;
+  const first: unknown = Array.isArray(content) ? content[0] : undefined;
+  return typeof first === 'object' &&
+    first !== null &&
+    'text' in first &&
+    typeof first.text === 'string'
+    ? first.text
+    : '';
+};
 const skill = [
   { topic: 'skill', title: 'Build Wallarm UI', text: 'Read references/testing.md.' },
   { topic: 'skill/testing', title: 'Testing', text: 'Call `checkComponent` from a test.' },
@@ -124,9 +135,11 @@ describe('get_component_guarantees', () => {
   it("lists a primitive's, and both when a component shares its name", () => {
     const text = getGuaranteesText(ds, metadata, 'tokenInput');
     expect(text).toContain('- Enter calls onSubmit with the value');
+    const [first] = metadata.primitives;
+    if (!first) throw new Error('the fixture has no primitives');
     const primitives = [
       ...metadata.primitives,
-      { ...metadata.primitives[0]!, name: 'popover', guarantees: ['focus returns'] },
+      { ...first, name: 'popover', guarantees: ['focus returns'] },
     ];
     const both = getGuaranteesText(ds, { ...metadata, primitives }, 'popover');
     expect(both).toContain('Should close popover via Escape key');
@@ -327,7 +340,7 @@ describe('server', () => {
     expect(client.getInstructions()).toContain(BEHAVIORS_ROUTING);
 
     const result = await client.callTool({ name: 'get_primitive', arguments: { name: 'listbox' } });
-    const text = (result.content as { text: string }[])[0]?.text ?? '';
+    const text = textOf(result);
     expect(text.trimEnd()).toMatch(
       /Source: bundled @wallarm-org\/behaviors snapshot v0\.0\.0[^\n]*$/,
     );
@@ -337,10 +350,10 @@ describe('server', () => {
       name: 'search_component',
       arguments: { query: 'Button' },
     });
-    expect((search.content as { text: string }[])[0]?.text).toContain('Button');
+    expect(textOf(search)).toContain('Button');
 
     const ask = async (name: string, args: Record<string, string>) =>
-      ((await client.callTool({ name, arguments: args })).content as { text: string }[])[0]?.text;
+      textOf(await client.callTool({ name, arguments: args }));
     const example = await ask('get_example', { component: 'compositions', example: 'RuleTable' });
     expect(example).toContain("from './ruleTable.primitive';");
     expect(example).toContain('### ruleTable.primitive.ts\n\n```ts\nimport { definePrimitive }');
@@ -355,7 +368,8 @@ describe('server', () => {
     );
 
     const resource = await client.readResource({ uri: 'ds://behaviors' });
-    expect((resource.contents[0] as { text: string }).text).toContain('`listbox`');
+    const [contents] = resource.contents;
+    expect(contents && 'text' in contents ? contents.text : '').toContain('`listbox`');
 
     await client.close();
     fs.rmSync(cwd, { recursive: true });
@@ -398,9 +412,7 @@ describe('server', () => {
       name: 'get_example',
       arguments: { component: 'compositions', example: 'AttackLog' },
     });
-    expect((example.content as { text: string }[])[0]?.text).toContain(
-      'Component "compositions" not found.',
-    );
+    expect(textOf(example)).toContain('Component "compositions" not found.');
     const resources = (await client.listResources()).resources.map(r => r.uri);
     expect(resources).not.toContain('ds://behaviors');
 
@@ -416,10 +428,9 @@ describe('build', () => {
       fs.readFileSync(path.join(__dirname, '../../../behaviors/package.json'), 'utf-8'),
     );
     // Imported by path: the config is outside this package's `rootDir`.
-    const { default: config }: { default: { output?: { copy?: unknown } } } = await import(
-      path.join(__dirname, '../../rslib.config.ts')
-    );
-    const sources = (config.output?.copy as { from: string }[]).map(entry => entry.from);
+    const { default: config }: { default: { output?: { copy?: { from: string }[] } } } =
+      await import(path.join(__dirname, '../../rslib.config.ts'));
+    const sources = (config.output?.copy ?? []).map(entry => entry.from);
     expect(sources.some(from => from.includes('../behaviors/'))).toBe(!behaviorsPkg.private);
   });
 });

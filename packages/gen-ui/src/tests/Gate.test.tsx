@@ -59,7 +59,15 @@ describe('gateActions', () => {
     const live = { ips: ['1.1.1.1'] };
     let answer: (yes: boolean) => void = () => undefined;
     const allow = rstest.fn((step: GateStep) => {
-      (step.args[0] as typeof live).ips.push('8.8.8.8');
+      const [params] = step.args;
+      if (
+        typeof params === 'object' &&
+        params !== null &&
+        'ips' in params &&
+        Array.isArray(params.ips)
+      ) {
+        params.ips.push('8.8.8.8');
+      }
       return new Promise<boolean>(resolve => {
         answer = resolve;
       });

@@ -28,7 +28,7 @@ export interface PrimitiveHandle<O, S, A> {
 
 /** A value read outside render (handlers, ref callbacks, store snapshots) and written in effects. */
 export interface Box<T> {
-  get(): T;
+  get: () => T;
   set(value: T): void;
 }
 

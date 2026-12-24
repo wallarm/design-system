@@ -175,7 +175,7 @@ export function segmentKeydown(event: KeyboardEvent, ctx: SegmentKeyContext): vo
       const form = named instanceof HTMLFormElement ? named : el.closest('form');
       // A microtask later, so a controlled value the commit changed is in the hidden input.
       queueMicrotask(() => submitImplicitly(form));
-      return;
+      break;
     }
     default:
   }

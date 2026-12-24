@@ -461,12 +461,12 @@ export const Select = <
   const search: SelectSearch<SelectDataItem> | undefined = collection.search;
   const nestedSearch = () => {
     if (search?.in !== 'all' || !search.query) return;
-    const { query, filterFn } = search;
+    const { query } = search;
     const match =
-      filterFn &&
+      search.filterFn &&
       ((label: string, node: PathNode) => {
         const item = itemOf(node.value);
-        return item ? filterFn(label, item, query) : false;
+        return item ? (search.filterFn?.(label, item, query) ?? false) : false;
       });
     return { query, match };
   };

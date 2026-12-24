@@ -78,6 +78,7 @@ export const SelectFilterButton: FC<SelectFilterButtonProps> = ({
   ref,
   label,
   allLabel = 'All',
+  // oxlint-disable-next-line typescript/unbound-method -- a callback prop (a method signature for variance), never called on a receiver
   renderIcon = itemIcon,
   className,
   children,

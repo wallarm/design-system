@@ -141,7 +141,7 @@ describe('@wallarm-org/design-system/recipes', () => {
   // its oracle.
   it('toggleButtonRecipe matches ToggleButton for every variant, color and state', () => {
     for (const variant of ['outline', 'ghost'] as const) {
-      for (const color of ['brand', 'neutral'] as const)
+      for (const color of ['brand', 'neutral'] as const) {
         for (const active of [true, false]) {
           const ds = render(
             createElement(ToggleButton, { variant, color, active, 'data-testid': 'ds' }, 'Pin'),
@@ -166,6 +166,7 @@ describe('@wallarm-org/design-system/recipes', () => {
           ds.unmount();
           ours.unmount();
         }
+      }
     }
   });
 

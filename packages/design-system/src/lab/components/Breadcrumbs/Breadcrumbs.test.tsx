@@ -29,7 +29,7 @@ describe('Public API', () => {
       'BreadcrumbsItem',
       'BreadcrumbsSeparator',
     ] as const) {
-      expect(LabIndex[name]).toBe(DsIndex[name]);
+      expect(Reflect.get(LabIndex, name)).toBe(Reflect.get(DsIndex, name));
     }
     expect(LabIndex.Breadcrumbs).not.toBe(DsIndex.Breadcrumbs);
     expect(LabIndex.BreadcrumbsScopeSwitcher).not.toBe(DsIndex.BreadcrumbsScopeSwitcher);
@@ -52,7 +52,9 @@ describe('Look parity with components/Breadcrumbs stories', () => {
     // The ellipsis carries no data-slot; Ark names it `tooltip-trigger` in WithTruncation, the lab
     // Tooltip keeps the child's (none). It is the same DS file on both sides.
     expect(
-      await lookParity(labStory(Stories[name]), <Story />, { ignoreSlots: ['tooltip-trigger'] }),
+      await lookParity(labStory(Reflect.get(Stories, name)), <Story />, {
+        ignoreSlots: ['tooltip-trigger'],
+      }),
     ).toBe('');
   });
 

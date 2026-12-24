@@ -3,7 +3,6 @@ import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { Button } from '../../../components/Button';
-import { VStack } from '../../../components/Stack';
 import {
   Bot,
   Brain,

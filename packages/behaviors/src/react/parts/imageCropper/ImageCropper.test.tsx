@@ -1057,7 +1057,7 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     return (
       <>
         <Cropper {...props} zoom={zoom} onZoomChange={handleZoomChange} />
-        <button type='button' data-testid='slider' onClick={handleSlider} />
+        <button type='button' aria-label='Slider' data-testid='slider' onClick={handleSlider} />
       </>
     );
   }

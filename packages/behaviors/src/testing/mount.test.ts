@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The testing kit, driving real primitives the way its docs show: from markup,
 // with a person's keys and pointer. From upstream's testing-kit (its mount and
@@ -14,6 +11,10 @@ import { resolve } from 'node:path';
 // Skipped, dialog behavior ours doesn't have (DS parity, not the kit): `a
 // dialog with no title is named by its trigger once mounted…` and `a dialog
 // removed along with the row whose menu opened it moves focus to the next row`.
+
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 
 import { AGENT_ACTION_EVENT, createAgent } from '../agent';
@@ -54,9 +55,13 @@ describe('mount and input', () => {
       api: () => ({}),
       slots: { root: {}, item: {} },
     });
-    const view = mount(probe, {}, '<root><item value="a"></item><item value="b"></item></root>');
+    const view = mount(
+      probe,
+      {},
+      '<root><item value="a"></item><item value="b" data-testid="b"></item></root>',
+    );
     try {
-      expect(view.part('item', 'b')).toBe(view.container.querySelectorAll('[data-slot]')[2]);
+      expect(view.part('item', 'b')).toBe(view.container.querySelector('[data-testid="b"]'));
     } finally {
       view.unmount();
     }
@@ -281,8 +286,10 @@ describe('mount and input', () => {
 
   it('a mount that throws leaves no markup and gives announcements back to the page', () => {
     for (const where of ['state', 'attrs', 'bind'] as const) {
-      expect(() => mount(failing(where), {}, '<root>A</root>')).toThrow(`broken ${where}`);
-      expect(document.body.querySelector('[data-slot]')).toBeNull();
+      expect(() => mount(failing(where), {}, '<root data-testid="failing">A</root>')).toThrow(
+        `broken ${where}`,
+      );
+      expect(document.body.querySelector('[data-testid="failing"]')).toBeNull();
     }
     announce('Saved');
     expect(document.querySelector('[data-announcer]')).not.toBeNull();

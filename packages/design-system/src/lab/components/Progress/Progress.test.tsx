@@ -342,8 +342,9 @@ describe('accessible name and valuetext', () => {
     render(<Progress value={70} showValue data-testid='p' />);
     const { root } = parts();
     for (const el of [root, ...root.querySelectorAll('*')]) {
-      for (const name of ['id', 'dir', 'data-scope', 'data-part', 'data-max'])
+      for (const name of ['id', 'dir', 'data-scope', 'data-part', 'data-max']) {
         expect(el.hasAttribute(name)).toBe(false);
+      }
     }
   });
 });

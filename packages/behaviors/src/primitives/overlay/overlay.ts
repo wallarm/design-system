@@ -89,7 +89,7 @@ export interface Presence {
   /** Ends it: an exit ends from `presenceUpdate`, once `mounted` is false. */
   end(open: boolean): void;
   /** Resolves once the enter or exit under way has finished; in a microtask when none is. */
-  settled(): Promise<void>;
+  settled: () => Promise<void>;
 }
 
 /** The presence of each overlay's content, by its instance store (see `trackPresence`). */
@@ -347,7 +347,7 @@ export function openResult<R extends string>(
     if (signal) {
       const abort = () => hide();
       signal.addEventListener('abort', abort, { once: true });
-      pending.then(() => signal.removeEventListener('abort', abort));
+      void pending.then(() => signal.removeEventListener('abort', abort));
     }
     return pending;
   };
@@ -444,13 +444,13 @@ export function overlayOpen<R extends string>(
         if (!opened) undo();
         return opened;
       }, options.signal),
-    take(
+    take: (
       key: string | null,
       next: unknown,
       reason: PayloadChangeReason,
       event: EventOf<PayloadChangeReason> | undefined,
       show: () => boolean,
-    ): boolean {
+    ): boolean => {
       if (store.get().open) {
         store.set({ trigger: key });
         change(next, reason, event);
@@ -489,7 +489,7 @@ export function overlayTriggers(store: Store<{ trigger: string | null }>) {
     },
     /** Every trigger: a press on any of them is no outside press. */
     all: (): HTMLElement[] => [...all.keys()],
-    active(): HTMLElement | null {
+    active: (): HTMLElement | null => {
       const { trigger } = store.get();
       for (const [el, key] of all) if (key === trigger) return el;
       return last;

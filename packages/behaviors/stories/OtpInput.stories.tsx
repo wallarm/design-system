@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import type { CommitDetails } from '@wallarm-org/behaviors';
 import {
@@ -263,9 +263,10 @@ export const AutoSubmit: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('nothing yet');
 
   const handleOpen = () => setOpen(true);
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSent(String(new FormData(event.currentTarget).get('code')));
+    const value = new FormData(event.currentTarget).get('code');
+    setSent(typeof value === 'string' ? value : '');
     setOpen(false);
   };
 
@@ -276,6 +277,7 @@ export const AutoSubmit: StoryFn<typeof meta> = () => {
           <OtpInputRoot
             name='code'
             required
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the form opens on a click and the code takes focus, as in a sign-in step
             autoFocus
             selectOnFocus
             blurOnComplete

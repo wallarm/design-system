@@ -210,6 +210,7 @@ describe('Toast.e2e.ts, by test id', () => {
       id: 'own',
       type: 'success',
       duration: STATIC,
+      // oxlint-disable-next-line better-tailwindcss/no-restricted-classes -- a color no toast type uses, to tell the icon's own color from the type's (as the DS CustomIcon story)
       icon: <Activity data-testid='own-svg' size='lg' className='text-purple-500' />,
     });
     create({
@@ -352,6 +353,7 @@ describe('ToastTheme.e2e.ts, as classes', () => {
       id: 'custom-icon-own-color',
       type: 'success',
       duration: STATIC,
+      // oxlint-disable-next-line better-tailwindcss/no-restricted-classes -- a color no toast type uses, to tell the icon's own color from the type's (as the DS CustomIcon story)
       icon: <Activity data-testid='custom-icon-own-color-svg' className='text-purple-500' />,
     });
     expect(byId('custom-icon-info-svg')).toHaveClass('text-component-toast-ic-info');

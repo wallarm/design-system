@@ -3,7 +3,6 @@ import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import * as DSFilterCascade from '../../../components/FilterCascade';
-import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import {
   createFilterCascadeCollection,
@@ -116,7 +115,10 @@ const scopeAccessors = {
   getLabel: (scope: Scope) => scope.name,
   hasChildren: (scope: Scope) => scope.kind === 'deployment',
   getIcon: (scope: Scope) => (
-    <span aria-hidden className={`inline-block size-6 shrink-0 rounded-full ${DOT[scope.kind]}`} />
+    <span
+      aria-hidden
+      className={DS.cn('inline-block size-6 shrink-0 rounded-full', DOT[scope.kind])}
+    />
   ),
   getDescription: (scope: Scope) => policies(scope.policies),
 };

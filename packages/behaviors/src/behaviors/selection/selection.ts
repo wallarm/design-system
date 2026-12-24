@@ -85,7 +85,7 @@ export function createSelection<
   const selectable = (item: string) => !options.disabled?.(item);
 
   function keysOf(): string[] {
-    const value = ctx.store.get()[key];
+    const value: SelectionValue = ctx.store.get()[key];
     if (typeof value === 'string') return [value];
     return value ? [...value] : [];
   }

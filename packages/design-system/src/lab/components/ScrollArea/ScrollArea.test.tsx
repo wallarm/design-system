@@ -265,6 +265,7 @@ describe('Attribute pass-through', () => {
     );
     expect(byId('with-id')).toHaveAttribute('id', 'list');
     unmount();
+    // oxlint-disable-next-line wds/no-data-slot-locator -- every part of the area is the subject, named by its slot
     for (const el of document.querySelectorAll('[data-slot^=scroll-area]')) {
       expect(el).not.toHaveAttribute('dir');
       expect(el).not.toHaveAttribute('data-scope');
@@ -354,7 +355,7 @@ describe('Hover + wheel (DS ScrollArea.e2e.ts "scroll content when using mouse w
     // The native wheel over the viewport scrolls it (300 px, the e2e's wheel).
     scrollTo(byId('scroll-area--viewport'), 300);
     expect(thumb.style.transform).not.toBe(before);
-    expect(thumb.style.transform).toBe('translate3d(0,75px,0)');
+    expect(thumb.style.transform).toBe('translate3d(0px, 75px, 0px)');
   });
 
   it('a wheel over the bar scrolls the viewport', () => {
@@ -384,8 +385,8 @@ describe('Nested areas (O6)', () => {
     // The outer overflows, the inner does not, the pointer is over both.
     byId('outer').setAttribute('data-overflow-y', '');
     byId('inner').removeAttribute('data-overflow-y');
-    for (const el of document.querySelectorAll('[data-slot=scroll-area-thumb]')) {
-      el.setAttribute('data-hover', '');
+    for (const id of ['outer--thumb', 'inner--thumb']) {
+      byId(id).setAttribute('data-hover', '');
     }
     const matches = (token: string) => [
       ...document.querySelectorAll(selectorOf(token, '[data-testid=outer]')),

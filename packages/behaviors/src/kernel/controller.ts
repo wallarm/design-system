@@ -68,7 +68,7 @@ export interface ControllerSubscription {
    * leaves. Kept across instances, so one added before anything attaches hears it attach.
    * Returns a function that stops it.
    */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 /**

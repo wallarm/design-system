@@ -1,4 +1,3 @@
-import type React from 'react';
 import { useState } from 'react';
 
 import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
@@ -653,23 +652,21 @@ export const Default: StoryFn = () => {
     <div className='flex flex-col items-start gap-32'>
       <div data-testid='lab' className='w-full'>
         <p className={label}>Lab</p>
-        <>
-          <FilterInput
-            data-testid='filter-input'
-            fields={fields}
-            value={expression}
-            onValueChange={setExpression}
-            placeholder='Filter attacks...'
-            showKeyboardHint
-          />
+        <FilterInput
+          data-testid='filter-input'
+          fields={fields}
+          value={expression}
+          onValueChange={setExpression}
+          placeholder='Filter attacks...'
+          showKeyboardHint
+        />
 
-          {/* Debug output */}
-          {expression && (
-            <div className='mt-16 rounded-8 border border-border-primary bg-bg-light-primary p-8 font-mono text-xs text-text-secondary'>
-              <pre>{JSON.stringify(expression, null, 2)}</pre>
-            </div>
-          )}
-        </>
+        {/* Debug output */}
+        {expression && (
+          <div className='mt-16 rounded-8 border border-border-primary bg-bg-light-primary p-8 font-mono text-xs text-text-secondary'>
+            <pre>{JSON.stringify(expression, null, 2)}</pre>
+          </div>
+        )}
       </div>
       <div data-testid='ds' className='w-full'>
         <p className={label}>DS</p>
@@ -1295,22 +1292,20 @@ export const SuggestionsOnly: StoryFn = () => {
     <div className='flex flex-col items-start gap-32'>
       <div data-testid='lab' className='w-full'>
         <p className={label}>Lab</p>
-        <>
-          <FilterInput
-            data-testid='filter-input'
-            fields={suggestionFields}
-            value={expression}
-            onValueChange={setExpression}
-            placeholder='Type to filter — options are suggestions, free text allowed...'
-            showKeyboardHint
-          />
+        <FilterInput
+          data-testid='filter-input'
+          fields={suggestionFields}
+          value={expression}
+          onValueChange={setExpression}
+          placeholder='Type to filter — options are suggestions, free text allowed...'
+          showKeyboardHint
+        />
 
-          {expression && (
-            <div className='mt-16 rounded-8 border border-border-primary bg-bg-light-primary p-8 font-mono text-xs text-text-secondary'>
-              <pre>{JSON.stringify(expression, null, 2)}</pre>
-            </div>
-          )}
-        </>
+        {expression && (
+          <div className='mt-16 rounded-8 border border-border-primary bg-bg-light-primary p-8 font-mono text-xs text-text-secondary'>
+            <pre>{JSON.stringify(expression, null, 2)}</pre>
+          </div>
+        )}
       </div>
       <div data-testid='ds' className='w-full'>
         <p className={label}>DS</p>
@@ -1392,21 +1387,19 @@ export const Simple: StoryFn = () => {
     <div className='flex flex-col items-start gap-32'>
       <div data-testid='lab' className='w-full'>
         <p className={label}>Lab</p>
-        <>
-          <FilterInput
-            data-testid='filter-input'
-            fields={simpleFields}
-            value={expression}
-            onValueChange={handleValueChange}
-            placeholder='Filter items...'
-          />
+        <FilterInput
+          data-testid='filter-input'
+          fields={simpleFields}
+          value={expression}
+          onValueChange={handleValueChange}
+          placeholder='Filter items...'
+        />
 
-          {expression && (
-            <div className='mt-16 rounded-8 border border-border-primary bg-bg-light-primary p-8 font-mono text-xs text-text-secondary'>
-              <pre data-testid='expression-debug'>{JSON.stringify(expression, null, 2)}</pre>
-            </div>
-          )}
-        </>
+        {expression && (
+          <div className='mt-16 rounded-8 border border-border-primary bg-bg-light-primary p-8 font-mono text-xs text-text-secondary'>
+            <pre data-testid='expression-debug'>{JSON.stringify(expression, null, 2)}</pre>
+          </div>
+        )}
       </div>
       <div data-testid='ds' className='w-full'>
         <p className={label}>DS</p>

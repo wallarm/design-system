@@ -82,7 +82,7 @@ it('Rating passes checkComponent', async () => {
 
 Check the configuration you ship: the defaults your stories use, and each option that adds parts (`step={0.5}` adds a radio per half star).
 
-In the design-system repo, `pnpm check:component <path>` runs the tests that call `checkComponent`, `compiler:audit`, Biome and axe in one command, and exits non-zero when one fails. The axe step opens the component's stories in a real browser, so it needs Storybook running, on port 6007 or at `STORYBOOK_URL=http://localhost:<port>`: without it the step prints SKIP and nothing was checked. In another repo, run axe on the page with the tool the project has.
+In the design-system repo, `pnpm check:component <path>` runs the tests that call `checkComponent`, `compiler:audit`, Oxlint, Oxfmt and axe in one command, and exits non-zero when one fails. The axe step opens the component's stories in a real browser, so it needs Storybook running, on port 6007 or at `STORYBOOK_URL=http://localhost:<port>`: without it the step prints SKIP and nothing was checked. In another repo, run axe on the page with the tool the project has.
 
 ## Test a primitive
 

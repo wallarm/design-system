@@ -46,7 +46,6 @@ export const TourContent = ({ steps, customClose }: TourContentProps) => {
   // DS: per step, the last action (the primary) gets focus, visibly; a browser without the
   // `focusVisible` option still focuses it. Without scrolling: a tooltip step is positioned a frame
   // later, so the focus would scroll the page to its unplaced top (the target scroll is the tour's).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs per step, as DS
   useEffect(() => {
     if (hasEffect) return;
     const actions = ref.current?.querySelectorAll<HTMLElement>('[data-slot=tour-action]');

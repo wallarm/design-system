@@ -222,7 +222,6 @@ function createGridFocus<State extends object>(
   // Where a joined cell's element is now: `undefined` for any other target.
   function placeOf(el: EventTarget | null) {
     for (const [cellEl, place] of places()) if (cellEl === el) return place;
-    return;
   }
 
   // The newest join wins.

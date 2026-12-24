@@ -80,7 +80,7 @@ export function runAction(
   source: ChangeSource,
   handlers: {
     pending(pending: boolean): void;
-    done(): void;
+    done: () => void;
     failed(error: unknown): void;
   },
 ): void {

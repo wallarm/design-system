@@ -70,6 +70,7 @@ describe('Switch primitive', () => {
     render(
       <Root>
         <Label>Wi-Fi</Label>
+        {/* oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- the consumer role the switch overrides */}
         <Input role='checkbox' />
       </Root>,
     );

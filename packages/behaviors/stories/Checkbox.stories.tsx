@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import {
   type ChangeDetails,
@@ -30,7 +30,9 @@ export default meta;
 const FRAMEWORKS = ['React', 'Solid', 'Vue', 'Svelte'];
 
 const formEntries = (form: HTMLFormElement) =>
-  [...new FormData(form)].map(([name, value]) => `${name}=${value}`).join('&');
+  [...new FormData(form)]
+    .map(([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`)
+    .join('&');
 
 /** Click Starts false, or focus it and press Space: it checks. Starts indeterminate shows a dash, and one press checks it. */
 export const TriState: StoryFn<typeof meta> = () => (
@@ -115,7 +117,7 @@ export const ReadOnlyAndInvalid: StoryFn<typeof meta> = () => (
 /** Press Submit: the browser stops it until the terms are checked. Check them and submit: the form sends tos=on&news=weekly. Uncheck Weekly news, then press Reset: it is checked again. */
 export const RequiredInAForm: StoryFn<typeof meta> = () => {
   const [submitted, setSubmitted] = useState('');
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(formEntries(event.currentTarget));
   };
@@ -236,7 +238,7 @@ export const Group: StoryFn<typeof meta> = () => {
 /** Press Submit: the browser stops it and points at React, as the group is `required` and nothing is checked. Check Vue and submit: the form sends stack=Vue. */
 export const RequiredGroup: StoryFn<typeof meta> = () => {
   const [submitted, setSubmitted] = useState('');
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(formEntries(event.currentTarget));
   };

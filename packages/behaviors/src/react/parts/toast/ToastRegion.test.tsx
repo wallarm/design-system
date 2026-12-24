@@ -309,6 +309,7 @@ describe('toast region', () => {
     rs.useFakeTimers();
     let api: ToastRegionApi | undefined;
     function Probe() {
+      // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
       api = useToastRegionState((_state, regionApi) => regionApi);
       return null;
     }

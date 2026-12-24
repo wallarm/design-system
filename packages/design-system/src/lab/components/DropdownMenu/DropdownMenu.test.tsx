@@ -866,11 +866,13 @@ const account = (K: Kit) => (
 );
 const widgets = (K: Kit, icons: boolean, descriptions: boolean) => (
   <K.DropdownMenuContent>
-    {[
-      ['Bar-volume chart', <LayoutTemplate key='i' />],
-      ['Attacks heat-map', <Earth key='i' />],
-    ].map(([label, icon]) => (
-      <K.DropdownMenuItem key={String(label)}>
+    {(
+      [
+        ['Bar-volume chart', <LayoutTemplate key='i' />],
+        ['Attacks heat-map', <Earth key='i' />],
+      ] as const
+    ).map(([label, icon]) => (
+      <K.DropdownMenuItem key={label}>
         {icons ? <K.DropdownMenuItemIcon>{icon}</K.DropdownMenuItemIcon> : null}
         <K.DropdownMenuItemContent>
           <K.DropdownMenuItemText>{label}</K.DropdownMenuItemText>

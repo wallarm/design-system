@@ -129,7 +129,7 @@ export function createPreference<const Value extends string>(options: Preference
   const isValue = (value: string | null | undefined): value is Value =>
     value != null && values.some(known => known === value);
   if (!isValue(options.defaultValue)) {
-    throw new Error(`"${options.defaultValue}" isn't one of the preference's values.`);
+    throw new Error(`"${String(options.defaultValue)}" isn't one of the preference's values.`);
   }
   // What the storage held when this last read or wrote it, so subscribing
   // again catches up with whatever changed in between, removals too.
@@ -186,7 +186,7 @@ export function createPreference<const Value extends string>(options: Preference
       synced = next;
     }
     const current = get();
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       listener(current);
     }
     return true;

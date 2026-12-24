@@ -120,7 +120,8 @@ interface FixtureProps extends Partial<CommandProps> {
   closeOnSelect?: boolean;
   onItemClick?: (event: MouseEvent) => void;
   onSelect?: (details: CommandItemSelectDetails) => void;
-  inputProps?: CommandInputProps;
+  // Data attributes, which JSX takes on any element, typed for an object literal too.
+  inputProps?: CommandInputProps & { [attribute: `data-${string}`]: string | undefined };
   contentProps?: Partial<CommandContentProps>;
   extra?: ReactNode;
 }
@@ -311,7 +312,9 @@ describe('Focus', () => {
     expect(document.activeElement).toBe(byId('search--trigger'));
 
     await press(getId('search--trigger'));
-    await press(defined(document.querySelector('[data-slot=dialog-backdrop]'), 'the backdrop'));
+    // The backdrop has no test id: it is the sibling rendered before the content's positioner.
+    const backdrop = getId('search--content').parentElement?.previousElementSibling;
+    await press(defined(backdrop, 'the backdrop'));
     expect(byId('search--content')).toBeNull();
     expect(document.activeElement).toBe(byId('search--trigger'));
 

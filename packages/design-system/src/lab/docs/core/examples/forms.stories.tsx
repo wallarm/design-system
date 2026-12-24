@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type ChangeEvent, type InputEvent, type SubmitEvent, useState } from 'react';
 
 import {
   afterReset,
@@ -228,14 +228,15 @@ export const Basic: StoryFn<typeof meta> = () => {
   const [heard, setHeard] = useState('nothing yet');
   const [submitted, setSubmitted] = useState('nothing yet');
 
-  const handleChange = (event: FormEvent<HTMLFormElement>) => {
+  const handleChange = (event: ChangeEvent<HTMLFormElement>) => {
     const { target } = event;
     if (!(target instanceof HTMLInputElement)) return;
     setHeard(`${target.name}=${target.value}`);
   };
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSubmitted(`rating=${new FormData(event.currentTarget).get('rating')}`);
+    const rating = new FormData(event.currentTarget).get('rating');
+    setSubmitted(`rating=${typeof rating === 'string' ? rating : ''}`);
   };
   const handleToggleLock = () => setLocked(previous => !previous);
 
@@ -285,7 +286,7 @@ export const WriteValue: StoryFn<typeof meta> = () => {
   const [target, setTarget] = useState<HTMLInputElement | null>(null);
   const [heard, setHeard] = useState('nothing yet');
 
-  const handleInput = (event: FormEvent<HTMLInputElement>) =>
+  const handleInput = (event: InputEvent<HTMLInputElement>) =>
     setHeard(`input: ${event.currentTarget.value}`);
   const handleFillAsUser = () => {
     if (target) writeValue(target, 'api.example.com', { asUser: true });
@@ -324,7 +325,7 @@ export const HideOnLeave: StoryFn<typeof meta> = () => {
   });
 
   const handleToggle = () => setVisible(previous => !previous);
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => event.preventDefault();
 
   return (
     <form data-testid='forms-hide-on-leave' className={form} onSubmit={handleSubmit}>

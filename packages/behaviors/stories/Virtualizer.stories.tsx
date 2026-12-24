@@ -28,7 +28,7 @@ export const Ledger: StoryFn<typeof meta> = () => {
       <div
         ref={virtualizer.connect}
         data-testid='ledger'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys, as UI SDK's
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys (axe scrollable-region-focusable), as UI SDK's
         tabIndex={0}
       >
         <div role='list' aria-label='Ledger' style={{ height: size }}>
@@ -75,7 +75,7 @@ export const VariableRows: StoryFn<typeof meta> = () => {
     <div
       ref={virtualizer.connect}
       data-testid='notes'
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys (axe scrollable-region-focusable)
       tabIndex={0}
     >
       <div role='list' aria-label='Notes' style={{ height: size }}>
@@ -127,7 +127,7 @@ export const LoadMore: StoryFn<typeof meta> = () => {
       <div
         ref={virtualizer.connect}
         data-testid='ledger'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys (axe scrollable-region-focusable)
         tabIndex={0}
       >
         <div role='list' aria-label='Ledger' aria-busy={loading} style={{ height: size }}>
@@ -184,7 +184,7 @@ export const ScrollToRow: StoryFn<typeof meta> = () => {
       <div
         ref={virtualizer.connect}
         data-testid='ledger'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys (axe scrollable-region-focusable)
         tabIndex={0}
       >
         <p>
@@ -231,7 +231,7 @@ export const Horizontal: StoryFn<typeof meta> = () => {
     <div
       ref={virtualizer.connect}
       data-testid='days'
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys (axe scrollable-region-focusable)
       tabIndex={0}
     >
       <div role='list' aria-label='Days of 2026' style={{ width: size }}>
@@ -270,7 +270,7 @@ export const FindInPage: StoryFn<typeof meta> = () => {
     <div
       ref={connect}
       data-testid='hosts'
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys (axe scrollable-region-focusable)
       tabIndex={0}
     >
       <div role='list' aria-label='Hosts' style={{ height: size }}>
@@ -357,7 +357,7 @@ export const LoadEarlier: StoryFn<typeof meta> = () => {
       <div
         ref={virtualizer.connect}
         data-testid='messages'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys (axe scrollable-region-focusable)
         tabIndex={0}
       >
         <div role='list' aria-label='Messages' style={{ height: size }}>

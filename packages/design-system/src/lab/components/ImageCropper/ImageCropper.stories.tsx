@@ -9,7 +9,6 @@ import {
   TALL_BANDS,
   WIDE_BANDS,
 } from '../../../components/ImageCropper/stories/fixtures';
-import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { FileUpload, FileUploadError, FileUploadTrigger, useFilePreviewUrl } from '../FileUpload';
 import { Slider, SliderControl, SliderThumb } from '../Slider';

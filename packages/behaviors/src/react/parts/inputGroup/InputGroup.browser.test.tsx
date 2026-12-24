@@ -3,7 +3,7 @@
 // run microtasks between the input's own listener and React's root, where a render can put the
 // controlled input's old value back. jsdom and user-event dispatch from script and can't show it.
 
-import { type FormEvent, useState } from 'react';
+import { type InputEvent, useState } from 'react';
 
 import { page } from '@rstest/browser';
 import { afterEach, describe, expect, it } from '@rstest/core';
@@ -14,7 +14,7 @@ import { InputRoot as Input } from '../input/Input';
 import { InputGroup } from './InputGroup';
 
 // `stop` stops each keystroke at the input, as an app might.
-const stopInput = (event: FormEvent) => event.stopPropagation();
+const stopInput = (event: InputEvent) => event.stopPropagation();
 function Fixture({ stop }: { stop: boolean }) {
   const [value, setValue] = useState('');
   return (

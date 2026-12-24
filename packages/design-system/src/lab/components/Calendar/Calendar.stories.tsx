@@ -6,7 +6,6 @@ import { addDays, addMonths, weekday } from '@wallarm-org/behaviors';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { Button } from '../../../components/Button';
-import { VStack } from '../../../components/Stack';
 import { Calendar as CalendarIcon } from '../../../icons/Calendar';
 import * as DS from '../../../index';
 import {
@@ -730,46 +729,36 @@ export const SingleCustomPresets: Story = () => {
         <p className={label}>DS</p>
         <DS.Calendar type='single' closeOnSelect={false}>
           <DS.CalendarTrigger>
-            <DS.Button variant='outline' color='neutral'>
+            <DS.Button variant='outline' color='neutral' data-testid='custom-presets-trigger'>
               <CalendarIcon size='sm' />
               Select date
             </DS.Button>
           </DS.CalendarTrigger>
           <DS.CalendarContent>
             <DS.CalendarPresets>
-              <DS.CalendarPresetItem label='Today' value={[now]} shortcut='T' />
+              <DS.CalendarPresetItem
+                label='Today'
+                value={[now]}
+                shortcut='T'
+                data-testid='custom-presets-today'
+              />
               <DS.CalendarPresetItem
                 label='Tomorrow'
-                value={[
-                  createDate(
-                    new Date().getFullYear(),
-                    new Date().getMonth() + 1,
-                    new Date().getDate() + 1,
-                  ),
-                ]}
+                value={[now.add({ days: 1 })]}
                 shortcut='O'
+                data-testid='custom-presets-tomorrow'
               />
               <DS.CalendarPresetItem
                 label='Next Week'
-                value={[
-                  createDate(
-                    new Date().getFullYear(),
-                    new Date().getMonth() + 1,
-                    new Date().getDate() + 7,
-                  ),
-                ]}
+                value={[now.add({ weeks: 1 })]}
                 shortcut='W'
+                data-testid='custom-presets-next-week'
               />
               <DS.CalendarPresetItem
                 label='Next Month'
-                value={[
-                  createDate(
-                    new Date().getFullYear(),
-                    new Date().getMonth() + 2,
-                    new Date().getDate(),
-                  ),
-                ]}
+                value={[now.add({ months: 1 })]}
                 shortcut='M'
+                data-testid='custom-presets-next-month'
               />
             </DS.CalendarPresets>
             <DS.CalendarBody>

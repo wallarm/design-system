@@ -101,7 +101,7 @@ const tasks = definePrimitive({
             if (over && !canceled) moveTo(card, over, { reason: 'drag', event: end });
             const drop = ++drops;
             // The card may have moved to another lane: fly to wherever it is now.
-            preview
+            void preview
               .drop(() => elOf('card', card))
               .then(() => {
                 if (drop === drops) ctx.store.set({ dragging: null });

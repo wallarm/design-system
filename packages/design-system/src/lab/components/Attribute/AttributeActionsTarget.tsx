@@ -93,6 +93,8 @@ export const AttributeActionsTarget: FC<AttributeActionsTargetProps> = ({
       <OwnSlot
         child={
           <div
+            role='button'
+            tabIndex={0}
             {...props}
             ref={ref}
             data-testid={testId}

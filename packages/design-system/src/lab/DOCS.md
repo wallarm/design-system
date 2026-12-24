@@ -96,7 +96,7 @@ The sidebar follows UI SDK's docs. Each section is a `<Meta title>` prefix; the 
 
 ## Check it
 
-1. `npx biome check <files>`.
+1. `pnpm exec oxlint --type-aware --deny-warnings <files>` and `pnpm exec oxfmt --check <files>` from the repo root.
 2. `cd packages/design-system && npx rstest run src/lab scripts/lab-a11y scripts/metadata`.
 3. `npx tsc -p tsconfig.storybook.json --noEmit --composite false --incremental false`.
 4. Open `http://localhost:6007/iframe.html?id=<id>--overview&viewMode=docs`

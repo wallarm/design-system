@@ -84,7 +84,7 @@ export function resolveSnapPoints(points: readonly SnapPoint[], room: Room): Res
  */
 export function findSnapIndex(
   resolved: readonly ResolvedSnapPoint[],
-  point: SnapPoint | string | null | undefined,
+  point: SnapPoint | (string & {}) | null | undefined,
 ): number {
   if (point === null || point === undefined) return -1;
   const id = String(point);

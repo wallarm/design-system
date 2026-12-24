@@ -1,7 +1,7 @@
-// biome-ignore-all lint/suspicious/noArrayIndexKey: markdown blocks and spans are positional; while streaming only the tail changes
 // components/AssistantMessage AssistantMessageMarkdown, copied: the same renderer and lexer (the DS
 // lib), with the lab parts as defaults (code block and inline code on the lab CodeSnippet, the lab
 // Link) and the lab Separator for `hr`.
+// oxlint-disable-next-line no-restricted-imports -- Block's comparator checks token.raw: every lex makes new token objects, which the compiler cannot skip on
 import { type ComponentType, type FC, Fragment, memo, type ReactNode } from 'react';
 
 import type { MarkedToken, Token } from 'marked';

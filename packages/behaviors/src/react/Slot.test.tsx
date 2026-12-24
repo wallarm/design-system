@@ -20,7 +20,6 @@ describe('Slot', () => {
 
     render(
       <Root asChild onPressedChange={onPressedChange} data-testid='t'>
-        {/* biome-ignore lint/a11y/useValidAnchor: asChild must carry a consumer link's own handler */}
         <a href='#x' className='own' onClick={onClick} ref={ref}>
           x
         </a>

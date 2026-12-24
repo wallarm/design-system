@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, useState } from 'react';
+import { type SubmitEvent, type KeyboardEvent, useState } from 'react';
 
 import type { PathNode } from '@wallarm-org/behaviors';
 import {
@@ -106,7 +106,7 @@ export const FoundControl: StoryFn<typeof meta> = () => {
 
 /** Press Send with the field empty: "Enter your email." shows. Type "ada": it turns into "That isn't an email address.". Finish the address: both go, and the label turns green from `data-valid`. Reset hides them again. */
 export const ErrorPerProblem: StoryFn<typeof meta> = () => {
-  const handleSubmit = (event: FormEvent) => event.preventDefault();
+  const handleSubmit = (event: SubmitEvent) => event.preventDefault();
   return (
     <form onSubmit={handleSubmit}>
       <FieldRoot name='email' data-testid='field'>
@@ -136,7 +136,7 @@ export const ErrorPerProblem: StoryFn<typeof meta> = () => {
 
 /** Press Save: the browser's own message for a value that isn't a URL shows under the field, in the browser's language: `match="any"` shows the error once a submit reveals a problem, and its children read the `message`. Type `https://example.com`: it goes. */
 export const BrowserValidity: StoryFn<typeof meta> = () => {
-  const handleSubmit = (event: FormEvent) => event.preventDefault();
+  const handleSubmit = (event: SubmitEvent) => event.preventDefault();
   return (
     <form onSubmit={handleSubmit}>
       <FieldRoot data-testid='field-validity'>

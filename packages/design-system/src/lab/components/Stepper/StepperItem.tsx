@@ -44,7 +44,6 @@ export const StepperItem: FC<StepperItemProps> = ({
   const { statusLabels, fullWidth } = useStepperRootContext('StepperItem');
   const inList = useContext(StepperListContext);
   if (process.env.NODE_ENV !== 'production' && !inList) {
-    // biome-ignore lint/suspicious/noConsole: dev-only authoring guard (matches the DS Stepper).
     console.warn(
       '[Stepper] StepperItem must be rendered inside a StepperList: an <li> outside the <ol> loses the list semantics.',
     );
@@ -53,7 +52,6 @@ export const StepperItem: FC<StepperItemProps> = ({
   // The step is stored raw (a `count` shrink keeps it); the last step still renders as current.
   const current = index === currentStep;
   if (process.env.NODE_ENV !== 'production' && current && raw !== currentStep) {
-    // biome-ignore lint/suspicious/noConsole: dev-only authoring guard (matches the DS Stepper).
     console.warn(
       `[Stepper] current step ${raw} is out of range [0, ${count - 1}]; showing step ${currentStep}.`,
     );

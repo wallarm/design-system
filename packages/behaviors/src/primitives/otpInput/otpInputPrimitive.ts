@@ -448,7 +448,7 @@ export const otpInput = definePrimitive({
   agent: {
     actions: {
       setValue: (api, value: string | string[]) =>
-        api.setValue(typeof value === 'string' ? [...value] : value),
+        api.setValue(typeof value === 'string' ? Array.from(value) : value),
     },
     // The code as text, as a person reads it, so a step's text isn't taken as a list of one cell.
     // After UI SDK 2b4ed26a.

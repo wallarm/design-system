@@ -112,6 +112,7 @@ it('a component with display: contents is listed when a child shows, and not whe
         <Meter.Root
           role='meter'
           aria-label='Contents meter'
+          aria-valuenow={42}
           value={42}
           style={{ display: 'contents' }}
         >
@@ -120,6 +121,7 @@ it('a component with display: contents is listed when a child shows, and not whe
         <Meter.Root
           role='meter'
           aria-label='Contents meter, hidden'
+          aria-valuenow={42}
           value={42}
           style={{ display: 'contents' }}
         >

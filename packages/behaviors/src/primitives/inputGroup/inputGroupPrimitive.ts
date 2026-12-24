@@ -58,7 +58,6 @@ function inputGroupApi(ctx: PrimitiveContext<InputGroupOptions, InputGroupState>
   trackInput();
   const group = () => {
     for (const part of ctx.parts()) if (part.slot === 'group') return part.el;
-    return;
   };
   const hasClear = () => {
     for (const part of ctx.parts()) if (part.slot === 'clear') return true;

@@ -297,6 +297,7 @@ function useSlot<O, S, A>(
     : attrProps;
   // The root's props are options: its `value` is state, not a key.
   const ownKey = root ? undefined : (props.value ?? props.id);
+  // oxlint-disable-next-line typescript/no-base-to-string -- a part's value or id is a string (R333); String() keeps any other key as it was
   const key = ownKey === undefined ? undefined : String(ownKey);
   // Render reads this render's options; handlers read the committed ones (and stay stable).
   const id = (target: string, targetKey?: string) =>
@@ -314,6 +315,7 @@ function useSlot<O, S, A>(
   const { store } = instance;
   const context = (el: HTMLElement, at = key) =>
     eventContext<S, A>(committedId, at, api, latest, el, store);
+  // oxlint-disable-next-line typescript/unbound-method -- slot hooks are declared as methods for bivariant params; none reads `this`
   const { press, bind, update } = def;
   // Before refs attach, so a `bind` that runs in this commit (a new ref callback) sees these props.
   useInsertionEffect(() => latest.set(props));
@@ -443,6 +445,7 @@ function useSlot<O, S, A>(
       if (ignoredKey(event.nativeEvent)) return;
       handler(event.nativeEvent, context(event.currentTarget));
       // A slot handler stops the native event; React's own bubbling has to stop with it.
+      // oxlint-disable-next-line typescript/no-deprecated -- the one read that tells a native event's stopPropagation() was called
       if (event.nativeEvent.cancelBubble) event.stopPropagation();
     });
   }
@@ -506,6 +509,7 @@ function useSlot<O, S, A>(
   }
   const Element = elementOf(part.tag);
   return (
+    // oxlint-disable-next-line react/static-components -- `elementOf` returns the part's tag string, the same every render; no component is created
     <Element {...merged} ref={ref}>
       {children}
     </Element>
@@ -523,7 +527,7 @@ export interface PartsRoot<S, A> {
    * draws from state (an icon) and for composing primitives (a group feeding its items). `id` is
    * `view.id` of this render's options: an id the api builds reads the committed ones, a render behind.
    */
-  useRoot<T>(select: (state: S, api: A, id: SlotView<A>['id']) => T): T | undefined;
+  useRoot: <T>(select: (state: S, api: A, id: SlotView<A>['id']) => T) => T | undefined;
 }
 
 /**
@@ -708,8 +712,8 @@ export function usePart<O, S, A, T extends Tag = 'div'>(
   const rendered = !fresh && nearest ? nearest.options : (options ?? handle.options());
   const testId = root ? own['data-testid'] : derivedTestId;
   const inherited = inherit(slotProps, def.props?.specs, scope, name, `${name}${pascal(slot)}`);
-  if (DEV && own.role !== undefined && def.role !== undefined && own.role !== def.role) {
-    warnRole(`${name}${pascal(slot)}`, String(own.role), def.role);
+  if (DEV && typeof own.role === 'string' && def.role !== undefined && own.role !== def.role) {
+    warnRole(`${name}${pascal(slot)}`, own.role, def.role);
   }
   const part: PartConfig<S, A> = { name: primitive.name, slot, def, tag: tag ?? 'div', dataSlot };
   const element = useSlot(handle, part, inherited, own, testId, rendered, root);
@@ -841,11 +845,12 @@ function isParts<O, E extends Record<string, PartSpec>, Slots, A>(
     }
     if (DEV) {
       for (const type in def.on) {
-        if (!REACT_EVENTS[type])
+        if (!REACT_EVENTS[type]) {
           throw devError(
             'WDS-B021',
             `[behaviors] ${primitive.name}-${slot}: unknown event "${type}".`,
           );
+        }
       }
     }
     const part: PartConfig<S, A> =

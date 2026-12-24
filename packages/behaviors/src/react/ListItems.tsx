@@ -80,7 +80,6 @@ function renderList(items: ListData, parts: ListParts, itemProps?: ListItemProps
     }
     if ('type' in entry) {
       if (entry.type === 'separator') {
-        // biome-ignore lint/suspicious/noArrayIndexKey: separators, groups and submenus have no value; upstream keys them by place
         return Separator ? <Separator key={`separator-${index}`} /> : null;
       }
       if (entry.type === 'group') {
@@ -168,11 +167,9 @@ function renderMenu(items: MenuData, props: MenuItemsProps): ReactNode[] {
           </Item>
         );
       case 'separator':
-        // biome-ignore lint/suspicious/noArrayIndexKey: separators, groups and submenus have no value; upstream keys them by place
         return Separator ? <Separator key={`separator-${index}`} /> : null;
       case 'group':
         return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: as above
           <Group key={`group-${index}`}>
             {item.label && <GroupLabel>{item.label}</GroupLabel>}
             {renderMenu(item.items, props)}
@@ -218,7 +215,6 @@ function renderMenu(items: MenuData, props: MenuItemsProps): ReactNode[] {
       case 'submenu': {
         const content = <Content>{renderMenu(item.items, props)}</Content>;
         return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: as above
           <Root key={`submenu-${index}`}>
             <TriggerItem {...look} disabled={item.disabled}>
               {item.label}

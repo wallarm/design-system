@@ -309,6 +309,7 @@ describe('dialog primitive: dismissal', () => {
     const onOpenChange = rs.fn();
     const onClick = rs.fn();
     render(
+      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- an ancestor's click handler, which the case checks the press never reaches
       <div onClick={onClick}>
         <Fixture onOpenChange={onOpenChange} />
       </div>,
@@ -914,6 +915,7 @@ describe('dialog primitive: non-modal focus return', () => {
 
   let api: { setOpen(open: boolean): boolean } | undefined;
   function Grab() {
+    // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
     api = useDialogState((_state, dialogApi) => dialogApi);
     return null;
   }
@@ -1026,6 +1028,7 @@ describe('dialog primitive: details', () => {
     const onOpenChange = rs.fn();
     let api: { setOpen(open: boolean, reason?: DialogReason): boolean } | undefined;
     function Grab() {
+      // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
       api = useDialogState((_state, dialogApi) => dialogApi);
       return null;
     }
@@ -1164,7 +1167,10 @@ describe('UI SDK 64223f12 dialog fixes', () => {
     render(
       <Fixture
         initialFocus={() => screen.getByRole('combobox')}
-        body={<input role='combobox' aria-expanded='true' aria-label='City' defaultValue='den' />}
+        body={
+          // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- a bare combobox: the case needs only its aria-expanded, no popup
+          <input role='combobox' aria-expanded='true' aria-label='City' defaultValue='den' />
+        }
       />,
     );
     await open();

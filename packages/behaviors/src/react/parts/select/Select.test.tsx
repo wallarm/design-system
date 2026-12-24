@@ -2,13 +2,13 @@ import {
   Activity,
   type ChangeEvent,
   type ComponentProps,
-  type FormEvent,
+  type SubmitEvent,
   type ReactNode,
   useState,
 } from 'react';
 
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { flushSync } from 'react-dom';
 import { renderToString } from 'react-dom/server';
 
@@ -865,7 +865,7 @@ describe('select primitive, carried fixes', () => {
   });
 
   it('a trigger press that closes leaves the focus where the press put it, as Zag (a chip)', async () => {
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: a SelectInput chip is a tab stop (DS Tag)
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a SelectInput chip is a tab stop (DS Tag)
     render(<Fixture label={<span tabIndex={0}>React</span>} />);
     await click(trigger());
     const chip = screen.getByText('React', { selector: 'span[tabindex]' });
@@ -1424,7 +1424,7 @@ describe('select primitive, apply commit', () => {
         <Fixture
           onValueChange={onValueChange}
           footer={
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: the measured ScrollArea viewport stop
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the measured ScrollArea viewport stop
             <div tabIndex={0} data-testid='viewport' />
           }
         />
@@ -1899,7 +1899,7 @@ describe('select primitive, nested fix round', () => {
 
   it('item text and indicator are highlighted along the open path', async () => {
     render(
-      <Root items={tree} defaultValue={[['europe', 'frankfurt']]}>
+      <Root items={tree} defaultValue={[['europe', 'frankfurt']]} data-testid='region'>
         <Trigger aria-label='Region'>Region</Trigger>
         <Portal>
           <Positioner>
@@ -1912,7 +1912,7 @@ describe('select primitive, nested fix round', () => {
     );
     await click(region());
     const part = (name: string, slot: string) =>
-      treeitem(name).querySelector(`[data-slot="select-${slot}"]`);
+      within(treeitem(name)).getByTestId(`region--${slot}`);
     for (const slot of ['item-text', 'item-indicator']) {
       expect(part('Europe', slot)).toHaveAttribute('data-highlighted');
       expect(part('Frankfurt', slot)).toHaveAttribute('data-highlighted');
@@ -2189,6 +2189,7 @@ describe('select primitive, parked step 5 gaps', () => {
     let renders = 0;
     const Count = () => {
       useSelectState(state => state);
+      // oxlint-disable-next-line react/globals -- the probe counts renders for the test
       renders += 1;
       return null;
     };
@@ -2735,7 +2736,7 @@ const rangeOf = (state: SelectState, api: SelectInternals) => ({
 // The custom range level: a form whose submit commits the range (R78).
 function RangeLevel({ parent, extra }: { parent: string; extra?: ReactNode }) {
   const own = useSelectState(rangeOf);
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     own?.api.commitContent(parent, { from: data.get('from'), to: data.get('to') });
@@ -3074,6 +3075,7 @@ const FIRST_TEN = MANY.slice(0, 10);
 // The highlighted key from the store: the content's idref names it only while it is mounted (R84).
 const seen: { key?: string } = {};
 function HighlightProbe() {
+  // oxlint-disable-next-line react/immutability -- the probe hands the hook's value to the test
   seen.key = useSelectState(state => state.highlighted.at(-1));
   return null;
 }
@@ -3241,6 +3243,7 @@ describe('select primitive, data order (items carry an index)', () => {
     ];
     function SearchList() {
       const found = useSelectState((_state, api) => api.results());
+      // oxlint-disable-next-line react/immutability -- the probe hands the hook's value to the test
       results.current = found;
       // Only the first match is in the page.
       return (found ?? []).slice(0, 1).map((match, index) => (
@@ -3454,6 +3457,7 @@ describe('select primitive, highlights by index (onHighlight, R83, R84)', () => 
     let renders = 0;
     function Count() {
       useSelectState(state => state);
+      // oxlint-disable-next-line react/globals -- the probe counts renders for the test
       renders += 1;
       return null;
     }
@@ -4040,6 +4044,7 @@ describe('select on the listbox engine', () => {
     return state.highlighted.join('/');
   };
   function Keep() {
+    // oxlint-disable-next-line react/immutability -- the probe hands the hook's value to the test
     kept.path = useSelectState(keepApi);
     return null;
   }
@@ -4197,7 +4202,7 @@ describe('select primitive, List part', () => {
         if (record.type === 'attributes') roles.push(record.oldValue);
         for (const node of record.addedNodes) {
           const content =
-            node instanceof Element ? node.querySelector('[data-slot="select-content"]') : null;
+            node instanceof Element ? node.querySelector('[data-testid="content"]') : null;
           if (content) roles.push(content.getAttribute('role'));
         }
       }

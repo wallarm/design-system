@@ -2,11 +2,11 @@
 // same titles (its Visual block is screenshots only). The three scroll-spy ones need real layout
 // and scrolling: lab:a11y runs them in a browser.
 import { describe, expect, it } from '@rstest/core';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { defined } from '../../testing/dom';
-import { renderStory, runFor, withFakeTimers } from '../../testing/labStory';
+import { frame, renderStory, runFor, withFakeTimers } from '../../testing/labStory';
 import * as Stories from './TableOfContents.stories';
 
 const item = (name: string, scope: HTMLElement = screen.getByTestId('toc')) =>
@@ -21,7 +21,6 @@ const expectActive = (name: string, scope?: HTMLElement) =>
 const popover = () => screen.queryByTestId('toc--popover');
 const openPopover = () => screen.getByTestId('toc--popover');
 // The behaviors layer attaches a frame after the popover opens.
-const frame = () => act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
 const tap = async () => {
   const dashes = screen.getByTestId('toc--dashes');
   fireEvent.pointerDown(dashes, { pointerType: 'touch', isPrimary: true });

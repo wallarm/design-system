@@ -195,7 +195,6 @@ export const tabs = definePrimitive({
       for (const part of ctx.parts()) {
         if (part.slot === 'trigger' && part.key === key) return part.el;
       }
-      return;
     };
     ctx.onConnect(() =>
       ctx.store.subscribe(() => {

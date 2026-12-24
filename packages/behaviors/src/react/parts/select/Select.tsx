@@ -1,7 +1,7 @@
 import {
   type ComponentProps,
   createContext,
-  type FormEvent,
+  type SubmitEvent,
   Fragment,
   type ReactNode,
   useContext,
@@ -128,7 +128,7 @@ const selectApi = (_state: SelectState, api: SelectInternals) => api;
 export function ContentForm({ toValue, ...props }: ContentFormProps) {
   const key = useContext(ContentLevelKey);
   const api = parts.useRoot(selectApi);
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (key !== undefined) {
       api?.commitContent(key, toValue(new FormData(event.currentTarget)), event.nativeEvent);
@@ -324,7 +324,10 @@ export function HiddenSelect(props: Omit<ComponentProps<typeof parts.HiddenSelec
   const multiple = parts.useRoot(isMultiple);
   return (
     <parts.HiddenSelect {...props}>
-      {leaves.length ? null : <option value='' />}
+      {leaves.length ? null : (
+        // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the empty option of a hidden form select, never shown or announced
+        <option value='' />
+      )}
       {leaves.map(leaf => (
         // Keyed by `multiple` too: toggling it renders new options, which `markSelected` marks
         // again (a single select keeps one selected option only).

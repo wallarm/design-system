@@ -29,7 +29,7 @@ export function createStore<S>(initial: S): Store<S> {
       for (const key in patch) changed ||= !Object.is(state[key], patch[key]);
       if (!changed) return;
       state = { ...state, ...patch };
-      for (const listener of [...listeners]) listener();
+      for (const listener of Array.from(listeners)) listener();
     },
     subscribe(listener) {
       listeners.add(listener);

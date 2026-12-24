@@ -70,7 +70,7 @@ export const Notes: StoryFn<typeof meta> = () => {
       <div
         ref={virtualizer.connect}
         data-testid='virtualizer-notes'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys
         tabIndex={0}
         className={scroller}
       >
@@ -133,7 +133,7 @@ export const LoadMore: StoryFn<typeof meta> = () => {
       <div
         ref={virtualizer.connect}
         data-testid='virtualizer-log'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys
         tabIndex={0}
         className={scroller}
       >
@@ -191,7 +191,7 @@ export const Horizontal: StoryFn<typeof meta> = () => {
       <div
         ref={virtualizer.connect}
         data-testid='virtualizer-days'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys
         tabIndex={0}
         className={strip}
       >
@@ -249,7 +249,7 @@ export const FindInPage: StoryFn<typeof meta> = () => {
       <div
         ref={connect}
         data-testid='virtualizer-invoices'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys
         tabIndex={0}
         className={scroller}
       >

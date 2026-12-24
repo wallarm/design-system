@@ -255,7 +255,7 @@ export function InlineEdit({
     },
     submit: () => {
       ensure();
-      session.end('imperative');
+      void session.end('imperative');
     },
     cancel: () => {
       ensure();
@@ -268,7 +268,7 @@ export function InlineEdit({
     },
     focusOut: event => {
       ensure();
-      session.end('focus-out', event);
+      void session.end('focus-out', event);
     },
   };
 

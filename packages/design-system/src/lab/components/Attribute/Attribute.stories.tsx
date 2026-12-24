@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 
 import { dateParts, monthNames, timeParts } from '@wallarm-org/behaviors';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';

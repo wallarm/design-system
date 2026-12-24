@@ -228,6 +228,7 @@ describe('checkComponent', () => {
     );
     expect(good.problems).toEqual([]);
     cleanup();
+    // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the nameless button is the failing case
     const bad = await popup(<button type='button' className='bg-red-500' />);
     expect(bad.problems.map(problem => problem.check)).toEqual(['name', 'testid', 'conventions']);
   });
@@ -251,6 +252,7 @@ describe('checkComponent', () => {
     expect(
       await analyticsOf(extra => (
         <div>
+          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a window splitter is a focusable separator (APG) */}
           <div role='separator' tabIndex={0} aria-valuenow={40} {...extra} />
         </div>
       )),
@@ -267,7 +269,6 @@ describe('checkComponent', () => {
     expect(
       await analyticsOf(extra => (
         <div role='grid' aria-label='Rules' {...extra}>
-          {/* biome-ignore lint/a11y/useFocusableInteractive: an APG grid's row is not a tab stop */}
           <div role='row'>
             <div role='gridcell' tabIndex={0}>
               a
@@ -506,10 +507,11 @@ function FruitsOption({ className, ...props }: OptionProps) {
     <ListboxItem data-testid={testId} {...props} className={['option', className].join(' ')} />
   );
 }
-const DropsClassName = ({ className: _, ...props }: OptionProps) => <FruitsOption {...props} />;
+const DropsClassName = (props: OptionProps) => <FruitsOption {...props} className={undefined} />;
 const Unstyled = (props: OptionProps) => <ListboxItem {...props} />;
-const DropsRef = ({ ref: _, ...props }: OptionProps) => <FruitsOption {...props} />;
+const DropsRef = (props: OptionProps) => <FruitsOption {...props} ref={undefined} />;
 const OwnTestId = (props: OptionProps) => <FruitsOption {...props} data-testid='apple' />;
+// oxlint-disable-next-line eslint/no-unused-vars -- drops `value`, so the part has no key
 function NoSlot({ value: _, className, ...props }: OptionProps) {
   const testId = useTestId('option');
   return <div data-testid={testId} {...props} className={`option ${className}`} />;
@@ -519,8 +521,8 @@ const Swallows = ({ value, children }: OptionProps) => (
 );
 
 type FruitsProps = ComponentProps<typeof ListboxRoot>;
-const RootDropsClassName = ({ className: _, ...props }: FruitsProps) => <Fruits {...props} />;
-const RootDropsRef = ({ ref: _, ...props }: FruitsProps) => <Fruits {...props} />;
+const RootDropsClassName = (props: FruitsProps) => <Fruits {...props} className={undefined} />;
+const RootDropsRef = (props: FruitsProps) => <Fruits {...props} ref={undefined} />;
 
 function checkParts(
   Option: (props: OptionProps) => ReactElement,

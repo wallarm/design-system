@@ -537,6 +537,7 @@ describe('otpInput primitive', () => {
 
   it('blurOnComplete blurs a frame after completing; autoFocus focuses cell 0', async () => {
     const user = userEvent.setup();
+    // oxlint-disable-next-line jsx-a11y/no-autofocus -- the case tests the autoFocus prop
     render(<Otp autoFocus blurOnComplete defaultValue={['1', '2', '3', '4', '5']} />);
     await flush();
     expect(focused()).toBe(0);
@@ -552,6 +553,7 @@ describe('otpInput primitive', () => {
     const onValueChange = rs.fn();
     let api: OtpInputApi | undefined;
     function Probe() {
+      // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
       api = useOtpApi();
       return null;
     }

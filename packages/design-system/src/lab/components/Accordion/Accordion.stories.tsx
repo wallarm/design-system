@@ -4,7 +4,6 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { Button } from '../../../components/Button';
 import { NumericBadge } from '../../../components/NumericBadge';
-import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
 import * as DS from '../../../index';
 import {

@@ -83,11 +83,11 @@ export interface VirtualizerConnectOptions {
 /** @experimental */
 export interface Virtualizer {
   /** The rows to render now, in order. Same array until something changes. */
-  items(): readonly VirtualItem[];
+  items: () => readonly VirtualItem[];
   /** The height, or width when horizontal, of every row together, for the box the rows sit in. */
-  size(): number;
+  size: () => number;
   /** Calls `listener` whenever `items()` or `size()` changes, until the returned function runs. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /**
    * Reads the scroller on every scroll and resize, until the returned function runs. The page
    * itself scrolls the rows when the scroller is `document.scrollingElement` (with `scrollMargin`
@@ -95,7 +95,7 @@ export interface Virtualizer {
    * (and does nothing) so `ref={virtualizer.connect}` type-checks as a React 19 ref. With
    * `findable`, also adds the layers that keep rows that aren't rendered findable.
    */
-  connect(scroller: HTMLElement | null, options?: VirtualizerConnectOptions): () => void;
+  connect: (scroller: HTMLElement | null, options?: VirtualizerConnectOptions) => () => void;
   /** Measures a rendered row, now and whenever it resizes, until the returned function runs. Fixed-size rows can skip it. */
   measure(index: number, el: HTMLElement | null): () => void;
   /**
@@ -189,7 +189,7 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     if (!dirty && starts.length === options.count()) return;
     dirty = false;
     const count = options.count();
-    starts = new Array(count);
+    starts = [];
     let at = 0;
     for (let i = 0; i < count; i++) {
       starts[i] = at;
@@ -304,13 +304,13 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     if (foundIndex !== -1 && !snapshot.some(item => item.index === foundIndex)) foundIndex = -1;
     releaseSlots();
     find?.sync();
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   }
 
   function setFound(index: number) {
     if (foundIndex === index) return;
     foundIndex = index;
-    if (compute()) for (const listener of [...listeners]) listener();
+    if (compute()) for (const listener of Array.from(listeners)) listener();
   }
 
   const piecesOf = (index: number) => {
@@ -495,7 +495,7 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       scroller = el;
       let connected = true;
       if (connectOptions.findable && options.findable) {
-        load().then(({ attachFindable }) => {
+        void load().then(({ attachFindable }) => {
           if (!connected || find) return;
           find = attachFindable(host, connectOptions.layers ?? el);
           for (const index of slots.keys()) adopt(index);

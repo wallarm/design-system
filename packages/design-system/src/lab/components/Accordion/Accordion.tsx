@@ -66,7 +66,8 @@ export const Accordion: FC<AccordionProps> = accordionProps => {
     collapsible = true,
     value,
     defaultValue,
-    onValueChange,
+    // Kept out of `props`: handleValueChange calls it through the narrowed `accordionProps`.
+    onValueChange: _onValueChange,
     className,
     'data-testid': testId,
     ...props

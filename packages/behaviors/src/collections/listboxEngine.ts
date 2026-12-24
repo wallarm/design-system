@@ -62,9 +62,11 @@ function itemKey(value: unknown): string {
   if (typeof value === 'object') {
     const own = prop(value, 'value') ?? prop(value, 'id');
     if (own !== undefined && own !== null && typeof own !== 'object') {
+      // oxlint-disable-next-line typescript/no-base-to-string -- not an object here: a primitive key
       return String(own);
     }
   }
+  // oxlint-disable-next-line typescript/no-base-to-string -- any other value keys by String(), as upstream's toKey does
   return String(value);
 }
 

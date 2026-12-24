@@ -158,7 +158,6 @@ export const toggleGroup = definePrimitive({
     });
     const itemOf = (key: string) => {
       for (const part of ctx.parts()) if (part.slot === 'item' && part.key === key) return part;
-      return;
     };
     // An item's key in the scope: the scope holds items of other groups and primitives too.
     const memberKey = (value: string) => `${ctx.id}:${value}`;

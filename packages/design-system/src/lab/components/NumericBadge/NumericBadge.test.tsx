@@ -26,7 +26,7 @@ const combinations = [
 
 describe('look parity with components/NumericBadge', () => {
   for (const size of ['default', 'small'] as const) {
-    for (const [type, color] of combinations)
+    for (const [type, color] of combinations) {
       it(`${type} ${color}, ${size}`, async () => {
         expect(
           await lookParity(
@@ -39,6 +39,7 @@ describe('look parity with components/NumericBadge', () => {
           ),
         ).toBe('');
       });
+    }
   }
 
   it('asChild button', async () => {

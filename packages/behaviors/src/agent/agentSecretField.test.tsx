@@ -171,8 +171,8 @@ function SecretRegionPlain() {
 
 function CardSelect() {
   return (
-    <select required autoComplete='cc-exp-month'>
-      <option value='' />
+    <select required autoComplete='cc-exp-month' aria-label='Expiry month'>
+      <option value=''>Month</option>
     </select>
   );
 }

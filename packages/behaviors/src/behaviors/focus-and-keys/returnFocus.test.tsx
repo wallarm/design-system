@@ -802,6 +802,7 @@ describe('in React', () => {
             <Portal>
               <Dialog.Positioner>
                 <Dialog.Content aria-label='Goal'>
+                  {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- a dialog's autofocus field is what this test pins */}
                   <input aria-label='Goal' autoFocus />
                   <Dialog.Close>Cancel</Dialog.Close>
                 </Dialog.Content>
@@ -879,6 +880,7 @@ describe('in React', () => {
             <Portal>
               <Dialog.Positioner>
                 <Dialog.Content aria-label='Rename'>
+                  {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- a dialog's autofocus field is what this test pins */}
                   <input aria-label='Name' autoFocus={autoFocus} />
                   <button type='button'>OK</button>
                 </Dialog.Content>
@@ -919,6 +921,7 @@ describe('in React', () => {
           <Portal>
             <Dialog.Positioner>
               <Dialog.Content aria-label='Rename'>
+                {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- a dialog's autofocus field is what this test pins */}
                 <input aria-label='Name' autoFocus />
               </Dialog.Content>
             </Dialog.Positioner>

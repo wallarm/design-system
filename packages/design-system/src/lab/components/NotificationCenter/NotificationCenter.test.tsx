@@ -180,7 +180,7 @@ describe('Public API', () => {
       'NotificationCenterItemDescription',
       'NotificationCenterItemActions',
     ] as const) {
-      expect(LabIndex[name]).toBe(DsIndex[name]);
+      expect(Reflect.get(LabIndex, name)).toBe(Reflect.get(DsIndex, name));
     }
   });
 });
@@ -219,6 +219,7 @@ describe('On the lab Popover, Tabs and ScrollArea', () => {
     expect(panel).toHaveAttribute('data-slot', 'tabs-content');
     expect(tabs.className).toContain('[&>[data-slot=tabs-content]]:flex-1');
     const body = screen.getByTestId('nc--body');
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the slot selector the class uses is the subject
     const viewport = body.querySelector(':scope > [data-slot=scroll-area-viewport]');
     expect(viewport).not.toBeNull();
     expect(body.className).toContain('[&>[data-slot=scroll-area-viewport]]:flex-1');

@@ -100,7 +100,8 @@ export const kanban = definePrimitive({
           case 'ArrowRight':
             return side(rtl ? -1 : 1);
           default:
-            return;
+            // Any other key moves nothing.
+            break;
         }
       },
     });

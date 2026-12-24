@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type ChangeEvent, type SubmitEvent, useState } from 'react';
 
 import {
   createController,
@@ -145,7 +145,7 @@ export const Deletion: StoryFn<typeof meta> = () => {
   const [deletion, setDeletion] = useState<TokenDeletion>('whole');
   const [removed, setRemoved] = useState('nothing');
 
-  const handlePick = (event: FormEvent<HTMLFieldSetElement>) => {
+  const handlePick = (event: ChangeEvent<HTMLFieldSetElement>) => {
     const { target } = event;
     const picked = DELETIONS.find(
       option => target instanceof HTMLInputElement && option === target.value,
@@ -324,9 +324,10 @@ export const Loading: StoryFn<typeof meta> = () => {
 export const InForm: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('nothing yet');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSent(String(new FormData(event.currentTarget).get('prompt')));
+    const value = new FormData(event.currentTarget).get('prompt');
+    setSent(typeof value === 'string' ? value : '');
   };
 
   return (

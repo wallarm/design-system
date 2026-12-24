@@ -169,14 +169,14 @@ describe('Size variants (confirms InputGroup scaling, no DateInput code change)'
 describe('DS e2e scenarios', () => {
   it('a focused segment is the focused element and carries the DS focus highlight', async () => {
     render(<DateInput data-testid='di' />);
-    await focus(seg('day'));
+    focus(seg('day'));
     expect(seg('day')).toHaveFocus();
     expect(seg('day')).toHaveClass('focus:bg-bg-fill-brand', 'focus:text-text-primary-alt');
   });
 
   it('typing 15 into the day shows 15', async () => {
     render(<DateInput data-testid='di' />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('15');
     expect(seg('day')).toHaveTextContent(/^15$/);
   });
@@ -199,7 +199,7 @@ describe('DS e2e scenarios', () => {
     render(<DateInput data-testid='di' readOnly defaultValue='2026-01-01' />);
     const day = seg('day');
     expect(day).not.toHaveAttribute('tabindex');
-    await focus(day);
+    focus(day);
     expect(day).not.toHaveFocus();
     // OB-DI15: DS hides read-only segments (`aria-hidden`); the lab keeps them spinbuttons.
     expect(day).toHaveAttribute('aria-readonly', 'true');
@@ -214,7 +214,7 @@ describe('DS e2e scenarios', () => {
 
   it('ArrowRight moves from the day to the month', async () => {
     render(<DateInput data-testid='di' />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('{ArrowRight}');
     expect(seg('month')).toHaveFocus();
   });
@@ -223,7 +223,7 @@ describe('DS e2e scenarios', () => {
 describe('Typing (recon date-input.md §6 P3)', () => {
   it('day 3 waits; 5 after it starts over and moves on', async () => {
     render(<DateInput data-testid='di' />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('3');
     expect(seg('day')).toHaveTextContent(/^3$/);
     expect(seg('day')).toHaveFocus();
@@ -234,7 +234,7 @@ describe('Typing (recon date-input.md §6 P3)', () => {
 
   it('day 0 shows 0 and waits; 05 shows 5', async () => {
     render(<DateInput data-testid='di' />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('0');
     expect(seg('day')).toHaveTextContent(/^0$/);
     expect(seg('day')).toHaveFocus();
@@ -245,7 +245,7 @@ describe('Typing (recon date-input.md §6 P3)', () => {
 
   it('month 1 waits as Jan; 13 is Mar and moves on', async () => {
     render(<DateInput data-testid='di' />);
-    await focus(seg('month'));
+    focus(seg('month'));
     await userEvent.keyboard('1');
     expect(seg('month')).toHaveTextContent(/^Jan$/);
     expect(seg('month')).toHaveFocus();
@@ -256,7 +256,7 @@ describe('Typing (recon date-input.md §6 P3)', () => {
 
   it('a year takes four digits', async () => {
     render(<DateInput data-testid='di' granularity='hour' />);
-    await focus(seg('year'));
+    focus(seg('year'));
     await userEvent.keyboard('202');
     expect(seg('year')).toHaveFocus();
     await userEvent.keyboard('6');
@@ -270,7 +270,7 @@ describe('Typing (recon date-input.md §6 P3)', () => {
         <DateInput data-testid='di' granularity='minute' />
       </DateFormatProvider>,
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('1');
     // Shown padded while it waits, as react-aria (probe P3).
     expect(seg('hour')).toHaveTextContent(/^01$/);
@@ -284,7 +284,7 @@ describe('Typing (recon date-input.md §6 P3)', () => {
         <DateInput data-testid='di' granularity='minute' />
       </DateFormatProvider>,
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('3');
     expect(seg('hour')).toHaveTextContent(/^03$/);
     expect(seg('minute')).toHaveFocus();
@@ -296,13 +296,13 @@ describe('Typing (recon date-input.md §6 P3)', () => {
         <DateInput data-testid='di' granularity='minute' defaultValue='2026-01-01T10:00' />
       </DateFormatProvider>,
     );
-    await focus(seg('day-period'));
+    focus(seg('day-period'));
     await userEvent.keyboard('p');
     expect(seg('day-period')).toHaveTextContent(/^PM$/);
-    await focus(seg('day-period'));
+    focus(seg('day-period'));
     await userEvent.keyboard('a');
     expect(seg('day-period')).toHaveTextContent(/^AM$/);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('/x');
     expect(seg('day')).toHaveTextContent(/^1$/);
     expect(seg('day')).toHaveFocus();
@@ -313,10 +313,10 @@ describe('Emission (P4, OB-DI10, OB-DI11)', () => {
   it('typing 01012026 into an empty date emits once; retyping the year emits once more', async () => {
     const onValueChange = rs.fn();
     render(<DateInput data-testid='di' onValueChange={onValueChange} />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('01012026');
     expect(calls(onValueChange)).toEqual([['2026-01-01', 'input-change']]);
-    await focus(seg('year'));
+    focus(seg('year'));
     await userEvent.keyboard('2027');
     expect(calls(onValueChange)).toEqual([
       ['2026-01-01', 'input-change'],
@@ -327,7 +327,7 @@ describe('Emission (P4, OB-DI10, OB-DI11)', () => {
   it('emptying a segment of a value emits null', async () => {
     const onValueChange = rs.fn();
     render(<DateInput data-testid='di' defaultValue='2026-01-05' onValueChange={onValueChange} />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('{Backspace}');
     expect(calls(onValueChange)).toEqual([[null, 'input-change']]);
   });
@@ -344,7 +344,7 @@ describe('Arrows (P5)', () => {
 
   it('an empty day steps from today', async () => {
     render(<DateInput data-testid='di' />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('{ArrowUp}');
     expect(seg('day')).toHaveTextContent(/^8$/);
   });
@@ -355,7 +355,7 @@ describe('Arrows (P5)', () => {
         <DateInput data-testid='di' granularity='minute' />
       </DateFormatProvider>,
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('{ArrowUp}');
     expect(seg('hour')).toHaveTextContent(/^12$/);
     expect(seg('day-period')).toHaveTextContent(/^AM$/);
@@ -365,7 +365,7 @@ describe('Arrows (P5)', () => {
         <DateInput data-testid='di' granularity='minute' />
       </DateFormatProvider>,
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('{ArrowDown}');
     expect(seg('hour')).toHaveTextContent(/^00$/);
   });
@@ -376,12 +376,12 @@ describe('Arrows (P5)', () => {
         <DateInput data-testid='di' granularity='minute' defaultValue='2026-01-01T10:07' />
       </DateFormatProvider>,
     );
-    await focus(seg('minute'));
+    focus(seg('minute'));
     await userEvent.keyboard('{PageUp}');
     expect(seg('minute')).toHaveTextContent(/^15$/);
     await userEvent.keyboard('{PageDown}');
     expect(seg('minute')).toHaveTextContent(/^00$/);
-    await focus(seg('month'));
+    focus(seg('month'));
     await userEvent.keyboard('{PageUp}');
     expect(seg('month')).toHaveTextContent(/^Mar$/);
   });
@@ -392,7 +392,7 @@ describe('Arrows (P5)', () => {
         <DateInput data-testid='di' granularity='minute' defaultValue='2026-01-01T15:00' />
       </DateFormatProvider>,
     );
-    await focus(seg('hour'));
+    focus(seg('hour'));
     await userEvent.keyboard('{Home}');
     expect(seg('hour')).toHaveTextContent(/^12$/);
     await userEvent.keyboard('{End}');
@@ -409,7 +409,7 @@ describe('Arrows (P5)', () => {
         </button>
       </>,
     );
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('{End}');
     expect(seg('day')).toHaveTextContent(/^31$/);
     expect(onValueChange).not.toHaveBeenCalled();
@@ -429,7 +429,7 @@ describe('Backspace and Delete (P6)', () => {
   for (const [label, value, type, steps] of cases) {
     it(`${label}: ${steps.map(step => step || 'empty').join(' → ')}`, async () => {
       render(<DateInput data-testid='di' defaultValue={value} />);
-      await focus(seg(type));
+      focus(seg(type));
       for (const step of steps) {
         await userEvent.keyboard('{Backspace}');
         if (step) expect(seg(type)).toHaveTextContent(new RegExp(`^${step}$`));
@@ -448,7 +448,7 @@ describe('Backspace and Delete (P6)', () => {
           <DateInput data-testid='di' granularity={granularity} defaultValue='2026-01-01T22:00' />
         </DateFormatProvider>,
       );
-      await focus(seg('day-period'));
+      focus(seg('day-period'));
       await userEvent.keyboard('{Backspace}');
       expect(seg('day-period')).toHaveAttribute('data-placeholder');
       expect(seg(previous)).toHaveFocus();
@@ -457,7 +457,7 @@ describe('Backspace and Delete (P6)', () => {
 
   it('Delete is Backspace', async () => {
     render(<DateInput data-testid='di' defaultValue='2026-01-15' />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('{Delete}');
     expect(seg('day')).toHaveTextContent(/^1$/);
   });
@@ -467,7 +467,7 @@ describe('Blur, control, Clear and pointer (P7–P11)', () => {
   it('P7: 30 Feb then Tab out shows 28 Feb and emits once (OB-DI1)', async () => {
     const onValueChange = rs.fn();
     render(<DateInput data-testid='di' defaultValue='2026-01-30' onValueChange={onValueChange} />);
-    await focus(seg('month'));
+    focus(seg('month'));
     await userEvent.keyboard('02');
     expect(shown()).toBe('30 Feb, 2026');
     expect(onValueChange).not.toHaveBeenCalled();
@@ -480,7 +480,7 @@ describe('Blur, control, Clear and pointer (P7–P11)', () => {
   it('P8: a controlled field the parent does not update snaps back', async () => {
     const onValueChange = rs.fn();
     render(<DateInput data-testid='di' value='2026-01-01' onValueChange={onValueChange} />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('05');
     expect(calls(onValueChange)).toEqual([['2026-01-05', 'input-change']]);
     expect(shown()).toBe('1 Jan, 2026');
@@ -563,6 +563,7 @@ describe('Providers, disabled, read-only, autoFocus (P13, P14, P17)', () => {
   });
 
   it('P17: autoFocus focuses the first segment after mount', async () => {
+    // oxlint-disable-next-line jsx-a11y/no-autofocus -- the test covers the autoFocus prop itself
     render(<DateInput data-testid='di' autoFocus />);
     await waitFor(() => expect(seg('day')).toHaveFocus());
   });
@@ -574,9 +575,9 @@ describe('The body (spec §3.2)', () => {
     render(<DateInput data-testid='di' onValueChange={onValueChange} />);
     expect(screen.getByText('Select a date')).toBeInTheDocument();
     expect(group()).toHaveClass('opacity-0');
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('15');
-    await act(() => seg('month').blur());
+    act(() => seg('month').blur());
     expect(screen.queryByText('Select a date')).toBeNull();
     expect(group()).not.toHaveClass('opacity-0');
     expect(seg('day')).toHaveTextContent(/^15$/);
@@ -665,7 +666,7 @@ describe('The body (spec §3.2)', () => {
         />
       </form>,
     );
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.keyboard('05');
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(shown()).toBe('1 Jan, 2026');
@@ -673,10 +674,11 @@ describe('The body (spec §3.2)', () => {
   });
 
   it('keeps the un-slotted div InlineEdit selects (structure check)', () => {
-    const { container } = render(<DateInput data-testid='di' showIcon={false} />);
-    expect(
-      container.querySelectorAll('[data-slot=input-group] > div:not([data-slot])'),
-    ).toHaveLength(1);
+    render(<DateInput data-testid='di' showIcon={false} />);
+    const unslotted = [...screen.getByTestId('di--input-group').children].filter(
+      el => el.tagName === 'DIV' && !el.hasAttribute('data-slot'),
+    );
+    expect(unslotted).toHaveLength(1);
     expect(group().parentElement).toHaveClass('relative', 'flex-1', 'h-full', 'pl-12');
   });
 
@@ -713,7 +715,7 @@ describe('The body (spec §3.2)', () => {
   it('a bad timeStep gives the TimeDropdown the DS default of 30 minutes', async () => {
     rs.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(<DateInput data-testid='di' granularity='minute' timeStep={0} showTimeDropdown />);
-    await act(() => seg('hour').focus());
+    act(() => seg('hour').focus());
     const list = screen.getByTestId('di--time-dropdown');
     expect(list.querySelectorAll('[role=option]')).toHaveLength(48);
     rs.restoreAllMocks();
@@ -731,7 +733,7 @@ describe('The body (spec §3.2)', () => {
   it('paste takes an ISO date or a date in the user language (added)', async () => {
     const onValueChange = rs.fn();
     render(<DateInput data-testid='di' onValueChange={onValueChange} />);
-    await focus(seg('day'));
+    focus(seg('day'));
     await userEvent.paste('2026-03-15');
     await userEvent.paste('Mar 16, 2026');
     expect(calls(onValueChange)).toEqual([
@@ -780,7 +782,7 @@ describe('User language (kernel userLocale, read on connect)', () => {
     speak('en-US');
     render(<DateInput data-testid='di' granularity='minute' defaultValue='2026-01-01T10:00' />);
     expect(seg('day-period')).toHaveTextContent(/^AM$/);
-    await focus(seg('day-period'));
+    focus(seg('day-period'));
     await userEvent.keyboard('p');
     expect(seg('day-period')).toHaveTextContent(/^PM$/);
   });

@@ -52,7 +52,7 @@ describe('Look parity with components/Tag stories', () => {
   ] as const;
   it.each(names)('%s', async name => {
     const Story = storyComponent(DsStories, name);
-    expect(await lookParity(labStory(Stories[name]), <Story />)).toBe('');
+    expect(await lookParity(labStory(Reflect.get(Stories, name)), <Story />)).toBe('');
   });
 
   it('Selectable: the lab Select triggers look as the DS ones', async () => {

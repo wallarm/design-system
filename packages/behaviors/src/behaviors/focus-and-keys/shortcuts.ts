@@ -409,7 +409,7 @@ export function createShortcuts(): Shortcuts {
               ),
             )
           : undefined;
-      if (taken) {
+      if (taken && typeof keys === 'string') {
         devWarn(
           'WDS-B060',
           `The shortcut "${keys}" is registered twice in the same scope. The newest one wins.`,

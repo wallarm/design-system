@@ -9,7 +9,6 @@ import {
   DropdownMenuTrigger,
 } from '../../../components/DropdownMenu';
 import { NumericBadge } from '../../../components/NumericBadge';
-import { VStack } from '../../../components/Stack';
 import { CircleDashed, Ellipsis } from '../../../icons';
 import * as DS from '../../../index';
 import {

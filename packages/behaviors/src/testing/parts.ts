@@ -19,6 +19,7 @@ function read<O, S, A>(instance: Instance<O, S, A>, slot: string, props: Record<
   const own = slot === 'root' ? undefined : (props.value ?? props.id);
   const view: SlotView<A> = {
     id: (name, key) => slotId(instance.id, options, name, key),
+    // oxlint-disable-next-line typescript/no-base-to-string -- keyed as `createParts` keys it: React's String() of the prop
     key: own === undefined ? undefined : String(own),
     props,
     api: instance.api,

@@ -166,7 +166,7 @@ describe('Look parity with components/OverflowList', () => {
     async name => {
       resize.restore();
       const Ds = storyComponent(DsStories, name);
-      expect(await lookParity(labStory(LabStories[name]), <Ds />)).toBe('');
+      expect(await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />)).toBe('');
     },
   );
 

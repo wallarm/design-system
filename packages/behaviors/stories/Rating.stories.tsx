@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import { createRatingController } from '@wallarm-org/behaviors';
 import { RatingInput, RatingItem, RatingRadio, RatingRoot } from '@wallarm-org/behaviors/react';
@@ -56,11 +56,14 @@ const scoreLabel = (value: number) => String(value);
 /** A scale of numbered boxes: `RatingRadio` and `RatingInput` rendered by hand, one per score, from the root's children as a function of the star. Press 4, then Save: the form sends ease=4. Arrows don't wrap. */
 export const NumberScale: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('');
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSent(
       new URLSearchParams(
-        [...new FormData(event.currentTarget)].map(([name, value]) => [name, String(value)]),
+        [...new FormData(event.currentTarget)].map(([name, value]) => [
+          name,
+          typeof value === 'string' ? value : value.name,
+        ]),
       ).toString(),
     );
   };
@@ -90,11 +93,14 @@ const rate = createRatingController();
 /** Pick a score and press Save: the form submits `quality=<score>`; Reset goes back to 3. Rate five sets it from outside through a controller. Clear the score of Delivery: Save is blocked, as it is `required`. */
 export const Form: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('');
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSent(
       new URLSearchParams(
-        [...new FormData(event.currentTarget)].map(([name, value]) => [name, String(value)]),
+        [...new FormData(event.currentTarget)].map(([name, value]) => [
+          name,
+          typeof value === 'string' ? value : value.name,
+        ]),
       ).toString(),
     );
   };

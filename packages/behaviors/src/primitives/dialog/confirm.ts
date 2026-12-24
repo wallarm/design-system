@@ -152,7 +152,7 @@ export function createConfirm<P = ConfirmOptions>({
         // Once, even when a framework runs the host's effect twice, like React's StrictMode.
         if (opened) return;
         opened = true;
-        controller.open({ payload, signal }).then(({ reason, returnValue }) => {
+        void controller.open({ payload, signal }).then(({ reason, returnValue }) => {
           // Ours (R305): our dialog settles `open()` with `unmount` when it disconnects, which
           // StrictMode's rehearsal does too. Not an answer: open it again once it's back.
           if (reason === 'unmount') {
@@ -195,7 +195,7 @@ export function createConfirm<P = ConfirmOptions>({
       }
       const withdraw = () => resolve(false);
       signal.addEventListener('abort', withdraw, { once: true });
-      asked.then(answered => {
+      void asked.then(answered => {
         signal.removeEventListener('abort', withdraw);
         resolve(answered);
       });
@@ -206,7 +206,7 @@ export function createConfirm<P = ConfirmOptions>({
     const asked =
       !unanswered && own() ? answer(payload, signal) : previous.then(() => answer(payload, signal));
     unanswered++;
-    asked.then(() => unanswered--);
+    void asked.then(() => unanswered--);
     previous = asked;
     return signal ? withdrawable(asked, signal) : asked;
   };

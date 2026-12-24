@@ -28,6 +28,7 @@ export async function copyText(text: string): Promise<boolean> {
   document.body.append(area);
   area.select();
   try {
+    // oxlint-disable-next-line typescript/no-deprecated -- deliberate legacy fallback for contexts without the async Clipboard API
     return document.execCommand('copy');
   } catch {
     return false;
@@ -67,13 +68,13 @@ export interface Copy {
    * `copied()` turns true at once and back after `resetDelay`; a copy meanwhile restarts the
    * timer. Resolves whether the clipboard took it.
    */
-  copy(text: string | (() => string)): Promise<boolean>;
+  copy: (text: string | (() => string)) => Promise<boolean>;
   /** Whether a copy happened within the last `resetDelay`. */
   copied(): boolean;
   /** Turns `copied()` back to false now, like when the page closes the "Copied" tooltip early. */
-  reset(): void;
+  reset: () => void;
   /** Stops the timer. Call it when the element goes away. */
-  destroy(): void;
+  destroy: () => void;
 }
 
 /**

@@ -60,7 +60,7 @@ export const useStoryProductNavigation = () => {
   const pathname = useStoryPathname();
 
   const goToProduct = (product: Product) => {
-    navigate({ to: productLandingPath(product) });
+    void navigate({ to: productLandingPath(product) });
   };
 
   return { pathname, activeProduct: deriveProduct(pathname), goToProduct };

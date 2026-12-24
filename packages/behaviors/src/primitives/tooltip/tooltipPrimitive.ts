@@ -203,6 +203,7 @@ function trackModality(doc: Document) {
     windowBlurred = false;
   };
   const proto = win.HTMLElement.prototype;
+  // oxlint-disable-next-line typescript/unbound-method -- the original focus, only ever called through `apply` with the element as `this`
   const focus = proto.focus;
   function patched(this: HTMLElement, ...args: Parameters<HTMLElement['focus']>) {
     inputBeforeFocus = true;

@@ -38,7 +38,7 @@ export function checkComponentText(target: string, repo: CheckRepo): string {
   const id = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
   const command =
     repo === 'design-system'
-      ? `pnpm check:component ${target}\n\`\`\`\n\nIt runs the tests next to the component that call \`checkComponent(\`, then \`compiler:audit\` and Biome, and exits non-zero when one fails.`
+      ? `pnpm check:component ${target}\n\`\`\`\n\nIt runs the tests next to the component that call \`checkComponent(\`, then \`compiler:audit\`, Oxlint and Oxfmt, and exits non-zero when one fails.`
       : `npx rstest run ${test}\n\`\`\`\n\n(Or your test runner on \`${test}\`; then lint the component.)`;
   return [
     `# check_component: ${name}`,

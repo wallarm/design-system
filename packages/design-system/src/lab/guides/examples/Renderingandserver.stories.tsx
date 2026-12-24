@@ -136,7 +136,7 @@ export const Hydration: StoryFn<typeof meta> = () => {
       <div
         ref={container}
         className='w-full'
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: the demo shows React's own server HTML.
+        // oxlint-disable-next-line react/no-danger -- the demo shows React's own server HTML, rendered by React from the story's own tree
         dangerouslySetInnerHTML={{ __html: html }}
       />
       <p className={note}>The server HTML, classes left out:</p>

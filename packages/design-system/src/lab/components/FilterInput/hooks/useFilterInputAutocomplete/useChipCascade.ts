@@ -1,4 +1,4 @@
-import type { MutableRefObject } from 'react';
+import type { RefObject } from 'react';
 
 import type {
   Condition,
@@ -22,7 +22,7 @@ interface UseChipCascadeOptions {
   };
   chips: FilterInputChipData[];
   fields: FieldMetadata[];
-  conditionsRef: MutableRefObject<Condition[]>;
+  conditionsRef: RefObject<Condition[]>;
   selectedField: FieldMetadata | null;
   selectedOperator: FilterOperator | null;
   buildingMultiValue: string | undefined;

@@ -133,6 +133,7 @@ describe('input', () => {
     render(<Input aria-label='Name' defaultValue='Ada' controller={controller} />);
     const el = ofType(screen.getByRole('textbox'), HTMLInputElement);
     const exec = rs.fn(() => false);
+    // oxlint-disable-next-line typescript/no-deprecated -- the input writes through execCommand so the edit is undoable; the case stubs it
     document.execCommand = exec;
     act(() => {
       controller.setValue('Grace');
@@ -444,6 +445,7 @@ describe('textarea', () => {
       const { press } = setup({ submitShortcut: 'enter', onSubmit });
       expect(press({ isComposing: true })).toBe(false);
       // Safari ends a composition with isComposing false and key code 229.
+      // oxlint-disable-next-line typescript/no-deprecated -- 229 is the IME composition keyCode (Safari, no isComposing); `key` has no equivalent
       expect(press({ keyCode: 229 })).toBe(false);
       expect(onSubmit).not.toHaveBeenCalled();
     });

@@ -27,13 +27,13 @@ const asPage = (svg: SVGSVGElement) => {
     n.setAttribute('class', part);
     for (const [k, v] of rest) n.setAttribute(k, v);
   }
-  return c.innerHTML.replace(/(id="|url\(#)([^"\)]+?)(g|k|c|vg|eg|s|v)(["\)])/g, '$1ID$3$4');
+  return c.innerHTML.replace(/(id="|url\(#)([^")]+?)(g|k|c|vg|eg|s|v)([")])/g, '$1ID$3$4');
 };
 const corePage = (tree: ReturnType<typeof charTree>) => {
   const host = document.createElement('div');
   host.innerHTML = toSvgString('svg', {}, tree.children);
   return query(host, 'svg', SVGSVGElement).innerHTML.replace(
-    /(id="|url\(#)([^"\)]+?)(g|k|c|vg|eg|s|v)(["\)])/g,
+    /(id="|url\(#)([^")]+?)(g|k|c|vg|eg|s|v)([")])/g,
     '$1ID$3$4',
   );
 };

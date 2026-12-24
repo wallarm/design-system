@@ -77,8 +77,8 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
   it('keeps Table and Chart overviews on one page', () => {
     for (const name of ['Table', 'Chart']) {
       const c = metadata.components.find(x => x.name === name);
-      expect(c).toBeDefined();
-      expect(formatComponent(c!, {})).not.toContain('Page 1/');
+      if (!c) throw new Error(`${name} is missing from the metadata`);
+      expect(formatComponent(c, {})).not.toContain('Page 1/');
     }
   });
 
@@ -86,14 +86,16 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
     for (const c of metadata.components) {
       for (const text of allPages(
         page => getGuaranteesText(metadata, undefined, c.name, page) ?? '',
-      ))
+      )) {
         expect(text.length).toBeLessThanOrEqual(RESPONSE_LIMIT);
+      }
     }
     const compositions = { name: 'compositions', examples: metadata.compositions ?? [] };
     expect(compositions.examples.length).toBeGreaterThan(0);
     for (const { name } of compositions.examples) {
-      for (const text of allPages(page => getExampleText(compositions, name, page)))
+      for (const text of allPages(page => getExampleText(compositions, name, page))) {
         expect(text.length).toBeLessThanOrEqual(RESPONSE_LIMIT);
+      }
     }
   });
 
@@ -125,9 +127,9 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
   it('every component a guideline lists resolves through get_component', () => {
     const guidelinesPath = path.join(path.dirname(REAL_METADATA), 'guidelines.json');
     if (!fs.existsSync(guidelinesPath)) return;
-    const { guidelines } = JSON.parse(fs.readFileSync(guidelinesPath, 'utf-8')) as {
-      guidelines: { slug: string; components: string[] }[];
-    };
+    const { guidelines } = guidelinesMetadataSchema.parse(
+      JSON.parse(fs.readFileSync(guidelinesPath, 'utf-8')),
+    );
     const missing = guidelines.flatMap(g =>
       g.components
         .filter(n => /^[A-Z]/.test(n))
@@ -234,8 +236,9 @@ describe.skipIf(!hasRealBehaviors)('response budget (real behaviors metadata)', 
     const { metadata, skill } = loaded;
     expect(skill.map(s => s.topic)).toContain('skill/create-component');
     for (const p of metadata.primitives) {
-      for (const section of [undefined, ...PRIMITIVE_SECTIONS])
+      for (const section of [undefined, ...PRIMITIVE_SECTIONS]) {
         under(page => getPrimitiveText(metadata, p.name, section, page));
+      }
     }
     for (const p of metadata.primitives) {
       under(page => getGuaranteesText(noComponents, metadata, p.name, page) ?? '');

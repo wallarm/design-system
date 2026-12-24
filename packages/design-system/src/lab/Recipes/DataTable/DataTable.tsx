@@ -57,11 +57,11 @@ export type DataTableColumn<T extends RowData> = ColumnDef<Features, T>;
 
 interface DataTableContextValue {
   rowSelection: RowSelectionState;
-  clear(): void;
+  clear: () => void;
   /** The `<table>`, the action bar's anchor. */
   host: { current: HTMLTableElement | null };
   /** Derives a part's test id from the table's. */
-  tid(slot: string): string | undefined;
+  tid: (slot: string) => string | undefined;
 }
 
 const DataTableContext = createContext<DataTableContextValue | null>(null);
@@ -158,7 +158,6 @@ function HeadCell<T extends RowData>({ header }: { header: Header<Features, T, u
     return () => bound.current?.disconnect();
   }, [column, header]);
   // The size changed: `aria-valuenow` follows.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `size` is the trigger
   useEffect(() => {
     bound.current?.update();
   }, [size]);

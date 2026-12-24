@@ -5,7 +5,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type * as DSBadge from '../../../components/Badge';
 import { BadgeColorEnum, BadgeTypeEnum } from '../../../components/Badge/constants';
 import { badgeColorsMuted } from '../../../components/Badge/generateBadgeVariants';
-import { HStack, VStack } from '../../../components/Stack';
+import { HStack } from '../../../components/Stack';
 import { Check, CircleCheck, Info, PenTool, X } from '../../../icons';
 import * as DS from '../../../index';
 import { Badge, type BadgeColor, type BadgeType } from './index';

@@ -94,7 +94,12 @@ describe('AssistantMessageMarkdown — elements', () => {
 
     const block = screen.getByTestId('m--code-block');
     expect(block).toHaveTextContent('"action": "block"');
-    expect(block.closest('[data-slot=assistant-message-markdown-code-block]')).not.toBeNull();
+    // The lab code-block frame wraps the snippet (its frame carries no test id of its own).
+    const slots: (string | null)[] = [];
+    for (let el = block.parentElement; el; el = el.parentElement) {
+      slots.push(el.getAttribute('data-slot'));
+    }
+    expect(slots).toContain('assistant-message-markdown-code-block');
     expect(screen.getByTestId('m--code-block--copy-button')).toBeInTheDocument();
   });
 

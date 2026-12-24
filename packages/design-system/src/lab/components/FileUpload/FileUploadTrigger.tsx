@@ -47,7 +47,16 @@ export const FileUploadTrigger: FC<FileUploadTriggerProps> = ({
 
   if (asChild) {
     // Button-only props must not reach the DOM.
-    const { variant, color, size, loading, fullWidth, ref: _ref, value, ...rest } = props;
+    const {
+      variant: _variant,
+      color: _color,
+      size: _size,
+      loading: _loading,
+      fullWidth: _fullWidth,
+      ref: _ref,
+      value,
+      ...rest
+    } = props;
     return (
       <FileInputTrigger
         {...rest}

@@ -8,7 +8,7 @@
 //   tooltip on hover (the lab Tooltip sets no data-scope).
 import { type FC, useState } from 'react';
 
-import { afterEach, beforeEach, describe, expect, it, type Mock, rs } from '@rstest/core';
+import { afterEach, describe, expect, it, type Mock, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -25,6 +25,7 @@ import { Separator } from '../../../components/Separator';
 import { HStack } from '../../../components/Stack';
 import { Tag } from '../../../components/Tag';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { advance, nextFrame, setupOverlayTimers } from '../../../testUtils/overlayTimers';
 import { defined } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import { parentLayer } from '../../testing/parentLayer';
@@ -59,30 +60,14 @@ const { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } = LabAvat
 
 type OnOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => void;
 
-const flushMicrotasks = () => act(() => Promise.resolve());
-
-const advance = async (ms: number) => {
-  await flushMicrotasks();
-  await act(async () => {
-    rs.advanceTimersByTime(ms);
-  });
-};
-
-// requestAnimationFrame stays real.
-const nextFrame = () =>
-  act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
-
 const mouse = { pointerType: 'mouse' };
 const pointerEnter = (el: Element) => fireEvent.pointerEnter(el, mouse);
 const pointerLeave = (el: Element) => fireEvent.pointerLeave(el, mouse);
 const pointerMove = (el: Element) => fireEvent.pointerMove(el, mouse);
 
 const withFakeTimers = () => {
-  beforeEach(() => {
-    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  });
+  setupOverlayTimers();
   afterEach(() => {
-    rs.useRealTimers();
     document.head.querySelector('style[data-test]')?.remove();
   });
 };
@@ -1144,6 +1129,7 @@ const hoverOpen = async () => {
   await nextFrame();
   expect(screen.getByTestId('card--content')).toHaveAttribute('data-state', 'open');
   const unslotted = (selector: string) =>
+    // oxlint-disable-next-line wds/no-data-slot-locator -- picks the nodes with no slot, to name them as lookParity does
     document.querySelectorAll(`${selector}:not([data-scope]):not([data-slot])`);
   for (const el of unslotted('[data-testid="card--trigger"]')) {
     el.setAttribute('data-slot', 'hover-card-trigger');

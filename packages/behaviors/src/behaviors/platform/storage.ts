@@ -105,7 +105,7 @@ function areaOf(kind: 'local' | 'session') {
   try {
     return kind === 'local' ? window.localStorage : window.sessionStorage;
   } catch {
-    return;
+    // No storage here: `undefined`.
   }
 }
 
@@ -153,7 +153,7 @@ function createStorage(
     if (!area.write(value)) {
       return false;
     }
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       listener(value);
     }
     return true;
@@ -369,7 +369,7 @@ export function createCookieStorage(id: string, options: CookieStorageOptions = 
         return noop;
       }
       const onChange = (event: CookieChangeEvent) => {
-        const { changed = [], deleted = [] } = event;
+        const { changed, deleted } = event;
         if ([...changed, ...deleted].some(cookie => cookie.name === name)) {
           heard();
         }

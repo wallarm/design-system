@@ -976,7 +976,7 @@ describe('agent query', () => {
       ['Plan', 'Pro'],
     ] as const) {
       const outcome = await step(agent, ref, [value]);
-      expect(outcome.error?.message).toMatch(new RegExp(`^No item "${value}" in ${ref} `));
+      expect(outcome.error?.message).toMatch(new RegExp(`^No item "${String(value)}" in ${ref} `));
     }
     expect(heldBy(agent, 'Region')).toBeNull();
     expect(heldBy(agent, 'Stops')).toEqual([]);

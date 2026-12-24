@@ -96,7 +96,6 @@ export function recordChange(change: DevChange): void {
 export function devWarn(code: DevCode, message: string): void {
   const text = `${message} (${code})`;
   keep(history.warnings, text);
-  // biome-ignore lint/suspicious/noConsole: the one place development warnings print
   console.warn(text);
 }
 

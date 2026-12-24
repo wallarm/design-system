@@ -137,7 +137,10 @@ const Panel = ({
 }) => {
   const width = useWidth();
   const setWidth = useSetSize();
-  const shownOverlay = useExitComplete(drawerParts, overlay, onExitComplete);
+  const open = drawerParts.useRoot(state => state.open) ?? false;
+  const mounted = drawerParts.useRoot(state => state.mounted) ?? false;
+  const backdropMounted = drawerParts.useRoot(state => state.backdropMounted) ?? false;
+  const shownOverlay = useExitComplete({ open, mounted, backdropMounted }, overlay, onExitComplete);
   return (
     <PanelContext
       value={{
@@ -150,15 +153,8 @@ const Panel = ({
       }}
     >
       <ResizeContext value={{ ...resize, setWidth }}>
-        <Nesting>{children}</Nesting>
+        <NestingProvider open={open}>{children}</NestingProvider>
       </ResizeContext>
     </PanelContext>
   );
 };
-
-// Reads the open state inside the kernel Root, for the same-kind push-back count.
-const Nesting = ({ children }: { children: ReactNode }) => (
-  <NestingProvider open={drawerParts.useRoot(state => state.open) ?? false}>
-    {children}
-  </NestingProvider>
-);

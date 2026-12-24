@@ -8,7 +8,7 @@ export interface CalendarKeyboardHintsProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-const hintText = 'font-sans font-medium text-xs text-text-secondary';
+const hintText = 'font-sans text-xs font-medium text-text-secondary';
 
 /** Static hints: arrows to navigate, Enter to select, Esc to close (DS `CalendarKeyboardHints`). */
 export const CalendarKeyboardHints: FC<CalendarKeyboardHintsProps> = ({ ref, className }) => (

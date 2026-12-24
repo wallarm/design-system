@@ -12,7 +12,13 @@ function stub(el: HTMLElement) {
   Object.defineProperties(el, {
     clientHeight: { configurable: true, get: () => 100 },
     clientWidth: { configurable: true, get: () => 300 },
-    scrollTop: { configurable: true, get: () => top, set: (value: number) => (top = value) },
+    scrollTop: {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        top = value;
+      },
+    },
   });
 }
 

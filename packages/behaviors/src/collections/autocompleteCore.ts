@@ -151,6 +151,7 @@ function createAutocompleteCore<
     focus: () => (store.get().focusInList ? 'real' : 'virtual'),
     items: config.items,
     emptyItems: config.emptyItems,
+    // oxlint-disable-next-line typescript/no-base-to-string -- a value keys by String(), as upstream's toKey does
     toKey: value => String(value ?? ''),
     filter: () => engineFilter(config.filter()),
     // Scores rank data items. Composed ones keep their order, since frameworks own theirs.

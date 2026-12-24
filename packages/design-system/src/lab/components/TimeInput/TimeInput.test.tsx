@@ -50,7 +50,11 @@ const reasonOf = (details: unknown) =>
     : undefined;
 const calls = (fn: ReturnType<typeof rs.fn>) =>
   fn.mock.calls.map((call: unknown[]) => [call[0], reasonOf(call[1])]);
-const focus = (el: HTMLElement) => act(() => el.focus());
+const focus = async (el: HTMLElement) => {
+  await act(async () => {
+    el.focus();
+  });
+};
 
 describe('Attribute pass-through (wrapper-level)', () => {
   it('forwards data-analytics-id to the wrapper <div>', () => {
@@ -451,6 +455,7 @@ describe('Clear, Tab, providers, disabled, read-only, autoFocus (P9–P17)', () 
   });
 
   it('P17: autoFocus focuses the hour after mount', async () => {
+    // oxlint-disable-next-line jsx-a11y/no-autofocus -- the test pins the autoFocus prop itself
     render(<TimeInput data-testid='ti' autoFocus />);
     await waitFor(() => expect(seg('hour')).toHaveFocus());
   });
@@ -675,7 +680,8 @@ describe('Segment and literal classes against DS (react-aria nodes carry no data
   // Segments and literals in DOM order, read for the comparison only; react-aria's bidi-isolate
   // literals (U+2066 / U+2069) are dropped in the lab (OB-R10).
   const nodes = (root: Element) =>
-    [...root.querySelectorAll('[data-slot=input] > span')]
+    [...(root.querySelector('[data-segment]')?.parentElement?.children ?? [])]
+      .filter(el => el.tagName === 'SPAN')
       .filter(el => el.hasAttribute('data-segment') || el.getAttribute('aria-hidden') === 'true')
       .filter(el => !/^[\u2066-\u2069\u200e\u200f]+$/.test(el.textContent ?? ''))
       .map(tokens);

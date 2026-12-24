@@ -263,7 +263,7 @@ export function createInlineEdit<State extends object, Value = string>(
       if ((read().submitKey ?? defaultSubmitKey)(event)) {
         if (submitOn !== 'enter' && submitOn !== 'both') return false;
         event.preventDefault();
-        api.end('enter-key', event);
+        void api.end('enter-key', event);
         return true;
       }
       // A popup inside the editor that closed on this Escape already took it.
@@ -276,7 +276,7 @@ export function createInlineEdit<State extends object, Value = string>(
       }
       if (event.key === 'Tab' && (read().tab ?? 'save') === 'save') {
         event.preventDefault();
-        api.end('tab-key', event);
+        void api.end('tab-key', event);
         return true;
       }
       return false;

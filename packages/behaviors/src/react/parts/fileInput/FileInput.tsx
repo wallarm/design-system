@@ -126,7 +126,6 @@ export function Rejections({
   return (
     <parts.Rejections {...props}>
       {rejected.map((rejection, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: each pick replaces the list whole, never reorders it.
         <Fragment key={index}>{children(rejection)}</Fragment>
       ))}
     </parts.Rejections>

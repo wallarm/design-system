@@ -758,6 +758,7 @@ describe('NumberInput primitive', () => {
     it('onValueInvalid is a notification: the number and a fresh details object', () => {
       let api: { setValue(value: number): void } | undefined;
       function Api() {
+        // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
         api = useNumberInputState((_state, current) => current);
         return null;
       }
@@ -915,6 +916,7 @@ describe('UI SDK 64223f12 number input fixes', () => {
     const user = userEvent.setup();
     let api: { setValue(value: number): void } | undefined;
     function Api() {
+      // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
       api = useNumberInputState((_state, current) => current);
       return null;
     }

@@ -46,6 +46,7 @@ export const useValueMenuDisplayValues = ({
   // new array every render settles after one pass.
   const [optionMemory, setOptionMemory] = useState<Map<string, ValueOption>>(() => new Map());
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the option history follows the committed `values` (DS's effect-written ref); only unseen options add, so it settles after one pass.
     setOptionMemory(prev => {
       const unseen = values.filter(opt => !prev.has(String(opt.value)));
       if (unseen.length === 0) return prev;

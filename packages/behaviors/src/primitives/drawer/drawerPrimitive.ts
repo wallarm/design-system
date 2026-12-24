@@ -128,7 +128,7 @@ export interface DrawerApi extends DialogApi {
   /** Moves it to a snap point; while closed, it opens there next. False when canceled. */
   setSnapPoint(point: SnapPoint, reason?: DrawerSnapPointReason, event?: Event): boolean;
   /** Resizes it, clamped to `minSize` and `maxSize`; false when canceled. */
-  setSize(size: number, reason?: DrawerSizeReason, event?: Event): boolean;
+  setSize: (size: number, reason?: DrawerSizeReason, event?: Event) => boolean;
   /** For the handle: `cycle` goes to the next larger snap point and wraps; the rest step or jump. */
   stepHandle(
     action: 'cycle' | 'expand' | 'collapse' | 'first' | 'last',

@@ -14,7 +14,6 @@ import { renderToString } from 'react-dom/server';
 
 import {
   createResizableController,
-  type ResizableOptions,
   type ResizablePanelProps,
 } from '../../../primitives/resizable/resizablePrimitive';
 import { checkPattern } from '../../../testing';
@@ -494,6 +493,7 @@ describe('resizable on React parts (ours)', () => {
   it('useResizableState reads the layout and the panel ids', async () => {
     let seen: { layout: number[]; ids: string[] } | undefined;
     function Probe(): ReactNode {
+      // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
       seen = useResizableState(state => ({ layout: state.layout, ids: state.ids }));
       return null;
     }

@@ -26,9 +26,7 @@ class CapturingResizeObserver implements ResizeObserver {
   constructor(callback: ResizeObserverCallback) {
     resizeCallbacks.push(() => callback([], this));
   }
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
   observe() {}
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
   unobserve() {}
   disconnect() {
     resizeCallbacks = [];
@@ -46,9 +44,7 @@ class ReducedMotionQuery extends EventTarget implements MediaQueryList {
     this.media = media;
     this.matches = media.includes('reduce');
   }
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
   addListener() {}
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
   removeListener() {}
 }
 

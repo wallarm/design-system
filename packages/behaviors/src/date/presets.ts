@@ -51,7 +51,7 @@ function dateRangePreset(
   options: { today?: ISODate; weekStartsOn?: number } = {},
 ): [ISODate, ISODate] {
   const today = options.today ?? todayDate();
-  if (!isISODate(today)) throw new RangeError(`Invalid date: ${today}`);
+  if (!isISODate(today)) throw new RangeError(`Invalid date: ${String(today)}`);
   const weekStartsOn = options.weekStartsOn ?? 0;
   // Months back to the first month of today's quarter.
   const intoQuarter = (Number(today.slice(5, 7)) - 1) % 3;

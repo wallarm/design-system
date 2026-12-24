@@ -30,9 +30,7 @@ class ReducedMotionQuery extends EventTarget implements MediaQueryList {
     this.media = media;
     this.matches = media.includes('reduce');
   }
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
   addListener() {}
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
   removeListener() {}
 }
 

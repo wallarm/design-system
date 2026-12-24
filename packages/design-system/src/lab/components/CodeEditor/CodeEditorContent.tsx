@@ -1,7 +1,7 @@
 // components/CodeEditor/CodeEditorContent.tsx loading the lab engine (its search panel is on lab parts);
 // only the imports change.
 import type { FC, HTMLAttributes, Ref } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { flushSync } from 'react-dom';
 
@@ -83,6 +83,16 @@ const buildFallbackRows = (
  * `title` and `tabIndex` land on the typing surface; `className`, `style`, `ref`
  * and event handlers stay on this wrapper (events from the editor bubble to it).
  */
+/** The routed content attributes back from their JSON key: string values only. */
+const parseContentAttributes = (attributesKey: string): Record<string, string> => {
+  const parsed: unknown = JSON.parse(attributesKey);
+  return Object.fromEntries(
+    Object.entries(parsed ?? {}).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  );
+};
+
 export const CodeEditorContent: FC<CodeEditorContentProps> = ({
   ref,
   lineNumbers = false,
@@ -103,24 +113,17 @@ export const CodeEditorContent: FC<CodeEditorContentProps> = ({
   const { contentAttributes: routedAttributes, wrapperProps } = splitContentProps(props);
   // Stable identity while the attribute values are unchanged, so the engine does not reconfigure per render.
   const attributesKey = JSON.stringify(routedAttributes);
-  const contentAttributes = useMemo(() => {
-    const parsed: unknown = JSON.parse(attributesKey);
-    return Object.fromEntries(
-      Object.entries(parsed ?? {}).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string',
-      ),
-    );
-  }, [attributesKey]);
+  const contentAttributes = parseContentAttributes(attributesKey);
+  const optionsRef = useRef<EngineOptions>({ ...options, lineNumbers, contentAttributes });
 
-  const engineOptions = useMemo<EngineOptions>(
-    () => ({ ...options, lineNumbers, contentAttributes }),
-    [options, lineNumbers, contentAttributes],
-  );
-  const optionsRef = useRef(engineOptions);
-
+  // Keyed by the attribute values (attributesKey), not the parsed object's identity.
   useEffect(() => {
-    optionsRef.current = engineOptions;
-  }, [engineOptions]);
+    optionsRef.current = {
+      ...options,
+      lineNumbers,
+      contentAttributes: parseContentAttributes(attributesKey),
+    };
+  }, [options, lineNumbers, attributesKey]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -145,7 +148,6 @@ export const CodeEditorContent: FC<CodeEditorContentProps> = ({
       },
       (error: unknown) => {
         if (cancelled) return;
-        // biome-ignore lint/suspicious/noConsole: engine load failures have no onError (spec D12); log and keep the fallback.
         console.error(
           '[CodeEditor] Failed to load the editor engine; showing read-only text.',
           error,
@@ -165,13 +167,16 @@ export const CodeEditorContent: FC<CodeEditorContentProps> = ({
   }, [callbacks, registry, setHandle]);
 
   useEffect(() => {
-    handle?.update(engineOptions);
-  }, [handle, engineOptions]);
+    handle?.update({
+      ...options,
+      lineNumbers,
+      contentAttributes: parseContentAttributes(attributesKey),
+    });
+  }, [handle, options, lineNumbers, attributesKey]);
 
   // Re-measure after mount and after CodeSnippetFrame moves its host in/out of fullscreen (spec §7.9).
   // A passive effect runs after CodeSnippetFrame's layout effect has attached/moved the host, so the
   // measure (scheduled for the next frame) never reads a detached or stale geometry.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: isFullscreen is the trigger, not an input.
   useEffect(() => {
     handle?.view.requestMeasure();
   }, [handle, isFullscreen]);
@@ -182,7 +187,6 @@ export const CodeEditorContent: FC<CodeEditorContentProps> = ({
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' && !hasAccessibleName) {
-      // biome-ignore lint/suspicious/noConsole: dev-only accessibility authoring guard.
       console.warn(
         '[CodeEditor] CodeEditorContent has no accessible name. Pass `aria-label` or `aria-labelledby`.',
       );

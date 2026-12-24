@@ -3,6 +3,8 @@
 // item shows `useShortcutHint`'s text. Its own file: `isApple` caches the platform it first reads,
 // and no case here sets an override before the Mac ones. The hint case after it is ours.
 
+import { useEffect } from 'react';
+
 import { expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 
@@ -41,7 +43,9 @@ it('the hint adopts the platform after mount', async () => {
   let first = '';
   function Probe() {
     const { text } = useShortcutHint('mod+k');
-    first ||= text;
+    useEffect(() => {
+      first ||= text;
+    }, [text]);
     return <span data-testid='probe'>{text}</span>;
   }
   const { unmount } = render(<Probe />);

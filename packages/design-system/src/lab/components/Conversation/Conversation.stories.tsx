@@ -2,7 +2,6 @@ import { Fragment, useEffect, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
-import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { AssistantMessage, AssistantMessageContent } from '../AssistantMessage';
 import {

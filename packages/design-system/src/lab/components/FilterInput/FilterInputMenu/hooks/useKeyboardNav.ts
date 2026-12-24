@@ -340,6 +340,7 @@ export const useKeyboardNav = <V>({
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler memoizes `navigate` and `handleModArrow` (DS useCallback'd them)
   }, [open, navigate, handleModArrow, menuRef]);
 
   // Sync mouse hover / Ark UI keyboard nav with our state + scroll into view.

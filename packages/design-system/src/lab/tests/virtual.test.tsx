@@ -11,14 +11,14 @@ const keep = () => [];
 let heights: string[] = [];
 
 // Reads the sizer in the landing commit, before the virtualizer's refresh re-renders it: where a
-// browser's forced layout (a row's measure, the refresh's read) would clamp the scroller.
-const Probe = () => {
+// browser's forced layout (a row's measure, the refresh's read) would clamp the scroller. It takes
+// the count so a landing page re-renders it (the compiler keeps a propless element as it was).
+const Probe = ({ count }: { count: number }) => {
   useLayoutEffect(() => {
-    const sizer = screen
-      .getByTestId('scroller')
-      .querySelector<HTMLElement>('[data-slot="virtual-sizer"]');
-    heights.push(sizer?.style.height ?? '');
-  });
+    // Not findable, so the sizer is the rows' root: the scroller's first child.
+    const sizer = screen.getByTestId('scroller').firstElementChild;
+    heights.push(sizer instanceof HTMLElement ? sizer.style.height : '');
+  }, [count]);
   return null;
 };
 
@@ -26,7 +26,9 @@ let land: () => void = () => undefined;
 const Paged = () => {
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [count, setCount] = useState(100);
-  land = () => setCount(200);
+  useLayoutEffect(() => {
+    land = () => setCount(200);
+  });
   return (
     <div ref={setScroller} data-testid='scroller'>
       <VirtualRows
@@ -41,7 +43,7 @@ const Paged = () => {
         {row => <span>{row.key}</span>}
       </VirtualRows>
       {count === 100 && <div>Loading more</div>}
-      <Probe />
+      <Probe count={count} />
     </div>
   );
 };

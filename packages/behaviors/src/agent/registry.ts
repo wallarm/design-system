@@ -642,7 +642,7 @@ function commitStep(step?: { entry: Entry; secret: boolean }): void {
   const ctx = { id: entry.id, name: entry.component, options: instance.options };
   let failed: { error: unknown } | undefined;
   for (const [key, { details, from }] of changed) {
-    const { cancel, canceled, source, ...given } = details;
+    const { cancel: _cancel, canceled: _canceled, source, ...given } = details;
     if (sameValue(prop(state, key), from)) {
       continue;
     }

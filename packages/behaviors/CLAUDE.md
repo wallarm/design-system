@@ -41,5 +41,5 @@ Run before every commit:
 - `pnpm --filter @wallarm-org/behaviors typecheck`;
 - `pnpm --filter @wallarm-org/behaviors build && pnpm --filter @wallarm-org/behaviors check:types`;
 - `pnpm --filter @wallarm-org/behaviors compiler:audit`, `docs:check` and, after the build, `size`;
-- `pnpm biome check <changed files>`;
+- `pnpm exec oxlint --type-aware --deny-warnings <changed files>` and `pnpm exec oxfmt --check <changed files>` from the repo root;
 - after a change the lab sees: rebuild, then `npx rstest run src/lab` and `pnpm --filter @wallarm-org/design-system typecheck` in `packages/design-system`.

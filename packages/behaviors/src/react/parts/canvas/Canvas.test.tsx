@@ -5,7 +5,7 @@
 import { Profiler } from 'react';
 
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import type { Viewport, ViewportReason } from '../../../behaviors/canvas/viewport';
 import type { MovePoint } from '../../../behaviors/moving-and-resizing/move';
@@ -155,7 +155,7 @@ function layOut() {
       return new DOMRect(x + left * zoom, y + top * zoom, 140 * zoom, 48 * zoom);
     };
     el.getBoundingClientRect = box;
-    for (const p of el.querySelectorAll<HTMLElement>('[data-slot=canvas-port]')) {
+    for (const p of within(el).queryAllByTestId('canvas--port')) {
       p.getBoundingClientRect = () => {
         const b = box();
         const zoom = view().zoom;
@@ -232,7 +232,7 @@ function mount(props: Props = {}) {
 describe('canvas primitive (UI SDK canvas.tsx)', () => {
   test('fits every node a frame after mounting, and paints nodes, edges and ports', () => {
     mount();
-    expect(world().style.transform).toBe('translate(266px,74px) scale(1)');
+    expect(world().style.transform).toBe('translate(266px, 74px) scale(1)');
     expect(at('search')).toEqual({ x: 176, y: 24 });
     expect(node('search').style.width).toBe('140px');
     expect(node('prompt')).toHaveAttribute('aria-description', 'Connected to search, to draft.');
@@ -266,7 +266,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
     });
     expect(view()).toEqual(before);
     act(() => screen.getByTestId('canvas--zoom-in').click());
-    expect(world().style.transform).toBe('translate(182.5px,40px) scale(1.25)');
+    expect(world().style.transform).toBe('translate(182.5px, 40px) scale(1.25)');
     expect(screen.getByTestId('canvas--zoom').textContent).toBe('125%');
     act(() => screen.getByTestId('canvas--zoom-out').click());
     act(() => screen.getByTestId('canvas--zoom-out').click());
@@ -275,7 +275,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
     expect(view().zoom).toBe(0.8);
     expect(screen.getByTestId('canvas--zoom').textContent).toBe('80%');
     act(() => screen.getByTestId('canvas--fit').click());
-    expect(world().style.transform).toBe('translate(266px,74px) scale(1)');
+    expect(world().style.transform).toBe('translate(266px, 74px) scale(1)');
     expect(screen.getByTestId('canvas--zoom-in')).toHaveAttribute('aria-label', 'Zoom in');
     expect(screen.getByTestId('canvas--fit')).toHaveAttribute('aria-label', 'Fit all nodes');
   });
@@ -283,7 +283,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
   test('a press on empty space pans and clears the selection; a click selects, Shift adds', () => {
     mount();
     drag(surface(), { x: 60, y: 30 }, { x: 100, y: 50 });
-    expect(world().style.transform).toBe('translate(306px,94px) scale(1)');
+    expect(world().style.transform).toBe('translate(306px, 94px) scale(1)');
     act(() => screen.getByTestId('canvas--fit').click());
     const prompt = center(node('prompt'));
     drag(node('prompt'), prompt, prompt);
@@ -463,7 +463,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
     key(node('draft'), '-');
     expect(view().zoom).toBe(0.8);
     key(node('draft'), '1');
-    expect(world().style.transform).toBe('translate(266px,74px) scale(1)');
+    expect(world().style.transform).toBe('translate(266px, 74px) scale(1)');
     act(() => node('search').focus());
     key(node('search'), 'c');
     expect(said.at(-1)).toBe(
@@ -544,12 +544,12 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
     });
     // A controlled viewport is not fitted on mount.
     expect(onViewportChange).not.toHaveBeenCalled();
-    expect(world().style.transform).toBe('translate(10px,20px) scale(2)');
+    expect(world().style.transform).toBe('translate(10px, 20px) scale(2)');
     expect(selected()).toEqual(['Reply']);
     expect(node('prompt')).toHaveAttribute('aria-description', 'Not connected.');
     act(() => screen.getByTestId('canvas--zoom-in').click());
     expect(onViewportChange.mock.calls[0]?.[0]).toEqual({ x: -137.5, y: -27.5, zoom: 2.5 });
-    expect(world().style.transform).toBe('translate(10px,20px) scale(2)');
+    expect(world().style.transform).toBe('translate(10px, 20px) scale(2)');
     key(node('reply'), 'Escape');
     expect(onSelectionChange).toHaveBeenLastCalledWith(
       [],
@@ -568,7 +568,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
         shown={[defined(edges[0], 'the first edge')]}
       />,
     );
-    expect(world().style.transform).toBe('translate(0px,0px) scale(1)');
+    expect(world().style.transform).toBe('translate(0px) scale(1)');
     expect(selected()).toEqual([]);
     expect(at('reply')).toEqual({ x: 0, y: 0 });
     expect(node('prompt')).toHaveAttribute('aria-description', 'Connected to search.');
@@ -584,7 +584,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
       onEdgesChange: cancel,
     });
     // Even the fit on mount.
-    expect(world().style.transform).toBe('translate(0px,0px) scale(1)');
+    expect(world().style.transform).toBe('translate(0px) scale(1)');
     act(() => screen.getByTestId('canvas--zoom-in').click());
     expect(view().zoom).toBe(1);
     act(() => node('draft').focus());
@@ -636,7 +636,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
             surface().dispatchEvent(pointer('pointermove', 60 + i * 5, 30));
           });
         }
-        expect(world().style.transform).toBe('translate(316px,74px) scale(1)');
+        expect(world().style.transform).toBe('translate(316px, 74px) scale(1)');
       },
       () => act(() => surface().dispatchEvent(pointer('pointerup', 110, 30))),
     );

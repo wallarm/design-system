@@ -103,6 +103,7 @@ const readEntries = () =>
  */
 function ConfirmDialog({ entry }: { entry: HostedConfirm }) {
   const question = confirmQuestion(entry.payload);
+  const agreeClass = agree[question.tone ?? 'default'];
   const handleOpenChangeComplete = (open: boolean) => {
     if (!open) entry.done();
   };
@@ -128,7 +129,7 @@ function ConfirmDialog({ entry }: { entry: HostedConfirm }) {
               <DialogClose className={cancel}>{question.cancelLabel ?? 'Cancel'}</DialogClose>
               <DialogClose
                 value='confirm'
-                className={agree[question.tone ?? 'default']}
+                className={agreeClass}
                 data-agent-human={question.requiresHuman ? question.title : undefined}
               >
                 {question.confirmLabel ?? 'Continue'}
@@ -203,7 +204,7 @@ export const ToastFromCode: StoryFn<typeof meta> = () => {
   const list = useSyncExternalStore(toasts.subscribe, toasts.toasts, toasts.toasts);
   const entries = useSyncExternalStore(overlays.subscribe, readEntries, readEntries);
   const handlePublish = () => {
-    publishRules();
+    void publishRules();
   };
   return (
     <div className={stage} data-testid='create-overlays-toast'>

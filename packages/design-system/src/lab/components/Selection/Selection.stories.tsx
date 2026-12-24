@@ -1,6 +1,6 @@
 // The DS Selection stories (components/Selection/Selection.stories.tsx) on the lab twin, for the
 // scenario tests; each one shows the DS story of the same name below it.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
@@ -659,25 +659,26 @@ export const BulkActions: StoryFn<typeof meta> = () => {
 
 /**
  * Emptying the list strands the ids that were selected, because the component keeps them on
- * purpose — the effect here is the cleanup pattern, dropping any id the list no longer has.
+ * purpose — the data-change handler drops any id the replacement list no longer has.
  */
 export const EmptyAndPartial: StoryFn<typeof meta> = () => {
   const [items, setItems] = useState<Cluster[]>(clusters);
-  const [selected, setSelected] = useState<string[]>(['1', 'ghost']);
+  const [selected, setSelected] = useState<string[]>(['1']);
 
-  // Demonstrate cleanup pattern: drop ids that no longer exist in items.
-  useEffect(() => {
-    setSelected(prev => prev.filter(id => items.some(c => c.id === id)));
-  }, [items]);
+  const replaceItems = (next: Cluster[]) => {
+    setItems(next);
+    setSelected(prev => prev.filter(id => next.some(c => c.id === id)));
+  };
   // DS: EmptyAndPartial (from components/Selection/Selection.stories.tsx)
   const [dsItems, setDsItems] = useState<Cluster[]>(clusters);
-  const [dsSelected, setDsSelected] = useState<string[]>(['1', 'ghost']);
-  useEffect(() => {
-    setDsSelected(prev => prev.filter(id => dsItems.some(c => c.id === id)));
-  }, [dsItems]);
-  const handleDsItems = () => setDsItems([]);
-  const handleDsItems2 = () => setDsItems(clusters);
-  const handleDsClick = () => onDelete(dsSelected);
+  const [dsSelected, setDsSelected] = useState<string[]>(['1']);
+  const dsReplaceItems = (next: Cluster[]) => {
+    setDsItems(next);
+    setDsSelected(prev => prev.filter(id => next.some(c => c.id === id)));
+  };
+  const handleDsClick = () => dsReplaceItems([]);
+  const handleDsClick2 = () => dsReplaceItems(clusters);
+  const handleDsClick3 = () => onDelete(dsSelected);
 
   return (
     <div className='flex flex-col items-start gap-32'>
@@ -685,10 +686,10 @@ export const EmptyAndPartial: StoryFn<typeof meta> = () => {
         <p className={label}>Lab</p>
         <VStack gap={16}>
           <HStack gap={8}>
-            <Button onClick={() => setItems([])} variant='outline'>
+            <Button onClick={() => replaceItems([])} variant='outline'>
               Clear items
             </Button>
-            <Button onClick={() => setItems(clusters)} variant='outline'>
+            <Button onClick={() => replaceItems(clusters)} variant='outline'>
               Restore items
             </Button>
           </HStack>
@@ -738,10 +739,10 @@ export const EmptyAndPartial: StoryFn<typeof meta> = () => {
         <p className={label}>DS</p>
         <DS.VStack gap={16}>
           <DS.HStack gap={8}>
-            <DS.Button onClick={handleDsItems} variant='outline'>
+            <DS.Button onClick={handleDsClick} variant='outline'>
               Clear items
             </DS.Button>
-            <DS.Button onClick={handleDsItems2} variant='outline'>
+            <DS.Button onClick={handleDsClick2} variant='outline'>
               Restore items
             </DS.Button>
           </DS.HStack>
@@ -778,7 +779,7 @@ export const EmptyAndPartial: StoryFn<typeof meta> = () => {
               )}
             </DS.VStack>
             <DS.SelectionBulkBar>
-              <DS.Button color='brand' onClick={handleDsClick}>
+              <DS.Button color='brand' onClick={handleDsClick3}>
                 <Trash2 /> Delete
               </DS.Button>
             </DS.SelectionBulkBar>

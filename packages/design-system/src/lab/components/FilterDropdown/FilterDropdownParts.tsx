@@ -81,6 +81,7 @@ const noIcon = () => null;
  */
 export const FilterDropdownTrigger: FC<FilterDropdownTriggerProps> = ({
   children,
+  // oxlint-disable-next-line typescript/unbound-method -- a plain callback that never reads `this`; the method signature only lets a callback typed for a narrower item fit, as DS accepts
   renderIcon,
   ...props
 }) => {

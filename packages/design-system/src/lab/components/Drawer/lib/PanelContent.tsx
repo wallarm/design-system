@@ -37,8 +37,8 @@ export const panelContentClasses = cn(
   '[&_[data-slot=drawer-body]:has([data-slot=scroll-area-viewport][data-overflow-y]:not([data-at-bottom]))]:border-b-border-primary-light',
 
   // No top border when Tabs are in or right after the header
-  '[&:has([data-slot=drawer-header] [data-scope=tabs])_[data-slot=drawer-body]]:border-t-0',
-  '[&:has([data-slot=drawer-header] [data-slot=tabs-list])_[data-slot=drawer-body]]:border-t-0',
+  '[&:has([data-slot=drawer-header]_[data-scope=tabs])_[data-slot=drawer-body]]:border-t-0',
+  '[&:has([data-slot=drawer-header]_[data-slot=tabs-list])_[data-slot=drawer-body]]:border-t-0',
   '[&:has([data-slot=drawer-header]+[data-scope=tabs])_[data-slot=drawer-body]]:border-t-0',
   '[&:has([data-slot=drawer-header]+[data-slot=tabs-list])_[data-slot=drawer-body]]:border-t-0',
 

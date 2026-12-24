@@ -300,7 +300,6 @@ const labTree = (groups: LookGroup[]) => (
   <div>
     {groups.map(({ items, ...look }, g) => (
       <ToggleGroup
-        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed table
         key={g}
         aria-label={`Group ${g}`}
         multiple
@@ -308,7 +307,6 @@ const labTree = (groups: LookGroup[]) => (
         {...look}
       >
         {items.map(({ label, pressed: _pressed, ...item }, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed table
           <ToggleGroupItem key={i} value={String(i)} {...item}>
             {label}
           </ToggleGroupItem>
@@ -321,11 +319,9 @@ const labTree = (groups: LookGroup[]) => (
 const toggleButtonTree = (groups: LookGroup[]) => (
   <div>
     {groups.map(({ items, ...look }, g) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: a fixed table
       <div key={g}>
         {items.map(({ label, pressed = false, ...item }, i) => (
           <ToggleButton
-            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed table
             key={i}
             {...look}
             {...item}
@@ -346,6 +342,7 @@ const toggleButtonTree = (groups: LookGroup[]) => (
 // lookParity sees slotted elements only; an item's icons and loader spans have no data-slot.
 const inner = (tree: ReactElement) => {
   const { container, unmount } = render(tree);
+  // oxlint-disable-next-line wds/no-data-slot-locator -- every item of the lab and DS trees, which render no test ids; the slot is what both share
   const looks = [...container.querySelectorAll('[data-slot="toggle-group-item"]')].map(button =>
     [...button.querySelectorAll('*')]
       .map(el => `${el.tagName} ${[...el.classList].sort().join(' ')}`)

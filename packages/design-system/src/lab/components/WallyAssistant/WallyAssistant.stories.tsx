@@ -40,7 +40,6 @@ import {
   SelectPositioner,
 } from '../Select';
 import { Separator } from '../Separator';
-import { VStack } from '../Stack';
 import {
   type ChatAssistantMessage,
   type ChatContextItem,

@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -6,7 +6,6 @@ import { Button } from '../../../components/Button';
 import * as DSField from '../../../components/Field';
 import type { FileUploadProps as DsFileUploadProps } from '../../../components/FileUpload';
 import { formatFileSize } from '../../../components/FileUpload/lib';
-import { VStack } from '../../../components/Stack';
 import { Download } from '../../../icons';
 import * as DS from '../../../index';
 import { Field, FieldDescription, FieldError, FieldIndicator, FieldLabel } from '../Field';
@@ -607,7 +606,7 @@ export const LongFileName: Story = args => (
 
 export const FormSubmission: Story = args => {
   const [submitted, setSubmitted] = useState<string>('');
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const file = new FormData(event.currentTarget).get('artifact');
     setSubmitted(
@@ -617,7 +616,7 @@ export const FormSubmission: Story = args => {
   const handleValueChange = () => setSubmitted('');
   // DS: FormSubmission (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)}
   const [dsSubmitted, setDsSubmitted] = useState<string>('');
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const file = new FormData(event.currentTarget).get('artifact');
     setDsSubmitted(

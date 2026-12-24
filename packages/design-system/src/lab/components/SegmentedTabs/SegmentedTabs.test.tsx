@@ -479,13 +479,13 @@ describe('Look parity with components/SegmentedTabs', () => {
 
   it('the selected pill has the Ark indicator classes', () => {
     const { container: lab, unmount } = render(
-      <SegmentedTabs defaultValue='1'>
+      <SegmentedTabs defaultValue='1' data-testid='seg'>
         <SegmentedTabsList>
           <SegmentedTabsTrigger value='1'>One</SegmentedTabsTrigger>
         </SegmentedTabsList>
       </SegmentedTabs>,
     );
-    const labClass = lab.querySelector('[data-slot="tabs-indicator"]')?.className;
+    const labClass = lab.querySelector('[data-testid="seg--indicator"]')?.className;
     unmount();
     const { container: ark } = render(
       <ArkSegmentedTabs defaultValue='1'>
@@ -748,14 +748,12 @@ describe('Behavior', () => {
       Object.defineProperty(tab(`Tab ${key}`), 'offsetHeight', { value: 28 });
     }
     await userEvent.click(tab('Tab b'));
-    const pill = screen
-      .getByRole('tablist')
-      .querySelector<HTMLElement>('[data-slot="tabs-indicator"]');
+    const pill = screen.getByTestId('seg--indicator');
     expect(pill).not.toHaveAttribute('hidden');
-    expect(pill?.style.getPropertyValue('--left')).toBe('44px');
-    expect(pill?.style.getPropertyValue('--width')).toBe('50px');
-    expect(pill?.style.getPropertyValue('--height')).toBe('28px');
+    expect(pill.style.getPropertyValue('--left')).toBe('44px');
+    expect(pill.style.getPropertyValue('--width')).toBe('50px');
+    expect(pill.style.getPropertyValue('--height')).toBe('28px');
     await userEvent.click(tab('Tab c'));
-    expect(pill?.style.getPropertyValue('--left')).toBe('94px');
+    expect(pill.style.getPropertyValue('--left')).toBe('94px');
   });
 });

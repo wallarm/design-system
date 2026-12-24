@@ -2,7 +2,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { HStack, VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
-import { HTTP_METHODS, HttpMethod, type HttpMethodProps } from './index';
+import { HTTP_METHODS, HttpMethod } from './index';
 
 const DESCRIPTION = [
   'The lab HttpMethod above, the DS `HttpMethod` story below.',

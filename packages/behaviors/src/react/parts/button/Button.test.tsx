@@ -109,7 +109,7 @@ describe('pending announcement', () => {
       </Button>,
     );
     fireEvent.click(btn());
-    return { ...view, finish: () => act(() => finish()) };
+    return { ...view, finish: () => act(async () => finish()) };
   }
 
   it('says nothing before a second, then Loading once', async () => {
@@ -187,9 +187,9 @@ describe('Button (react)', () => {
     // Like Next.js's Link: it calls the onClick it was given, then reads React's event.
     function RouterLink({ onClick, ...props }: ComponentProps<'a'>) {
       return (
+        // oxlint-disable-next-line jsx-a11y/anchor-has-content, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router link, as Next.js's: its href and children come in through props
         <a
           {...props}
-          // biome-ignore lint/a11y/useValidAnchor: a router link, as Next.js's.
           onClick={event => {
             onClick?.(event);
             if (!event.defaultPrevented) navigations.push(props.href ?? '');
@@ -220,7 +220,7 @@ describe('Button (react)', () => {
   it('a disabled link without an href keeps its link role', () => {
     render(
       <Button disabled asChild>
-        {/* biome-ignore lint/a11y/useValidAnchor: the case is a disabled link with no href */}
+        {/* oxlint-disable-next-line jsx-a11y/anchor-is-valid -- the case is a disabled link with no href */}
         <a role='link' aria-disabled='true'>
           View order
         </a>
@@ -402,6 +402,7 @@ describe('Button (react)', () => {
   it('the handler gets React’s event, whose stopPropagation stops a row click', () => {
     const row = rs.fn();
     render(
+      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a row's click handler, which the case checks the button stops
       <div onClick={row}>
         <Button onClick={(event: MouseEvent<HTMLElement>) => event.stopPropagation()}>Save</Button>
       </div>,

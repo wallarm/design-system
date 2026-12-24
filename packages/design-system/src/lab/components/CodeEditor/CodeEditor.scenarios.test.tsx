@@ -195,7 +195,7 @@ describe('CodeEditor', () => {
     const user = userEvent.setup();
     // After setup, which puts its own clipboard on the navigator.
     const writeText = rs.fn((_text: string) => Promise.resolve());
-    rs.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    rs.stubGlobal('navigator', { clipboard: { writeText } });
     const { editor, view } = await renderEditing();
     caretToLineEnd(view, 2);
     type(view, '.test');

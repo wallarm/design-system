@@ -301,7 +301,7 @@ describe('Props', () => {
 
 // The markup before the lab Input joined the native field (Task 9): joining adds no attribute.
 const BEFORE_JOIN =
-  '<input data-testid="input" placeholder="Name" class="flex w-full px-12 rounded-8 border bg-component-input-bg font-sans text-sm text-text-primary placeholder:text-text-secondary placeholder:text-sm shadow-xs transition-[color,border,box-shadow] focus-visible:outline-none focus-visible:ring-3 disabled:aria-disabled:cursor-not-allowed disabled:aria-disabled:opacity-50 border-border-primary hover:not-disabled:border-component-border-input-hover focus-visible:not-disabled:border-border-strong-primary focus-visible:ring-focus-primary h-36 py-8" aria-invalid="false" aria-disabled="false" data-slot="input">';
+  '<input data-testid="input" placeholder="Name" class="flex w-full rounded-8 border bg-component-input-bg px-12 font-sans text-sm text-text-primary placeholder:text-text-secondary placeholder:text-sm shadow-xs transition-[color,border,box-shadow] focus-visible:ring-3 focus-visible:outline-none disabled:aria-disabled:cursor-not-allowed disabled:aria-disabled:opacity-50 border-border-primary hover:not-disabled:border-component-border-input-hover focus-visible:not-disabled:border-border-strong-primary focus-visible:ring-focus-primary h-36 py-8" aria-invalid="false" aria-disabled="false" data-slot="input">';
 
 // The attributes of an element, sorted, so markup compares whatever their order.
 const attributes = (html: string) => {

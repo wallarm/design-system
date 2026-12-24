@@ -333,7 +333,6 @@ function escapeTarget(doc: Document) {
     if (!(entry.options.dismissOnEscape?.() ?? true) && entry.preset === 'tooltip') continue;
     return entry;
   }
-  return;
 }
 
 // UI SDK `escapeTop`: with `from`, only when the key goes to that layer, as its own content hears

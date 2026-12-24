@@ -59,7 +59,7 @@ export const BuildLog: StoryFn<typeof meta> = () => {
         role='log'
         aria-label='Build output'
         data-testid='build-log'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys, as UI SDK's
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys, as UI SDK's
         tabIndex={0}
       >
         {lines.map(line => (
@@ -93,14 +93,16 @@ export const StreamingAnswer: StoryFn<typeof meta> = () => {
   const total = ANSWER.split(' ').length;
 
   // Stands in for a model's stream.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: restarts on each run
+  // `run` restarts it on each Ask.
   useEffect(() => {
-    setWords(0);
     const timer = setInterval(() => setWords(count => Math.min(count + 1, total)), 40);
     return () => clearInterval(timer);
   }, [run, total]);
 
-  const handleAgain = () => setRun(value => value + 1);
+  const handleAgain = () => {
+    setWords(0);
+    setRun(value => value + 1);
+  };
   const handleJump = () => scrollToBottom();
 
   return (
@@ -113,7 +115,7 @@ export const StreamingAnswer: StoryFn<typeof meta> = () => {
         ref={ref}
         role='log'
         aria-label='Answer'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys
         tabIndex={0}
       >
         <p>How do rule sets apply?</p>
@@ -165,7 +167,7 @@ export const StartAtTop: StoryFn<typeof meta> = () => {
         ref={ref}
         role='log'
         aria-label='Event feed'
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller takes focus for its keys
         tabIndex={0}
       >
         {events.map(event => (

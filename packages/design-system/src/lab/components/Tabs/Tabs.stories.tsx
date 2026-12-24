@@ -376,7 +376,7 @@ export const Scrollable: Story = () => (
       <div className='w-400'>
         <DS.Tabs defaultValue='1'>
           <DS.TabsList>
-            {new Array(20).fill(null).map((_, index) => {
+            {Array.from({ length: 20 }, (_, index) => {
               const key = index + 1;
               return (
                 <DS.TabsTrigger key={key} value={String(key)}>
@@ -385,7 +385,7 @@ export const Scrollable: Story = () => (
               );
             })}
           </DS.TabsList>
-          {new Array(20).fill(null).map((_, index) => {
+          {Array.from({ length: 20 }, (_, index) => {
             const key = index + 1;
             return (
               <DS.TabsContent key={key} value={String(key)}>

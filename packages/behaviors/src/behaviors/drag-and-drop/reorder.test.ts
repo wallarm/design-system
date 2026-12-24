@@ -139,6 +139,7 @@ function render(
         if (value === undefined) {
           el.removeAttribute(attr);
         } else {
+          // oxlint-disable-next-line typescript/no-base-to-string -- attribute values are text, numbers or booleans, set as React sets them
           el.setAttribute(attr, String(value));
         }
       }
@@ -418,12 +419,13 @@ describe('createReorder with the keyboard', () => {
   });
 
   test('a controlled list shows the dropped order until its new value arrives, without the old one between', async () => {
-    let instance: ReturnType<typeof render>['instance'] | undefined;
+    const late: { instance?: ReturnType<typeof render>['instance'] } = {};
     const rendered: string[][] = [];
     const onValueChange = (value: string[]) =>
-      queueMicrotask(() => defined(instance).setOptions({ value, onValueChange }));
+      queueMicrotask(() => defined(late.instance).setOptions({ value, onValueChange }));
     const view = render({ value: ['a', 'b', 'c', 'd'], onValueChange });
-    instance = view.instance;
+    const { instance } = view;
+    late.instance = instance;
     await tick();
     defined(view.els.get('a')).focus();
     view.press(' ');
@@ -634,16 +636,17 @@ describe('createReorder with the keyboard', () => {
   });
 
   test('a controlled list whose new value also drops an item lets go of the dropped one', async () => {
-    let instance: ReturnType<typeof render>['instance'] | undefined;
+    const late: { instance?: ReturnType<typeof render>['instance'] } = {};
     const onValueChange = (value: string[]) =>
       queueMicrotask(() =>
-        defined(instance).setOptions({
+        defined(late.instance).setOptions({
           value: value.filter(key => key !== 'd'),
           onValueChange,
         }),
       );
     const view = render({ value: ['a', 'b', 'c', 'd'], onValueChange });
-    instance = view.instance;
+    const { instance } = view;
+    late.instance = instance;
     await tick();
     defined(view.els.get('a')).focus();
     view.press(' ');

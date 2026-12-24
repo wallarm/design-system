@@ -175,7 +175,7 @@ function createViewport<
       return store.get()[options.key] ?? home;
     },
     /** A point on screen, like a pointer's `clientX` and `clientY`, in canvas units. */
-    toCanvas(clientX: number, clientY: number) {
+    toCanvas: (clientX: number, clientY: number) => {
       const { x, y, zoom } = api.get();
       const box = origin();
       return { x: (clientX - box.left - x) / zoom, y: (clientY - box.top - y) / zoom };
@@ -295,7 +295,7 @@ function createViewport<
       return dx || dy ? api.panBy(dx * zoom, dy * zoom, details) : false;
     },
     /** Pans with the wheel or a two finger scroll; zooms at the pointer with Ctrl or ⌘, and with a trackpad pinch, which browsers send as Ctrl. */
-    wheel(event: WheelEvent) {
+    wheel: (event: WheelEvent) => {
       const surface = options.surface();
       if (!surface) return;
       event.preventDefault();

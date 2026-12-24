@@ -104,7 +104,7 @@ export const sortableList = definePrimitive({
   slots: {
     root: {
       role: 'listbox',
-      attrs: (state, view) => ({
+      attrs: state => ({
         'aria-orientation': 'vertical',
         'aria-roledescription': 'sortable list',
         'aria-disabled': state.disabled || undefined,

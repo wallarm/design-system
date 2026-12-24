@@ -41,7 +41,9 @@ function Save({
       <button data-testid='save' {...props} type={type}>
         Save
       </button>
-      <output data-testid='state'>{pending ? 'pending' : String(error ?? 'idle')}</output>
+      <output data-testid='state'>
+        {pending ? 'pending' : typeof error === 'string' ? error : 'idle'}
+      </output>
     </>
   );
 }

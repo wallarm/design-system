@@ -28,7 +28,7 @@ export interface TimeDropdownOptions {
   /** The focused segment (kernel state), which carries the list's ARIA (OB-DI6). */
   focused: EditableType | null;
   /** The picked option's time; the caller builds the value (`pickedValue`). */
-  onPick(time: ISOTime): void;
+  onPick: (time: ISOTime) => void;
 }
 
 export interface TimeDropdownState {
@@ -45,9 +45,9 @@ export interface TimeDropdownState {
     ref(el: HTMLElement | null): (() => void) | undefined;
     onKeyDownCapture(event: KeyboardEvent<HTMLElement>): void;
   };
-  segmentAria(type: EditableType): ReturnType<TimeListApi['anchorAttrs']>;
+  segmentAria: (type: EditableType) => ReturnType<TimeListApi['anchorAttrs']>;
   options: TimeListOption[];
-  onMouseMove(): void;
+  onMouseMove: () => void;
 }
 
 const TIME_TYPES = new Set<EditableType>(['hour', 'minute', 'second', 'dayPeriod']);

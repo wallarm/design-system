@@ -3,7 +3,6 @@ import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
 
-import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
 import { SearchInput } from './index';
 

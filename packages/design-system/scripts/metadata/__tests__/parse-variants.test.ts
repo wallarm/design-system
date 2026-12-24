@@ -24,12 +24,12 @@ describe('parseVariantsForComponent', () => {
 
     const colorVariant = variants.find(v => v.name === 'color');
     expect(colorVariant).toBeDefined();
-    expect(colorVariant!.options).toContain('primary');
-    expect(colorVariant!.options).toContain('destructive');
-    expect(colorVariant!.options).toContain('info');
-    expect(colorVariant!.options).toContain('warning');
-    expect(colorVariant!.options).toContain('success');
-    expect(colorVariant!.defaultValue).toBe('primary');
+    expect(colorVariant?.options).toContain('primary');
+    expect(colorVariant?.options).toContain('destructive');
+    expect(colorVariant?.options).toContain('info');
+    expect(colorVariant?.options).toContain('warning');
+    expect(colorVariant?.options).toContain('success');
+    expect(colorVariant?.defaultValue).toBe('primary');
   });
 
   it('extracts Button variants from both files', () => {
@@ -42,13 +42,13 @@ describe('parseVariantsForComponent', () => {
     // From Button.tsx
     const variantProp = variants.find(v => v.name === 'variant');
     expect(variantProp).toBeDefined();
-    expect(variantProp!.options).toContain('primary');
-    expect(variantProp!.options).toContain('ghost');
+    expect(variantProp?.options).toContain('primary');
+    expect(variantProp?.options).toContain('ghost');
 
     const colorProp = variants.find(v => v.name === 'color');
     expect(colorProp).toBeDefined();
-    expect(colorProp!.options).toContain('brand');
-    expect(colorProp!.options).toContain('destructive');
+    expect(colorProp?.options).toContain('brand');
+    expect(colorProp?.options).toContain('destructive');
   });
 
   it('extracts ButtonBase variants from classes.ts', () => {
@@ -60,9 +60,9 @@ describe('parseVariantsForComponent', () => {
 
     const sizeVariant = variants.find(v => v.name === 'size');
     expect(sizeVariant).toBeDefined();
-    expect(sizeVariant!.options).toContain('small');
-    expect(sizeVariant!.options).toContain('medium');
-    expect(sizeVariant!.options).toContain('large');
+    expect(sizeVariant?.options).toContain('small');
+    expect(sizeVariant?.options).toContain('medium');
+    expect(sizeVariant?.options).toContain('large');
   });
 
   it('reads the Badge color variant built from BadgeColorEnum', () => {
@@ -75,8 +75,8 @@ describe('parseVariantsForComponent', () => {
     const colorVariant = variants.find(v => v.name === 'color');
     expect(colorVariant).toBeDefined();
     // Built with Object.values(BadgeColorEnum).reduce(): the options are the enum's values.
-    expect(colorVariant!.options).toContain('slate');
-    expect(colorVariant!.options).toContain('w-orange');
+    expect(colorVariant?.options).toContain('slate');
+    expect(colorVariant?.options).toContain('w-orange');
   });
 
   it('returns empty array for components without CVA', () => {

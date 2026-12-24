@@ -118,7 +118,6 @@ export function CalendarWeekdays({ children, ...props }: CalendarWeekdaysProps) 
     <WeekdaysPart {...props}>
       <tr>
         {names.map((_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a column is its place; narrow names repeat (`T`)
           <Fragment key={index}>
             {children ? children(index) : <CalendarWeekday index={index} />}
           </Fragment>
@@ -159,6 +158,7 @@ export function CalendarWeeks({ children, ...props }: CalendarWeeksProps) {
         <WeekPart key={week[0]?.date}>
           {week.map(cell =>
             cell.hidden ? (
+              // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- an empty filler cell outside the month, not a control
               <td key={cell.date} />
             ) : (
               <Fragment key={cell.date}>

@@ -6,7 +6,7 @@
 import {
   Activity,
   type ComponentProps,
-  type FormEvent,
+  type SubmitEvent,
   type KeyboardEvent,
   type MouseEvent,
   StrictMode,
@@ -650,7 +650,7 @@ describe('Tabs primitive', () => {
   });
 
   it('triggers are type=button: pressing one inside a form does not submit it', async () => {
-    const onSubmit = rs.fn((event: FormEvent) => event.preventDefault());
+    const onSubmit = rs.fn((event: SubmitEvent) => event.preventDefault());
     render(
       <form onSubmit={onSubmit}>
         <Fixture />

@@ -386,7 +386,7 @@ function tokenInputApi(ctx: PrimitiveContext<TokenInputOptions, TokenInputState>
     return !isDisabled(state) && !state.readOnly;
   };
   const emit = (event: EditorChange) => {
-    for (const listener of [...listeners]) listener(event);
+    for (const listener of Array.from(listeners)) listener(event);
   };
 
   // Says what happened to tokens, a moment later and joined, so several changes at once are one message.

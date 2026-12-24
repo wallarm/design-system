@@ -47,11 +47,13 @@ function titlesIn(file: ts.SourceFile): string[] {
     if (isCallOf(node, 'test')) {
       const [title] = node.arguments;
       if (title && !takesScreenshot(node)) {
-        titles.push(
-          ts.isTemplateExpression(title)
-            ? [title.head.text, ...title.templateSpans.map(span => span.literal.text)].join('*')
-            : (title as ts.StringLiteralLike).text,
-        );
+        if (ts.isTemplateExpression(title)) {
+          titles.push(
+            [title.head.text, ...title.templateSpans.map(span => span.literal.text)].join('*'),
+          );
+        } else if (ts.isStringLiteralLike(title)) {
+          titles.push(title.text);
+        }
       }
       return;
     }

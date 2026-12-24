@@ -542,7 +542,7 @@ describe('createParts events', () => {
       <>
         <Link href='#a'>plain</Link>
         <Link asChild>
-          {/* biome-ignore lint/a11y/noRedundantRoles: an explicit link role is the case under test */}
+          {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- an explicit link role is the case under test */}
           <a href='#b' role='link'>
             explicit
           </a>

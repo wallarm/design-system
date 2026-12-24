@@ -21,16 +21,17 @@ const card = cn(
 
 /** Press Show: the notice closes after 4 seconds. Rest the pointer on it and it waits; move away and it counts down the time it had left. */
 export const ClosesOnItsOwn: StoryFn = () => {
-  const [open, setOpen] = useState(false);
+  // The notice is open while its countdown exists; the countdown closes it by clearing itself.
   const [countdown, setCountdown] = useState<ReturnType<typeof createCountdown> | null>(null);
+  const open = countdown !== null;
   useEffect(() => {
-    if (!open) return;
-    const next = createCountdown(4000, () => setOpen(false));
-    setCountdown(next);
-    next.run();
-    return () => next.stop();
-  }, [open]);
-  const show = () => setOpen(true);
+    if (!countdown) return;
+    countdown.run();
+    return () => countdown.stop();
+  }, [countdown]);
+  const show = () => {
+    if (!open) setCountdown(createCountdown(4000, () => setCountdown(null)));
+  };
   const pause = () => countdown?.stop();
   const resume = () => countdown?.run();
   return (

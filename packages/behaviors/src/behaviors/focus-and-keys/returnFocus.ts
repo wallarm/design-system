@@ -19,7 +19,7 @@ import { tabbables } from './tabbable';
 /** @experimental */
 export interface ReturnFocusOptions {
   /** What opened it. */
-  trigger(): HTMLElement | null | undefined;
+  trigger: () => HTMLElement | null | undefined;
   /** Its content, while bound. Focus never returns inside it. */
   content(): HTMLElement | null | undefined;
   /** Where focus goes first, when given. */
@@ -41,7 +41,7 @@ export interface ReturnFocus {
   /** Where focus would go now. */
   target(): HTMLElement | undefined;
   /** Gives focus back; false when nothing took it. */
-  restore(options?: { focusVisible?: boolean }): boolean;
+  restore: (options?: { focusVisible?: boolean }) => boolean;
 }
 
 type Take = (target: HTMLElement) => boolean;
@@ -70,7 +70,6 @@ function firstUsable(candidates: (() => HTMLElement | null | undefined)[], usabl
       return value;
     }
   }
-  return;
 }
 
 const usable = (el: Element) =>
@@ -207,7 +206,6 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
         return found;
       }
     }
-    return;
   }
 
   // Whether focus rests on nothing a person can use: the body, the content it

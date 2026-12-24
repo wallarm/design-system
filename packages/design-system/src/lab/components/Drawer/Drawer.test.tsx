@@ -96,7 +96,6 @@ import {
   DrawerContent,
   DrawerDescription,
   DrawerFooter,
-  DrawerFooterControls,
   DrawerHeader,
   DrawerResizeHandle,
   DrawerTitle,

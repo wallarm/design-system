@@ -2,7 +2,7 @@
 // The `toggle` cases of packages/core/test/toggle.test.ts and the toggle half of
 // packages/react/test/toggle-ssr.test.tsx, on React parts; the tooltip composition, the icon and
 // the rest are ours.
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -112,7 +112,7 @@ describe('Toggle primitive (ours)', () => {
   afterEach(() => offPage.clear());
 
   it('Enter and Space toggle it; it never submits a form', async () => {
-    const onSubmit = rs.fn((event: FormEvent) => event.preventDefault());
+    const onSubmit = rs.fn((event: SubmitEvent) => event.preventDefault());
     render(
       <form onSubmit={onSubmit}>
         <Root>Wrap</Root>
@@ -227,6 +227,7 @@ describe('Toggle primitive (ours)', () => {
   it('asChild renders the consumer element with toggle semantics; type stays on buttons only', async () => {
     render(
       <Root asChild aria-label='Star'>
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- named by the Root's aria-label, which asChild merges onto the span */}
         <span role='button' tabIndex={0} data-testid='star' />
       </Root>,
     );

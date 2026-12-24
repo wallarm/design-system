@@ -52,9 +52,7 @@ function Box(props: ComponentProps<typeof Checkbox.Root>) {
 
 const noItems = () => [];
 
-function ignore() {
-  return;
-}
+function ignore() {}
 
 function Owned() {
   const [checked, setChecked] = useState(false);

@@ -418,7 +418,6 @@ export function startFields(today: ISODate, format: Shape): Fields {
 }
 
 /** The value the fields make, or `null` while any segment shown is empty or the date isn't real. */
-// biome-ignore lint/suspicious/noShadowRestrictedNames: the UI SDK name, kept per R180; a module export, never a member
 export function valueOf(fields: Fields, format: Shape): string | null {
   const types = typesOf(format);
   if (types.some(type => fields[type] === null)) return null;

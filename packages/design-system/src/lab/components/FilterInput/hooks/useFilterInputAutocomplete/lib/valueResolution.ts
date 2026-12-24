@@ -1,9 +1,5 @@
 import { MIN_DATE_STRING_LENGTH } from '../../../../../../components/FilterInput/FilterInputMenu/FilterInputDateValueMenu/constants';
-import type {
-  Condition,
-  FieldMetadata,
-  FilterOperator,
-} from '../../../../../../components/FilterInput/types';
+import type { Condition, FieldMetadata } from '../../../../../../components/FilterInput/types';
 import {
   chipIdToConditionIndex,
   collectLeaves,

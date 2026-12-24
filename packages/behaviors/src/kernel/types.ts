@@ -4,9 +4,9 @@ import type { Part } from './watchers';
 
 /** @stable */
 export interface Store<S> {
-  get(): S;
+  get: () => S;
   set(patch: Partial<S>): void;
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 /**
@@ -84,7 +84,7 @@ export interface PrimitiveContext<O, S> {
   name: string;
   store: Store<S>;
   /** Committed options; attrs needing this render's value should read synced store state. */
-  options(): O;
+  options: () => O;
   /** The state keys an option of the same name controls (when defined). */
   controlled: readonly string[];
   /**
@@ -130,7 +130,7 @@ export interface SlotView<A, P = Record<string, unknown>> {
    * The id of a part: `view.id(slot, key)`. Build every id a slot renders or references through it,
    * so the root's `ids` option overrides all of them consistently.
    */
-  id(slot: string, key?: string): string;
+  id: (slot: string, key?: string) => string;
   key: string | undefined;
   /** The part's props (typed by the slot's `props` declaration when it has one). */
   props: P;

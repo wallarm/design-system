@@ -13,15 +13,11 @@ import type { Equals } from '../../testing/typeEquals';
 import * as LabIndex from './index';
 import {
   Page,
-  PageActions,
   PageContent,
-  PageDescription,
   PageHeader,
-  PageHeaderGroup,
   PageHostProvider,
   type PageProps,
   PageTitle,
-  PageToolbar,
 } from './index';
 import * as Stories from './Page.stories';
 

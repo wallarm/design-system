@@ -6,18 +6,22 @@ import { ignoredKey, isEditing } from './events';
 
 const enter = (init: KeyboardEventInit = {}) =>
   new KeyboardEvent('keydown', { key: 'Enter', ...init });
+// Safari's last Enter of a composition is told apart only by keyCode 229, which `isComposing` reads.
+const enterCoded = (keyCode: number, type = 'keydown') =>
+  // oxlint-disable-next-line typescript/no-deprecated -- keyCode is the case under test
+  new KeyboardEvent(type, { key: 'Enter', keyCode });
 
 describe('isComposing', () => {
   test("an Enter during composition, and Safari's last one, belong to the input method", () => {
     expect(isComposing(enter({ isComposing: true }))).toBe(true);
-    expect(isComposing(enter({ keyCode: 229 }))).toBe(true);
+    expect(isComposing(enterCoded(229))).toBe(true);
     expect(isComposing(enter())).toBe(false);
-    expect(isComposing(enter({ keyCode: 13 }))).toBe(false);
+    expect(isComposing(enterCoded(13))).toBe(false);
   });
 
   test("reads React's events through nativeEvent", () => {
     expect(isComposing({ nativeEvent: enter({ isComposing: true }) })).toBe(true);
-    expect(isComposing({ nativeEvent: enter({ keyCode: 229 }) })).toBe(true);
+    expect(isComposing({ nativeEvent: enterCoded(229) })).toBe(true);
     expect(isComposing({ nativeEvent: enter() })).toBe(false);
   });
 
@@ -53,7 +57,7 @@ describe('isEditing', () => {
 describe('ignoredKey', () => {
   test("a composing key and autofill's keyless keydown are ignored; other events are not", () => {
     expect(ignoredKey(enter({ isComposing: true }))).toBe(true);
-    expect(ignoredKey(new KeyboardEvent('keyup', { key: 'Enter', keyCode: 229 }))).toBe(true);
+    expect(ignoredKey(enterCoded(229, 'keyup'))).toBe(true);
     expect(ignoredKey(new Event('keydown'))).toBe(true);
     expect(ignoredKey(enter())).toBe(false);
     expect(ignoredKey(new InputEvent('input', { isComposing: true }))).toBe(false);

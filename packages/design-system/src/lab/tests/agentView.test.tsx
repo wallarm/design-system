@@ -21,7 +21,9 @@ window.matchMedia ??= (query: string): MediaQueryList => ({
   onchange: null,
   addEventListener: () => undefined,
   removeEventListener: () => undefined,
+  // oxlint-disable-next-line typescript/no-deprecated -- MediaQueryList still declares the legacy pair, so the stub must have it
   addListener: () => undefined,
+  // oxlint-disable-next-line typescript/no-deprecated -- MediaQueryList still declares the legacy pair, so the stub must have it
   removeListener: () => undefined,
   dispatchEvent: () => false,
 });

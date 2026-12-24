@@ -14,7 +14,7 @@ afterEach(() => {
 describe('InlineCodeSnippet', () => {
   it('Click copies when copyable, no copy when non-copyable', async () => {
     const writeText = rs.fn(() => Promise.resolve());
-    rs.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    rs.stubGlobal('navigator', { clipboard: { writeText } });
 
     renderStory(Stories.Default);
     await userEvent.click(screen.getByTestId('inline-code-copyable'));

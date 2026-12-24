@@ -37,6 +37,7 @@ describe('lookParity', () => {
       <div data-slot='tabs' className='flex gap-4' data-orientation='horizontal'>
         <button
           type='button'
+          role='tab'
           data-slot='tabs-trigger'
           data-testid='t--one'
           className='px-2 py-1'
@@ -47,6 +48,7 @@ describe('lookParity', () => {
         </button>
         <button
           type='button'
+          role='tab'
           data-slot='tabs-trigger'
           data-testid='t--two'
           className='px-2 py-1'
@@ -130,14 +132,20 @@ describe('lookParity', () => {
   it('names an Ark part without a data-slot after its scope and part, as the kernel names slots', async () => {
     const lab = (
       <div data-slot='tabs' className='relative'>
-        <button type='button' data-slot='tabs-trigger' className='px-2' />
+        <button type='button' aria-label='Tab' data-slot='tabs-trigger' className='px-2' />
       </div>
     );
     expect(
       await lookParity(
         lab,
         <div data-scope='tabs' data-part='root' className='relative'>
-          <button type='button' data-scope='tabs' data-part='trigger' className='px-2' />
+          <button
+            type='button'
+            aria-label='Tab'
+            data-scope='tabs'
+            data-part='trigger'
+            className='px-2'
+          />
         </div>,
       ),
     ).toBe('');
@@ -145,7 +153,13 @@ describe('lookParity', () => {
       await lookParity(
         lab,
         <div data-scope='tabs' data-part='root' className='relative'>
-          <button type='button' data-scope='tabs' data-part='trigger' className='px-4' />
+          <button
+            type='button'
+            aria-label='Tab'
+            data-scope='tabs'
+            data-part='trigger'
+            className='px-4'
+          />
         </div>,
       ),
     ).toMatch(/tabs-trigger:\n {2}lab: class="px-2"\n {2}ark: class="px-4"/);
@@ -195,18 +209,18 @@ describe('lookParity', () => {
   it('reads an Ark class selecting a part by [data-part=x] or data-[part=x] as the same selector on its data-slot', async () => {
     // The lab rewrites `[data-part=…]` selectors to the kernel's data-slot names (spec §5.6 rule 8).
     const ark = (
-      <label
+      <div
         data-scope='checkbox'
         data-part='root'
         className='*:data-[part=description]:col-start-2 [&_[data-part=root][data-state=checked]]:border [&:has([data-part=description])]:grid'
       >
         <p data-scope='checkbox' data-part='description' />
-      </label>
+      </div>
     );
     const lab = (classes: string) => (
-      <label data-slot='checkbox' className={classes}>
+      <div data-slot='checkbox' className={classes}>
         <p data-slot='checkbox-description' />
-      </label>
+      </div>
     );
     expect(
       await lookParity(
@@ -277,8 +291,8 @@ describe('lookParity', () => {
   });
 
   it('reads an Ark class as the lab class that draws it (classAliases), only on the Ark side', async () => {
-    const ark = <label data-slot='item' className='px-2 focus-visible:ring-3' />;
-    const lab = (cls: string) => <label data-slot='item' className={cls} />;
+    const ark = <div data-slot='item' className='px-2 focus-visible:ring-3' />;
+    const lab = (cls: string) => <div data-slot='item' className={cls} />;
     const classAliases = { 'focus-visible:ring-3': 'has-focus-visible:ring-3' };
     expect(await lookParity(lab('px-2 has-focus-visible:ring-3'), ark)).toMatch(/^item:/);
     expect(await lookParity(lab('px-2 has-focus-visible:ring-3'), ark, { classAliases })).toBe('');

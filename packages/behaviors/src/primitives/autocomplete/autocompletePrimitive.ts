@@ -644,7 +644,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
         if (open) {
           hide('focus-out', event);
         }
-        return;
+        break;
       default:
     }
   }

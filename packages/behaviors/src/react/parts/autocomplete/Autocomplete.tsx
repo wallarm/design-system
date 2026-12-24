@@ -62,7 +62,6 @@ export type AutocompleteParts<E extends AutocompleteElements> = Parts<
         {marked
           ? marked.segments.map((segment, index) =>
               segment.match ? (
-                // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional and never reorder
                 <mark key={index} data-matched=''>
                   {segment.text}
                 </mark>

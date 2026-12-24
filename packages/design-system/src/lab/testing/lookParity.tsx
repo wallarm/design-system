@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 
+import { rs } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 
 import { cn } from '../../utils/cn';
@@ -66,7 +67,8 @@ const slotOf = (el: Element): string | null => {
 const PART_CLASS = /^\[&_\[data-part=([\w-]+)\]\]:(.+)$/;
 const resolvePartClasses = (container: Element) => {
   for (const el of container.querySelectorAll('[class*="[data-part="]')) {
-    for (const token of [...el.classList]) {
+    // A copy: the loop removes tokens from the live list.
+    for (const token of Array.from(el.classList)) {
       const [, part, utility] = token.match(PART_CLASS) ?? [];
       if (!part || !utility) continue;
       el.classList.remove(token);
@@ -182,8 +184,13 @@ const collect = async (
     });
   }
   // Read first, then a frame before unmounting: an open Ark overlay sets up its dismissable layer
-  // a frame after it renders (Zag `whenNode`), and warns when its node is already gone.
-  await act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+  // a frame after it renders (Zag `whenNode`), and warns when its node is already gone. jsdom runs
+  // frames on its timer, so a suite on the fake clock (`setupOverlayTimers`) steps it instead.
+  await (rs.isFakeTimers()
+    ? act(async () => {
+        rs.advanceTimersToNextFrame();
+      })
+    : act(() => new Promise(resolve => requestAnimationFrame(resolve))));
   unmount();
   return looks;
 };

@@ -1,4 +1,4 @@
-import { type FormEvent, useLayoutEffect, useState } from 'react';
+import { type SubmitEvent, useLayoutEffect, useState } from 'react';
 
 import {
   type ListHighlightDetails,
@@ -430,9 +430,11 @@ export const Forms: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('nothing');
   const [regions, setRegions] = useState<string[]>(['ams']);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const fields = [...new FormData(event.currentTarget)].map(([key, value]) => `${key}=${value}`);
+    const fields = [...new FormData(event.currentTarget)].map(
+      ([key, value]) => `${key}=${typeof value === 'string' ? value : value.name}`,
+    );
     setSent(fields.join('&') || 'nothing');
   };
   const onRegionsChange = (next: string | string[] | null) =>

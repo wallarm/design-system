@@ -1,6 +1,7 @@
 import { isMultiSelectOperator } from '../../../../components/FilterInput/lib/operators';
 import type { FieldValueOption, FilterOperator } from '../../../../components/FilterInput/types';
-import { type ChipSegment, SEGMENT_VARIANT } from '../FilterInputField/FilterInputChip';
+import type { ChipSegment } from '../FilterInputField/FilterInputChip/FilterInputChip';
+import { SEGMENT_VARIANT } from '../FilterInputField/FilterInputChip/segmentVariant';
 
 /**
  * The substring the user is actively typing. For multi-select operators with

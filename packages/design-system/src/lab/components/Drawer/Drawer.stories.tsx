@@ -128,7 +128,7 @@ const ContentPlaceholder = ({
   height?: number;
 }) => (
   <div
-    className={`w-full rounded-12 bg-bg-surface-5 ${fillHeight ? 'min-h-0 flex-1' : ''}`}
+    className={DS.cn('w-full rounded-12 bg-bg-surface-5', fillHeight && 'min-h-0 flex-1')}
     style={height ? { height: `${height}px` } : fillHeight ? undefined : { height: '200px' }}
   />
 );

@@ -121,7 +121,7 @@ function sharedOf(view: Window | undefined) {
     supported: query.media !== 'not all',
     listeners,
     notify: () => {
-      for (const listener of [...listeners]) {
+      for (const listener of Array.from(listeners)) {
         listener();
       }
     },
@@ -187,7 +187,7 @@ function createColorScheme(options: ColorSchemeOptions = {}) {
 
   const notify = () => {
     const next = get();
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       listener(next);
     }
   };

@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import type { ButtonActionDetails } from '@wallarm-org/behaviors';
 import {
@@ -170,7 +170,7 @@ export const InForm: StoryFn<typeof meta> = () => {
   const [submitted, setSubmitted] = useState(0);
   const [locked, setLocked] = useState(false);
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     setSubmitted(count => count + 1);
   };

@@ -90,7 +90,8 @@ const callAttrsOf = (attrs: Node[]): CallAttr[] =>
     if (Node.isJsxSpreadAttribute(attr)) {
       return { kind: 'spread', expr: attr.getExpression().getText() };
     }
-    const a = attr as import('ts-morph').JsxAttribute;
+    if (!Node.isJsxAttribute(attr)) throw new Error(`not a JSX attribute: ${attr.getText()}`);
+    const a = attr;
     const init = a.getInitializer();
     const expr = !init
       ? 'true'
@@ -140,6 +141,71 @@ const callValue = (call: CallAttr[], name: string): string | undefined => {
 const project = new Project({ skipAddingFilesFromTsConfig: true, compilerOptions: { jsx: 1 } });
 const parse = (file: string, text = readFileSync(file, 'utf8')) =>
   project.createSourceFile(file, text, { overwrite: true });
+
+/**
+ * The lab has no hand memoization (React Compiler memoizes): a DS `useMemo` / `useCallback`
+ * statement is copied unwrapped. A `useMemo` block keeps its statements, its return becomes the
+ * value; a block with an inner `return` stays as it is.
+ */
+const unmemo = (statement: string): string => {
+  const sf = parse('/unmemo.tsx', statement);
+  const decl = sf.getVariableStatements()[0]?.getDeclarations()[0];
+  const init = decl?.getInitializer();
+  if (!decl || !init || !Node.isCallExpression(init)) return statement;
+  const [fn] = init.getArguments();
+  const callee = init.getExpression().getText();
+  const swap = (value: string) =>
+    statement.slice(0, init.getStart()) + value + statement.slice(init.getEnd());
+  if (callee === 'useCallback' && fn) return swap(fn.getText());
+  if (callee !== 'useMemo' || !fn || !Node.isArrowFunction(fn)) return statement;
+  const body = fn.getBody();
+  if (!Node.isBlock(body)) {
+    return swap((Node.isParenthesizedExpression(body) ? body.getExpression() : body).getText());
+  }
+  const lines = body.getStatements();
+  const last = lines.at(-1);
+  const value = last && Node.isReturnStatement(last) ? last.getExpression() : undefined;
+  const early = lines
+    .slice(0, -1)
+    .some(line => line.getDescendantsOfKind(SyntaxKind.ReturnStatement).length > 0);
+  if (!value || early) return statement;
+  const name = decl.getNameNode().getText();
+  const kept = lines.slice(0, -1);
+  // `const map = …; …; return map;` builds the value under a local name: build it under the
+  // outer one (`const grouped = …`), with no `const grouped = map;` after it.
+  const local = Node.isIdentifier(value) ? value.getText() : undefined;
+  const builds = kept.some(
+    line =>
+      Node.isVariableStatement(line) &&
+      line.getDeclarations().some(d => d.getNameNode().getText() === local),
+  );
+  if (local && builds && !decl.getTypeNode()) {
+    return kept
+      .map(line => {
+        let text = line.getText();
+        const ids = line
+          .getDescendantsOfKind(SyntaxKind.Identifier)
+          .filter(id => {
+            const parent = id.getParent();
+            const member =
+              (Node.isPropertyAccessExpression(parent) && parent.getNameNode() === id) ||
+              (Node.isPropertyAssignment(parent) && parent.getNameNode() === id);
+            return id.getText() === local && !member;
+          })
+          .map(id => id.getStart() - line.getStart())
+          .reverse();
+        for (const at of ids) text = text.slice(0, at) + name + text.slice(at + local.length);
+        return text;
+      })
+      .join('\n');
+  }
+  const type = decl.getTypeNode();
+  const kind = decl.getVariableStatement()?.getDeclarationKind() ?? 'const';
+  return [
+    ...kept.map(line => line.getText()),
+    `${kind} ${name}${type ? `: ${type.getText()}` : ''} = ${value.getText()};`,
+  ].join('\n');
+};
 
 const cap = (name: string) => name[0]?.toUpperCase() + name.slice(1);
 const dsName = (name: string) => {
@@ -299,8 +365,9 @@ const topDeclared = (fn: Fn): string[] => {
         for (const decl of statement.getDeclarations()) {
           names.push(...declaredNames(decl.getNameNode()));
         }
-      } else if (Node.isFunctionDeclaration(statement) && statement.getName()) {
-        names.push(statement.getName() as string);
+      } else if (Node.isFunctionDeclaration(statement)) {
+        const name = statement.getName();
+        if (name) names.push(name);
       }
     }
   }
@@ -344,7 +411,7 @@ const dsArgsOf = (file: SourceFile, story: string): CallAttr[] =>
         return [{ kind: 'attr', name: p.getName(), expr: p.getName(), node: p.getNameNode() }];
       }
       if (Node.isPropertyAssignment(p)) {
-        const value = p.getInitializer() as Node;
+        const value = p.getInitializerOrThrow();
         const name = p.getName().replace(/^['"]|['"]$/g, '');
         return [{ kind: 'attr', name, expr: value.getText(), node: value }];
       }
@@ -481,14 +548,14 @@ const half = (
         for (const name of declaredNames(decl.getNameNode())) dsTop.set(name, statement);
       }
     } else if (
-      (Node.isFunctionDeclaration(statement) ||
-        Node.isInterfaceDeclaration(statement) ||
-        Node.isTypeAliasDeclaration(statement) ||
-        Node.isClassDeclaration(statement) ||
-        Node.isEnumDeclaration(statement)) &&
-      statement.getName()
+      Node.isFunctionDeclaration(statement) ||
+      Node.isInterfaceDeclaration(statement) ||
+      Node.isTypeAliasDeclaration(statement) ||
+      Node.isClassDeclaration(statement) ||
+      Node.isEnumDeclaration(statement)
     ) {
-      dsTop.set(statement.getName() as string, statement);
+      const name = statement.getName();
+      if (name) dsTop.set(name, statement);
     }
   }
   const stories = new Set(
@@ -545,9 +612,8 @@ const half = (
       const then = s.getThenStatement();
       const only = Node.isBlock(then) ? then.getStatements() : [then];
       const ret = only.length === 1 ? only[0] : undefined;
-      return ret && Node.isReturnStatement(ret) && ret.getExpression()
-        ? { cond: s.getExpression(), value: unwrap(ret.getExpression() as Node) }
-        : undefined;
+      const value = ret && Node.isReturnStatement(ret) ? ret.getExpression() : undefined;
+      return value ? { cond: s.getExpression(), value: unwrap(value) } : undefined;
     };
     const plain = (s: Node) =>
       Node.isVariableStatement(s) ||
@@ -562,7 +628,7 @@ const half = (
     }
     statements = before.filter(plain);
     earlyReturns.push(...before.flatMap(st => earlyReturn(st) ?? []));
-    jsxNode = unwrap(last.getExpression() as Node);
+    jsxNode = unwrap(last.getExpressionOrThrow());
   } else {
     jsxNode = unwrap(body);
   }
@@ -658,8 +724,7 @@ const half = (
   const visiting = new Set<string>();
   const failures: string[] = [];
   /** A DS module-level declaration the half uses: copied (renamed on a clash) or inlined. */
-  const moduleDep = (name: string, usage: Identifier): string => {
-    const decl = dsTop.get(name) as Node;
+  const moduleDep = (name: string, decl: Node, usage: Identifier): string => {
     if (stories.has(name)) {
       failures.push(`${story} uses the story ${name}`);
       return name;
@@ -746,8 +811,9 @@ const half = (
       const out = rewriteImport(name);
       return out === name ? undefined : out;
     }
-    if (dsTop.has(name)) {
-      const out = moduleDep(name, id);
+    const decl = dsTop.get(name);
+    if (decl) {
+      const out = moduleDep(name, decl, id);
       return out === name ? undefined : out;
     }
     return undefined;
@@ -798,8 +864,9 @@ const half = (
   for (const id of fn.getDescendantsOfKind(SyntaxKind.Identifier)) {
     const name = id.getText();
     if (!isReference(id) || param?.getNameNode().containsRange(id.getPos(), id.getEnd())) continue;
-    if (picked.has(name)) {
-      const { prop, init } = picked.get(name) as { prop: string; init?: string };
+    const pick = picked.get(name);
+    if (pick) {
+      const { prop, init } = pick;
       let value = callValue(call, prop);
       if (value === undefined) return `${story} reads ${name}, which the call site may not pass`;
       if (value === 'undefined' && init) value = init;
@@ -822,7 +889,7 @@ const half = (
       Node.isParenthesizedExpression(top.getParent()) ||
       Node.isSatisfiesExpression(top.getParent())
     ) {
-      top = top.getParent() as Node;
+      top = top.getParentOrThrow();
     }
     const spread = top.getParent();
     if (Node.isJsxSpreadAttribute(spread)) {
@@ -839,7 +906,7 @@ const half = (
           : [];
       const later = new Set(
         attrs
-          .slice(attrs.indexOf(spread as never) + 1)
+          .slice(attrs.indexOf(spread) + 1)
           .flatMap(a => (Node.isJsxAttribute(a) ? [a.getNameNode().getText()] : [])),
       );
       const kept = restCall.filter(a => a.kind === 'spread' || !later.has(a.name));
@@ -902,7 +969,7 @@ const half = (
     edits.push({ start: arrow.getStart(), end: arrow.getEnd(), text: handler });
   }
 
-  const hoisted = statements.map(statement => rewrite(statement, true, argEdits));
+  const hoisted = statements.map(statement => unmemo(rewrite(statement, true, argEdits)));
   const fragment = Node.isJsxFragment(jsxNode) && !decorator && earlyReturns.length === 0;
   let jsx =
     Node.isJsxFragment(jsxNode) && fragment
@@ -1027,12 +1094,12 @@ const labContext = (
         for (const name of declaredNames(d.getNameNode())) decls.set(name, statement.getText());
       }
     } else if (
-      (Node.isFunctionDeclaration(statement) ||
-        Node.isInterfaceDeclaration(statement) ||
-        Node.isTypeAliasDeclaration(statement)) &&
-      statement.getName()
+      Node.isFunctionDeclaration(statement) ||
+      Node.isInterfaceDeclaration(statement) ||
+      Node.isTypeAliasDeclaration(statement)
     ) {
-      decls.set(statement.getName() as string, statement.getText());
+      const name = statement.getName();
+      if (name) decls.set(name, statement.getText());
     }
   }
   const moduleNames = new Set([...imports.keys(), ...decls.keys()].filter(n => !GENERATED.test(n)));
@@ -1129,7 +1196,8 @@ const wrapWithDs = (file: string, text: string): string => {
   }
   const exportDefault = sf.getExportAssignment(() => true) ?? sf.getVariableStatement('meta');
   const hasLabel = sf.getVariableDeclaration('label') !== undefined;
-  const at = (exportDefault as Node).getEnd();
+  if (!exportDefault) throw new Error('no default export and no meta');
+  const at = exportDefault.getEnd();
   edits.push({
     start: at,
     end: at,
@@ -1163,10 +1231,11 @@ export const convert = (file: string, only?: string) => {
       );
     });
     if (!ref) break;
-    const tag = ref.getTagNameNode() as Node;
+    const tag = ref.getTagNameNode();
     const alias = Node.isPropertyAccessExpression(tag) ? tag.getExpression().getText() : '';
     const storyName = Node.isPropertyAccessExpression(tag) ? tag.getName() : '';
-    const dsPath = aliases.get(alias) as string;
+    const dsPath = aliases.get(alias);
+    if (dsPath === undefined) throw new Error(`no stories module for ${alias}`);
     const fn = labStoryOf(ref);
     const key = `${storyOf(ref)}|${tag.getText()}`;
     const skip = (why: string) => {
@@ -1301,7 +1370,8 @@ export const convert = (file: string, only?: string) => {
     const inline = !statementMarker && markerTarget === ref ? jsxMarker : '';
     edits.push({ start: ref.getStart(), end: ref.getEnd(), text: inline + replacement });
     // The comparison's own stack is DS too.
-    const body = fn.getBody() as Node;
+    const body = fn.getBody();
+    if (!body) throw new Error(`${key}: the story has no body`);
     const last = Node.isBlock(body) ? body.getStatements().at(-1) : undefined;
     const root = unwrap(
       Node.isBlock(body)
@@ -1348,7 +1418,7 @@ export const convert = (file: string, only?: string) => {
     }
     const outer: Edit[] = [{ start: body.getStart(), end: body.getEnd(), text: bodyText }];
     if (result.decls.length > 0) {
-      const statement = fn.getFirstAncestorByKind(SyntaxKind.VariableStatement) as Node;
+      const statement = fn.getFirstAncestorByKindOrThrow(SyntaxKind.VariableStatement);
       const at = statement.getStart(true);
       outer.push({ start: at, end: at, text: `${result.decls.join('\n\n')}\n\n` });
     }
@@ -1404,7 +1474,10 @@ const addImports = (sf: SourceFile, imports: Import[]) => {
   }
 };
 
-/** Drops the stories namespace, its cast and the stack and `FC` imports once nothing uses them. */
+/**
+ * Drops the stories namespace, its cast and the stack, `FC`, `useMemo` and `useCallback` imports
+ * once nothing uses them.
+ */
 const cleanup = (file: string, text: string) => {
   const sf = parse(file, text);
   const used = (name: string, except: Node) =>
@@ -1427,7 +1500,7 @@ const cleanup = (file: string, text: string) => {
   for (const decl of sf.getImportDeclarations()) {
     for (const spec of decl.getNamedImports()) {
       const name = spec.getName();
-      if (/^([VH]Stack|FC)$/.test(name) && !used(name, decl)) spec.remove();
+      if (/^([VH]Stack|FC|useMemo|useCallback)$/.test(name) && !used(name, decl)) spec.remove();
     }
     if (
       decl.getNamedImports().length === 0 &&
@@ -1444,6 +1517,9 @@ const cleanup = (file: string, text: string) => {
 
 const normalize = (code: string) =>
   code
+    // Comments are not drift: a lint directive the lab adds over a DS line (`oxlint-disable-…`).
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
     // A cast the lab adds to a spread of its args (`{...(args as DS.AvatarProps)}`) is not drift.
     .replace(/\{\.\.\.\(([\w.]+) as [^)]*\)\}/g, '{...$1}')
     .replace(/\s+/g, '')
@@ -1528,7 +1604,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.met
       }
     }
     if (changed.length > 0) {
-      execFileSync('pnpm', ['exec', 'biome', 'check', '--write', ...changed], {
+      execFileSync('pnpm', ['exec', 'oxfmt', '--write', ...changed], {
         cwd: ROOT,
         stdio: 'inherit',
       });

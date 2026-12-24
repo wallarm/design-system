@@ -35,6 +35,7 @@ export const FieldLabel: FC<FieldLabelProps> = ({
       {own.children}
     </Slot>
   ) : (
+    // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- a plain label outside a Field: the consumer's htmlFor or wrapped control arrives in the spread props
     <label {...own} id={id} />
   );
 };

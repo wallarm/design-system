@@ -5,7 +5,6 @@ import { fn } from 'storybook/test';
 
 import { Field, FieldDescription, FieldLabel } from '../../../components/Field';
 import { NumericBadge } from '../../../components/NumericBadge';
-import { VStack } from '../../../components/Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/Tooltip';
 import {
   ChevronLeft,

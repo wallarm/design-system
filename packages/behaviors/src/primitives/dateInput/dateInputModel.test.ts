@@ -25,7 +25,6 @@ import {
   typeDigit,
   typePeriod,
   typesOf,
-  // biome-ignore lint/suspicious/noShadowRestrictedNames: the UI SDK name (see dateInputModel.ts)
   valueOf,
 } from './dateInputModel';
 

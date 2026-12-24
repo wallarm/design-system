@@ -3,7 +3,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
 import * as DS from '../../../index';
-import { Code, type CodeProps } from './index';
+import { Code } from './index';
 
 const DESCRIPTION = [
   'The lab Code above, the DS `Code` story below.',

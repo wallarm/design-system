@@ -74,9 +74,9 @@ if (typeof Element !== 'undefined') {
   Element.prototype.scrollBy = (() => {}) as Element['scrollBy'];
 
   // createAutoScroll reads what's under a dragging pointer and scrolls the window.
-  document.elementsFromPoint ??= () => [];
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op mock
-  window.scrollBy = (() => {}) as Window['scrollBy'];
+  if (!Reflect.has(document, 'elementsFromPoint')) document.elementsFromPoint = () => [];
+  // intentional no-op mock
+  window.scrollBy = () => {};
 }
 
 // Mock IntersectionObserver which is not implemented in jsdom

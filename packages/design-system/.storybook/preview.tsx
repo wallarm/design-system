@@ -203,6 +203,7 @@ const preview: Preview = {
   initialGlobals: {
     dateOrder: 'day-first',
     hourCycle: 'locale',
+    ...(isLab && { dir: 'ltr' }),
   },
   globalTypes: {
     dateOrder: {
@@ -234,7 +235,6 @@ const preview: Preview = {
       dir: {
         name: 'Direction',
         description: 'Text direction of the page',
-        defaultValue: 'ltr',
         toolbar: {
           icon: 'transfer',
           items: [

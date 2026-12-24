@@ -3,7 +3,7 @@
 // canvas primitive's tests). These pin what the lab component adds: the triads, the test-id
 // cascade, the edges it renders, and the control row (plain buttons, as UI SDK's).
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { type ChangeDetails, setAnnouncer } from '@wallarm-org/behaviors';
 
 import { defined } from '../../testing/dom';
@@ -93,7 +93,7 @@ function layOut() {
       return new DOMRect(x + left * zoom, y + top * zoom, 140 * zoom, 48 * zoom);
     };
     el.getBoundingClientRect = box;
-    for (const port of el.querySelectorAll<HTMLElement>('[data-slot=canvas-port]')) {
+    for (const port of within(el).queryAllByTestId('canvas--port')) {
       port.getBoundingClientRect = () => {
         const b = box();
         const left = port.dataset.side === 'left' ? b.left - 6 : b.right - 6;
@@ -193,7 +193,7 @@ describe('lab Canvas', () => {
 
   it('control row zooms and fits', () => {
     mount();
-    expect(world().style.transform).toBe('translate(266px,74px) scale(1)');
+    expect(world().style.transform).toBe('translate(266px, 74px) scale(1)');
     act(() => screen.getByTestId('canvas--zoom-in').click());
     expect(view()).toEqual({ x: 182.5, y: 40, zoom: 1.25 });
     expect(screen.getByTestId('canvas--zoom').textContent).toBe('125%');
@@ -258,7 +258,7 @@ describe('lab Canvas', () => {
     };
     const { rerender } = mount(props);
     expect(onViewportChange).not.toHaveBeenCalled();
-    expect(world().style.transform).toBe('translate(10px,20px) scale(2)');
+    expect(world().style.transform).toBe('translate(10px, 20px) scale(2)');
     expect(selected()).toEqual(['Reply']);
     expect(screen.queryAllByTestId('canvas--edge')).toHaveLength(0);
     act(() => screen.getByTestId('canvas--zoom-in').click());
@@ -289,7 +289,7 @@ describe('lab Canvas', () => {
         edges={[defined(edges[0], 'the first edge')]}
       />,
     );
-    expect(world().style.transform).toBe('translate(0px,0px) scale(1)');
+    expect(world().style.transform).toBe('translate(0px) scale(1)');
     expect(selected()).toEqual([]);
     expect(at('Reply')).toEqual({ x: 0, y: 0 });
     expect(screen.getAllByTestId('canvas--edge')).toHaveLength(1);
@@ -303,7 +303,7 @@ describe('lab Canvas', () => {
       onPositionsChange: cancel,
       onEdgesChange: cancel,
     });
-    expect(world().style.transform).toBe('translate(0px,0px) scale(1)');
+    expect(world().style.transform).toBe('translate(0px) scale(1)');
     act(() => screen.getByTestId('canvas--fit').click());
     expect(view().zoom).toBe(1);
     expect(view().x).toBe(0);

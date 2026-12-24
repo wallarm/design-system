@@ -21,6 +21,7 @@ const INITIAL = ['Alerts', 'Billing', 'Integrations', 'Members', 'Tokens'];
 export const DeleteRows: StoryFn = () => {
   const listRef = useRef<HTMLUListElement>(null);
   const [rows, setRows] = useState(INITIAL);
+  // oxlint-disable-next-line react/refs -- the ref is read in fallback, after a row is deleted, never during render
   const [recovery] = useState(() =>
     createFocusRecovery<{ index: number }>({
       fallback: lost => {

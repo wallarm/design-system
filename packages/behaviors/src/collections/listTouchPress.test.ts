@@ -62,7 +62,7 @@ describe.each(cases)('$name', ({ open, chosen }) => {
     const values: string[] = [];
     const view = open({
       onOpenChange: (_open, details) => reasons.push(details.reason),
-      onValueChange: (value, details) => values.push(`${value} ${details.reason}`),
+      onValueChange: (value, details) => values.push(`${String(value)} ${details.reason}`),
     });
     mounts.push(view);
     const input = defined(view.part('input'), 'input');

@@ -56,8 +56,8 @@ describe('Attribute pass-through', () => {
 
 describe('Rendering', () => {
   it('renders data-slot="textarea" on the root element', () => {
-    const { container } = render(<Textarea />);
-    expect(container.querySelector('[data-slot="textarea"]')).toBeInTheDocument();
+    render(<Textarea data-testid='textarea' />);
+    expect(screen.getByTestId('textarea').parentElement).toHaveAttribute('data-slot', 'textarea');
   });
 
   it('renders a native <textarea> element', () => {
@@ -71,10 +71,10 @@ describe('Rendering', () => {
   });
 
   it('renders standalone without children prop', () => {
-    const { container } = render(<Textarea />);
+    render(<Textarea data-testid='textarea' />);
 
-    expect(container.querySelector('[data-slot="textarea"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-slot="textarea-footer"]')).not.toBeInTheDocument();
+    expect(screen.getByTestId('textarea').parentElement).toHaveAttribute('data-slot', 'textarea');
+    expect(screen.queryByTestId('textarea--footer')).not.toBeInTheDocument();
   });
 
   it('draws the resize glyph only without auto-resize', () => {
@@ -296,7 +296,7 @@ describe('Props', () => {
 
 // The markup before the lab Textarea joined the native field (Task 9): joining adds no attribute.
 const BEFORE_JOIN =
-  '<div class="relative" data-slot="textarea"><textarea data-testid="textarea" placeholder="Note" aria-invalid="false" aria-disabled="false" class="flex w-full px-12 rounded-8 border bg-component-input-bg font-sans text-sm text-text-primary placeholder:text-text-secondary placeholder:text-sm shadow-xs transition-[color,border,box-shadow] focus-visible:outline-none focus-visible:ring-3 disabled:aria-disabled:cursor-not-allowed disabled:aria-disabled:opacity-50 border-border-primary hover:not-disabled:border-component-border-input-hover focus-visible:not-disabled:border-border-strong-primary focus-visible:ring-focus-primary h-36 py-8 [scrollbar-width:thin] min-h-[76px]"></textarea><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 12 12" class="icon-inherit w-12 h-12 absolute bottom-0 right-0 text-icon-secondary pointer-events-none"><path d="M6 8L8 6M8 3L3 8" stroke="currentColor" stroke-linecap="round"></path></svg></div>';
+  '<div class="relative" data-slot="textarea"><textarea data-testid="textarea" placeholder="Note" aria-invalid="false" aria-disabled="false" class="flex w-full rounded-8 border bg-component-input-bg px-12 font-sans text-sm text-text-primary placeholder:text-text-secondary placeholder:text-sm shadow-xs transition-[color,border,box-shadow] focus-visible:ring-3 focus-visible:outline-none disabled:aria-disabled:cursor-not-allowed disabled:aria-disabled:opacity-50 border-border-primary hover:not-disabled:border-component-border-input-hover focus-visible:not-disabled:border-border-strong-primary focus-visible:ring-focus-primary h-36 py-8 [scrollbar-width:thin] min-h-[76px]"></textarea><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 12 12" class="icon-inherit w-12 h-12 absolute bottom-0 right-0 text-icon-secondary pointer-events-none"><path d="M6 8L8 6M8 3L3 8" stroke="currentColor" stroke-linecap="round"></path></svg></div>';
 
 describe('agent bridge', () => {
   it('the textarea primitive joins, adding only its data-slot', () => {

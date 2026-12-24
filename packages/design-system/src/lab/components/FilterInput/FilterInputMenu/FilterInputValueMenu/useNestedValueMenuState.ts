@@ -165,6 +165,7 @@ export const useNestedValueMenuState = ({
     return () => {
       blurCommitRef.current = null;
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler memoizes `commitChecked` on its inputs
   }, [multiSelect, blurCommitRef, commitChecked]);
 
   // ---- check-state helpers --------------------------------------------------
@@ -209,6 +210,7 @@ export const useNestedValueMenuState = ({
     cancelClose();
     setOpenParentId(null);
   };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler memoizes `cancelClose` (it only reads closeTimerRef), so this is the unmount cleanup
   useEffect(() => () => cancelClose(), [cancelClose]);
 
   // ---- selection handlers ---------------------------------------------------

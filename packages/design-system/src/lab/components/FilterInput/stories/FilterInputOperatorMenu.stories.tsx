@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -65,14 +65,11 @@ export const StringType: StoryFn = () => {
     undefined,
   );
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = (operator: DS.FilterOperator) => {
@@ -162,14 +159,11 @@ export const IntegerType: StoryFn = () => {
     undefined,
   );
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = (operator: DS.FilterOperator) => {
@@ -259,14 +253,11 @@ export const FloatType: StoryFn = () => {
     undefined,
   );
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = (operator: DS.FilterOperator) => {
@@ -356,14 +347,11 @@ export const DateType: StoryFn = () => {
     undefined,
   );
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = (operator: DS.FilterOperator) => {
@@ -453,14 +441,11 @@ export const BooleanType: StoryFn = () => {
     undefined,
   );
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = (operator: DS.FilterOperator) => {
@@ -550,14 +535,11 @@ export const EnumType: StoryFn = () => {
     undefined,
   );
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = (operator: DS.FilterOperator) => {
@@ -647,14 +629,11 @@ export const Interactive: StoryFn = () => {
     undefined,
   );
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = (operator: DS.FilterOperator) => {
@@ -744,14 +723,11 @@ export const KeyboardNavigation: StoryFn = () => {
     undefined,
   );
   const dsTriggerRef = useRef<HTMLButtonElement>(null);
-  const dsPositioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
+  const dsPositioning = {
+    placement: 'bottom-start' as const,
+    gutter: 4,
+    getAnchorRect: () => dsTriggerRef.current?.getBoundingClientRect() ?? null,
+  };
   const handleDsTriggerClick = () => setDsOpen(isOpen => !isOpen);
   const handleDsEscape = () => setDsOpen(false);
   const handleDsSelect = (operator: DS.FilterOperator) => {

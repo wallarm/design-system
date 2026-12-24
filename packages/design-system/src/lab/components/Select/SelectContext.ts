@@ -11,7 +11,7 @@ interface SelectContextValue {
   /** The Select's `valueMode`: a `SelectFilterButton` reads a path as its segments. */
   valueMode?: 'leaf' | 'path';
   /** The item for a value: the collection's, else the one it had when picked (a search hid it). */
-  itemOf(value: string): SelectDataItem | undefined;
+  itemOf: (value: string) => SelectDataItem | undefined;
   /** This render's collection as the kernel's tree: the flat list's rows. */
   tree?: PathNode[];
   /** The collection's `useSelectSearch` state, if it is a search result. */

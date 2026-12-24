@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import type { DateRangeInputChangeDetails, DateRangeInputValue } from '@wallarm-org/behaviors';
 import {
@@ -22,7 +22,6 @@ const meta = {
 export default meta;
 
 const logChange = (value: DateRangeInputValue | null, details: DateRangeInputChangeDetails) => {
-  // biome-ignore lint/suspicious/noConsole: the story shows what the primitive emits
   console.info('onValueChange', value, details.reason, details.field);
 };
 
@@ -208,10 +207,14 @@ export const Disabled: StoryFn<typeof meta> = () => (
 export const Form: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('nothing yet');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const entries = [...new FormData(event.currentTarget)];
-    setSent(entries.map(([key, value]) => `${key}=${String(value)}`).join('&') || 'nothing');
+    setSent(
+      entries
+        .map(([key, value]) => `${key}=${typeof value === 'string' ? value : value.name}`)
+        .join('&') || 'nothing',
+    );
   };
 
   return (

@@ -4,7 +4,7 @@
 // look parity with the DS Basic, Multiple and WithSelectInput stories, the DS defaults, the plain
 // field props, the oracle bugs the lab fixes and checkPattern.
 
-import type { ComponentProps, FC, Ref } from 'react';
+import type { ComponentProps, Ref } from 'react';
 import { createRef, useState } from 'react';
 
 import { readFileSync } from 'node:fs';
@@ -2021,9 +2021,9 @@ const region = () => screen.getByRole('combobox', { name: 'Region' });
 const treeitem = (name: string) => screen.getByRole('treeitem', { name });
 const activeText = () => {
   const id = queryList()?.getAttribute('aria-activedescendant');
-  return id
-    ? document.getElementById(id)?.querySelector('[data-slot=select-item-text]')?.textContent
-    : null;
+  if (!id) return null;
+  // oxlint-disable-next-line wds/no-data-slot-locator -- the active row's text part renders no test id; its slot names it
+  return document.getElementById(id)?.querySelector('[data-slot=select-item-text]')?.textContent;
 };
 const openRegion = async (key = '{ArrowDown}') => {
   act(() => region().focus());
@@ -2075,7 +2075,9 @@ describe('Nested levels and Apply', () => {
       within(defined(panels()[1])).getByRole('treeitem', { name: 'Amsterdam' }),
     ).toBeInTheDocument();
     // A branch shows ›, a leaf the check slot.
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the chevron is a decorative icon with no test id; whether the row has it is the subject
     expect(treeitem('Europe').querySelector('[data-slot=select-level-chevron]')).not.toBe(null);
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the chevron is a decorative icon with no test id; whether the row has it is the subject
     expect(treeitem('Singapore').querySelector('[data-slot=select-level-chevron]')).toBe(null);
     await userEvent.keyboard('{ArrowDown}');
     await frame();
@@ -2121,12 +2123,15 @@ describe('Nested levels and Apply', () => {
     await user.type(input, 'st');
     expect(getList().querySelector('[aria-level]')).toBe(null);
     const rows = screen.getAllByRole('option');
+    // oxlint-disable-next-line wds/no-data-slot-locator -- a row's text part renders no test id; its slot names it
     expect(rows.map(row => row.querySelector('[data-slot=select-item-text]')?.textContent)).toEqual(
       ['Amsterdam', 'United States'],
     );
     // FilterCascade: the label, then where it sits (the ancestors joined with ' › '), no <mark>.
     expect(rows[0]).toHaveTextContent('AmsterdamEurope');
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the path is a decorative span with no test id; its slot names it
     expect(rows[0]?.querySelector('[data-slot=select-level-path]')?.textContent).toBe('Europe');
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the path is a decorative span with no test id; its slot names it
     expect(rows[1]?.querySelector('[data-slot=select-level-path]')).toBe(null);
     expect(rows[0]?.querySelector('mark')).toBe(null);
     // The search list is the top panel, with the field still in it and still focused.
@@ -2295,6 +2300,7 @@ describe('Nested levels and Apply', () => {
     render(<Nested apply multiple defaultValue={['virginia']} onValueChange={onValueChange} />);
     await openRegion();
     const box = (name: string) =>
+      // oxlint-disable-next-line wds/no-data-slot-locator -- the checkbox box is a decorative span with no test id; its slot names it
       treeitem(name).querySelector('[data-slot=select-level-checkbox] > div');
     // The footer sits in the top panel, as FilterCascade's sections.
     expect(
@@ -2318,6 +2324,7 @@ describe('Nested levels and Apply', () => {
     render(<Nested multiple defaultValue={['virginia']} onValueChange={onValueChange} />);
     await openRegion();
     const box = (name: string) =>
+      // oxlint-disable-next-line wds/no-data-slot-locator -- the checkbox box is a decorative span with no test id; its slot names it
       treeitem(name).querySelector('[data-slot=select-level-checkbox] > div');
     expect(treeitem('United States')).toHaveAttribute('data-state', 'indeterminate');
     expect(box('United States')).toHaveAttribute('data-state', 'indeterminate');
@@ -2517,6 +2524,7 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
     await userEvent.hover(await screen.findByText('Bravo'));
     // P5: the parent row has no description.
     const parent = await screen.findByRole('treeitem', { name: 'Deployment level' });
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the description is a decorative span with no test id; whether the row has it is the subject
     expect(parent.querySelector('[data-slot=select-level-description]')).toBe(null);
     await userEvent.click(parent);
     expect(onValueChange).toHaveBeenLastCalledWith(['bravo'], expect.anything());
@@ -2543,6 +2551,7 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
     await userEvent.hover(await screen.findByText('Echo'));
     const retry = await screen.findByRole('button', { name: 'Retry' });
     // FilterCascadeLevel's error row, under the parent row (R44); a plain button, not FC's submit.
+    // oxlint-disable-next-line wds/no-data-slot-locator -- the error row renders no test id here; its slot names it
     const row = retry.closest('[data-slot=select-level-error]');
     expect(row).toHaveTextContent('Couldn’t load');
     expect(row?.previousElementSibling).toBe(treeitem('Deployment level'));
@@ -2666,6 +2675,7 @@ const hoverBravo = async () => {
 
 const panelTexts = (panel: Element) =>
   [
+    // oxlint-disable-next-line wds/no-data-slot-locator -- a panel's group labels and row texts in order, which render no per-row test ids; their slots name them
     ...panel.querySelectorAll('[data-slot=select-level-group-label], [data-slot=select-item-text]'),
   ].map(el => el.textContent);
 
@@ -2820,6 +2830,7 @@ describe('FilterCascade parity: search', () => {
     const labels = () =>
       screen
         .getAllByRole('option')
+        // oxlint-disable-next-line wds/no-data-slot-locator -- a row's text part renders no test id; its slot names it
         .map(row => row.querySelector('[data-slot=select-item-text]')?.textContent);
     // Charlie is still loading; the other deployments were never opened.
     expect(labels()).toEqual(['Bravo api']);
@@ -3265,9 +3276,13 @@ const WHEN = [
   { value: 'any', label: 'Any time' },
 ];
 type Range = { from: string; to: string };
+const textField = (data: FormData, name: string) => {
+  const value = data.get(name);
+  return typeof value === 'string' ? value : '';
+};
 const toRange = (data: FormData): Range => ({
-  from: String(data.get('from')),
-  to: String(data.get('to')),
+  from: textField(data, 'from'),
+  to: textField(data, 'to'),
 });
 const isRange = (value: unknown): value is Range =>
   typeof value === 'object' &&
@@ -3335,6 +3350,7 @@ describe('Content level', () => {
         expect(level).toHaveAttribute('data-slot', 'select-content-level');
         expect(level).toHaveClass('w-320', 'p-8', 'gap-8');
         // The content row opens a level: it shows ›, as a branch.
+        // oxlint-disable-next-line wds/no-data-slot-locator -- the chevron is a decorative icon with no test id; whether the row has it is the subject
         expect(treeitem('Custom range').querySelector('[data-slot=select-level-chevron]')).not.toBe(
           null,
         );
@@ -3430,7 +3446,13 @@ const stubScroller = (el: HTMLElement) => {
   Object.defineProperties(el, {
     clientHeight: { configurable: true, get: () => 100 },
     clientWidth: { configurable: true, get: () => 300 },
-    scrollTop: { configurable: true, get: () => top, set: (value: number) => (top = value) },
+    scrollTop: {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        top = value;
+      },
+    },
     scrollTo: {
       configurable: true,
       value: (to: ScrollToOptions) => {
@@ -3691,7 +3713,7 @@ const groups = createListCollection({ items: GROUPS });
 
 function VirtualNested() {
   return (
-    <Select collection={groups} virtual>
+    <Select data-testid='group' collection={groups} virtual>
       <SelectButton aria-label='Group' />
       <SelectPositioner>
         <SelectLevels />
@@ -3771,9 +3793,9 @@ describe('The virtual prop (turnkey window)', () => {
     await frame();
     await userEvent.keyboard('{ArrowRight}');
     await frame();
-    const panel = ofType(
-      screen.getByRole('treeitem', { name: 'Group 0' }).closest('[data-slot=select-level-panel]'),
-      HTMLElement,
+    const groupRow = screen.getByRole('treeitem', { name: 'Group 0' });
+    const panel = defined(
+      screen.getAllByTestId('group--level').find(level => level.contains(groupRow)),
     );
     act(() => scrollTo(panel, 20000));
     expect(screen.queryByRole('treeitem', { name: 'Group 1' })).toBe(null);
@@ -4010,7 +4032,9 @@ describe('Paging (onLoadMore, status)', () => {
     render(<PagedLevels status='error' onLoadMore={onLoadMore} />);
     await openScope();
     const row = await screen.findByTestId('scope--load-error');
-    expect(row.closest('[data-slot=select-level-panel]')).toHaveAttribute('data-load-more');
+    expect(
+      screen.getAllByTestId('scope--level').find(level => level.contains(row)),
+    ).toHaveAttribute('data-load-more');
     // Its own id: a lazy level's error row keeps `--retry`.
     expect(within(row).getByRole('button', { name: 'Retry' })).toHaveAttribute(
       'data-testid',

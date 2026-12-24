@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import {
   SliderControl,
@@ -160,10 +160,12 @@ export const ReadOnlyAndInvalid: StoryFn<typeof meta> = () => (
 /** Press Submit: the form sends from=20&to=80, one hidden input per thumb. Move a thumb and press Reset: both go back. */
 export const InAForm: StoryFn<typeof meta> = () => {
   const [submitted, setSubmitted] = useState('');
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(
-      [...new FormData(event.currentTarget)].map(([name, value]) => `${name}=${value}`).join('&'),
+      [...new FormData(event.currentTarget)]
+        .map(([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`)
+        .join('&'),
     );
   };
   return (

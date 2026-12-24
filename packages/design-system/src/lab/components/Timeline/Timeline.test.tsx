@@ -222,7 +222,7 @@ describe('look parity with components/Timeline', () => {
   for (const name of ['Basic', 'WithContent', 'WithAgent', 'WithoutConnector'] as const) {
     it(name, async () => {
       const Ds = storyComponent(DsStories, name);
-      expect(await lookParity(labStory(LabStories[name]), <Ds />, opts)).toBe('');
+      expect(await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />, opts)).toBe('');
     });
   }
 });

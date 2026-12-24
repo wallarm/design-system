@@ -18,6 +18,7 @@ export const InlineEditTextarea: FC<InlineEditTextareaProps> = ({
     <Textarea
       {...props}
       data-testid={testId}
+      // oxlint-disable-next-line typescript/no-base-to-string -- the value is whatever the editors wrote; shown as String() reads it, as the DS twin
       value={value == null ? '' : String(value)}
       onChange={handleChange}
       invalid={invalid}

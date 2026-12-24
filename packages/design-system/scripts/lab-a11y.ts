@@ -110,10 +110,10 @@ const PATTERNS: Record<string, { pattern: Pattern; popup?: boolean; first?: stri
   TreeView: { pattern: 'tree' },
 };
 
-/** What runs in the page: `patternProblems`, which `checkPattern` throws. */
-type PatternPage = typeof globalThis & {
-  patternProblems(root: Element, pattern: Pattern): Promise<string[]>;
-};
+declare global {
+  /** What runs in the page once `checks` is in: `patternProblems`, which `checkPattern` throws. */
+  var patternProblems: ((root: Element, pattern: Pattern) => Promise<string[]>) | undefined;
+}
 
 /** The page's ARIA snapshot, without inert content, which Playwright reads and people can't. */
 async function snapshot(page: Page): Promise<string> {
@@ -184,10 +184,11 @@ async function main(only: string[]): Promise<number> {
   try {
     storybook = await openStorybook();
   } catch (error) {
-    process.stderr.write(`${(error as Error).message}\n`);
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     return 3;
   }
-  const { browser, url, index } = storybook;
+  const { browser, url } = storybook;
+  const index: StoryIndex = storybook.index;
   const asked = (twin: string) => !only.length || only.includes(twin);
   const pairs = storyPairs(index).filter(({ twin }) => asked(twin));
   const unknown = only.filter(twin => !pairs.some(pair => pair.twin === twin));
@@ -222,8 +223,9 @@ async function main(only: string[]): Promise<number> {
     // What the DS copy opens at once is in the body (Ark's portal); a lab story starts closed.
     if (hide.includes(DS_COPY)) {
       await page.evaluate(() => {
-        for (const el of document.querySelectorAll('body > [data-scope]'))
+        for (const el of document.querySelectorAll('body > [data-scope]')) {
           if (el.checkVisibility()) el.setAttribute('data-ds-popup', '');
+        }
       });
     }
     const styles = hide.map(selector => `${selector} { display: none !important; }`);
@@ -235,19 +237,29 @@ async function main(only: string[]): Promise<number> {
     return page;
   };
 
-  const keys = async (page: Page, root: string, twin: string) => {
-    const { pattern, first } = PATTERNS[twin]!;
+  const keys = async (
+    page: Page,
+    root: string,
+    { pattern, first }: { pattern: Pattern; first?: string },
+  ) => {
     const target = page.locator(first ? `${first}:visible` : root).first();
     if (!(await target.count())) return;
     await page.addScriptTag({ content: checks });
-    return target.evaluate(
-      (el, pattern) => (globalThis as PatternPage).patternProblems(el, pattern),
-      pattern,
-    );
+    return target.evaluate((el, pattern) => {
+      if (!globalThis.patternProblems) throw new Error('the pattern checks did not load');
+      return globalThis.patternProblems(el, pattern);
+    }, pattern);
+  };
+
+  /** The report row of a twin. */
+  const rowOf = (twin: string) => {
+    const row = rows.get(twin);
+    if (!row) throw new Error(`no report row for ${twin}`);
+    return row;
   };
 
   async function compare({ twin, story, lab: labId, ds: dsId }: StoryPair) {
-    const row = rows.get(twin)!;
+    const row = rowOf(twin);
     const loadBoth = () =>
       Promise.all([load(labId, [DS_COPY, TOASTER]), load(dsId, twin === 'Toast' ? [] : [TOASTER])]);
     let [lab, ds] = await loadBoth();
@@ -308,8 +320,8 @@ async function main(only: string[]): Promise<number> {
         [lab, ds] = await loadBoth();
       }
       const [problems, known] = await Promise.all([
-        keys(lab, '[data-testid=lab]', twin),
-        keys(ds, '#storybook-root', twin),
+        keys(lab, '[data-testid=lab]', pattern),
+        keys(ds, '#storybook-root', pattern),
       ]);
       if (!problems) return;
       row.keys++;
@@ -322,12 +334,12 @@ async function main(only: string[]): Promise<number> {
     }
   }
 
-  async function scenario(twin: string, title: string) {
+  async function scenario(twin: string, play: (typeof BROWSER_SCENARIOS)[string][string]) {
     const page = await browser.newPage();
     const goto = async (story: string) => {
       // `File.stories.tsx/Story` picks one of several story files sharing a story name.
       const [file, name_] = story.includes('.stories.') ? story.split('/') : [undefined, story];
-      const entry = Object.values((index as StoryIndex).entries).find(
+      const entry = Object.values(index.entries).find(
         ({ type, name, importPath }) =>
           type === 'story' &&
           name === name_ &&
@@ -338,8 +350,8 @@ async function main(only: string[]): Promise<number> {
       await openIn(page, entry.id, [DS_COPY, TOASTER]);
     };
     try {
-      await BROWSER_SCENARIOS[twin]![title]!({ page, expect, goto });
-      rows.get(twin)!.scenarios++;
+      await play({ page, expect, goto });
+      rowOf(twin).scenarios++;
     } finally {
       await page.close();
     }
@@ -371,14 +383,17 @@ async function main(only: string[]): Promise<number> {
       Object.entries(BROWSER_SCENARIOS)
         .filter(([twin]) => asked(twin))
         .flatMap(([twin, titles]) =>
-          Object.keys(titles).map(title => [`${twin}: ${title}`, () => scenario(twin, title)]),
+          Object.entries(titles).map(([title, play]) => [
+            `${twin}: ${title}`,
+            () => scenario(twin, play),
+          ]),
         ),
     );
   } finally {
     await browser.close();
   }
   for (const key of Object.keys(ACCEPTED)) {
-    if (asked(key.split('/')[0]!) && !used.has(key)) {
+    if (asked(key.split('/', 1)[0] ?? key) && !used.has(key)) {
       fail(key, 'no difference: remove it from accepted.ts');
     }
   }

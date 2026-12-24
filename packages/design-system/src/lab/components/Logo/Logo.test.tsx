@@ -18,7 +18,7 @@ const sizes = ['xs', 'sm', 'md', 'lg', 'xl', '2xl'] as const;
 
 describe('look parity with components/Logo', () => {
   for (const type of types) {
-    for (const color of colors)
+    for (const color of colors) {
       it(`${type}, ${color}`, async () => {
         expect(
           await lookParity(
@@ -27,6 +27,7 @@ describe('look parity with components/Logo', () => {
           ),
         ).toBe('');
       });
+    }
   }
 
   it.each(sizes)('size %s', async size => {

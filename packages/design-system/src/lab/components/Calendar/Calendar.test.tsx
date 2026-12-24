@@ -3,7 +3,7 @@
 // and P13 as jsdom tests, the named fixes (spec §4 calendar-api) and the public API; the footer
 // (DS Calendar.test.tsx:69-158 on Apply / Reset, P10), the inline mode and lookParity against the
 // DS stories. Presets and the input header are Task 14.
-import type { FC, MouseEventHandler, ReactNode, RefObject } from 'react';
+import { type FC, type MouseEventHandler, type ReactNode, type RefObject, useEffect } from 'react';
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -203,17 +203,16 @@ describe('Calendar.e2e.ts scenarios (by test id)', () => {
 describe('Structure', () => {
   it('one root div[data-slot=calendar] with data-state, data-empty, data-readonly; the trigger sits in the control', async () => {
     const { container, rerender } = render(<Single closeOnSelect={false} />);
-    const roots = container.querySelectorAll('[data-slot="calendar"]');
-    expect(roots).toHaveLength(1);
-    const root = ofType(roots[0], HTMLElement, 'root');
+    const control = ofType(trigger().parentElement, HTMLElement, 'control');
+    const root = ofType(control.parentElement, HTMLElement, 'root');
+    expect(root.parentElement).toBe(container);
+    expect(root).toHaveAttribute('data-slot', 'calendar');
     expect(root.tagName).toBe('DIV');
     expect(root).toHaveAttribute('data-state', 'closed');
     expect(root).toHaveAttribute('data-empty', '');
     expect(root).not.toHaveAttribute('data-readonly');
-    const control = ofType(trigger().parentElement, HTMLElement, 'control');
     expect(control.tagName).toBe('DIV');
     expect(control).toHaveAttribute('data-slot', 'calendar-control');
-    expect(control.parentElement).toBe(root);
     await open();
     expect(root).toHaveAttribute('data-state', 'open');
     rerender(<Single closeOnSelect={false} readOnly defaultValue='2026-07-01' />);
@@ -239,16 +238,21 @@ describe('Structure', () => {
   it('containerRef (lab-internal) is the content while open, else the root div', async () => {
     let container: RefObject<HTMLElement | null> | undefined;
     const Probe = () => {
-      container = useCalendarContext().containerRef;
+      const ref = useCalendarContext().containerRef;
+      useEffect(() => {
+        container = ref;
+      });
       return null;
     };
-    const { container: page } = render(<Single closeOnSelect={false} extra={<Probe />} />);
+    render(<Single closeOnSelect={false} extra={<Probe />} />);
+    // The root div holds the control, which holds the trigger.
+    const root = trigger().parentElement?.parentElement;
     // The probe sits in the content; read the ref once it has rendered there.
     await open();
     expect(container?.current).toBe(content());
     await user().keyboard('{Escape}');
     await frame();
-    expect(container?.current).toBe(page.querySelector('[data-slot="calendar"]'));
+    expect(container?.current).toBe(root);
   });
 
   it('the trigger keeps its own name: no "Open calendar" label', () => {
@@ -931,7 +935,10 @@ const hclear = (input = 'input') =>
     within(screen.getByTestId('hdr')).getAllByRole('button', { name: 'Clear' }),
     input === 'end-input',
   );
-const focusOn = (el: HTMLElement) => act(() => el.focus());
+const focusOn = (el: HTMLElement) =>
+  act(async () => {
+    el.focus();
+  });
 
 describe('Presets: DS pass-through, click resolution, handler composition (DS Calendar.test.tsx:69-158)', () => {
   const items = (onClick?: () => void) => (
@@ -1789,6 +1796,7 @@ describe('Public API (calendar-api)', () => {
       // changed (C10): ISO / tuple / name / function of today
       Equals<
         PresetConfig['value'],
+        // oxlint-disable-next-line typescript/no-redundant-type-constituents -- pins the documented union, named ranges included, as PresetConfig spells it
         string | [string, string] | DateRangePreset | ((today: string) => string | [string, string])
       >,
       Equals<CalendarPresetItemProps['value'], PresetConfig['value']>,

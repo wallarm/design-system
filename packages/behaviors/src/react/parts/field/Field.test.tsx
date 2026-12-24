@@ -1,11 +1,11 @@
-import { type ComponentProps, type Ref, useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { setComponentValidity } from '../../../behaviors/fields-and-forms/form';
-import { field, fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
+import { field } from '../../../primitives/field/fieldPrimitive';
 import { mount } from '../../../testing/mount';
 import { byTestId, ofType, query } from '../../../tests/dom';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
@@ -528,6 +528,7 @@ describe('UI SDK 64223f12 field fixes', () => {
     render(
       <Root>
         <Label>Office</Label>
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- labelled by the Field's Label, which the case checks */}
         <button type='button' data-testid='trigger' />
       </Root>,
     );
@@ -616,7 +617,7 @@ describe('Field around a Select', () => {
         <SelectParts.Root items={OPTIONS}>
           <SelectParts.Trigger data-testid='country' asChild={input}>
             {input ? (
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: a div host is focusable only by its author, as the lab SelectInput's.
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a div host is focusable only by its author, as the lab SelectInput's.
               <div tabIndex={0}>Pick</div>
             ) : (
               'Pick'
@@ -668,12 +669,9 @@ describe('Field around a Select', () => {
 describe('Field label activation', () => {
   function ClickField({
     as = 'div',
-    count,
+    onControlClick,
     ...props
-  }: ComponentProps<typeof Root> & { as?: 'div' | 'button'; count: { clicks: number } }) {
-    const onClick = () => {
-      count.clicks += 1;
-    };
+  }: ComponentProps<typeof Root> & { as?: 'div' | 'button'; onControlClick: () => void }) {
     const Control = as;
     return (
       <Root {...props}>
@@ -681,18 +679,22 @@ describe('Field label activation', () => {
           Plan <a href='#help'>help</a>
         </Label>
         <Control
+          // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- a bare combobox: the case presses its label, it has no popup
           role='combobox'
           aria-expanded={false}
           tabIndex={0}
           data-testid='control'
-          onClick={onClick}
+          onClick={onControlClick}
         />
       </Root>
     );
   }
   const setup = async (props: Partial<ComponentProps<typeof ClickField>> = {}) => {
     const count = { clicks: 0 };
-    render(<ClickField count={count} {...props} />);
+    const onControlClick = () => {
+      count.clicks += 1;
+    };
+    render(<ClickField onControlClick={onControlClick} {...props} />);
     await act(() => Promise.resolve());
     return { count, control: screen.getByTestId('control'), label: screen.getByText('Plan') };
   };
@@ -838,6 +840,7 @@ describe('UI SDK c0159a7b field', () => {
     function AutoFocused() {
       return (
         <Root data-testid='auto'>
+          {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the case checks an autofocused control marks its field */}
           <input autoFocus aria-label='Auto' />
         </Root>
       );

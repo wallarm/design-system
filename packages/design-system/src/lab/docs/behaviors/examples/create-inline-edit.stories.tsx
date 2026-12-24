@@ -49,7 +49,7 @@ export const Basic: StoryFn = () => {
         <li
           key={id}
           data-id={id}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: the item is what Enter or F2 starts editing, as in UI SDK's example
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the item is what Enter or F2 starts editing, as in UI SDK's example
           tabIndex={0}
           className={item}
           onKeyDown={handleKeyDown}

@@ -179,7 +179,7 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
         },
         parts: () => parts.values(),
         changed: (key, value, details) => {
-          for (const listener of [...changeListeners]) listener(key, value, details);
+          for (const listener of Array.from(changeListeners)) listener(key, value, details);
         },
       };
       // A form reset returns a native field to its default, so the two come together.
@@ -211,7 +211,7 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
           let source: ChangeSource | undefined;
           for (const read of syncedReaders) source = read(synced) ?? source;
           withCause(source ?? currentCause(), () => store.set(synced));
-          for (const listener of [...optionListeners]) listener();
+          for (const listener of Array.from(optionListeners)) listener();
         },
         connect() {
           if (cleanups) return;

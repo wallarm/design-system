@@ -87,7 +87,7 @@ describe('look parity with components/AppShell', () => {
   it.each(['Basic', 'Loading'] as const)('%s story', async name => {
     const DsStory = Ds[name];
     expect(
-      await lookParity(labStory(Stories[name], args), <DsStory {...args} />, {
+      await lookParity(labStory(Reflect.get(Stories, name), args), <DsStory {...args} />, {
         ignoreSlots: TRIGGERS,
         prepare: mounted,
       }),
@@ -126,7 +126,7 @@ describe('look parity with components/AppShell', () => {
   };
   it.each(['Basic', 'Loading'] as const)('%s story buttons', async name => {
     const DsStory = Ds[name];
-    const lab = render(labStory(Stories[name], args));
+    const lab = render(labStory(Reflect.get(Stories, name), args));
     const labButtons = await buttonClasses();
     lab.unmount();
     render(<DsStory {...args} />);

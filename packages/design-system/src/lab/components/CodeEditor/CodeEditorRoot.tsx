@@ -1,7 +1,7 @@
 // components/CodeEditor/CodeEditorRoot.tsx on the lab CodeSnippetFrame (a behaviors layer and focus trap
 // where DS has Zag's); only the imports change.
 import type { HTMLAttributes, ReactNode, Ref } from 'react';
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 import type { VariantProps } from 'class-variance-authority';
 
@@ -216,7 +216,6 @@ export const CodeEditorRoot = ({
     if (process.env.NODE_ENV === 'production') return;
     if (!documentIdWithoutValue || warnedDocumentId.current) return;
     warnedDocumentId.current = true;
-    // biome-ignore lint/suspicious/noConsole: dev-only authoring guard.
     console.warn(
       "[CodeEditor] `documentId` requires a controlled `value`: in uncontrolled mode a new document starts from the previous document's text.",
     );
@@ -244,99 +243,61 @@ export const CodeEditorRoot = ({
     onVisibleRowCountChange: rows => setEngineRows(rows),
   }));
 
-  const setHandle = useCallback((handle: EditorHandle | null) => {
+  // Stable for the editor's lifetime: CodeEditorContent's mount effect depends on it.
+  const [setHandle] = useState(() => (handle: EditorHandle | null) => {
     handleRef.current = handle;
     if (handle === null) setEngineRows(null);
-  }, []);
+  });
 
-  const setWrapLines = useCallback(
-    (wrap: boolean) => {
-      setWrapState(wrap);
-      latest.current.onWrapLinesChange?.(wrap);
-    },
-    [setWrapState],
-  );
+  const setWrapLines = (wrap: boolean) => {
+    setWrapState(wrap);
+    latest.current.onWrapLinesChange?.(wrap);
+  };
 
-  const getCode = useCallback(() => api.getValue(), [api]);
-  const notifyCopied = useCallback(() => latest.current.onCopy?.(api.getValue()), [api]);
+  const getCode = () => api.getValue();
+  const notifyCopied = () => latest.current.onCopy?.(api.getValue());
 
-  const lineCount = useMemo(() => countLines(value), [value]);
+  const lineCount = countLines(value);
   const hiddenLineCount = getHiddenLineCount(engineRows ?? lineCount, maxLines);
   const maxHeight = isClamped(hiddenLineCount, isExpanded)
     ? maxLines * ROW_HEIGHT + VERTICAL_PADDING
     : null;
   const resolvedSize: CodeSnippetSize = size ?? 'sm';
 
-  const frameValue = useMemo<CodeSnippetFrameContextValue>(
-    () => ({
-      size: resolvedSize,
-      getCode,
-      notifyCopied,
-      wrapLines,
-      setWrapLines,
-      isFullscreen,
-      setIsFullscreen,
-      maxLines,
-      isExpanded,
-      setIsExpanded,
-      hiddenLineCount,
-    }),
-    [
-      resolvedSize,
-      getCode,
-      notifyCopied,
-      wrapLines,
-      setWrapLines,
-      isFullscreen,
-      maxLines,
-      isExpanded,
-      hiddenLineCount,
-    ],
-  );
+  const frameValue: CodeSnippetFrameContextValue = {
+    size: resolvedSize,
+    getCode,
+    notifyCopied,
+    wrapLines,
+    setWrapLines,
+    isFullscreen,
+    setIsFullscreen,
+    maxLines,
+    isExpanded,
+    setIsExpanded,
+    hiddenLineCount,
+  };
 
-  const options = useMemo<CodeEditorContextValue['options']>(
-    () => ({
-      value,
-      documentId,
-      language,
-      readOnly,
-      wrapLines,
-      startingLineNumber,
-      lines,
-      folds,
-      adapter,
-      original,
-      schema,
-      completions,
-      diagnostics,
-      testId,
-      cspNonce,
-      maxHeight,
-    }),
-    [
-      value,
-      documentId,
-      language,
-      readOnly,
-      wrapLines,
-      startingLineNumber,
-      lines,
-      folds,
-      adapter,
-      original,
-      schema,
-      completions,
-      diagnostics,
-      testId,
-      cspNonce,
-      maxHeight,
-    ],
-  );
+  const options: CodeEditorContextValue['options'] = {
+    value,
+    documentId,
+    language,
+    readOnly,
+    wrapLines,
+    startingLineNumber,
+    lines,
+    folds,
+    adapter,
+    original,
+    schema,
+    completions,
+    diagnostics,
+    testId,
+    cspNonce,
+    maxHeight,
+  };
 
-  const editorContext = useMemo<CodeEditorContextValue>(
-    () => ({ options, callbacks, setHandle, api }),
-    [options, callbacks, setHandle, api],
-  );
+  const editorContext: CodeEditorContextValue = { options, callbacks, setHandle, api };
 
   return (
     <TestIdProvider value={testId}>

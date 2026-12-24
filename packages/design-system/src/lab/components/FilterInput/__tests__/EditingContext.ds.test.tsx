@@ -14,8 +14,7 @@ const ContextInspector = () => {
   return <div data-testid='ctx'>{ctx ? 'has-context' : 'no-context'}</div>;
 };
 
-// biome-ignore lint/suspicious/noEmptyBlockStatements: test stub
-const noop = () => {};
+const noop = () => undefined;
 
 describe('EditingContext', () => {
   it('returns null when no provider is present', () => {

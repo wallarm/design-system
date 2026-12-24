@@ -9,7 +9,6 @@ import { Attribute, AttributeLabel, AttributeValue } from '../../../components/A
 import { Button } from '../../../components/Button';
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
 import * as DSOverflowList from '../../../components/OverflowList';
-import { VStack } from '../../../components/Stack';
 import { Tag } from '../../../components/Tag';
 import { Text } from '../../../components/Text';
 import { Calendar as CalendarIcon, ChevronDown, Clock } from '../../../icons';

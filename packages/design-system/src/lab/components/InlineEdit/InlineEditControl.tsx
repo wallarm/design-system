@@ -1,5 +1,7 @@
 import type { FC, FocusEvent, HTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react';
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+
+import { useMergedRef } from '@wallarm-org/behaviors/react';
 
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
@@ -114,14 +116,7 @@ export const InlineEditControl: FC<InlineEditControlProps> = ({
     }
   }, [editing]);
 
-  const combinedRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      divRef.current = node;
-      if (typeof ref === 'function') ref(node);
-      else if (ref) ref.current = node;
-    },
-    [ref],
-  );
+  const combinedRef = useMergedRef(ref, divRef);
 
   if (!editing) return null;
 

@@ -11,7 +11,7 @@ describe('Look parity with components/CodeSnippet InlineCodeSnippet', () => {
     '%s looks the same',
     async name => {
       const Ds = storyComponent(DsStories, name);
-      expect(await lookParity(labStory(LabStories[name]), <Ds />)).toBe('');
+      expect(await lookParity(labStory(Reflect.get(LabStories, name)), <Ds />)).toBe('');
     },
   );
 });

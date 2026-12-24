@@ -59,6 +59,7 @@ function Switch({
 // A switch whose state is kept above it, in `saved`, so it comes back as it was.
 function Saved({ id, text, saved }: { id: string; text: string; saved: Record<string, boolean> }) {
   const keep = (checked: unknown) => {
+    // oxlint-disable-next-line react/immutability -- `saved` is the page's store above the switch, kept across remounts
     saved[id] = checked === true;
   };
   return <Switch text={text} defaultChecked={saved[id] ?? false} onCheckedChange={keep} />;
@@ -925,7 +926,7 @@ describe('agent act behind a closed tab or section', () => {
         )
         .map(
           ({ label, section, checked, offPage }) =>
-            `${offPage ? `${section} > ` : ''}${label}: ${checked}`,
+            `${offPage ? `${section} > ` : ''}${label}: ${String(checked)}`,
         );
     expect(read(await agent.query({ closed: true }))).toEqual([
       'Public project: false',
@@ -951,7 +952,7 @@ describe('agent act behind a closed tab or section', () => {
     const asked: string[] = [];
     const agent = createAgent({
       allow: step => {
-        asked.push(`${step.action} ${step.args[0]}`);
+        asked.push(`${step.action} ${String(step.args[0])}`);
         return step.args[0] !== 'members';
       },
     });
@@ -1424,7 +1425,7 @@ describe('agent act behind a closed tab or section', () => {
     const asked: string[] = [];
     const agent = createAgent({
       allow: step => {
-        asked.push(`${step.action} ${step.args[0]}`);
+        asked.push(`${step.action} ${String(step.args[0])}`);
         return step.args[0] !== 'notifications';
       },
     });
@@ -1476,7 +1477,7 @@ describe('agent act behind a closed tab or section', () => {
     expect(outcome.ok).toBe(false);
     const guarded = createAgent({
       allow: step => {
-        asked.push(`${step.action} ${step.args[0]}`);
+        asked.push(`${step.action} ${String(step.args[0])}`);
         return true;
       },
     });

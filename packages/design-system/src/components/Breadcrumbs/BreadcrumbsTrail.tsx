@@ -33,6 +33,9 @@ type Slot = number | 'fold' | 'separator';
 // that almost fits is not shown and folded again in a loop.
 const UNFOLD_SLACK = 2;
 
+const isItem = (child: ReactNode): child is ReactElement<BreadcrumbsItemProps> =>
+  isValidElement<BreadcrumbsItemProps>(child) && child.type === BreadcrumbsItem;
+
 // Shared layout. Each implementation supplies the menu that renders the folded levels.
 export const BreadcrumbsTrail: FC<
   BreadcrumbsProps & {
@@ -93,10 +96,7 @@ export const BreadcrumbsTrail: FC<
       if (index === hidden[0]) {
         push(
           'fold',
-          <Fold
-            key='breadcrumbs-fold'
-            items={hidden.map(i => childrenArray[i] as ReactElement<BreadcrumbsItemProps>)}
-          />,
+          <Fold key='breadcrumbs-fold' items={hidden.map(i => childrenArray[i]).filter(isItem)} />,
         );
       }
       return;
@@ -105,8 +105,8 @@ export const BreadcrumbsTrail: FC<
     push(
       index,
       // The "…" is never a level, so it is not told whether it is the current one.
-      isValidElement(child) && child.type !== BreadcrumbsEllipsis
-        ? cloneElement(child, { isCurrent: index === lastIndex } as Record<string, unknown>)
+      isValidElement<{ isCurrent?: boolean }>(child) && child.type !== BreadcrumbsEllipsis
+        ? cloneElement(child, { isCurrent: index === lastIndex })
         : child,
     );
   });
@@ -125,7 +125,8 @@ export const BreadcrumbsTrail: FC<
     const levelWidths: number[] = [];
     let width = 0;
     let separatorWidth = 0;
-    for (const element of Array.from(list.children) as HTMLElement[]) {
+    for (const element of Array.from(list.children)) {
+      if (!(element instanceof HTMLElement)) continue;
       if (element.dataset.slot === 'breadcrumbs-separator') {
         separatorWidth = element.offsetWidth;
         levelWidths.push(width);

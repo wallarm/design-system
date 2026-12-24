@@ -325,7 +325,6 @@ describe('ChainOfThoughtView', () => {
     const renderStepContent: ChatViewConfig['renderStepContent'] = (s, ctx) => {
       if (s.id === 'none') return null;
       if (s.name === 'search_attacks') return <div data-testid='card'>{ctx.message.id}</div>;
-      return;
     };
     withView(<ChainOfThoughtView data-testid='c' part={part} message={msg} />, {
       renderStepContent,
@@ -866,9 +865,8 @@ describe('ChatViewProvider', () => {
 
   it('changing an inline handler does not re-render message views, and the latest handler runs', async () => {
     let partRenders = 0;
-    const renderPart = () => {
+    const renderPart = (): undefined => {
       partRenders++;
-      return;
     };
     const message = reply([{ type: 'text', id: 't', text: 'x' }]);
     const view = (onFeedback: () => void) => (
@@ -924,9 +922,8 @@ describe('ChatViewProvider', () => {
 
   it('perf: renderPart runs only for the streaming message when unchanged messages keep identity', () => {
     let calls = 0;
-    const renderPart = () => {
+    const renderPart = (): undefined => {
       calls++;
-      return;
     };
     const base = longThread(300).messages;
     const Log = ({ messages }: { messages: readonly ChatMessage[] }) => (

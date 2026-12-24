@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
@@ -61,7 +63,10 @@ afterEach(() => {
 
 let api: PopoverApi | undefined;
 function Probe() {
-  api = usePopoverState((_state, instance) => instance);
+  const instance = usePopoverState((_state, next) => next);
+  useEffect(() => {
+    api = instance;
+  }, [instance]);
   return null;
 }
 

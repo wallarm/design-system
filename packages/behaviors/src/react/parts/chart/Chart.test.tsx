@@ -97,7 +97,7 @@ function Line({
   readout?: 'point' | 'column';
 }) {
   const [hidden, setHidden] = useState<string[]>([]);
-  const model = rowsToSeries(data, { x: 'day', formatX: x => `Day ${x}`, series: SERIES });
+  const model = rowsToSeries(data, { x: 'day', formatX: x => `Day ${String(x)}`, series: SERIES });
   const handleHiddenChange = (next: string[]) => {
     setHidden(next);
     onHiddenChange?.(next);
@@ -235,7 +235,7 @@ describe('Chart', () => {
     expect(blocked).toHaveAttribute('aria-pressed', 'false');
     expect(onHiddenChange).toHaveBeenCalledWith(['b']);
     expect(announced).toEqual(['Blocked hidden']);
-    expect(document.querySelectorAll('[data-slot="chart-series"]')).toHaveLength(1);
+    expect(screen.getAllByTestId(/^chart--line-/)).toHaveLength(1);
     expect(plot()).toHaveAttribute('aria-rowcount', '1');
     act(() => plot().focus());
     await userEvent.keyboard('{ArrowDown}');
@@ -256,7 +256,7 @@ describe('Chart', () => {
   it('a legend item under the pointer dims the other series', () => {
     render(<Line />);
     fireEvent.pointerEnter(screen.getByRole('button', { name: 'Attacks' }));
-    const series = document.querySelectorAll('[data-slot="chart-series"]');
+    const series = screen.getAllByTestId(/^chart--line-/);
     expect(series[0]).toHaveAttribute('data-emphasized', '');
     expect(series[1]).toHaveAttribute('data-dimmed', '');
   });
@@ -348,7 +348,9 @@ describe('Chart', () => {
 
   it("fills the legend and the tooltip by itself, in the readout's words", async () => {
     render(
-      <ChartRoot model={rowsToSeries(DATA, { x: 'day', formatX: x => `Day ${x}`, series: SERIES })}>
+      <ChartRoot
+        model={rowsToSeries(DATA, { x: 'day', formatX: x => `Day ${String(x)}`, series: SERIES })}
+      >
         <ChartLegend data-testid='legend' />
         <ChartPlot data-testid='chart--plot' layout={LAYOUT} />
         <ChartTooltip data-testid='tip' />
@@ -467,7 +469,7 @@ describe('agent', () => {
 
   it("pages points with readPoints, in the readout's words", () => {
     const created = chart.create(
-      { model: rowsToSeries(DATA, { x: 'day', formatX: x => `Day ${x}`, series: SERIES }) },
+      { model: rowsToSeries(DATA, { x: 'day', formatX: x => `Day ${String(x)}`, series: SERIES }) },
       'c',
     );
     // The primitive's surface forwards to `chartActions`; there an action's arguments are typed.

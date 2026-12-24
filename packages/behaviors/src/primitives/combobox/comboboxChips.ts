@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// Ours: formatted by Biome; the fitting itself moved to `behaviors/overflowFit.ts`, so any row can
+// Ours: formatted by Oxfmt; the fitting itself moved to `behaviors/overflowFit.ts`, so any row can
 // use it. Chips that collapse to "+N more" when they don't fit on the chips' first line, once a
 // chips-overflow part is rendered.
 import { bindOverflowFit, itemsThatFit } from '../../behaviors/lists/overflowFit';

@@ -232,14 +232,13 @@ const ROWS = ['api-gateway', 'billing', 'search'];
 
 /** One menu for every row: each `⋯` trigger has a `value` and a `payload`, and the menu says which row it acts on. Open it on api-gateway, then press billing's `⋯`: the menu moves there without closing. Archive waits 1.5s: the item goes pending (`data-pending`, `aria-busy`), the menu stays open, then closes. */
 export const RowActions: StoryFn<typeof meta> = () => {
-  const [row, setRow] = useState<unknown>();
+  const [row, setRow] = useState('');
   const [done, setDone] = useState('none');
 
-  const handlePayloadChange = (payload: unknown) => setRow(payload);
+  const handlePayloadChange = (payload: unknown) =>
+    setRow(typeof payload === 'string' ? payload : '');
   const handleAction = (value: string) =>
-    new Promise<void>(resolve => setTimeout(resolve, 1500)).then(() =>
-      setDone(`${value} ${String(row)}`),
-    );
+    new Promise<void>(resolve => setTimeout(resolve, 1500)).then(() => setDone(`${value} ${row}`));
 
   return (
     <>
@@ -263,7 +262,7 @@ export const RowActions: StoryFn<typeof meta> = () => {
           <MenuPositioner>
             <MenuContent>
               <MenuItemGroup>
-                <MenuItemGroupLabel>{String(row ?? '')}</MenuItemGroupLabel>
+                <MenuItemGroupLabel>{row}</MenuItemGroupLabel>
                 <MenuItem value='archive'>Archive</MenuItem>
                 <MenuItem value='rename'>Rename</MenuItem>
               </MenuItemGroup>

@@ -144,9 +144,9 @@ describe('createStickToBottom', () => {
     const last = el.children[8];
     defined(el.children[0], 'row').remove();
     defined(el.children[0], 'row').remove();
-    // The browser clamps to the shorter content.
-    // biome-ignore lint/correctness/noSelfAssign: the fake scroller's setter clamps, as a browser does (upstream's line)
-    el.scrollTop = el.scrollTop;
+    // The browser clamps to the shorter content: the fake scroller's setter clamps, as a browser does.
+    const scrolled = el.scrollTop;
+    el.scrollTop = scrolled;
     expect(el.scrollTop).toBe(350);
     await Promise.resolve();
     expect(el.scrollTop).toBe(270);

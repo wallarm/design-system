@@ -51,6 +51,7 @@ const layout = () => {
   return {
     scroll: (px: number) => {
       offset += px;
+      // oxlint-disable-next-line wds/no-data-slot-locator -- DropdownMenuContent gives its scroll viewport no test id; the scroll event goes to the element the browser would scroll
       const viewport = menu().querySelector('[data-slot="scroll-area-viewport"]') ?? menu();
       viewport.dispatchEvent(new Event('scroll'));
     },

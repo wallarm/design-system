@@ -34,7 +34,8 @@ export function fakeResize() {
     /** Reports each observed element at the width `size` returns, then lets the frame run. */
     async layout(size: (el: Element) => number) {
       await act(async () => {
-        for (const { callback, targets, observer } of [...observers]) {
+        // A copy: a callback may observe or disconnect while the loop runs.
+        for (const { callback, targets, observer } of Array.from(observers)) {
           const entries = [...targets].map((target): ResizeObserverEntry => {
             const inlineSize = size(target);
             const box = [{ inlineSize, blockSize: 0 }];

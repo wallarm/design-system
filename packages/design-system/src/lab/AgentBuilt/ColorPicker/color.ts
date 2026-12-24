@@ -15,7 +15,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 export function parseHex(text: string): Hsva | null {
   let hex = text.trim().replace(/^#/, '');
   if (!/^([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex)) return null;
-  if (hex.length <= 4) hex = [...hex].map(c => c + c).join('');
+  if (hex.length <= 4) hex = hex.replace(/./g, '$&$&');
   const byte = (i: number) => Number.parseInt(hex.slice(i, i + 2), 16);
   const [r, g, b] = [byte(0), byte(2), byte(4)];
   const a = hex.length === 8 ? byte(6) / 255 : 1;

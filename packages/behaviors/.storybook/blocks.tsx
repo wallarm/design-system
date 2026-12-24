@@ -26,7 +26,6 @@ const find = (name: string): PrimitiveMeta => {
 const Links: FC<{ text: string }> = ({ text }) =>
   text.split(/\[([^\]]+)\]\(([^)\s]+)\)/).map((chunk, i, all) =>
     i % 3 === 1 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the chunks of a fixed string never reorder.
       <AnchorMdx key={i} href={all[i + 1] ?? ''} target=''>
         {chunk}
       </AnchorMdx>
@@ -40,20 +39,17 @@ const Links: FC<{ text: string }> = ({ text }) =>
  * links; the rest stays text.
  */
 const Prose: FC<{ text: string }> = ({ text }) =>
-  text.split('`').map((chunk, i) =>
-    // biome-ignore lint/suspicious/noArrayIndexKey: the chunks of a fixed string never reorder.
-    i % 2 ? <Code key={i}>{chunk}</Code> : <Links key={i} text={chunk} />,
-  );
+  text
+    .split('`')
+    .map((chunk, i) => (i % 2 ? <Code key={i}>{chunk}</Code> : <Links key={i} text={chunk} />));
 
 /** A TSDoc text that may hold ``` fences: prose paragraphs, and each fence as a code block. */
 const Doc: FC<{ text: string }> = ({ text }) =>
   text.split(/```(?:\w+)?/).map((chunk, i) =>
     i % 2 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the chunks of a fixed string never reorder.
       <Source key={i} code={chunk.trim()} language='typescript' dark />
     ) : (
       chunk.trim() && (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the chunks of a fixed string never reorder.
         <p key={i}>
           <Prose text={chunk.trim()} />
         </p>
@@ -63,7 +59,7 @@ const Doc: FC<{ text: string }> = ({ text }) =>
 
 /** Wide tables (long state and variable lists) scroll inside the docs column, not the page. */
 const Scroll: FC<{ children: ReactNode }> = ({ children }) => (
-  // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes focus, so keys scroll it.
+  // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region takes focus, so keys scroll it.
   <div tabIndex={0} style={{ maxWidth: '100%', overflowX: 'auto', overflowWrap: 'anywhere' }}>
     {children}
   </div>

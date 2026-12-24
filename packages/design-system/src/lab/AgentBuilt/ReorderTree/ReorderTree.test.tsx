@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, rstest } from '@rstest/cor
 import { act, render, screen, within } from '@testing-library/react';
 import { setAnnouncer } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
-import { checkComponent, drag, fixture, formatReport, keys } from '@wallarm-org/behaviors/testing';
+import { checkComponent, fixture, formatReport, keys } from '@wallarm-org/behaviors/testing';
 
 import { defined } from '../../testing/dom';
 import {
@@ -321,13 +321,13 @@ describe('drag', () => {
     const onValueChange = rstest.fn();
     renderTree({ onValueChange });
     const handle = screen.getByTestId('reorder-tree--item-rate--handle');
-    await pointer('pointerdown', 10, 4 * ROW + 16, handle);
-    for (const x of [14, 22, 30]) await pointer('pointermove', x, 4 * ROW + 16);
+    pointer('pointerdown', 10, 4 * ROW + 16, handle);
+    for (const x of [14, 22, 30]) pointer('pointermove', x, 4 * ROW + 16);
     await tick();
     expect(ids()).toEqual(['block', 'sqli', 'xss', 'monitor', 'rate']);
     expect(item('rate').getAttribute('aria-level')).toBe('2');
     expect(onValueChange).not.toHaveBeenCalled();
-    await pointer('pointerup', 30, 4 * ROW + 16);
+    pointer('pointerup', 30, 4 * ROW + 16);
     await tick();
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({
@@ -344,10 +344,10 @@ describe('drag', () => {
     const onValueChange = rstest.fn();
     renderTree({ onValueChange });
     const handle = screen.getByTestId('reorder-tree--item-rate--handle');
-    await pointer('pointerdown', 10, 4 * ROW + 16, handle);
+    pointer('pointerdown', 10, 4 * ROW + 16, handle);
     // A frame per step: moves are read once a frame.
     for (const y of [4 * ROW + 6, 3 * ROW, ROW + 4]) {
-      await pointer('pointermove', 10, y);
+      pointer('pointermove', 10, y);
       await tick();
     }
     expect(item('rate').hasAttribute('data-dragging')).toBe(true);
@@ -355,7 +355,7 @@ describe('drag', () => {
     expect(document.querySelector('[data-drag-preview]')).not.toBeNull();
 
     await act(() => keys(document, ['Escape']));
-    await pointer('pointerup', 10, ROW + 4);
+    pointer('pointerup', 10, ROW + 4);
     await tick();
     expect(onValueChange).not.toHaveBeenCalled();
     expect(ids()).toEqual(['block', 'sqli', 'xss', 'monitor', 'rate']);

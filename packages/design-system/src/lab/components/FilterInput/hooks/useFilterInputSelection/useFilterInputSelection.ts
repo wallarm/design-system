@@ -70,6 +70,7 @@ export const useFilterInputSelection = ({
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler memoizes `clearSelection` on chipRegistryRef (DS useCallback'd it)
   }, [containerRef, chipRegistryRef, clearSelection]);
 
   const { handleMouseDown } = useDragSelection({

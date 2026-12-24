@@ -140,7 +140,7 @@ aren't in this Storybook: name them in code (`` `bindSizeHandle` ``), not as a l
 
 ## Check it
 
-1. `npx biome check <files>`.
+1. `pnpm exec oxlint --type-aware --deny-warnings <files>` and `pnpm exec oxfmt --check <files>` from the repo root.
 2. `npx rstest run stories` in this package (`stories.test.ts` and `agentView.test.tsx`).
 3. `pnpm --filter @wallarm-org/behaviors typecheck`.
 4. Open `http://localhost:6008/iframe.html?id=behaviors-primitives-<name>--overview&viewMode=docs`

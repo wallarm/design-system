@@ -90,7 +90,7 @@ function createStickToBottom(options: StickToBottomOptions | (() => StickToBotto
     }
     state = merged;
     settings().onChange?.(state);
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       listener();
     }
   }
@@ -217,10 +217,11 @@ function createStickToBottom(options: StickToBottomOptions | (() => StickToBotto
     /** Where the log stands now. Same object until something changes. */
     get: () => state,
     /** Calls `listener` whenever `get()` changes, until the returned function runs. */
-    subscribe(listener: () => void) {
+    subscribe: (listener: () => void) => {
       listeners.add(listener);
-      // biome-ignore lint/complexity/noVoid: upstream's line; the unsubscribe returns nothing
-      return () => void listeners.delete(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
     /**
      * Follows `el`'s end, watching its children's size, until the returned
@@ -301,7 +302,7 @@ function createStickToBottom(options: StickToBottomOptions | (() => StickToBotto
       };
     },
     /** Scrolls to the end and follows again. */
-    scrollToBottom({ behavior }: { behavior?: ScrollBehavior } = {}) {
+    scrollToBottom: ({ behavior }: { behavior?: ScrollBehavior } = {}) => {
       set({ following: true });
       if (scroller) {
         toEnd(scroller, behavior);

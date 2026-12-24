@@ -77,9 +77,9 @@ export interface FieldState {
 /** @experimental */
 export interface FieldApi {
   /** The id of a part, through the committed `ids`; render reads `useFieldState`'s `id` instead. */
-  id(slot: string, key?: string): string;
+  id: (slot: string, key?: string) => string;
   /** Registers a control part (a ref callback): the root then writes nothing to the DOM. */
-  adopt(el: HTMLElement): () => void;
+  adopt: (el: HTMLElement) => () => void;
   /** Whether a control part is registered. */
   hasPart(): boolean;
 }
@@ -164,7 +164,8 @@ function foundAttrs(
   const { id: _id, 'aria-describedby': _described, ...attrs } = fieldControlAttrs(state, id);
   const dom = new Map<string, string>();
   for (const [name, value] of Object.entries(attrs)) {
-    if (value === undefined || value === false) continue;
+    // A record (a style) is no attribute value; the control's attrs hold none.
+    if (value === undefined || value === false || typeof value === 'object') continue;
     dom.set(name === 'readOnly' ? 'readonly' : name, value === true ? '' : String(value));
   }
   // The control's own `aria-label` names it when it isn't blank, so the field's label stays off it
@@ -444,8 +445,9 @@ export const field = definePrimitive({
       }),
       bind: (el, ctx) => {
         // Registered first: finding the control now checks it is this field's own.
-        let resync: (() => void) | undefined;
-        const release = holdRoot(el, () => resync?.());
+        // A no-op until the control is found.
+        let resync = (): void => undefined;
+        const release = holdRoot(el, () => resync());
         const { refresh, unbind } = bindFoundControl(el, ctx.api, ctx.store);
         resync = refresh;
         const { store } = ctx;

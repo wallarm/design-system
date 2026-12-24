@@ -13,7 +13,7 @@ import { definePrimitive } from '../../kernel/definePrimitive';
 import { createCommit, notify } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
 import { viewOf } from '../../kernel/narrow';
-import type { ChangeDetails, ChangeSource, CommitDetails, Store } from '../../kernel/types';
+import type { ChangeDetails, ChangeSource, CommitDetails } from '../../kernel/types';
 import { formatNumber, isPartialNumber, parseNumber } from '../../text/number';
 import { clamp, decimalsOf, roundTo } from '../../text/numberSteps';
 
@@ -575,7 +575,7 @@ export const numberInput = definePrimitive({
             return;
           case 'Enter':
             commit(event, undefined, selectionOf(el));
-            return;
+            break;
           default:
           // Page Up/Down and the rest are left to the input (N1).
         }

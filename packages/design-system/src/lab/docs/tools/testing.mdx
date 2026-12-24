@@ -332,7 +332,7 @@ Each part must pass `data-analytics-id`, `className` and `ref` to an element wit
 
 A popup's parts count as the component's own, in a `Portal` too. Check a component with a popup both closed and open. `spec.cleanup` runs before `direction` and each part's render: when a render opens a modal or a menu, pass Testing Library's `cleanup`. Otherwise what stays open makes the next render inert.
 
-In this repo, `pnpm check:component <path>` runs the component's `checkComponent` tests, `compiler:audit` and Biome. While Storybook runs, it also runs axe on the component's stories.
+In this repo, `pnpm check:component <path>` runs the component's `checkComponent` tests, `compiler:audit`, Oxlint and Oxfmt. While Storybook runs, it also runs axe on the component's stories.
 
 ## Find elements by test id
 

@@ -14,7 +14,7 @@ const colors = ['info', 'brand', 'danger', 'warning', 'success', 'ai'] as const;
 
 describe('look parity with components/Indicator', () => {
   for (const size of sizes) {
-    for (const color of colors)
+    for (const color of colors) {
       it(`${size}, ${color}`, async () => {
         expect(
           await lookParity(
@@ -23,6 +23,7 @@ describe('look parity with components/Indicator', () => {
           ),
         ).toBe('');
       });
+    }
   }
 });
 

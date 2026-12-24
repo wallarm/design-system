@@ -16,13 +16,9 @@ const FOCUS =
 it('drains the name, label and reason-map warnings only, from one shared buffer', () => {
   const drain = collectNameWarnings();
   expect(collectNameWarnings()).toBe(drain);
-  // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
   console.warn(NAME);
-  // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
   console.warn('[behaviors] something else');
-  // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
   console.warn(LABEL);
-  // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
   console.warn(REASON);
   expect(drain()).toEqual([NAME, LABEL, REASON]);
   expect(drain()).toEqual([]);
@@ -30,9 +26,7 @@ it('drains the name, label and reason-map warnings only, from one shared buffer'
 
 it('collects both new warnings', () => {
   const drain = collectNameWarnings();
-  // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
   console.warn(PREVENTED);
-  // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
   console.warn(FOCUS);
   expect(drain()).toEqual([PREVENTED, FOCUS]);
 });
@@ -44,9 +38,7 @@ it('passes every message on to the console.warn it wrapped', async () => {
     rs.resetModules();
     const fresh: typeof import('./nameWarnings') = await import('./nameWarnings');
     const drain = fresh.collectNameWarnings();
-    // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
     console.warn(NAME, 1);
-    // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
     console.warn('other');
     expect(original.mock.calls).toEqual([[NAME, 1], ['other']]);
     expect(drain()).toEqual([NAME]);

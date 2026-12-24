@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import {
   type ChangeDetails,
@@ -115,7 +115,7 @@ export const Textarea: StoryFn<typeof meta> = () => {
 export const TextareaInForm: StoryFn<typeof meta> = () => {
   const [posted, setPosted] = useState(0);
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     setPosted(count => count + 1);
   };
@@ -198,7 +198,7 @@ export const FormReset: StoryFn<typeof meta> = () => {
     setValue(next);
     setReason(details.reason);
   };
-  const handleSubmit = (event: FormEvent) => event.preventDefault();
+  const handleSubmit = (event: SubmitEvent) => event.preventDefault();
 
   return (
     <form onSubmit={handleSubmit} data-testid='input-form'>

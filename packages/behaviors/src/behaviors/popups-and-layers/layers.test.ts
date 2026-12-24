@@ -101,6 +101,7 @@ describe('layers', () => {
 
   it('an Escape keydown with keyCode 229 does not dismiss', () => {
     const a = layer();
+    // oxlint-disable-next-line typescript/no-deprecated -- 229 is the IME composition keyCode (Safari, no isComposing), which this pins
     pressEscape({ keyCode: 229 });
     expect(a.onDismiss).not.toHaveBeenCalled();
     expect(topLayer()).toBe(a.handle);

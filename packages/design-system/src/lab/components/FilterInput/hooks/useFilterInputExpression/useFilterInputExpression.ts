@@ -149,7 +149,7 @@ const addConnectorIfNeeded = (
 
   const missing = newConditionsLength - 1 - connectors.length;
   return missing > 0
-    ? [...connectors, ...new Array<'and'>(missing).fill(DEFAULT_CONNECTOR)]
+    ? [...connectors, ...Array.from({ length: missing }, () => DEFAULT_CONNECTOR)]
     : connectors;
 };
 
@@ -187,6 +187,7 @@ export const useFilterInputExpression = ({
         connectors: result.connectors,
       };
       stateRef.current = next;
+      // oxlint-disable-next-line react/set-state-in-effect -- Controlled reconciliation follows the committed consumer value; event handlers use stateRef for synchronous optimistic edits.
       setState(next);
     }
   }, [value, fields]);

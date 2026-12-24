@@ -73,6 +73,7 @@ function Section({
   const [open, setOpen] = useState(false);
   const show = (next: string[]) => {
     const now = next.includes(value);
+    // oxlint-disable-next-line react/immutability -- `opened` is the test's record of the section's opens, read after the run
     if (now) opened.count += 1;
     opened.open = now;
     setOpen(now);
@@ -157,6 +158,7 @@ function Page({ gone, advanced, danger, billing }: Sections & { gone?: boolean }
             <Switch text='Admin' />
           </li>
         </ul>
+        {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Memo renders the input this label wraps */}
         <label>
           Memo <span data-agent-hidden=''>kanary memo</span>
           <Memo value='canary-prefilled' />

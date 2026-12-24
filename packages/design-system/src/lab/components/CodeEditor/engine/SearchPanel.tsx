@@ -1,7 +1,7 @@
 // components/CodeEditor/engine/SearchPanel.tsx on the lab Input, ToggleButton and Button (the DS one
 // reaches Ark through the DS Input's Field context). Only the imports, `error` → `invalid` and the
 // behaviors `isComposing` (the same check) change.
-import { type ChangeEvent, type FC, type KeyboardEvent, useCallback } from 'react';
+import type { ChangeEvent, FC, KeyboardEvent } from 'react';
 
 import {
   closeSearchPanel,
@@ -42,6 +42,12 @@ type QueryPatch = Partial<
 
 const rowClassName = 'flex h-32 items-center gap-4 px-6';
 
+/** Focus + select the find field once, when the panel mounts (module-level, so the ref callback is stable). */
+const focusOnMount = (input: HTMLInputElement | null) => {
+  input?.focus();
+  input?.select();
+};
+
 /** Internal: rendered by `searchExtension` into CodeMirror's top panel through the portal registry. */
 export const SearchPanel: FC<SearchPanelProps> = ({
   view,
@@ -51,12 +57,6 @@ export const SearchPanel: FC<SearchPanelProps> = ({
   testId,
 }) => {
   const slot = (name: string) => (testId ? `${testId}--${name}` : undefined);
-
-  /** Focus + select the find field once, when the panel mounts. */
-  const focusOnMount = useCallback((input: HTMLInputElement | null) => {
-    input?.focus();
-    input?.select();
-  }, []);
 
   const updateQuery = (patch: QueryPatch) => {
     const next = new SearchQuery({

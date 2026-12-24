@@ -1,6 +1,6 @@
 // A plain `<input>` or `<textarea>` joins the watchers (and so the agent bridge) through
 // `useNativeField`, with no change to its markup.
-import { type ChangeEvent, useState } from 'react';
+import { type ChangeEvent, useEffect, useState } from 'react';
 
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -74,7 +74,9 @@ function Controlled() {
 let prefill: (value: string) => void = () => undefined;
 function Prefilled() {
   const [value, setValue] = useState('');
-  prefill = setValue;
+  useEffect(() => {
+    prefill = setValue;
+  }, []);
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value);
   return (
     <input
@@ -290,7 +292,7 @@ describe('useNativeField, undoable writes', () => {
     render(
       <>
         <Plain />
-        <button type='button' data-testid='b' />
+        <button type='button' aria-label='Elsewhere' data-testid='b' />
       </>,
     );
     const instance = fieldOf(add);

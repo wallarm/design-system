@@ -54,6 +54,7 @@ describe('Badge', () => {
     const onClick = rs.fn();
     const onParentClick = rs.fn();
     render(
+      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a bare listener that proves the badge's click stops propagating
       <div onClick={onParentClick}>
         <Badge data-testid='badge' onClick={onClick}>
           Clickable

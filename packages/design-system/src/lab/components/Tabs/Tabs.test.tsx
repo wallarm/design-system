@@ -466,6 +466,7 @@ describe('Look parity with components/Tabs', () => {
           </TabsList>
         </Tabs>,
       );
+      // oxlint-disable-next-line wds/no-data-slot-locator -- the indicator renders no test id, in the lab as in Ark; its slot is what both share
       const labClass = lab.querySelector('[data-slot="tabs-indicator"]')?.className;
       unmount();
       const { container: ark } = render(
@@ -762,6 +763,7 @@ describe('Behavior', () => {
     await userEvent.click(tab('Tab b'));
     const indicator = screen
       .getByRole('tablist')
+      // oxlint-disable-next-line wds/no-data-slot-locator -- the indicator is a decorative part with no test id; its slot names it
       .querySelector<HTMLElement>('[data-slot="tabs-indicator"]');
     expect(indicator).not.toHaveAttribute('hidden');
     expect(indicator?.style.getPropertyValue('--left')).toBe('68px');
@@ -798,6 +800,7 @@ describe('Behavior', () => {
       });
       const indicator = screen
         .getByRole('tablist')
+        // oxlint-disable-next-line wds/no-data-slot-locator -- the indicator is a decorative part with no test id; its slot names it
         .querySelector<HTMLElement>('[data-slot="tabs-indicator"]');
       expect(indicator?.style.getPropertyValue('--width')).toBe('48px');
     } finally {

@@ -1,4 +1,4 @@
-import type { ComponentProps, ComponentPropsWithRef, FC } from 'react';
+import type { ComponentPropsWithRef, FC } from 'react';
 
 import type { ChangeDetails, ToggleGroupReason } from '@wallarm-org/behaviors';
 import { ToggleGroupRoot } from '@wallarm-org/behaviors/react';

@@ -1,7 +1,8 @@
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { describe, expect, it } from '@rstest/core';
 
 import { guardRule } from './behaviors/popups-and-layers/modal';

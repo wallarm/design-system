@@ -5,7 +5,6 @@ import {
   isValidElement,
   type ReactElement,
   type Ref,
-  useMemo,
 } from 'react';
 
 import { CodeSnippetContext } from '../../../components/CodeSnippet/CodeSnippetContext';
@@ -69,14 +68,11 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
   const hasGutter = !wrapLines && needsGutterElements;
 
   // Override context to enable inline gutter and line numbers when wrapping
-  const overriddenContext = useMemo(
-    () => ({
-      ...context,
-      inlineGutter: useInlineGutter,
-      showLineNumbers: hasLineNumbers,
-    }),
-    [context, useInlineGutter, hasLineNumbers],
-  );
+  const overriddenContext = {
+    ...context,
+    inlineGutter: useInlineGutter,
+    showLineNumbers: hasLineNumbers,
+  };
 
   const innerContent = (
     <div className='relative inline-flex min-w-full py-8'>

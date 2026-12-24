@@ -64,7 +64,10 @@ const Panel = ({
   width: number | string;
   onExitComplete?: () => void;
 }) => {
-  const shownOverlay = useExitComplete(dialogParts, overlay, onExitComplete);
+  const open = dialogParts.useRoot(state => state.open) ?? false;
+  const mounted = dialogParts.useRoot(state => state.mounted) ?? false;
+  const backdropMounted = dialogParts.useRoot(state => state.backdropMounted) ?? false;
+  const shownOverlay = useExitComplete({ open, mounted, backdropMounted }, overlay, onExitComplete);
   return (
     <PanelContext
       value={{
@@ -76,9 +79,7 @@ const Panel = ({
         width,
       }}
     >
-      <NestingProvider open={dialogParts.useRoot(state => state.open) ?? false}>
-        {children}
-      </NestingProvider>
+      <NestingProvider open={open}>{children}</NestingProvider>
     </PanelContext>
   );
 };

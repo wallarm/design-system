@@ -41,7 +41,6 @@ import {
   EmptyStateTitle,
 } from '../EmptyState';
 import { NumericBadge } from '../NumericBadge';
-import { VStack } from '../Stack';
 import { TabsContent, TabsTrigger } from '../Tabs';
 import { Text } from '../Text';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';

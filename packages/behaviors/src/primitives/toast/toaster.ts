@@ -35,8 +35,8 @@ export interface ToastStore<C = unknown> {
   /** Present and not closed. */
   isVisible(id: string): boolean;
   /** Newest first. The same array until something changes. */
-  toasts(): readonly ToastRecord<C>[];
-  subscribe(listener: () => void): () => void;
+  toasts: () => readonly ToastRecord<C>[];
+  subscribe: (listener: () => void) => () => void;
 }
 
 /**

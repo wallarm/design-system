@@ -15,6 +15,9 @@ const refOrUndefined = (value: unknown): Ref<unknown> | undefined =>
 
 // What the consumer always decides: the element's name and typing hints, its id and test id.
 const USER_WINS = new Set([...AUTHOR_OWNED, 'id', 'data-testid']);
+// A `className` is a string; a number reads as its digits, anything else adds no class.
+const classText = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 
 function attach<T>(ref: Ref<T> | undefined, node: T): Cleanup | undefined {
   if (typeof ref === 'function') {
@@ -110,7 +113,7 @@ export function mergeProps(
         theirs(event);
         if (!event?.defaultPrevented) own(event);
       };
-    } else if (key === 'className') merged[key] = `${theirs} ${own}`.trim();
+    } else if (key === 'className') merged[key] = `${classText(theirs)} ${classText(own)}`.trim();
     else if (key === 'style') merged[key] = Object.assign({}, own, theirs);
     else if (key === 'ref') merged[key] = mergeRefs(refOrUndefined(own), refOrUndefined(theirs));
     // React spells some author-owned attributes in camel case (`autoComplete`, `spellCheck`).

@@ -862,7 +862,8 @@ const sameValue = (now: unknown, asked: unknown) => {
     (isEmpty(held) && isEmpty(asked)) ||
     (typeof held === 'object' || typeof asked === 'object'
       ? !differs(held, asked)
-      : fold(String(held).trim()) === fold(String(asked).trim()))
+      : // oxlint-disable-next-line typescript/no-base-to-string -- neither is an object here: text, a number or a boolean
+        fold(String(held).trim()) === fold(String(asked).trim()))
   );
 };
 
@@ -1196,7 +1197,7 @@ function createAgent(
       parts: Bound[];
     }[] = [];
     // A copy, since `remember` can move an entry to the ref it had.
-    for (const entry of [...entries.values()]) {
+    for (const entry of Array.from(entries.values())) {
       const instance = entry.instance.deref();
       if (!instance) {
         retire(entry);
@@ -2384,7 +2385,7 @@ function createAgent(
       );
       if (other) {
         warnings.push(
-          `"${text}" is the value of ${JSON.stringify(chosen.label)}, which this step chose, and the label of the item with value ${other.value}.`,
+          `"${String(text)}" is the value of ${JSON.stringify(chosen.label)}, which this step chose, and the label of the item with value ${other.value}.`,
         );
       }
     };
@@ -2487,6 +2488,7 @@ function createAgent(
         throw new Error(`${entry.component} ${entry.ref} has nothing to press now.`);
       }
       // A button's text. Anything else a model sends reads as text, and names no button.
+      // oxlint-disable-next-line typescript/no-base-to-string -- a model's JSON argument, read as String() reads it
       const text = args[0] === undefined ? undefined : String(args[0]);
       press = await pressing(entry, instance, text, () =>
         ask(args, targetsOf(), `press "${text}"`),
@@ -2694,15 +2696,15 @@ function createAgent(
           typeof max === 'number' && Number.isFinite(max) && max < Number.MAX_SAFE_INTEGER;
         const outside = [args[0]]
           .flat()
+          .filter(value => typeof value === 'number')
           .find(
             value =>
-              typeof value === 'number' &&
-              ((low && typeof min === 'number' && value < min) ||
-                (high && typeof max === 'number' && value > max)),
+              (low && typeof min === 'number' && value < min) ||
+              (high && typeof max === 'number' && value > max),
           );
         if (outside !== undefined) {
           throw new Error(
-            `setValue on ${entry.label ?? entry.component} (${entry.ref}) takes a number ${low && high ? `from ${min} to ${max}` : low ? `of ${min} or more` : `of ${max} or less`}, not ${outside}.`,
+            `setValue on ${entry.label ?? entry.component} (${entry.ref}) takes a number ${low && high ? `from ${String(min)} to ${String(max)}` : low ? `of ${String(min)} or more` : `of ${String(max)} or less`}, not ${outside}.`,
           );
         }
       }
@@ -2773,7 +2775,7 @@ function createAgent(
           const found = items.filter(item => label && fold(item.label) === label);
           if (found.length > 1) {
             throw new Error(
-              `"${args[0]}" names ${found.length} items in ${name}: ${found.map(item => item.value).join(', ')}. Use a value.`,
+              `"${String(args[0])}" names ${found.length} items in ${name}: ${found.map(item => item.value).join(', ')}. Use a value.`,
             );
           }
           // A closed list refuses text that names none of its items, but a select's
@@ -2789,7 +2791,7 @@ function createAgent(
             (entry.secret || !holds(args[0]))
           ) {
             throw wrongGuess(
-              `No item "${args[0]}" in ${name}. Its items: ${
+              `No item "${String(args[0])}" in ${name}. Its items: ${
                 items
                   .slice(0, 20)
                   .map(item => item.label)
@@ -3692,7 +3694,7 @@ function createAgent(
       if (cancelled) {
         signal?.addEventListener('abort', stop, { once: true });
       }
-      inTurn(async () => {
+      void inTurn(async () => {
         signal?.removeEventListener('abort', stop);
         if (cancelled && signal?.aborted) {
           return;

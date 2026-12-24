@@ -58,7 +58,7 @@ export type FileInputChangeDetails = ChangeDetails<FileInputReason> & {
  */
 export type FileInputPasteTarget =
   | 'document'
-  | string
+  | (string & {})
   | Element
   | null
   | (() => Element | null | undefined);

@@ -59,7 +59,6 @@ function DateSegments() {
             {segment.text}
           </DateSegment>
         ) : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: literals are positional
           <DateLiteral key={`literal-${index}`} index={index} data-testid='di--literal'>
             {segment.text}
           </DateLiteral>
@@ -86,7 +85,6 @@ function TimeSegments() {
             {segment.text}
           </TimeSegment>
         ) : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: literals are positional
           <TimeLiteral key={`literal-${index}`} index={index}>
             {segment.text}
           </TimeLiteral>
@@ -117,6 +115,7 @@ function TimeField(props: RootProps) {
 
 let api: DateInputApi | undefined;
 function ApiProbe() {
+  // oxlint-disable-next-line react/globals -- the probe hands the hook's value to the test
   api = useDateInputState((_state, instance) => instance);
   return null;
 }
@@ -715,6 +714,7 @@ describe('date input (oracle rows and named fixes)', () => {
   });
 
   it('autoFocus focuses the first segment', async () => {
+    // oxlint-disable-next-line jsx-a11y/no-autofocus -- the case tests the autoFocus prop
     render(<DateField autoFocus />);
     await act(async () => await Promise.resolve());
     expect(focused()).toBe('month');
@@ -938,7 +938,11 @@ describe('UI SDK c0159a7b date input fixes', () => {
     const sent: string[][] = [];
     form.addEventListener('submit', event => {
       event.preventDefault();
-      sent.push([...new FormData(form).entries()].map(([key, value]) => `${key}=${value}`));
+      sent.push(
+        [...new FormData(form).entries()].map(
+          ([key, value]) => `${key}=${typeof value === 'string' ? value : value.name}`,
+        ),
+      );
     });
     return sent;
   }

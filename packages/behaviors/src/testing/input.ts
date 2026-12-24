@@ -306,6 +306,7 @@ async function keys(doc: Document, names: string[], scope?: Element) {
 const typeText = (doc: Document, text: string) =>
   keys(
     doc,
+    // oxlint-disable-next-line typescript/no-misused-spread -- a key per code point, as upstream's `type`
     [...text].map(char => (char === ' ' ? 'Space' : char)),
   );
 

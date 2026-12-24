@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import {
   RadioGroupDescription,
@@ -142,10 +142,12 @@ export const Horizontal: StoryFn<typeof meta> = () => (
 /** Press Submit: the browser stops it until a size is checked. Check Large and submit: the form sends size=large. Press Reset: no size is checked again. */
 export const InAForm: StoryFn<typeof meta> = () => {
   const [submitted, setSubmitted] = useState('');
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(
-      [...new FormData(event.currentTarget)].map(([name, value]) => `${name}=${value}`).join('&'),
+      [...new FormData(event.currentTarget)]
+        .map(([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`)
+        .join('&'),
     );
   };
   return (

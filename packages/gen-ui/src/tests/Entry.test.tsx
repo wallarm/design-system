@@ -45,7 +45,11 @@ const ratingEntry = defineComponent({
 const conventions = async (entry: GenUiComponent, props: unknown) => {
   const View = guarded(entry);
   const report = await checkComponent(
-    () => render(<View props={props} />).container.firstElementChild as Element,
+    () => {
+      const root = render(<View props={props} />).container.firstElementChild;
+      if (!root) throw new Error(`${entry.name} rendered nothing`);
+      return root;
+    },
     { name: entry.name },
   );
   return report.problems.filter(p => p.check === 'conventions').map(p => p.message);

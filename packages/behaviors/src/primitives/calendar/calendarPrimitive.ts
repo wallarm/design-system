@@ -26,7 +26,7 @@ import {
   isISODate,
   weekday,
 } from '../../date/plainDate';
-import { dateOf, type ISODateTime, type TimeParts, timeParts, withTime } from '../../date/time';
+import { dateOf, type TimeParts, timeParts, withTime } from '../../date/time';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';

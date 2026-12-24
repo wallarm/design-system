@@ -5,7 +5,7 @@ import { chartSummary, columnText, pointInfo, pointText } from './chartReadout';
 
 const two = rowsToSeries([{ t: 1, a: 1204, b: null }], {
   x: 't',
-  formatX: x => `${x}:00`,
+  formatX: x => `${String(x)}:00`,
   series: { a: 'Attacks', b: { label: 'Blocked', tone: 'green' } },
 });
 

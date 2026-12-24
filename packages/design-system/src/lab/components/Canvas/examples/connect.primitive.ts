@@ -13,6 +13,7 @@ import { createParts } from '@wallarm-org/behaviors/react';
 
 import { place } from './surface';
 
+// oxlint-disable-next-line no-redeclare -- the node's data type and its part share the name, as TypeScript merges a type with a value
 export interface FlowNode {
   value: string;
   label: string;
