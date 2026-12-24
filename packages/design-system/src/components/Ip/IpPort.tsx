@@ -6,9 +6,10 @@ import { Code } from '../Code';
 
 export interface IpPortProps {
   children: ReactNode;
+  className?: string;
 }
 
-export const IpPort: FC<IpPortProps> = ({ children, ...props }) => {
+export const IpPort: FC<IpPortProps> = ({ className, children, ...props }) => {
   const testId = useTestId('port');
 
   return (
@@ -18,9 +19,11 @@ export const IpPort: FC<IpPortProps> = ({ children, ...props }) => {
       size='m'
       data-slot='ip-port'
       data-testid={testId}
-      className={cn('ml-[-4] shrink')}
+      className={cn('-ml-4 shrink', className)}
     >
       {children}
     </Code>
   );
 };
+
+IpPort.displayName = 'IpPort';

@@ -27,12 +27,12 @@ export const fieldVariants = cva(
 );
 
 export const fieldLabelClassNames = cn(
-  'group/field-label flex w-fit gap-4 text-sm leading-snug font-medium text-text-primary transition-opacity group-data-[disabled=true]/field:opacity-50',
+  'group/field-label flex w-fit gap-4 text-sm font-medium text-text-primary transition-opacity group-data-[disabled=true]/field:opacity-50',
   'has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:rounded-8 has-[>[data-slot=field]]:border [&>[data-slot=field]]:p-4',
 );
 
 export const fieldDescriptionClassNames = cn(
-  'text-sm leading-normal font-normal text-text-secondary group-has-[[data-orientation=horizontal]]/field:text-balance',
+  'text-sm font-normal text-text-secondary group-has-[[data-orientation=horizontal]]/field:text-balance',
   'last:mt-0 nth-last-2:-mt-1 [[data-variant=legend]+&]:mb-16',
 );
 

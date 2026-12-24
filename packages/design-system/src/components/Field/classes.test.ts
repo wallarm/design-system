@@ -10,7 +10,7 @@ import {
   fieldVariants,
 } from './classes';
 
-// Preserve the pre-extraction classes; Oxfmt may reorder the tokens.
+// Pin the shared recipes; Oxfmt may reorder the tokens.
 describe('Field recipes', () => {
   it('fieldVariants renders each orientation as before', () => {
     const base = 'group/field flex gap-4 w-full min-w-0 data-[invalid=true]:text-text-danger';
@@ -29,14 +29,14 @@ describe('Field recipes', () => {
     );
   });
 
-  it('the part class strings are the ones the parts rendered', () => {
+  it('parts use the scale line heights without extra leading', () => {
     expectClassNames(
       fieldLabelClassNames,
-      'group/field-label transition-opacity flex w-fit gap-4 text-sm text-text-primary font-medium leading-snug group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:rounded-8 has-[>[data-slot=field]]:border [&>[data-slot=field]]:p-4',
+      'group/field-label transition-opacity flex w-fit gap-4 text-sm text-text-primary font-medium group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:rounded-8 has-[>[data-slot=field]]:border [&>[data-slot=field]]:p-4',
     );
     expectClassNames(
       fieldDescriptionClassNames,
-      'text-text-secondary text-sm font-normal leading-normal group-has-[[data-orientation=horizontal]]/field:text-balance nth-last-2:-mt-1 last:mt-0 [[data-variant=legend]+&]:mb-16',
+      'text-text-secondary text-sm font-normal group-has-[[data-orientation=horizontal]]/field:text-balance nth-last-2:-mt-1 last:mt-0 [[data-variant=legend]+&]:mb-16',
     );
     expectClassNames(fieldErrorClassNames, 'flex gap-4 text-text-danger');
     expectClassNames(
