@@ -20,7 +20,7 @@ export const AppShellHeader: FC<AppShellHeaderProps> = ({ ref, className, childr
       data-slot='app-shell-header'
       data-testid={testId}
       className={cn(
-        'transition-opacity duration-500 ease-in-out [grid-area:header]',
+        'transition-opacity duration-reveal ease-out [grid-area:header] motion-reduce:transition-none',
         !appeared && 'opacity-0',
         className,
       )}

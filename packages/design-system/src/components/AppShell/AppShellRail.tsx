@@ -20,7 +20,7 @@ export const AppShellRail: FC<AppShellRailProps> = ({ ref, className, children, 
       data-slot='app-shell-rail'
       data-testid={testId}
       className={cn(
-        'transition-opacity duration-500 ease-in-out [grid-area:rail]',
+        'transition-opacity duration-reveal ease-out [grid-area:rail] motion-reduce:transition-none',
         !appeared && 'opacity-0',
         className,
       )}

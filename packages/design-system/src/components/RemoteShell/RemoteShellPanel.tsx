@@ -3,12 +3,8 @@ import type { FC, HTMLAttributes, Ref } from 'react';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { NavPanel, NavPanelHeader, NavPanelSkeleton } from '../NavPanel';
-import { useRemoteShellContext } from './model';
-import {
-  DRILL_ANIMATION_DURATION,
-  DRILL_ANIMATION_EASING,
-  useDrillTransition,
-} from './model/useDrillTransition';
+import { RemoteShellContextProvider, useRemoteShellContext } from './model';
+import { useDrillTransition } from './model/useDrillTransition';
 import { NavPanelContent } from './NavPanelContent';
 
 export interface RemoteShellPanelProps extends HTMLAttributes<HTMLDivElement> {
@@ -27,92 +23,15 @@ export const RemoteShellPanel: FC<RemoteShellPanelProps> = ({
   ...props
 }) => {
   const testId = useTestId('panel');
-  const { config, drillLevel, navStack } = useRemoteShellContext();
+  const context = useRemoteShellContext();
+  const { config, drillLevel, navStack } = context;
   const { transition, clearTransition } = useDrillTransition(
     drillLevel,
     navStack,
     config.productPath,
   );
 
-  if (isLoading) {
-    return (
-      <div
-        {...props}
-        ref={ref}
-        data-slot='remote-shell-panel'
-        data-testid={testId}
-        className={cn('min-h-0 [grid-area:panel]', className)}
-      >
-        <NavPanel>
-          <NavPanelHeader>{config.productLabel}</NavPanelHeader>
-          <NavPanelSkeleton count={loaderCount} />
-        </NavPanel>
-      </div>
-    );
-  }
-
-  if (transition) {
-    const isForward = transition.direction === 'forward';
-    const slideAnim = isForward ? 'ds-nav-drill-forward' : 'ds-nav-drill-backward';
-    const timing = `${DRILL_ANIMATION_DURATION} ${DRILL_ANIMATION_EASING} both`;
-
-    return (
-      <div
-        {...props}
-        ref={ref}
-        data-slot='remote-shell-panel'
-        data-testid={testId}
-        className={cn('min-h-0 [grid-area:panel]', className)}
-      >
-        <NavPanel resizable={resizable}>
-          <div className='min-h-0 flex-1 overflow-hidden'>
-            <div
-              className='flex'
-              style={{ animation: `${slideAnim} ${timing}` }}
-              onAnimationEnd={event => {
-                if (event.target === event.currentTarget) clearTransition();
-              }}
-            >
-              <div
-                className='flex w-full shrink-0 flex-col gap-2'
-                style={{
-                  animation: `${isForward ? 'ds-nav-blur-out' : 'ds-nav-blur-in'} ${timing}`,
-                }}
-              >
-                <NavPanelContent
-                  level={isForward ? transition.fromLevel : drillLevel}
-                  navigationSnapshot={
-                    isForward
-                      ? {
-                          navStack: transition.fromNavStack,
-                        }
-                      : undefined
-                  }
-                />
-              </div>
-              <div
-                className='flex w-full shrink-0 flex-col gap-2'
-                style={{
-                  animation: `${isForward ? 'ds-nav-blur-in' : 'ds-nav-blur-out'} ${timing}`,
-                }}
-              >
-                <NavPanelContent
-                  level={isForward ? drillLevel : transition.fromLevel}
-                  navigationSnapshot={
-                    isForward
-                      ? undefined
-                      : {
-                          navStack: transition.fromNavStack,
-                        }
-                  }
-                />
-              </div>
-            </div>
-          </div>
-        </NavPanel>
-      </div>
-    );
-  }
+  const isForward = transition?.direction === 'forward';
 
   return (
     <div
@@ -122,9 +41,67 @@ export const RemoteShellPanel: FC<RemoteShellPanelProps> = ({
       data-testid={testId}
       className={cn('min-h-0 [grid-area:panel]', className)}
     >
-      <NavPanel resizable={resizable}>
-        <NavPanelContent level={drillLevel} />
-      </NavPanel>
+      <RemoteShellContextProvider
+        value={{
+          ...context,
+          drillInto: drill => {
+            if (!transition) context.drillInto(drill);
+          },
+          goBack: () => {
+            if (!transition) context.goBack();
+          },
+        }}
+      >
+        <NavPanel resizable={resizable}>
+          {isLoading ? (
+            <>
+              <NavPanelHeader>{config.productLabel}</NavPanelHeader>
+              <NavPanelSkeleton count={loaderCount} />
+            </>
+          ) : (
+            <div className='flex-1 overflow-x-clip'>
+              <div
+                data-testid={testId && `${testId}--track`}
+                className={cn(
+                  'flex motion-reduce:animate-none',
+                  transition &&
+                    (isForward
+                      ? '[animation:ds-nav-drill-forward_var(--transition-duration-panel)_var(--ease-panel)_both]'
+                      : '[animation:ds-nav-drill-backward_var(--transition-duration-panel)_var(--ease-panel)_both]'),
+                )}
+                onAnimationEnd={event => {
+                  if (event.target === event.currentTarget) clearTransition();
+                }}
+              >
+                <div
+                  data-testid={testId && `${testId}--current`}
+                  className={cn(
+                    'flex w-full shrink-0 flex-col gap-2 motion-reduce:animate-none',
+                    transition &&
+                      '[animation:ds-nav-blur-in_var(--transition-duration-panel)_var(--ease-panel)_both]',
+                    transition && isForward && 'order-last',
+                  )}
+                >
+                  <NavPanelContent level={drillLevel} />
+                </div>
+                {transition && (
+                  <div
+                    aria-hidden
+                    inert
+                    data-testid={testId && `${testId}--outgoing`}
+                    className='flex w-full shrink-0 [animation:ds-nav-blur-out_var(--transition-duration-panel)_var(--ease-panel)_both] flex-col gap-2 motion-reduce:animate-none'
+                  >
+                    <NavPanelContent
+                      level={transition.fromLevel}
+                      navigationSnapshot={{ navStack: transition.fromNavStack }}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </NavPanel>
+      </RemoteShellContextProvider>
     </div>
   );
 };

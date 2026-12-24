@@ -29,19 +29,16 @@ export function getContainerStyle(
     case 'content-fading':
       return {
         clipPath: `inset(0 0 round ${borderRadius}px)`,
-        transition: 'clip-path 500ms ease-in-out',
       };
     case 'shrinking':
       // If no height available yet, return early state (will update when measured)
       if (height === undefined) {
         return {
           clipPath: `inset(0 0 round ${borderRadius}px)`,
-          transition: 'clip-path 500ms ease-in-out',
         };
       }
       return {
         clipPath: `inset(calc(50% - ${height / 2}px) calc(50% - ${width / 2}px) round ${borderRadius}px)`,
-        transition: 'clip-path 500ms ease-in-out',
       };
     case 'settled':
       return { width, height, borderRadius };
