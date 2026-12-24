@@ -73,13 +73,6 @@ export const TableOfContentsItem: FC<TableOfContentsItemProps> = ({
         data-testid={testId}
         className={cn(tableOfContentsItemVariants({ level, active }), className)}
       >
-        <span
-          aria-hidden
-          className={cn(
-            'absolute top-4 bottom-4 left-16 w-px bg-text-primary transition-[opacity,scale] duration-indicator ease-panel motion-reduce:scale-y-100 motion-reduce:transition-opacity',
-            active ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0',
-          )}
-        />
         {number !== undefined && (
           <span className='shrink-0 font-mono text-text-secondary'>{number}</span>
         )}

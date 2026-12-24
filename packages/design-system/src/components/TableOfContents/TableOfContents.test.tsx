@@ -133,27 +133,6 @@ describe('TableOfContents', () => {
     }
   });
 
-  it('keeps each marker mounted when the active item changes', () => {
-    const { rerender } = render(
-      <TableOfContents value='a'>
-        <TableOfContentsItem value='a'>A</TableOfContentsItem>
-        <TableOfContentsItem value='b'>B</TableOfContentsItem>
-      </TableOfContents>,
-    );
-    const firstMarker = link('A').firstElementChild;
-    const secondMarker = link('B').firstElementChild;
-    rerender(
-      <TableOfContents value='b'>
-        <TableOfContentsItem value='a'>A</TableOfContentsItem>
-        <TableOfContentsItem value='b'>B</TableOfContentsItem>
-      </TableOfContents>,
-    );
-    expect(link('A').firstElementChild).toBe(firstMarker);
-    expect(link('B').firstElementChild).toBe(secondMarker);
-    expect(firstMarker).toHaveClass('opacity-0');
-    expect(secondMarker).toHaveClass('opacity-100');
-  });
-
   it('level 2 item carries data-level="2"', () => {
     renderToc();
     expect(link('Critical')).toHaveAttribute('data-level', '2');

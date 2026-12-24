@@ -8,6 +8,7 @@ import { useTestId } from '../../utils/testId';
 import { PopoverContent } from '../Popover/PopoverContent';
 import { tableOfContentsViewVariants } from './classes';
 import { TableOfContentsContext } from './TableOfContentsContext';
+import { TableOfContentsList } from './TableOfContentsList';
 
 const OPEN_DELAY = MOTION_DURATION_MS.press;
 const CLOSE_DELAY = MOTION_DURATION_MS.sheet;
@@ -123,7 +124,9 @@ export const TableOfContentsMinimized: FC<TableOfContentsMinimizedProps> = ({
         <TableOfContentsContext
           value={{ value, onValueChange, mode: 'row', onItemSelect: handleItemSelect }}
         >
-          <ul className='flex flex-col gap-1'>{children}</ul>
+          <TableOfContentsList present={open} className='flex flex-col gap-1'>
+            {children}
+          </TableOfContentsList>
         </TableOfContentsContext>
       </PopoverContent>
     </ArkUiPopover.Root>
