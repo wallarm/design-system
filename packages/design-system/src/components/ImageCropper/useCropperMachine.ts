@@ -15,6 +15,7 @@ import { normalizeProps, useMachine } from '@zag-js/react';
 export const useCropperMachine = (props: UseImageCropperProps) => {
   const id = useId();
   const { dir } = useLocaleContext();
+  // oxlint-disable-next-line typescript/unbound-method -- Ark types getRootNode as a method, but it is a plain function that never uses `this`
   const { getRootNode } = useEnvironmentContext();
   const pendingOffset = useRef<{ x: number; y: number } | null>(null);
   const restoring = useRef(false);

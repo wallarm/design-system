@@ -348,8 +348,12 @@ const parseGuidelineFile = (
 
   const storyTitle = STORY_TITLE[kind];
   const stories = storyTitle
-    ? parseStories(filePath, `${storyTitle}/${title}`, fail, api, message =>
-        errors.push(`${slug}.stories.tsx: ${message}`),
+    ? parseStories(
+        filePath,
+        `${storyTitle}/${typeof title === 'string' ? title : ''}`,
+        fail,
+        api,
+        message => errors.push(`${slug}.stories.tsx: ${message}`),
       )
     : undefined;
   if (storyTitle) {

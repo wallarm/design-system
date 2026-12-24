@@ -46,6 +46,7 @@ describe('worker runner', () => {
   });
 
   it('builds a worker source that parses and needs no outside helpers', () => {
+    // oxlint-disable-next-line typescript/no-implied-eval -- parses the worker source on purpose, never runs it
     expect(() => new Function(WORKER_SRC)).not.toThrow();
     expect(WORKER_SRC).not.toMatch(/_to_consumable_array|_sliced_to_array|__name|_object_spread/);
     expect(WORKER_SRC).not.toMatch(/\.\.\.\w/); // no spread in the shared functions

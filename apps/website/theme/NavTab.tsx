@@ -39,7 +39,7 @@ export function NavTab({ href, text, current = false }: NavTabProps) {
 
     const style = getComputedStyle(word);
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const letters = [...text];
+    const letters = Array.from(text);
     const measured = letters.map(letter => pen.measureText(letter).width);
     const total = word.getBoundingClientRect().width;
     const scale = total / measured.reduce((sum, width) => sum + width, 0);

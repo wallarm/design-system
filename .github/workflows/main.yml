@@ -290,6 +290,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Type-aware lint resolves @wallarm-org/mcp-core through its dist types; without them its
+      # types turn into error types and no-redundant-type-constituents fires on them.
+      - name: Build mcp-core types for type-aware lint
+        if: matrix.check == 'lint'
+        run: pnpm --filter @wallarm-org/mcp-core build
+
       # Turbo replays unchanged packages' build/typecheck from here. Entries no run has
       # written for a week are dropped before the save so the cache stays bounded.
       - name: Cache Turborepo

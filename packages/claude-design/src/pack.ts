@@ -64,7 +64,7 @@ const README_ASSET_LINES: [string, string][] = [
 /** A system artboard (the sampler, the skeleton) for a canvas: its system links replaced by {@link CANVAS_HEAD}. */
 export function canvasSampler(html: string, file = SAMPLER_FILE) {
   const at = html.indexOf(SYSTEM_LINKS.join('\n'));
-  if (at === -1) throw new Error(`${file}: head must link, in order: ${SYSTEM_LINKS}`);
+  if (at === -1) throw new Error(`${file}: head must link, in order: ${SYSTEM_LINKS.join(',')}`);
   return html.slice(0, at) + CANVAS_HEAD + html.slice(at + SYSTEM_LINKS.join('\n').length);
 }
 
