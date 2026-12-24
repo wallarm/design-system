@@ -7,9 +7,12 @@ import { FIELD_TRANSITION } from '../Input/fieldTransition';
 export const chatInputVariants = cva('flex flex-col gap-4');
 
 // Figma Variant2: blue bar behind the box; the box is the bar's last child.
-export const chatInputContextVariants = cva(
-  'flex flex-col rounded-16 border border-border-info bg-bg-light-info',
-);
+export const chatInputContextVariants = cva('flex flex-col', {
+  variants: {
+    withContext: { true: 'rounded-16 border border-border-info bg-bg-light-info', false: '' },
+  },
+  defaultVariants: { withContext: false },
+});
 
 // 34px chips strip (Figma 26:656).
 export const chatInputContextChipsVariants = cva(
@@ -22,7 +25,6 @@ export const chatInputBoxVariants = cva(
   cn(
     FIELD_TRANSITION,
     'flex flex-wrap items-center gap-x-6 gap-y-24 rounded-16 border border-border-primary px-11 pt-9 pb-11',
-    'motion-reduce:transition-none',
     'hover:border-component-border-input-hover',
     'has-[textarea:focus]:border-component-border-input-hover has-[textarea:focus]:shadow-none has-[textarea:focus]:ring-3 has-[textarea:focus]:ring-focus-primary',
   ),

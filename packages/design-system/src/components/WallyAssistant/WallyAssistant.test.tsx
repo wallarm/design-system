@@ -183,7 +183,7 @@ describe('WallyAssistant', () => {
       );
     });
 
-    it('keeps a resolved card docked until the next user message', () => {
+    it('keeps a resolved card docked until the next user message', async () => {
       const [u, reply] = APPROVAL_PENDING.messages;
       if (reply?.role !== 'assistant' || !u) throw new Error('fixture');
       const resolved = {
@@ -208,7 +208,7 @@ describe('WallyAssistant', () => {
           onSubmit={noop}
         />,
       );
-      expect(screen.queryByTestId('wally--approval-card')).toBeNull();
+      await waitFor(() => expect(screen.queryByTestId('wally--approval-card')).toBeNull());
       expect(screen.getByTestId('wally--assistant-message-1--approval-card')).toBeInTheDocument();
     });
   });
