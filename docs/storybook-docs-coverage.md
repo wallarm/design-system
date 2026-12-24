@@ -60,6 +60,7 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ☐ | AI/Conversation | 4 | 4 | `components/Conversation/Conversation.stories.tsx` |
 | ☐ | AI/MessageActions | 5 | 5 | `components/MessageActions/MessageActions.stories.tsx` |
 | ☐ | AI/UserMessage | 5 | 5 | `components/UserMessage/UserMessage.stories.tsx` |
+| ☐ | Actions/ActionBar | 5 | 5 | `components/ActionBar/ActionBar.stories.tsx` |
 | ✅ | Actions/Button | 10 | 10 | `components/Button/Button.stories.tsx` |
 | ✅ | Actions/DropdownMenu | 9 | 9 | `components/DropdownMenu/DropdownMenu.stories.tsx` |
 | ✅ | Actions/SplitButton | 5 | 5 | `components/SplitButton/SplitButton.stories.tsx` |

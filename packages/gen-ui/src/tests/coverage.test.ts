@@ -39,7 +39,7 @@ const DECISIONS: Record<string, Decision> = {
   BarChart: { entries: ['BarChart'] },
   BarList: { entries: ['BarList'] },
   Breadcrumbs: { excluded: CHROME },
-  BulkBar: {
+  ActionBar: {
     excluded: 'a bulk action is a Button whose context reads the bound Table selection',
   },
   Button: { entries: ['Button'] },

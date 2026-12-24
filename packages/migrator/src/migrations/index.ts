@@ -1,4 +1,5 @@
 import type { Migration } from '../lib/types';
+import { migration as actionBarRename } from './action-bar-rename';
 import { migration as avatarSizeRename } from './avatar-size-rename';
 import { migration as commandRename } from './command-rename';
 import { migration as motionTwAnimateRemoved } from './motion-tw-animate-removed';
@@ -14,4 +15,5 @@ export const migrations: Migration[] = [
   commandRename,
   simpleChartsSplit,
   motionTwAnimateRemoved,
+  actionBarRename,
 ];

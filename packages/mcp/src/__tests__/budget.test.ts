@@ -114,12 +114,13 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
     expect(missing).toEqual([]);
   });
 
-  it.each(['bulk delete', 'bulk actions', 'row selection', 'action bar'])(
-    '"%s" finds Table first',
-    query => {
-      expect(searchComponents(metadata, query)[0]?.name).toBe('Table');
-    },
-  );
+  it.each(['bulk delete', 'bulk actions', 'row selection'])('"%s" finds Table first', query => {
+    expect(searchComponents(metadata, query)[0]?.name).toBe('Table');
+  });
+
+  it('"action bar" finds ActionBar first', () => {
+    expect(searchComponents(metadata, 'action bar')[0]?.name).toBe('ActionBar');
+  });
 
   it('"sidebar" finds the shells, never the internal NavPanel', () => {
     const names = searchComponents(metadata, 'sidebar').map(c => c.name);

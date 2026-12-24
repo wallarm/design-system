@@ -57,6 +57,7 @@ export const ALIASES: Record<string, string[]> = {
   'time picker': ['TimeInput'],
   grid: ['Table'],
   bulk: ['Table'],
+  'bulk bar': ['ActionBar', 'Selection', 'Table'],
   'action bar': ['Table'],
   'row selection': ['Table'],
   'data table': ['Table'],

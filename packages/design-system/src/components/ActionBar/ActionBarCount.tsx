@@ -1,12 +1,19 @@
-import type { ComponentPropsWithoutRef, FC, ReactNode, Ref } from 'react';
+import {
+  useContext,
+  type ComponentPropsWithoutRef,
+  type FC,
+  type ReactNode,
+  type Ref,
+} from 'react';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { Text, type TextProps } from '../Text';
+import { ActionBarContext } from './ActionBarContext';
 
 type TextOwnProps = Pick<TextProps, 'size' | 'color' | 'weight'>;
 
-export interface BulkBarSummaryCountProps
+export interface ActionBarCountProps
   extends Omit<ComponentPropsWithoutRef<'p'>, 'children' | 'color'>, TextOwnProps, TestableProps {
   /** Renders the default "{count} selected" label. */
   count?: number;
@@ -15,7 +22,7 @@ export interface BulkBarSummaryCountProps
   ref?: Ref<HTMLParagraphElement>;
 }
 
-export const BulkBarSummaryCount: FC<BulkBarSummaryCountProps> = ({
+export const ActionBarCount: FC<ActionBarCountProps> = ({
   count,
   children,
   size = 'sm',
@@ -27,10 +34,11 @@ export const BulkBarSummaryCount: FC<BulkBarSummaryCountProps> = ({
 }) => {
   const testId = useTestId('count', testIdProp);
 
+  const context = useContext(ActionBarContext);
   return (
     <Text
       {...rest}
-      data-slot='bulk-bar-summary-count'
+      data-slot='action-bar-count'
       data-testid={testId}
       size={size}
       color={color}
@@ -38,9 +46,11 @@ export const BulkBarSummaryCount: FC<BulkBarSummaryCountProps> = ({
       truncate
       asChild
     >
-      <p className={cn('tabular-nums', className)}>{children ?? `${count ?? 0} selected`}</p>
+      <p className={cn('tabular-nums', className)}>
+        {children ?? `${count ?? context?.count ?? 0} selected`}
+      </p>
     </Text>
   );
 };
 
-BulkBarSummaryCount.displayName = 'BulkBarSummaryCount';
+ActionBarCount.displayName = 'ActionBarCount';

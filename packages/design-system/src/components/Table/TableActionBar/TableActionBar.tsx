@@ -4,8 +4,11 @@ import { Popover as ArkUiPopover } from '@ark-ui/react/popover';
 
 import { Portal as ArkUiPortal } from '../../../lib/portal/Portal';
 import { useTestId } from '../../../utils/testId';
-import { bulkBarSurfaceClasses } from '../../BulkBar/classes';
-import { HStack } from '../../Stack';
+import { ActionBarActions } from '../../ActionBar';
+import { ActionBarAnnouncer } from '../../ActionBar/ActionBarAnnouncer';
+import { ActionBarSurface } from '../../ActionBar/ActionBarSurface';
+import { useTableValue } from '../lib';
+import { useTableContext } from '../TableContext';
 import { TableActionBarSelection } from './TableActionBarSelection';
 
 export interface TableActionBarProps {
@@ -21,6 +24,9 @@ export interface TableActionBarProps {
 export const TableActionBar: FC<TableActionBarProps> = ({ children }) => {
   const testId = useTestId('action-bar');
 
+  const { table } = useTableContext();
+  const count = Object.keys(table.state.rowSelection).length;
+  const allSelected = useTableValue(() => table.getIsAllRowsSelected());
   // Pull an optional consumer-supplied selection override out of the children;
   // the remaining nodes are action controls.
   const items = Children.toArray(children);
@@ -31,15 +37,21 @@ export const TableActionBar: FC<TableActionBarProps> = ({ children }) => {
 
   return (
     <ArkUiPortal>
-      <ArkUiPopover.Positioner style={{ zIndex: 50 }}>
-        <ArkUiPopover.Content data-testid={testId} className={bulkBarSurfaceClasses}>
-          <HStack gap={40} align='center'>
+      <ActionBarAnnouncer count={count} open={count > 0} />
+      <ArkUiPopover.Positioner>
+        <ArkUiPopover.Content asChild>
+          <ActionBarSurface
+            count={count}
+            open={count > 0}
+            onClear={() => table.resetRowSelection()}
+            onSelectAll={() => table.toggleAllRowsSelected(true)}
+            allSelected={allSelected}
+            data-testid={testId}
+            className='z-50 gap-40'
+          >
             {selectionOverride ?? <TableActionBarSelection />}
-
-            <HStack gap={8} align='center'>
-              {actions}
-            </HStack>
-          </HStack>
+            <ActionBarActions>{actions}</ActionBarActions>
+          </ActionBarSurface>
         </ArkUiPopover.Content>
       </ArkUiPopover.Positioner>
     </ArkUiPortal>

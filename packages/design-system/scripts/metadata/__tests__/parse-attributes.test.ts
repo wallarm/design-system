@@ -11,7 +11,7 @@ import { findCatalogProblems } from '../parse-attributes.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CATALOG_PATH = path.resolve(__dirname, '../../../src/guidelines/attributes.json');
 
-const api = { names: new Set(['Badge', 'Tag']), internal: new Set(['BulkBar']) };
+const api = { names: new Set(['Badge', 'Tag']), internal: new Set(['ActionBar']) };
 const COLORS = ['green', 'gray', 'red'];
 
 const attribute = (
@@ -60,9 +60,9 @@ describe('findCatalogProblems', () => {
   });
 
   it('reports a cell that renders an unknown or internal component', () => {
-    expect(problems({ attributes: [attribute({ cell: '<Pill /><BulkBar />' })] })).toEqual([
+    expect(problems({ attributes: [attribute({ cell: '<Pill /><ActionBar />' })] })).toEqual([
       'attribute "status": cell renders unknown <Pill>',
-      'attribute "status": cell renders internal <BulkBar>',
+      'attribute "status": cell renders internal <ActionBar>',
     ]);
   });
 

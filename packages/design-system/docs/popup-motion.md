@@ -51,7 +51,7 @@ during submission preserves the fade.
 All three bars retain their existing Ark Presence policy: Table uses
 `Popover.Content`; Selection and FeedbackPulse use `Presence asChild`. All three
 hide the mounted node after exit (none opts into `unmountOnExit`). The shared
-BulkBar classes do not themselves own presence. Closing during entry reverses
+ActionBar classes do not themselves own presence. Closing during entry reverses
 from the current opacity and position; reopening during exit cancels the hold
 without replacing the node.
 

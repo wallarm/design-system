@@ -14,7 +14,7 @@ No `*.stories.tsx` exists in the component folder for any of these.
 
 | Component | Kind | What Storybook should show |
 |---|---|---|
-| `src/components/BulkBar` | public | A selection bar with `BulkBarSummary*` parts (count, clear, select-all, separator). |
+| `src/components/ActionBar` | public | A selection bar with `ActionBarSelection*` parts (count, clear, select-all, separator). |
 | `src/components/NavRail` | public | Rail with body, items, separator, footer, skeleton. Appears only inside AppShell stories (`AppShell.stories.tsx:21`). |
 | `src/components/TopHeader` | public | Header with logo, actions, separator. Appears only inside AppShell stories (`AppShell.stories.tsx:160`). |
 | `src/components/ThemeProvider` | public provider | `ThemeProvider` / `useTheme` (theme, frame style). `useTheme` is used only in `AppShell.stories.tsx:33`. Listed in the README as "provider; use WallarmDS.Root on the canvas". |

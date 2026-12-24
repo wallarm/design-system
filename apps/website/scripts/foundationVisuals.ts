@@ -383,7 +383,7 @@ const layering = (): FoundationVisual[] => {
   const rows: [z: number, code: string, use: string, plate?: string][] = [
     [1000, 'Tooltip', 'A hint above everything', 'tooltip'],
     [900, 'Toaster', 'A notification above every drawer and dialog', 'toast'],
-    [200, 'SelectionBulkBar', 'The floating bar of a selection'],
+    [200, 'SelectionActionBar', 'The floating bar of a selection'],
     [
       70,
       'DropdownMenu',

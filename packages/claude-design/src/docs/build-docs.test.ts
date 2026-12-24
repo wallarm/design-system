@@ -219,7 +219,7 @@ describe('Claude Design documentation', () => {
 
   it('lists components without stories and internals in Not synced', async () => {
     const readme = await readFile(path.join(outDir, 'README.md'), 'utf8');
-    for (const name of ['NavRail', 'TopHeader', 'BulkBar']) {
+    for (const name of ['NavRail', 'TopHeader', 'ActionBar']) {
       expect(readme).toContain(`- ${name}: no Storybook story; props only.`);
     }
     expect(readme).toContain('- ThemeProvider: provider; use WallarmDS.Root on the canvas.');
@@ -243,7 +243,7 @@ describe('Claude Design documentation', () => {
       expect(components).not.toContain(name);
       await expect(stat(path.join(outDir, `components/${name}/README.md`))).rejects.toThrow();
     }
-    expect(components).toContain('BulkBar');
+    expect(components).toContain('ActionBar');
     const declarations = await readFile(path.join(outDir, 'components/index.d.ts'), 'utf8');
     expect(declarations).toContain('ButtonProps');
     expect(Buffer.byteLength(declarations)).toBeLessThanOrEqual(1_500_000);

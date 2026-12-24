@@ -4,14 +4,14 @@ import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 const bulkBarStory = createStoryHelper('actions-selection', [
   'Default',
   'Bulk Actions',
-  'Compound Bulk Bar',
+  'Compound Action Bar',
 ] as const);
 
 // `role="checkbox"` lives on ark-ui's hidden input; the label is the click target.
 const getCheckboxes = (page: Page) => page.getByTestId('selection--item').locator('label');
 // Default / Bulk Actions stories: the bar derives its id from the `selection` root.
-const getDerivedBulkBar = (page: Page) => page.getByTestId('selection--bulk-bar');
-const getBulkBar = (page: Page) => page.getByTestId('selection-bulk-bar');
+const getDerivedActionBar = (page: Page) => page.getByTestId('selection--action-bar');
+const getActionBar = (page: Page) => page.getByTestId('selection-action-bar');
 const getCount = (page: Page) => page.getByTestId('bulk-count');
 const getSelectAll = (page: Page) => page.getByTestId('bulk-select-all');
 const getClear = (page: Page) => page.getByTestId('bulk-clear');
@@ -24,7 +24,7 @@ const waitForBarStable = async (bar: Locator) => {
   await expect(bar).toHaveAttribute('data-state', 'open');
 };
 
-test.describe('Component: SelectionBulkBar', () => {
+test.describe('Component: SelectionActionBar', () => {
   // Baselines live next to this file under `*-snapshots/`. Reference
   // visuals are taken from the deployed Storybook
   // (https://design.wallarm.com/storybook/) — generate by running the
@@ -34,7 +34,7 @@ test.describe('Component: SelectionBulkBar', () => {
     test('Should render Default correctly', async ({ page }) => {
       await bulkBarStory.goto(page, 'Default');
       await getCheckboxes(page).first().click();
-      const bar = getDerivedBulkBar(page);
+      const bar = getDerivedActionBar(page);
       await waitForBarStable(bar);
       await expect(bar).toHaveScreenshot('default.png');
     });
@@ -42,20 +42,20 @@ test.describe('Component: SelectionBulkBar', () => {
     test('Should render Bulk Actions correctly', async ({ page }) => {
       await bulkBarStory.goto(page, 'Bulk Actions');
       await getCheckboxes(page).first().click();
-      const bar = getDerivedBulkBar(page);
+      const bar = getDerivedActionBar(page);
       await waitForBarStable(bar);
       await expect(bar).toHaveScreenshot('bulk-actions.png');
     });
 
-    test('Should render Compound Bulk Bar correctly', async ({ page, baseURL }) => {
-      // CompoundBulkBar is a local-only story until the next deploy.
+    test('Should render Compound Action Bar correctly', async ({ page, baseURL }) => {
+      // CompoundActionBar is a local-only story until the next deploy.
       test.skip(
         baseURL?.includes('design.wallarm.com') ?? false,
-        'CompoundBulkBar story not yet deployed to production Storybook',
+        'CompoundActionBar story not yet deployed to production Storybook',
       );
-      await bulkBarStory.goto(page, 'Compound Bulk Bar');
+      await bulkBarStory.goto(page, 'Compound Action Bar');
       await getCheckboxes(page).first().click();
-      const bar = getBulkBar(page);
+      const bar = getActionBar(page);
       await waitForBarStable(bar);
       await expect(bar).toHaveScreenshot('compound.png');
     });
@@ -63,15 +63,15 @@ test.describe('Component: SelectionBulkBar', () => {
 
   test.describe('Interactions', () => {
     test.beforeEach(async ({ page }) => {
-      await bulkBarStory.goto(page, 'Compound Bulk Bar');
+      await bulkBarStory.goto(page, 'Compound Action Bar');
     });
 
     test('Should remain hidden until at least one item is selected', async ({ page }) => {
-      await expect(getBulkBar(page)).toBeHidden();
+      await expect(getActionBar(page)).toBeHidden();
 
       await getCheckboxes(page).first().click();
 
-      await expect(getBulkBar(page)).toBeVisible();
+      await expect(getActionBar(page)).toBeVisible();
     });
 
     test('Should reflect the selected count in the consumer-wired summary', async ({ page }) => {
@@ -108,7 +108,7 @@ test.describe('Component: SelectionBulkBar', () => {
 
       await getClear(page).click();
 
-      await expect(getBulkBar(page)).toBeHidden();
+      await expect(getActionBar(page)).toBeHidden();
       const checkboxes = getCheckboxes(page);
       const total = await checkboxes.count();
       for (let i = 0; i < total; i++) {
@@ -123,12 +123,12 @@ test.describe('Component: SelectionBulkBar', () => {
 
       await getCheckboxes(page).first().click();
       // Wait for the bar's enter animation to settle before clicking the action.
-      await expect(getBulkBar(page)).toHaveAttribute('data-state', 'open');
+      await expect(getActionBar(page)).toHaveAttribute('data-state', 'open');
 
       await getDelete(page).click();
 
       await expect(getCheckboxes(page)).toHaveCount(before - 1);
-      await expect(getBulkBar(page)).toBeHidden();
+      await expect(getActionBar(page)).toBeHidden();
     });
 
     test('Should hoist the consumer summary into the summary slot, not the actions row', async ({
@@ -136,7 +136,7 @@ test.describe('Component: SelectionBulkBar', () => {
     }) => {
       await getCheckboxes(page).first().click();
 
-      const summary = getBulkBar(page).getByTestId('bulk-summary');
+      const summary = getActionBar(page).getByTestId('bulk-summary');
       await expect(summary).toBeVisible();
       await expect(summary).toContainText('Select all');
       await expect(summary).toContainText('Clear');
@@ -147,7 +147,7 @@ test.describe('Component: SelectionBulkBar', () => {
 
   test.describe('Accessibility', () => {
     test.beforeEach(async ({ page }) => {
-      await bulkBarStory.goto(page, 'Compound Bulk Bar');
+      await bulkBarStory.goto(page, 'Compound Action Bar');
       await getCheckboxes(page).first().click();
     });
 
@@ -181,7 +181,7 @@ test.describe('Component: SelectionBulkBar', () => {
       await clear.focus();
       await page.keyboard.press('Space');
 
-      await expect(getBulkBar(page)).toBeHidden();
+      await expect(getActionBar(page)).toBeHidden();
     });
   });
 });

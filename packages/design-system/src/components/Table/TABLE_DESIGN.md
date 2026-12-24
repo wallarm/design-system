@@ -368,7 +368,7 @@ All interactive states work in two modes (via `useTableState`; pinning via `useC
 ### 3. Action Bar (Batch Actions)
 - Floating panel based on Ark UI Popover, pinned to the bottom of the viewport within the table's horizontal bounds
 - Open while at least one row is selected
-- Contains the selection summary (`TableActionBarSelection`: count, Select all, Clear — composed from `BulkBarSummary*`) and consumer action controls (any children, e.g. `<Button>`)
+- Contains the selection summary (`TableActionBarSelection`: count, Select all, Clear — composed from `ActionBarSelection*`) and consumer action controls (any children, e.g. `<Button>`)
 - Escape deselects all and hides the panel
 
 ### 4. Loading / Empty State
@@ -494,7 +494,7 @@ All interactive states work in two modes (via `useTableState`; pinning via `useC
 | `@ark-ui/react/popover` | Action bar: positioning of the floating panel |
 | `@dnd-kit/core`, `@dnd-kit/sortable` | Drag & drop for columns, rows, and the settings menu list |
 | `class-variance-authority` | Component style variants |
-| Internal components | `BulkBar`, `Button`, `Checkbox`, `DropdownMenu`, `ScrollArea`, `Select`, `Separator`, `Skeleton`, `Stack`, `Switch`, `Text`, `ToggleButton`, `Tooltip`, icons |
+| Internal components | `ActionBar`, `Button`, `Checkbox`, `DropdownMenu`, `ScrollArea`, `Select`, `Separator`, `Skeleton`, `Stack`, `Switch`, `Text`, `ToggleButton`, `Tooltip`, icons |
 
 ---
 
@@ -514,8 +514,8 @@ TableSettingsMenu, TableSettingsMenuItem, TableSettingsMenuSearch, TableSettings
 TableScrollHandler, TableScrollHandlerLeft, TableScrollHandlerRight
 TableSortTrigger
 EditableTextCell, EditableSelectCell, editableCellVariants, EDITABLE_CELL_COLUMN_META
-BulkBarSummary, BulkBarSummaryCount, BulkBarSummarySelectAll,
-  BulkBarSummarySeparator, BulkBarSummaryClear   // re-exported from BulkBar
+ActionBarSelection, ActionBarCount, ActionBarSelectAll,
+  ActionBarSeparator, ActionBarClear   // re-exported from ActionBar
 
 // Helpers
 createTableColumnHelper, TableColumnHelper

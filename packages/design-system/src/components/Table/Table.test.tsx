@@ -5,13 +5,13 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
-import { AgentItem, AvatarContent, AvatarName } from '../Avatar';
 import {
-  BulkBarSummaryClear,
-  BulkBarSummaryCount,
-  BulkBarSummarySelectAll,
-  BulkBarSummarySeparator,
-} from '../BulkBar';
+  ActionBarClear,
+  ActionBarCount,
+  ActionBarSelectAll,
+  ActionBarSeparator,
+} from '../ActionBar';
+import { AgentItem, AvatarContent, AvatarName } from '../Avatar';
 import { Button } from '../Button';
 import {
   DropdownMenu,
@@ -1156,14 +1156,14 @@ describe('TableActionBarSelection: bulk action-bar composition analytics', () =>
     render(
       <SelectionHarness>
         <TableActionBarSelection>
-          <BulkBarSummaryCount />
-          <BulkBarSummarySelectAll
+          <ActionBarCount />
+          <ActionBarSelectAll
             data-testid='bulk-select-all'
             data-analytics-id='BULK_SELECT_ALL'
             data-analytics-props='{"area":"users"}'
           />
-          <BulkBarSummarySeparator />
-          <BulkBarSummaryClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' />
+          <ActionBarSeparator />
+          <ActionBarClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' />
         </TableActionBarSelection>
       </SelectionHarness>,
     );
@@ -1183,11 +1183,8 @@ describe('TableActionBarSelection: bulk action-bar composition analytics', () =>
     render(
       <SelectionHarness>
         <TableActionBarSelection>
-          <BulkBarSummarySelectAll
-            data-testid='bulk-select-all'
-            data-analytics-id='BULK_SELECT_ALL'
-          />
-          <BulkBarSummaryClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' />
+          <ActionBarSelectAll data-testid='bulk-select-all' data-analytics-id='BULK_SELECT_ALL' />
+          <ActionBarClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' />
         </TableActionBarSelection>
       </SelectionHarness>,
     );
@@ -1206,7 +1203,7 @@ describe('TableActionBarSelection: bulk action-bar composition analytics', () =>
     render(
       <SelectionHarness>
         <TableActionBarSelection>
-          <BulkBarSummaryClear
+          <ActionBarClear
             data-testid='bulk-clear'
             data-analytics-id='BULK_CLEAR'
             onClick={e => {
@@ -1226,16 +1223,19 @@ describe('TableActionBarSelection: bulk action-bar composition analytics', () =>
     expect(screen.getAllByRole('checkbox').some(cb => (cb as HTMLInputElement).checked)).toBe(true);
   });
 
-  it('injects the live selection count into BulkBarSummaryCount', async () => {
+  it('injects the live selection count into ActionBarCount', async () => {
     render(
       <SelectionHarness>
         <TableActionBarSelection>
-          <BulkBarSummaryCount data-testid='bulk-count' />
+          <div>
+            <ActionBarCount data-testid='bulk-count' />
+          </div>
         </TableActionBarSelection>
       </SelectionHarness>,
     );
 
     expect(await screen.findByTestId('bulk-count')).toHaveTextContent('1 selected');
+    expect(screen.getByRole('toolbar', { name: 'Bulk actions' })).toBeInTheDocument();
   });
 
   it('renders the default block (no analytics) when no override is supplied', async () => {

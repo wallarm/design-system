@@ -828,13 +828,7 @@ test.describe('Component: Table', () => {
     }) => {
       await tableStory.goto(page, 'Row Selection Window Scroll');
       const anchor = page.getByTestId('row-selection-window-scroll-table');
-      // Not getByTestId: TableActionBar renders inside TableInnerWindow's
-      // ScrollArea, which unconditionally re-scopes TestIdProvider to its own
-      // (here, unset) data-testid — a pre-existing ScrollArea cascade gap,
-      // same class as the previously-found SelectContent one — so the
-      // `--action-bar` cascade never reaches this element. role="dialog" is
-      // unique on this story regardless.
-      const bar = page.getByRole('dialog');
+      const bar = page.getByTestId('row-selection-window-scroll-table--action-bar');
 
       await anchor
         .locator('[data-row-id]')
@@ -881,13 +875,7 @@ test.describe('Component: Table', () => {
     }) => {
       await tableStory.goto(page, 'Row Selection Window Scroll');
       const anchor = page.getByTestId('row-selection-window-scroll-table');
-      // Not getByTestId: TableActionBar renders inside TableInnerWindow's
-      // ScrollArea, which unconditionally re-scopes TestIdProvider to its own
-      // (here, unset) data-testid — a pre-existing ScrollArea cascade gap,
-      // same class as the previously-found SelectContent one — so the
-      // `--action-bar` cascade never reaches this element. role="dialog" is
-      // unique on this story regardless.
-      const bar = page.getByRole('dialog');
+      const bar = page.getByTestId('row-selection-window-scroll-table--action-bar');
 
       await anchor
         .locator('[data-row-id]')

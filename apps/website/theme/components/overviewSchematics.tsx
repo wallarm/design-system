@@ -700,6 +700,37 @@ const DATA_DISPLAY: Record<string, ReactNode> = {
       ))}
     </span>
   ),
+  '/components/action-bar': (
+    <span className={cn(FRAME, 'flex flex-col gap-12 p-12')}>
+      <span className={ROW}>
+        <span className={cn(INK, 'flex size-12 items-center justify-center')}>
+          <Check size='xs' />
+        </span>
+        <Ln w='w-80' />
+      </span>
+      <span className={ROW}>
+        <span className={cn(INK, 'flex size-12 items-center justify-center')}>
+          <Check size='xs' />
+        </span>
+        <Ln w='w-64' />
+      </span>
+      <span
+        className={cn(
+          INK,
+          'absolute right-8 bottom-8 left-8 flex items-center gap-8 rounded-8 p-8',
+        )}
+      >
+        <Ln w='w-24' />
+        <Ln w='w-16' tone='faint' />
+        <span className={BTN_PRIMARY}>
+          <Ln w='w-24' />
+        </span>
+        <span className={BTN}>
+          <Ln w='w-16' />
+        </span>
+      </span>
+    </span>
+  ),
   '/components/selection': (
     <span className={cn('flex h-36 items-center gap-12 rounded-8 px-12', INK)}>
       <span

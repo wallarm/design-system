@@ -1,14 +1,15 @@
 export {
-  BulkBarSummary,
-  BulkBarSummaryClear,
-  type BulkBarSummaryClearProps,
-  BulkBarSummaryCount,
-  type BulkBarSummaryCountProps,
-  type BulkBarSummaryProps,
-  BulkBarSummarySelectAll,
-  type BulkBarSummarySelectAllProps,
-  BulkBarSummarySeparator,
-} from '../BulkBar';
+  ActionBarSelection,
+  ActionBarClear,
+  type ActionBarClearProps,
+  ActionBarCount,
+  type ActionBarCountProps,
+  type ActionBarSelectionProps,
+  ActionBarSelectAll,
+  type ActionBarSelectAllProps,
+  ActionBarSeparator,
+  type ActionBarSeparatorProps,
+} from '../ActionBar';
 export {
   EDITABLE_CELL_COLUMN_META,
   EditableSelectCell,
@@ -23,6 +24,7 @@ export type { TableColumnHelper } from './lib/createTableColumnHelper';
 export { Table } from './Table';
 export {
   TableActionBar,
+  type TableActionBarProps,
   TableActionBarSelection,
   type TableActionBarSelectionProps,
 } from './TableActionBar';
