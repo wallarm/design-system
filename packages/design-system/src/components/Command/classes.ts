@@ -12,11 +12,9 @@ export const commandContentVariants = cva(
     'overflow-hidden',
     'flex flex-col',
     'outline-none',
-    'data-[state=closed]:animate-out data-[state=open]:animate-in',
-    'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-    'data-[state=open]:slide-in-from-bottom-[25%]',
-    'data-[state=closed]:slide-out-to-bottom-[25%]',
-    'data-[state=closed]:duration-150 data-[state=open]:duration-300',
+    'origin-center motion-dialog',
+    '[--ds-motion-enter:var(--transition-duration-popup)] [--ds-motion-exit:var(--transition-duration-popup-exit)]',
+    'motion-safe:[--ds-motion-scale:.97]',
   ),
 );
 

@@ -56,7 +56,7 @@ export const CommandInput: FC<CommandInputProps> = ({
             setQuery('');
             inputRef.current?.focus();
           }}
-          className='shrink-0 cursor-pointer text-text-secondary transition-colors hover:text-text-primary'
+          className='shrink-0 cursor-pointer rounded-4 text-text-secondary transition-colors duration-hover hover:bg-states-primary-hover hover:text-text-primary active:bg-states-primary-pressed active:duration-press'
           aria-label='Clear search'
         >
           <X className='!icon-md' />
@@ -66,7 +66,7 @@ export const CommandInput: FC<CommandInputProps> = ({
         type='button'
         tabIndex={-1}
         onClick={close}
-        className='flex shrink-0 cursor-pointer'
+        className='flex shrink-0 cursor-pointer rounded-4 [&>kbd]:transition-colors [&>kbd]:duration-hover hover:[&>kbd]:bg-states-primary-hover active:[&>kbd]:bg-states-primary-pressed active:[&>kbd]:duration-press'
         aria-label='Close'
       >
         <Kbd size='small'>ESC</Kbd>
