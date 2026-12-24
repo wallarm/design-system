@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 
+import { Presence } from '@ark-ui/react/presence';
 import { Time } from '@internationalized/date';
 import type { TimeValue } from '@react-aria/datepicker';
 
@@ -190,11 +191,13 @@ export const TimeDropdown: FC<TimeDropdownProps> = ({
     if (isKeyboardNavigating) setIsKeyboardNavigating(false);
   }, [isKeyboardNavigating]);
 
-  if (!isOpen) return null;
-
   return (
-    // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- Option buttons receive focus; the listbox handles their bubbled keyboard events.
-    <div
+    <Presence
+      present={isOpen}
+      lazyMount
+      unmountOnExit
+      inert={!isOpen}
+      data-slot='time-dropdown'
       className={cn(
         dropdownMenuClassNames,
         'absolute top-full left-1/2 z-50 mt-4 origin-top -translate-x-1/2',
@@ -248,7 +251,7 @@ export const TimeDropdown: FC<TimeDropdownProps> = ({
         <ScrollAreaScrollbar />
         <ScrollAreaCorner />
       </ScrollArea>
-    </div>
+    </Presence>
   );
 };
 

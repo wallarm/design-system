@@ -10,9 +10,18 @@ keep `origin-(--transform-origin)`.
 Calendar preserves its existing mount policy: the content stays mounted and is
 hidden after the exit completes. Menus and Select unmount after the exit.
 
-The time list uses the recipe's open base state and `origin-top` for its mount
-transition. It still unmounts immediately on close. FilterCascade keeps its current
-hidden-on-close behavior; neither gains exit retention in this migration.
+The time list uses `origin-top` and Ark Presence to remain mounted through its exit,
+then unmount. Both date inputs keep its Presence owner mounted; it remains inline,
+without a portal. FilterCascade also waits for the exit, but keeps its content node
+mounted and hides it afterwards so Zag can position it before the next opening.
+Closed content is inert during the fade. Cascade levels fade on entry, and its
+trigger chevron rotates with the fast token (no rotation under reduced motion).
+
+FilterInput marks both outgoing and incoming surfaces with `data-motion-handoff`
+while moving between field, operator and value menus. That suppresses transitions
+and the exit hold for the handoff; first open and final close keep popup motion.
+Freeform values without a menu count as a final close. The last menu payload stays
+available while closed, so clearing the chip builder does not remove its exit host.
 Menu row highlights are immediate. Menu and single-select check indicators stay
 mounted and transition opacity and scale from their checked state; reduced motion
 retains only the fade. Multi-select checkbox outlines remain visible when unchecked.
