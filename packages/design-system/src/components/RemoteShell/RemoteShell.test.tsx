@@ -13,6 +13,12 @@ import { type NavConfig, useRemoteShellContext } from './model';
 import { RemoteShell } from './RemoteShell';
 import { RemoteShellPanel } from './RemoteShellPanel';
 
+// JSDOM has WebkitAnimation styles but no AnimationEvent constructor, so React
+// subscribes to its prefixed event. Real browsers use animationend.
+const endDrillAnimation = (element: Element) => {
+  fireEvent(element, new Event('webkitAnimationEnd', { bubbles: true }));
+};
+
 const config: NavConfig = {
   productLabel: 'Settings',
   productPath: '/settings',
@@ -475,6 +481,30 @@ describe('RemoteShell', () => {
       // Mid-transition both levels are on screen: the root list and the drill.
       expect(within(panel).getByText('Profile')).toBeInTheDocument();
       expect(within(panel).getByText('Members')).toBeInTheDocument();
+    });
+
+    it('preserves the live panel through forward and backward completion', () => {
+      const { rerender } = render(shell(config, '/profile'));
+      const current = screen.getByTestId('shell--panel--current');
+      rerender(shell(config, '/teams/core/members'));
+      const members = within(current).getByText('Members');
+      const track = screen.getByTestId('shell--panel--track');
+      expect(track).not.toHaveAttribute('inert');
+      fireEvent.click(within(current).getByRole('button', { name: 'Back to Teams' }));
+      expect(within(current).getByText('Members')).toBe(members);
+      expect(screen.getByTestId('shell--panel--outgoing')).toHaveAttribute('aria-hidden', 'true');
+      endDrillAnimation(members);
+      expect(screen.getByTestId('shell--panel--outgoing')).toBeInTheDocument();
+      endDrillAnimation(track);
+      expect(screen.getByTestId('shell--panel--current')).toBe(current);
+      expect(within(current).getByText('Members')).toBe(members);
+      expect(track).not.toHaveAttribute('inert');
+      expect(screen.queryByTestId('shell--panel--outgoing')).not.toBeInTheDocument();
+      fireEvent.click(within(current).getByRole('button', { name: 'Back to Teams' }));
+      const profile = within(current).getByText('Profile');
+      endDrillAnimation(track);
+      expect(screen.getByTestId('shell--panel--current')).toBe(current);
+      expect(within(current).getByText('Profile')).toBe(profile);
     });
 
     it('does not animate from the previous product when the config switches', () => {

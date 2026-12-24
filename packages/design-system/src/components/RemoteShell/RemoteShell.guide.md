@@ -74,6 +74,13 @@ RemoteShell draws its navigation from links and buttons, so the panel and the br
 
 ## Related
 
+Drilling forward and back uses the `panel` motion role (260ms). The live navigation
+tree stays mounted through completion, preserving its local state and keyboard focus.
+The outgoing snapshot is inert; repeated drill actions are ignored until completion.
+Reduced motion switches navigation immediately. Content fades in on pathname or
+loading-state changes using `fade` timing (150ms), including under reduced motion;
+there is no outgoing page animation.
+
 - `AppShell`: the platform frame this mounts into.
 - `Page`: the header and content of one page inside the content area.
 - `Breadcrumbs`: the trail on its own, outside a product frame.
