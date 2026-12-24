@@ -1,5 +1,13 @@
 import { cn } from '../../utils/cn';
 
+/** Short-travel sheet motion shared by bottom bars and the feedback card. */
+export const bulkBarMotionClasses = cn(
+  'motion-sheet [--motion-sheet-opacity:0] [--motion-sheet-y:8px]',
+  '[--motion-sheet-enter:var(--transition-duration-overlay)] [--motion-sheet-exit:var(--transition-duration-popup-exit)]',
+  // Keep Selection's individual horizontal translate fixed, including on WebKit entry.
+  '[transition-property:opacity,transform]',
+);
+
 /**
  * Visual surface shared between the page-level Selection bulk bar and the
  * Table action bar: background, rounded corners, padding, and the
@@ -11,8 +19,5 @@ export const bulkBarSurfaceClasses = cn(
   // Surface
   'rounded-16 bg-component-toast-bg shadow-lg',
   'py-8 pr-8 pl-12',
-  // Animation opened
-  'data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom',
-  // Animation closed
-  'data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom',
+  bulkBarMotionClasses,
 );

@@ -6,7 +6,10 @@ import { describe, expect, it } from '@rstest/core';
 import { parse, type Rule } from 'postcss';
 import { compile } from 'tailwindcss';
 
+import { bulkBarSurfaceClasses } from '../components/BulkBar/classes';
 import { drawerContentVariants, drawerPositionerVariants } from '../components/Drawer/classes';
+import { feedbackPulseVariants } from '../components/FeedbackPulse/classes';
+import { selectionBulkBarVariants } from '../components/Selection/classes';
 import { cn } from '../utils/cn';
 import { MOTION_DURATION_MS } from './motion';
 
@@ -162,6 +165,35 @@ const ownDeclarations = (rule: Rule) =>
   );
 
 describe('presence motion recipes', () => {
+  it.each([
+    ['table', bulkBarSurfaceClasses],
+    ['selection', selectionBulkBarVariants()],
+    ['feedback', feedbackPulseVariants()],
+  ])('configures the %s bar with a short sheet fade and matching exit hold', async (_, classes) => {
+    const css = await buildTheme(classes.split(' '));
+    expect(tokens(css)).toMatchObject({
+      '--motion-sheet-y': '8px',
+      '--motion-sheet-opacity': '0',
+      '--motion-sheet-enter': 'var(--transition-duration-overlay)',
+      '--motion-sheet-exit': 'var(--transition-duration-popup-exit)',
+    });
+    expect(classes).not.toMatch(
+      /animate-in|animate-out|fade-in|fade-out|slide-in|slide-out|animate-none/,
+    );
+    expect(css).toContain('opacity: var(--motion-sheet-opacity, 1)');
+    // A transition-* utility would also override the recipe's duration/easing defaults.
+    expect(css).not.toContain('var(--tw-ease');
+    expect(css).not.toContain('var(--tw-duration');
+    expect(classes).toContain(
+      classes === feedbackPulseVariants()
+        ? '[transition-property:opacity,transform,height]'
+        : '[transition-property:opacity,transform]',
+    );
+    expect(css).toContain(
+      'ds-presence-hold var(--motion-sheet-exit, var(--transition-duration-sheet-exit))',
+    );
+  });
+
   it.each(['motion-popup', 'motion-dialog', 'motion-scrim'])(
     '%s compiles a transition enter and an equally timed exit hold',
     async recipe => {
@@ -261,7 +293,7 @@ describe('presence motion recipes', () => {
     expect(css).toContain('ds-presence-hold');
   });
 
-  it('slides a sheet using transform, preserves individual translate and fades only under reduced motion', async () => {
+  it('defaults sheets to opaque travel, preserves individual translate and retains the reduced-motion fade', async () => {
     const css = await buildTheme(['motion-sheet']);
     const root = parse(css);
     const rules: Rule[] = [];
@@ -272,29 +304,30 @@ describe('presence motion recipes', () => {
     if (!rule) throw new Error('Missing motion-sheet');
     expect(ownDeclarations(rule)).toMatchObject({
       transform: 'translate(0, 0)',
-      'transition-duration': 'var(--transition-duration-sheet)',
+      'transition-duration': 'var(--motion-sheet-enter, var(--transition-duration-sheet))',
       'transition-timing-function': 'var(--ease-panel)',
     });
-    expect(ownDeclarations(rule)).not.toHaveProperty('opacity');
+    expect(ownDeclarations(rule).opacity).toBe('1');
     expect(ownDeclarations(rule)).not.toHaveProperty('translate');
     const closed = rule.nodes.find(node => node.type === 'rule');
     if (closed?.type !== 'rule') throw new Error('Missing closed sheet');
     expect(ownDeclarations(closed)).toMatchObject({
       transform: 'translate(var(--motion-sheet-x, 0), var(--motion-sheet-y, 0))',
-      'transition-duration': 'var(--transition-duration-sheet-exit)',
+      'transition-duration': 'var(--motion-sheet-exit, var(--transition-duration-sheet-exit))',
       'transition-timing-function': 'var(--ease-out)',
-      animation: 'ds-presence-hold var(--transition-duration-sheet-exit) linear',
+      animation:
+        'ds-presence-hold var(--motion-sheet-exit, var(--transition-duration-sheet-exit)) linear',
     });
-    expect(ownDeclarations(closed)).not.toHaveProperty('opacity');
+    expect(ownDeclarations(closed).opacity).toBe('var(--motion-sheet-opacity, 1)');
     const reduced = rule.nodes.find(node => node.type === 'atrule' && node.name === 'media');
     expect(reduced?.toString()).toContain('(prefers-reduced-motion: reduce)');
     expect(reduced?.toString()).toContain('transform: none');
     expect(reduced?.toString()).toContain('opacity: 0');
     expect(reduced?.toString()).toContain(
-      'transition-duration: var(--transition-duration-fade-exit)',
+      'transition-duration: var(--motion-sheet-exit, var(--transition-duration-fade-exit))',
     );
     expect(reduced?.toString()).toContain(
-      'animation-duration: var(--transition-duration-fade-exit)',
+      'animation-duration: var(--motion-sheet-exit, var(--transition-duration-fade-exit))',
     );
   });
 });
