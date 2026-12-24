@@ -1,5 +1,5 @@
 // FeedbackPulseProgress.tsx  — mirrors Toast/ToastProgress, decoupled from the toast DOM scope.
-import { type FC, useEffect, useRef, useState } from 'react';
+import { type FC, useEffect, useRef } from 'react';
 
 import { useSyncRef } from '../../hooks/useSyncRef';
 import { cn } from '../../utils/cn';
@@ -17,44 +17,48 @@ export const FeedbackPulseProgress: FC<FeedbackPulseProgressProps> = ({
   onComplete,
   'data-testid': testId,
 }) => {
-  const [progress, setProgress] = useState(0);
-  const elapsedRef = useRef(0);
-  const lastTickRef = useRef(0);
-  const rafRef = useRef(0);
-  const pausedRef = useRef(paused);
-  useSyncRef(pausedRef, paused);
+  const remainingRef = useRef<number | null>(duration);
   const onCompleteRef = useRef(onComplete);
   useSyncRef(onCompleteRef, onComplete);
 
   useEffect(() => {
-    lastTickRef.current = performance.now();
-    let done = false;
-    const tick = (now: number) => {
-      if (!pausedRef.current) elapsedRef.current += now - lastTickRef.current;
-      lastTickRef.current = now;
-      const fraction = Math.min(elapsedRef.current / duration, 1);
-      setProgress(fraction);
-      if (fraction < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else if (!done) {
-        done = true;
-        onCompleteRef.current();
+    remainingRef.current = duration;
+  }, [duration]);
+
+  // The timer owns completion even when CSS motion is disabled. React only
+  // handles pause/resume and duration changes; it does no work on animation frames.
+  useEffect(() => {
+    if (paused || remainingRef.current === null || !Number.isFinite(duration)) return;
+    const started = performance.now();
+    const timer = setTimeout(() => {
+      remainingRef.current = null;
+      onCompleteRef.current();
+    }, remainingRef.current);
+    return () => {
+      clearTimeout(timer);
+      if (remainingRef.current !== null) {
+        remainingRef.current = Math.max(0, remainingRef.current - (performance.now() - started));
       }
     };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [duration]);
+  }, [duration, paused]);
 
   return (
     <div
       aria-hidden
       data-slot='feedback-pulse-progress'
       data-testid={testId}
-      className={cn('pointer-events-none absolute inset-0 overflow-hidden rounded-12')}
+      data-paused={paused ? '' : undefined}
+      data-duration={duration}
+      className={cn(
+        'pointer-events-none absolute inset-0 overflow-hidden rounded-12 [--progress-duration:attr(data-duration_ms)]',
+      )}
     >
       <div
-        className='h-full bg-states-primary-default-alt transition-none'
-        style={{ width: `${progress * 100}%` }}
+        key={duration}
+        className={cn(
+          'h-full origin-left bg-states-primary-default-alt',
+          'animate-[ds-timed-progress_var(--progress-duration)_linear_forwards] motion-reduce:animate-none [[data-paused]>&]:[animation-play-state:paused]',
+        )}
       />
     </div>
   );
