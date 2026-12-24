@@ -1,10 +1,11 @@
 import { describe, expect, it, rs } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TabsContent, TabsList } from '../Tabs';
 import { CodeSnippetActions } from './CodeSnippetActions';
+import { CodeSnippetAdapterProvider } from './CodeSnippetAdapterProvider';
 import { CodeSnippetCode } from './CodeSnippetCode';
 import { CodeSnippetContent } from './CodeSnippetContent';
 import { CodeSnippetCopyButton } from './CodeSnippetCopyButton';
@@ -345,5 +346,34 @@ describe('Attribute pass-through', () => {
     expect(onToggleClick).toHaveBeenCalledOnce();
     expect(onSummaryClick).toHaveBeenCalledOnce();
     expect(screen.queryByTestId('fold-summary')).not.toBeInTheDocument();
+  });
+});
+
+describe('CodeSnippetAdapterProvider', () => {
+  it('keeps the plain fallback and reports when the adapter loader rejects', async () => {
+    const error = new Error('chunk failed');
+    const consoleError = rs.spyOn(console, 'error').mockImplementation(() => {});
+    const loadAdapter = () => Promise.reject(error);
+
+    try {
+      render(
+        <CodeSnippetAdapterProvider adapter={loadAdapter}>
+          <CodeSnippetRoot code='const answer = 42;' data-testid='snippet'>
+            <CodeSnippetContent>
+              <CodeSnippetCode />
+            </CodeSnippetContent>
+          </CodeSnippetRoot>
+        </CodeSnippetAdapterProvider>,
+      );
+
+      await waitFor(() => expect(consoleError).toHaveBeenCalledOnce());
+      expect(consoleError).toHaveBeenCalledWith(
+        'CodeSnippetAdapterProvider: failed to load the syntax adapter.',
+        error,
+      );
+      expect(screen.getByTestId('snippet')).toHaveTextContent('const answer = 42;');
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });
