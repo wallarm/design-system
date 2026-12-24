@@ -81,7 +81,7 @@ export const sliderMarkerClassNames = cn(
   // across every state (no hover/selected recolour of the mark; matches Figma).
   "before:h-6 before:w-4 before:rounded-2 before:bg-states-primary-pressed before:content-['']",
   // Label: 12px (text-xs), regular. Default = secondary; colour shifts by state.
-  'text-xs whitespace-nowrap text-text-secondary tabular-nums',
+  'text-xs whitespace-nowrap text-text-secondary tabular-nums transition-colors',
   // Interactive: click-to-jump moves the nearest thumb here. `!pointer-events-auto`
   // overrides Ark's inline `pointer-events:none`. Keyboard equivalent is
   // arrow-stepping through values (requirements §7.2), so ticks are not tab stops.
@@ -106,7 +106,7 @@ export const sliderThumbClassNames = cn(
   // Only transition emphasis props — NOT Ark's positioning transform, or the
   // thumb would lag the pointer mid-drag. `border-width` rides along so the
   // pressed border thickens smoothly.
-  'transition-[scale,box-shadow,border-color,border-width] duration-150',
+  'transition-[scale,box-shadow,border-color,border-width] duration-hover motion-reduce:transition-none',
   // ≥44px touch target around the 12×16 visual (spec §7 / WCAG 2.5.8)
   "before:absolute before:top-1/2 before:left-1/2 before:size-44 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
   // Hover + keyboard focus share ONE emphasised visual (requirements §5, decision #1
