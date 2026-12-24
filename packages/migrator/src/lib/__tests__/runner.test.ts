@@ -28,6 +28,23 @@ function run(files: Record<string, string>) {
 }
 
 describe('runMigrations', () => {
+  it('reports standalone peer imports and CSS imports without changing any source', () => {
+    const result = run({
+      'peer.ts': "import 'tw-animate-css';\n",
+      'theme.css':
+        "/* @import 'tw-animate-css'; */\n@import 'tw-animate-css' layer(utilities);\n@import url(\"tw-animate-css\");\n@import url(tw-animate-css);\n@import 'tailwindcss';\n",
+      'other.css': '.example { animation: spin 1s linear; }',
+    });
+    expect(result.changed).toEqual([]);
+    expect(result.skipped).toEqual([]);
+    expect(result.manual.map(item => [item.file, item.line, item.migrationId])).toEqual([
+      ['peer.ts', 1, 'motion-tw-animate-removed'],
+      ['theme.css', 2, 'motion-tw-animate-removed'],
+      ['theme.css', 3, 'motion-tw-animate-removed'],
+      ['theme.css', 4, 'motion-tw-animate-removed'],
+    ]);
+  });
+
   it('changes files, reports manual items and skips parse errors', () => {
     const r = run({
       'a.tsx': `${IMP}const a = <Avatar size='xs' />;\n`,

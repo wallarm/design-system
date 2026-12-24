@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { UsageError } from './types';
 
-export const SOURCE_EXTENSIONS = ['ts', 'tsx', 'js', 'jsx', 'mts', 'cts'] as const;
+export const SOURCE_EXTENSIONS = ['ts', 'tsx', 'js', 'jsx', 'mts', 'cts', 'css'] as const;
 
 const isSource = (f: string) => SOURCE_EXTENSIONS.some(e => f.endsWith(`.${e}`));
 

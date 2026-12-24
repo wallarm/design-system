@@ -99,8 +99,10 @@ classes; the theme compilation test guards the cascade order. The recipes own
 ## Compatibility and verification
 
 Consumer `fade-*`, `zoom-*` and `slide-in-from-*` classes no longer customize these
-surfaces: they configure the old keyframe animations. Other components still use
-those animations, so `tw-animate-css` remains a dependency.
+surfaces: they configure the old keyframe animations. The design system no longer depends on `tw-animate-css`. Apps using its utilities
+for their own surfaces must install and import it themselves; those utilities do
+not customize the design-system motion recipes. The `motion-tw-animate-removed`
+migration reports consumer imports and overlay class overrides for review.
 
 Ark's `onEnterComplete` is not a visual transition-completion signal. Hidden
 documents can still unmount immediately under Ark's Presence behavior. Input
