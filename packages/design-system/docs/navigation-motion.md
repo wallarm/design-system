@@ -8,10 +8,15 @@ Breadcrumbs keeps its common hover and pressed fills in the item CVA base.
 Link pressed colours use semantic text tokens, including the muted variant;
 BulkBar summary actions inherit them through Link.
 
-TableOfContents keeps each active marker mounted and transitions opacity and
-vertical scale with `indicator` (200ms). Minimized dashes transition width and
-background colour with `fast` (120ms). Reduced motion retains the marker fade
-and dash colour transition, with no marker scaling or dash width animation.
+TableOfContents has one indicator per row list. It travels along the rail and
+resizes with `transition-[translate,height,opacity]`, `indicator` (200ms) and
+`ease-panel`. The first placement on opening, and placement after no active item,
+is immediate; later changes retarget from the current position. Layout effects
+measure row offsets and height, with ResizeObserver on the list and rows, item
+mutation observation, and font-load notifications keeping the geometry current.
+Reduced motion changes position and height immediately. Minimized dashes retain
+their width/background transition with `fast` (120ms), reduced to colour only
+under reduced motion.
 
 Switching the TableOfContents view cross-fades the list, dashes, title and toggle
 icons. The list uses `motion-popup` with scale fixed at 1 and `fade` / `fade-exit`
