@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@rstest/core';
 
 import { WIDGET_RESULT_FIXTURES } from '../fixtures';
+import { renderJsonSchema } from '../renderJsonSchema';
 import { toWidgetType } from '../toWidgetType';
 import { widgetInput } from '../widgetInput';
 import { widgetResult } from '../widgetResult';
@@ -32,6 +33,22 @@ describe('widget kinds', () => {
   });
 });
 
+describe('released kinds', () => {
+  // Append-only: a released number or spelling never changes or goes away. Add to this list,
+  // never edit it; a removed kind becomes `reserved` in the protobuf enum.
+  const RELEASED = [
+    ['metric', 1, ['single-value']],
+    ['line-chart', 2, ['timeseries']],
+    ['pie-chart', 3, []],
+    ['bar-list', 4, ['top-list']],
+  ] as const;
+
+  it.each(RELEASED)('%s keeps its number and former spellings', (kind, number, aliases) => {
+    expect(WIDGET_TYPES[kind].number).toBe(number);
+    expect(WIDGET_TYPES[kind].aliases).toEqual(expect.arrayContaining([...aliases]));
+  });
+});
+
 describe('schemas', () => {
   it.each(Object.entries(WIDGET_RESULT_FIXTURES))('parses the %s fixture', (_, fixture) => {
     expect(widgetResult.parse(fixture)).toEqual(fixture);
@@ -39,6 +56,12 @@ describe('schemas', () => {
 
   it('parses a result of an unknown kind, so a renderer can fall back', () => {
     expect(widgetResult.safeParse(WIDGET_RESULT_FIXTURES.unknown).success).toBe(true);
+  });
+
+  it('keeps accepting a result with a field this version does not know', () => {
+    const newer = { type: 'metric', unit: 'count', data: [{ value: 1, trend: 'up' }] };
+    expect(widgetResult.safeParse(newer).success).toBe(true);
+    expect(renderJsonSchema()).not.toContain('"additionalProperties": false');
   });
 
   it('rejects a point without a value and an unknown format name', () => {
