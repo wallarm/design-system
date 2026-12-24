@@ -32,10 +32,22 @@ export const CopyableLabel: FC<CopyableLabelProps> = ({
       data-slot='copyable-label'
       className={cn('inline-grid [&>*]:col-start-1 [&>*]:row-start-1', className)}
     >
-      <span aria-hidden={copied || undefined} className={copied ? 'invisible' : undefined}>
+      <span
+        aria-hidden={copied || undefined}
+        className={cn(
+          'transition-opacity duration-fade ease-out',
+          copied ? 'opacity-0' : 'opacity-100',
+        )}
+      >
         {idle}
       </span>
-      <span aria-hidden={!copied || undefined} className={!copied ? 'invisible' : undefined}>
+      <span
+        aria-hidden={!copied || undefined}
+        className={cn(
+          'transition-opacity duration-fade ease-out',
+          copied ? 'opacity-100' : 'opacity-0',
+        )}
+      >
         {copiedText}
       </span>
     </span>

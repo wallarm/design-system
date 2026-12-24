@@ -25,7 +25,7 @@ export const fileUploadDropzoneVariants = cva(
     'rounded-12 border-1 border-dashed border-border-primary bg-states-primary-default-alt',
     'text-sm text-text-primary outline-none',
     'focus-visible:ring-3 focus-visible:ring-focus-primary',
-    'not-data-disabled:hover:border-border-brand not-data-disabled:hover:bg-states-brand-hover not-data-disabled:hover:text-text-brand',
+    'not-data-disabled:hover:border-border-brand not-data-disabled:hover:bg-states-brand-hover not-data-disabled:hover:text-text-brand not-data-disabled:active:bg-states-brand-pressed',
     'data-dragging:border-border-brand data-dragging:bg-states-brand-hover data-dragging:text-text-brand',
     'data-invalid:border-border-strong-danger',
     'data-disabled:cursor-not-allowed data-disabled:text-text-disable-primary',
@@ -41,11 +41,11 @@ export const fileUploadItemVariants = cva(
 );
 
 export const fileUploadItemIconClassNames = cn(
-  'mt-2 flex shrink-0 text-icon-secondary group-data-loading/item:text-icon-primary-disable',
+  'mt-2 flex shrink-0 text-icon-secondary transition-colors group-data-loading/item:text-icon-primary-disable',
 );
 
 export const fileUploadItemNameClassNames = cn(
-  'block truncate text-sm text-text-primary group-data-loading/item:text-text-disable-primary',
+  'block truncate text-sm text-text-primary transition-colors group-data-loading/item:text-text-disable-primary',
 );
 
 export const fileUploadItemDescriptionClassNames = cn('block truncate text-xs text-text-secondary');
