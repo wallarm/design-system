@@ -1,0 +1,37 @@
+/* Motion tokens. Keep durations in sync with motion.ts.
+   Static emission keeps every token available to CSS variables and JS readers,
+   even when no corresponding Tailwind utility is used. */
+@theme static {
+    --transition-duration-press: 100ms;
+    --transition-duration-hover: 150ms;
+    --transition-duration-fade: 150ms;
+    --transition-duration-fade-exit: 90ms;
+    --transition-duration-popup: 150ms;
+    --transition-duration-popup-exit: 120ms;
+    --transition-duration-overlay: 200ms;
+    --transition-duration-overlay-exit: 150ms;
+    --transition-duration-panel: 260ms;
+    --transition-duration-indicator: 200ms;
+    --transition-duration-sheet: 300ms;
+    --transition-duration-sheet-exit: 150ms;
+    --transition-duration-toast: 300ms;
+    --transition-duration-toast-exit: 150ms;
+    --transition-duration-reveal: 400ms;
+    --transition-duration-reveal-exit: 250ms;
+    --transition-duration-fast: 120ms;
+    --transition-duration-base: 180ms;
+    --transition-duration-slow: 280ms;
+
+    /* Enter: popups, overlays, sheets, toasts, indicators and height panels. */
+    --ease-panel: cubic-bezier(0.2, 0.4, 0.2, 1);
+    /* Press, hover, fade and every exit; matches Tailwind's built-in ease-out. */
+    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    /* Switch thumbs, checkbox/radio press and carets. */
+    --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+
+    /* Also applies to bare transition-* utilities in consumer apps importing
+       the theme, including transition-colors applied by hover-overlay.css. */
+    --default-transition-duration: 150ms;
+    --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
