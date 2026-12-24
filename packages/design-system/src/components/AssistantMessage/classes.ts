@@ -42,7 +42,7 @@ export const assistantMessageMarkdownTaskItemVariants = cva('flex list-none item
 
 /** GFM column alignment. An unaligned column, header included, starts at the left; only `---:`
  *  right-aligns a column (numbers) and `:---:` centres it. */
-export const assistantMessageMarkdownCellVariants = cva('', {
+export const assistantMessageMarkdownCellVariants = cva('tabular-nums', {
   variants: { align: { left: 'text-left', center: 'text-center', right: 'text-right' } },
   defaultVariants: { align: 'left' },
 });

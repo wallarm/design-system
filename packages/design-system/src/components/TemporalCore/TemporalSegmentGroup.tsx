@@ -18,7 +18,7 @@ export interface TemporalSegmentGroupProps extends GroupDOMAttributes {
 }
 
 const literalVariants = cva(
-  'relative text-left font-sans text-sm text-text-primary transition-opacity outline-none select-none',
+  'relative text-left font-sans text-sm text-text-primary tabular-nums transition-opacity outline-none select-none',
   {
     variants: {
       disabled: {
