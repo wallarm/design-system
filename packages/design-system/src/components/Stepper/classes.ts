@@ -16,7 +16,7 @@ export const stepperItemVariants = cva('flex min-w-0 items-start');
 // spanning indicator's height, so a one-line step would be 30px instead of 20px.
 export const stepperTriggerVariants = cva(
   cn(
-    'grid min-w-0 cursor-pointer grid-cols-[auto_minmax(0,1fr)] grid-rows-[20px] items-start gap-x-4 bg-transparent p-0 text-left transition-colors enabled:hover:bg-states-primary-hover enabled:active:bg-states-primary-pressed',
+    'grid min-w-0 cursor-pointer grid-cols-[auto_minmax(0,1fr)] grid-rows-[20px] items-start gap-x-4 bg-transparent p-0 text-left',
     // Focus ring and radius follow BreadcrumbsItem, the closest text-like navigation trigger.
     'rounded-6 focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none',
   ),
