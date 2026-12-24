@@ -55,6 +55,10 @@ dont: EveryLineMarked | Every line is marked, and the payload is lost again.
 - A tab is named after the tool or the language: "npm", "curl", "Python".
 - Show code that runs as it is.
 
+## Fullscreen motion
+
+Fullscreen enters with an opacity fade and scale from .96 to 1 over the `overlay` token (200ms), using `ease-panel`. The backdrop fades over the same interval. Reduced motion retains the fade and removes scaling. Exit is immediate: the persistent host moves back inline with its contents and focus intact, without an exit animation competing with the focus trap. The shared frame also supplies this behavior to CodeEditor. Inline copyable snippets transition their hover and pressed colours.
+
 ## Accessibility
 
 The code is plain text that any screen reader can read, and every control on the block is a real button.
