@@ -23,6 +23,7 @@ import "wallarm/api/v1/constant.proto";
 // WidgetType is a kind of widget, named after the design-system component
 // that draws it. Meaning and data: @wallarm-org/ui-contract.
 enum WidgetType {
+  // Not a widget kind. Never valid in a request or a response.
   WIDGET_TYPE_UNSPECIFIED = 0;
 ${values.join('\n')}
 }
