@@ -55,6 +55,8 @@ dont: TabsUnderTabs | Two underlined bars: it is not clear which one is the main
 
 Tabs follows the standard tab pattern: a tab list, tabs and panels tied to each other, with arrow keys between the tabs.
 
+The underline slides between tabs, and each newly shown panel fades in without an exit animation. The fade also applies when `unmountOnExit` is `false` and a hidden panel is shown again. Reduced motion makes both changes immediate.
+
 ### Keyboard
 
 | Key | What it does |

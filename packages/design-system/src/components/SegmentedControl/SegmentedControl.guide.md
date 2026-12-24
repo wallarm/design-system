@@ -54,6 +54,8 @@ dont: TooManySegments | Seven segments overflow the row. A list this long is a `
 
 SegmentedControl is a radio group on the inside. Every segment can be reached and picked from the keyboard.
 
+The highlight slides to the selected segment. With reduced motion, it moves immediately.
+
 ### Keyboard
 
 | Key | What it does |

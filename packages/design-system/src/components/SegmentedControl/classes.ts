@@ -19,11 +19,14 @@ export const segmentedControlVariants = cva(
 
 export const segmentedControlIndicatorClassNames = cn(
   'top-(--top) left-(--left) h-(--height) w-(--width) rounded-8 bg-bg-surface-3 shadow-sm',
+  // Zag owns the inline transition; customize its timing through these variables.
+  '[--transition-duration:var(--transition-duration-panel)] [--transition-timing-function:var(--ease-panel)]',
+  'motion-reduce:[--transition-duration:0ms]',
 );
 
 export const segmentedControlItemClassNamesBase = cn(
   'relative flex min-h-28 min-w-28 items-center justify-center gap-6 px-12 py-4',
-  'cursor-pointer rounded-8 text-center font-sans text-sm font-medium transition-all',
+  'cursor-pointer rounded-8 text-center font-sans text-sm font-medium transition-[color,background-color,box-shadow,opacity]',
   // Default state, unselected
   'bg-transparent text-text-secondary',
   // Focus state

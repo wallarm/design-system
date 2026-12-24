@@ -30,6 +30,7 @@ export const SegmentedTabsTrigger: FC<SegmentedTabsTriggerProps> = ({
   ...rest
 }) => {
   const testId = useTestId('trigger', testIdProp);
+  const indicatorTestId = useTestId('trigger-indicator');
 
   return (
     <ArkUiTabs.Trigger
@@ -46,6 +47,8 @@ export const SegmentedTabsTrigger: FC<SegmentedTabsTriggerProps> = ({
         '[&:has([data-slot=segmented-tabs-trigger-button])]:before:h-24',
         '[&:has([data-slot=segmented-tabs-trigger-button])]:before:rounded-r-8',
         '[&:has([data-slot=segmented-tabs-trigger-button])]:before:transition-opacity',
+        '[&:has([data-slot=segmented-tabs-trigger-button])]:before:duration-fade',
+        'motion-reduce:[&:has([data-slot=segmented-tabs-trigger-button])]:before:transition-none',
         '[&:has([data-slot=segmented-tabs-trigger-button])]:before:opacity-0',
         '[&:has([data-slot=segmented-tabs-trigger-button]):hover]:before:opacity-100',
         '[&:has([data-slot=segmented-tabs-trigger-button]):active]:before:opacity-100',
@@ -85,13 +88,16 @@ export const SegmentedTabsTrigger: FC<SegmentedTabsTriggerProps> = ({
       asChild={asChild}
     >
       {children}
-      {indicator && (
-        <span
-          data-slot='segmented-tabs-indicator'
-          className='absolute -top-2 -right-2 hidden size-6 rounded-2 bg-icon-brand [[data-selected]>&]:block'
-          aria-hidden='true'
-        />
-      )}
+      <span
+        data-slot='segmented-tabs-indicator'
+        data-testid={indicatorTestId}
+        className={cn(
+          'pointer-events-none absolute -top-2 -right-2 size-6 rounded-2 bg-icon-brand opacity-0',
+          'transition-opacity duration-fade motion-reduce:transition-none',
+          indicator && '[[data-selected]>&]:opacity-100',
+        )}
+        aria-hidden='true'
+      />
     </ArkUiTabs.Trigger>
   );
 };

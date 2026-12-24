@@ -14,7 +14,13 @@ export const TabsContent: FC<TabsContentProps> = ({ children, value }) => {
   const testId = useTestId('content');
 
   return (
-    <ArkUiTabs.Content className={cn('outline-none')} data-testid={testId} value={value}>
+    <ArkUiTabs.Content
+      className={cn(
+        'transition-opacity duration-fade outline-none motion-reduce:transition-none starting:opacity-0',
+      )}
+      data-testid={testId}
+      value={value}
+    >
       {children}
     </ArkUiTabs.Content>
   );

@@ -56,6 +56,8 @@ dont: LongRow | Seven pills run past the edge of their container.
 
 SegmentedTabs follows the standard tab pattern, on the same base as `Tabs`: a tab list, tabs and panels tied to each other.
 
+The highlight slides between pills, the optional dot fades when its visibility changes, and newly shown panels fade in without an exit animation. Panels also fade in when kept mounted with `unmountOnExit={false}` and shown again. Reduced motion makes these changes immediate.
+
 ### Keyboard
 
 | Key | What it does |

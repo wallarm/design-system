@@ -18,8 +18,9 @@ describe('Tabs list recipes', () => {
     expectClassNames(tabsListVariants({ size: 'small' }), base);
   });
 
-  it('the indicator renders each variant as before', () => {
-    const base = 'bottom-[-1px] h-2 left-(--left) w-(--width)';
+  it('the indicator sets the zag transition variables from the motion tokens', () => {
+    const base =
+      'bottom-[-1px] h-2 left-(--left) w-(--width) [--transition-duration:var(--transition-duration-panel)] [--transition-timing-function:var(--ease-panel)] motion-reduce:[--transition-duration:0ms]';
     expectClassNames(
       tabsListIndicatorVariants({ variant: 'default' }),
       `${base} bg-border-strong-brand`,
@@ -30,9 +31,9 @@ describe('Tabs list recipes', () => {
     );
   });
 
-  it('the scroll button renders each side and visibility as before', () => {
+  it('the scroll button fades with the fade token on each side', () => {
     const base =
-      'absolute top-0 bottom-0 flex items-center justify-center w-32 bg-white shadow-[0_-1px_0_0_inset_var(--color-slate-200)] transition-opacity duration-200 cursor-pointer z-11';
+      'absolute top-0 bottom-0 flex items-center justify-center w-32 bg-white shadow-[0_-1px_0_0_inset_var(--color-slate-200)] transition-opacity duration-fade motion-reduce:transition-none cursor-pointer z-11';
     expectClassNames(
       tabsScrollButtonVariants({ side: 'left', visible: true }),
       `${base} left-0 opacity-100 pointer-events-auto`,
