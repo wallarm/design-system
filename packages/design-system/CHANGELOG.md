@@ -1,3 +1,47 @@
+## [5.13.0](https://github.com/wallarm/design-system/compare/v5.12.4...v5.13.0) (2026-12-24)
+
+### Features
+
+* **badge:** hover, pressed and focus states for clickable badges and tags ([9101fbf](https://github.com/wallarm/design-system/commit/9101fbff0055d286151cb5765c1f16b4a6c43960)), references [#698](https://github.com/wallarm/design-system/issues/698)
+* **bulk-bar:** interruptible bottom bar motion ([d376bcd](https://github.com/wallarm/design-system/commit/d376bcdcb945eb61cbee2724c33e541ce58a7ceb)), references [#690](https://github.com/wallarm/design-system/issues/690)
+* **button:** press feedback ([72c6783](https://github.com/wallarm/design-system/commit/72c6783fb2e7204acc65cb11931e367ae0a74d00)), references [#681](https://github.com/wallarm/design-system/issues/681)
+* **chat:** enter transitions for live messages ([3af44bc](https://github.com/wallarm/design-system/commit/3af44bcd7842d8501904779965ca33001563af24)), references [#703](https://github.com/wallarm/design-system/issues/703)
+* **checkbox:** animate the tick, the radio dot and the switch thumb ([5b93383](https://github.com/wallarm/design-system/commit/5b93383780efe3b0c2dc0c5ab360c4ff5cac91ac)), references [#678](https://github.com/wallarm/design-system/issues/678)
+* **code-snippet:** fullscreen entry and inline feedback ([b38dc53](https://github.com/wallarm/design-system/commit/b38dc5361e878897afad0f97be8766f14894742f)), references [#697](https://github.com/wallarm/design-system/issues/697)
+* **command:** interruptible popup motion and button feedback ([45fa607](https://github.com/wallarm/design-system/commit/45fa607c00b0ca999ac8c40049766f39741698ed)), references [#686](https://github.com/wallarm/design-system/issues/686)
+* **dialog:** interruptible Dialog and Drawer motion ([27b146b](https://github.com/wallarm/design-system/commit/27b146b32c2e6ae6174fe8f6c78eef54f98ca208)), references [#685](https://github.com/wallarm/design-system/issues/685)
+* **display:** fade interaction feedback on avatars, cards and copyable ([8617198](https://github.com/wallarm/design-system/commit/8617198f343503f7b428d466c98b01f200da8b1b)), references [#699](https://github.com/wallarm/design-system/issues/699)
+* **dropdown-menu:** interruptible popup motion for menus, Select and Calendar ([54bc81c](https://github.com/wallarm/design-system/commit/54bc81c65b731bf6df3ebd8cda8bac3f0a5600ef)), references [#683](https://github.com/wallarm/design-system/issues/683)
+* **filter:** exits for FilterCascade and the time list, no flash between FilterInput menus ([f751862](https://github.com/wallarm/design-system/commit/f751862335ba367e9f17a43ae33b19ebb4d722ad)), references [#691](https://github.com/wallarm/design-system/issues/691)
+* **forms:** fade in messages and status icons ([93eec07](https://github.com/wallarm/design-system/commit/93eec07334efea381ba0f0bb33f1a387a0456564)), references [#694](https://github.com/wallarm/design-system/issues/694)
+* **navigation:** hover, press and indicator motion ([ec61a53](https://github.com/wallarm/design-system/commit/ec61a53893e7e4c4d37f0f8793fc456bfd448b22)), references [#700](https://github.com/wallarm/design-system/issues/700)
+* **overlay:** interruptible backdrop fade ([3889e6c](https://github.com/wallarm/design-system/commit/3889e6c7dbbebd37f00b74e1e62267a016d7057c)), references [#684](https://github.com/wallarm/design-system/issues/684)
+* **popover:** interruptible popup motion and shared overlay recipes ([6e68df2](https://github.com/wallarm/design-system/commit/6e68df26e4db9527ac9f8773ce2c8daddc21cbce)), references [#682](https://github.com/wallarm/design-system/issues/682)
+* **tabs:** indicator timing, explicit trigger transitions and panel fade-in ([48ef813](https://github.com/wallarm/design-system/commit/48ef813d239c4eecee7e14f19f9f1440bfff9845)), references [#677](https://github.com/wallarm/design-system/issues/677)
+* **theme:** antialiased font smoothing ([40c1429](https://github.com/wallarm/design-system/commit/40c1429e89447a1be89ae7ee51b8dcbac2ac2201)), references [#679](https://github.com/wallarm/design-system/issues/679)
+* **theme:** motion tokens and default transition ([1c6f7d9](https://github.com/wallarm/design-system/commit/1c6f7d9644e65721615e49724192ece1d646aefc)), references [#671](https://github.com/wallarm/design-system/issues/671)
+* **toast:** motion tokens and CSS-driven progress bars ([edfae86](https://github.com/wallarm/design-system/commit/edfae86370c1add3676a58fd7e2009a4b2fe3047)), references [#688](https://github.com/wallarm/design-system/issues/688)
+* **tour:** animate the tour card and spotlight ([06c2d34](https://github.com/wallarm/design-system/commit/06c2d34f5399f67dc863c73dbd840a081d25fc2d)), references [#689](https://github.com/wallarm/design-system/issues/689)
+
+### Bug Fixes
+
+* **button:** transition background color and fix the Select trigger transition list ([3066a24](https://github.com/wallarm/design-system/commit/3066a247c64d5dac3c8fb5f015f33ed6e1c8ad8b)), references [#670](https://github.com/wallarm/design-system/issues/670)
+* **chat-input:** keep the composer mounted and stop the footer from jumping ([7fe5e07](https://github.com/wallarm/design-system/commit/7fe5e0732bc0432afcab49de2020bb4c496750f3)), references [#702](https://github.com/wallarm/design-system/issues/702)
+* **filter-input:** preserve remove button positioning on hover ([683e833](https://github.com/wallarm/design-system/commit/683e833fba4a3cf89b551ef65cc01aa9cd878e5d))
+* **motion:** honour reduced motion in component CSS guards ([82008af](https://github.com/wallarm/design-system/commit/82008af00a3096a1c8e7c0a8056b90d118e7af00)), references [#674](https://github.com/wallarm/design-system/issues/674)
+* **motion:** honour reduced motion in JS-driven phase machines ([01dbf29](https://github.com/wallarm/design-system/commit/01dbf296d5bf1425074f05e27ab6433aa9acc612)), references [#675](https://github.com/wallarm/design-system/issues/675)
+* **stepper:** remove the hover and pressed background from step triggers ([1203555](https://github.com/wallarm/design-system/commit/120355547360faca050929c69f4db70e1312dc5c)), references [#715](https://github.com/wallarm/design-system/issues/715)
+* **table-of-contents:** move the active indicator along the rail ([1f302ec](https://github.com/wallarm/design-system/commit/1f302ec08e5f1f12cfcac861e210c833d54c4d3a)), references [#716](https://github.com/wallarm/design-system/issues/716)
+* **table:** respect reduced motion when scrolling ([749a990](https://github.com/wallarm/design-system/commit/749a9905ebc6512fb45b7bc4a376385b0043e7f1)), references [#676](https://github.com/wallarm/design-system/issues/676)
+* **theme:** no transitions during a theme switch ([576959b](https://github.com/wallarm/design-system/commit/576959b70dbcae5b3599b2d324c717b381978570)), references [#695](https://github.com/wallarm/design-system/issues/695)
+* **typography:** balance titles and improve prose wrapping ([25a0e63](https://github.com/wallarm/design-system/commit/25a0e63e3498c0b00b58d4dcc22ebbda143eef98)), references [#705](https://github.com/wallarm/design-system/issues/705)
+* **typography:** bind large text tracking to size tokens ([2ccc20d](https://github.com/wallarm/design-system/commit/2ccc20d53992bf084338a3be24c31a92767e3118)), references [#704](https://github.com/wallarm/design-system/issues/704)
+* **typography:** correct off-scale leftovers ([c02749c](https://github.com/wallarm/design-system/commit/c02749c3bbb956a6a1b76ff640ad97ae820991d1)), references [#706](https://github.com/wallarm/design-system/issues/706)
+* **typography:** tabular numerals in sans badges ([8da7cb9](https://github.com/wallarm/design-system/commit/8da7cb9d99dd75b3c5e5f5b6cd0d4b99f52e04d4)), references [#709](https://github.com/wallarm/design-system/issues/709)
+* **typography:** tabular numerals in tables and pagination ([1cf48e0](https://github.com/wallarm/design-system/commit/1cf48e0df317700234388ccf46406f8064556ca4)), references [#708](https://github.com/wallarm/design-system/issues/708)
+* **typography:** tabular numerals on numeric surfaces ([a43f7f0](https://github.com/wallarm/design-system/commit/a43f7f054c4d132366b07f76a55511a9d0f88f56)), references [#707](https://github.com/wallarm/design-system/issues/707)
+* **wally-skeleton:** keep loading handoffs free of transitions ([87ecdf9](https://github.com/wallarm/design-system/commit/87ecdf9bc85972c4b1ba273dafd8e5f3aa89d74f))
+
 ## [5.12.4](https://github.com/wallarm/design-system/compare/v5.12.3...v5.12.4) (2026-12-24)
 
 ### Bug Fixes
