@@ -17,6 +17,7 @@ export const TemporalClear: FC<TemporalClearProps> = ({ onClick, disabled = fals
     className={cn(
       'inline-flex items-center justify-center',
       'icon-md text-icon-primary',
+      'transition-[color,opacity] hover:not-disabled:text-icon-secondary starting:opacity-0',
       'border-0 bg-transparent p-0',
       'cursor-pointer',
       'disabled:cursor-not-allowed disabled:opacity-50',

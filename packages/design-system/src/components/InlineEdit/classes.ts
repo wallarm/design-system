@@ -1,5 +1,8 @@
 import { cva } from 'class-variance-authority';
 
+import { cn } from '../../utils/cn';
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
+
 export const inlineEditPreviewVariants = cva(
   // Typography matches Input's `size='small'` (text-sm) so toggling into
   // edit mode causes no visual jump. Vertical padding is per-variant below,
@@ -9,7 +12,10 @@ export const inlineEditPreviewVariants = cva(
   // px-6 keeps the text readably inset from the extended hover hit target
   // that AttributeValue applies via -ml-7 on this slot (see AttributeValue's
   // InlineEdit hosting seam) — deliberately asymmetric, not a cancel-out pair.
-  'group flex w-full min-w-0 gap-4 rounded-8 border border-transparent px-6 font-sans text-sm text-text-primary transition-colors',
+  cn(
+    FIELD_TRANSITION,
+    'group flex w-full min-w-0 gap-4 rounded-8 border border-transparent px-6 font-sans text-sm text-text-primary',
+  ),
   {
     variants: {
       // Multi-line values (Textarea) align the icon to the top, use

@@ -1,14 +1,16 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
 
 export const numberInputRootVariants = cva(
   cn(
+    FIELD_TRANSITION,
     // Layout
     'relative flex w-full items-stretch rounded-8 border bg-component-input-bg has-[>textarea]:h-auto',
 
     // Static state
-    'border border-border-primary shadow-xs transition-[color,border,box-shadow] outline-none',
+    'border border-border-primary shadow-xs outline-none',
     '[&:not([data-disabled]):not([data-focus])]:hover:border-component-border-input-hover',
 
     // Focus state.
@@ -90,7 +92,7 @@ export const numberInputControlVariants = cva(
 export const numberInputTriggerVariants = cva(
   cn(
     'flex cursor-pointer items-center justify-center rounded-2 transition-colors',
-    'hover:bg-states-primary-hover',
+    'hover:bg-states-primary-hover active:bg-states-primary-pressed',
     '[&[data-disabled]]:pointer-events-none [&[data-disabled]]:cursor-not-allowed',
   ),
   {

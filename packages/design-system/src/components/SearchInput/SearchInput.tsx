@@ -81,12 +81,15 @@ export const SearchInput: FC<SearchInputProps> = ({
       <InputGroupAddon align='inline-end'>
         <button
           type='button'
-          tabIndex={showClear ? -1 : undefined}
+          tabIndex={-1}
           disabled={!showClear}
           onClick={handleClear}
           aria-label='Clear'
           aria-hidden={!showClear}
-          className={cn('flex text-icon-secondary', showClear ? 'cursor-pointer' : 'invisible')}
+          className={cn(
+            'flex text-icon-secondary transition-[color,opacity] hover:not-disabled:text-icon-primary',
+            showClear ? 'cursor-pointer opacity-100' : 'pointer-events-none opacity-0',
+          )}
         >
           <X size='md' />
         </button>

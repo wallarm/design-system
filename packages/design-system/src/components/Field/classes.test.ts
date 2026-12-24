@@ -32,7 +32,7 @@ describe('Field recipes', () => {
   it('the part class strings are the ones the parts rendered', () => {
     expectClassNames(
       fieldLabelClassNames,
-      'group/field-label flex w-fit gap-4 text-sm text-text-primary font-medium leading-snug group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:rounded-8 has-[>[data-slot=field]]:border [&>[data-slot=field]]:p-4',
+      'group/field-label transition-opacity flex w-fit gap-4 text-sm text-text-primary font-medium leading-snug group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:rounded-8 has-[>[data-slot=field]]:border [&>[data-slot=field]]:p-4',
     );
     expectClassNames(
       fieldDescriptionClassNames,

@@ -1,6 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
 
 /**
  * Root: vertical stack — picker, error, then the item list, 8px apart (Figma:
@@ -19,9 +20,10 @@ export const fileUploadVariants = cva(
  */
 export const fileUploadDropzoneVariants = cva(
   cn(
+    FIELD_TRANSITION,
     'flex h-96 w-full min-w-300 cursor-pointer flex-col items-center justify-center gap-8 px-16 text-center',
     'rounded-12 border-1 border-dashed border-border-primary bg-states-primary-default-alt',
-    'text-sm text-text-primary transition-colors outline-none',
+    'text-sm text-text-primary outline-none',
     'focus-visible:ring-3 focus-visible:ring-focus-primary',
     'not-data-disabled:hover:border-border-brand not-data-disabled:hover:bg-states-brand-hover not-data-disabled:hover:text-text-brand',
     'data-dragging:border-border-brand data-dragging:bg-states-brand-hover data-dragging:text-text-brand',

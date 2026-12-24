@@ -4,6 +4,7 @@ import { DatePicker } from '@ark-ui/react';
 
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
+import { FIELD_TRANSITION } from '../Input/fieldTransition';
 import { useCalendarContext } from './CalendarContext';
 import type { DateRangePreset, PresetValue } from './types';
 
@@ -67,7 +68,7 @@ export const CalendarPresetItem: FC<CalendarPresetItemProps> = ({
             'w-full rounded-6 px-8 py-6',
             'font-sans text-sm leading-sm font-normal text-text-primary',
             'select-none',
-            'transition-colors',
+            FIELD_TRANSITION,
             'outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
             isDisabled
               ? 'cursor-default opacity-50'
