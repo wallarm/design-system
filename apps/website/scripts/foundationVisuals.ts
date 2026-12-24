@@ -1,5 +1,7 @@
 import type { TokenCategory } from '@wallarm-org/mcp-core';
 
+import { MOTION_DURATIONS } from '../theme/components/motionTokens';
+
 /**
  * What the site adds to a foundation page on top of its guideline: the palette, the roles with
  * live examples, the Do / Don't pairs. The guideline (packages/design-system/src/guidelines) is
@@ -450,5 +452,48 @@ export const foundationVisuals = (slug: string, tokens: TokenCategory[]): Founda
   if (slug === 'foundations/radius-elevation') return radiusElevation(tokens);
   if (slug === 'foundations/layering') return layering();
   if (slug === 'foundations/focus') return focus(tokens);
+  if (slug === 'foundations/motion') return motion(tokens);
   return [];
+};
+
+const motion = (tokens: TokenCategory[]): FoundationVisual[] => {
+  const values = tokens.find(category => category.name === 'motion')?.tokens ?? [];
+  const durations = Object.keys(MOTION_DURATIONS).map(role => {
+    const value = values.find(token => token.name === `--transition-duration-${role}`)?.value;
+    if (!value) throw new Error(`Missing motion duration: ${role}`);
+    return { role, value };
+  });
+  const curves = values
+    .filter(token => token.name.startsWith('--ease-'))
+    .map(token => {
+      const match = /^cubic-bezier\(([^)]+)\)$/.exec(token.value);
+      const [x1, y1, x2, y2] = match?.[1]?.split(',').map(Number) ?? [];
+      if (
+        [x1, y1, x2, y2].some(value => value === undefined || !Number.isFinite(value)) ||
+        x1 === undefined ||
+        y1 === undefined ||
+        x2 === undefined ||
+        y2 === undefined
+      ) {
+        throw new Error(`Invalid motion curve: ${token.name}`);
+      }
+      return {
+        name: token.name.slice(2),
+        value: token.value,
+        path: `M10 110 C${10 + x1 * 100} ${110 - y1 * 100}, ${10 + x2 * 100} ${110 - y2 * 100}, 110 10`,
+      };
+    });
+  return [
+    {
+      before: '## What you use',
+      mdx: [
+        '## Duration scale',
+        'Replay the bars to compare the role timings at their real speed. Each covers the same distance with ease-out, so only duration changes. Reduced motion replaces the movement with a short fade.',
+        `<MotionScale rows={${JSON.stringify(durations)}} />`,
+        '## Easing curves',
+        'Time runs left to right; progress runs bottom to top. A steep start responds quickly, then settles. The dashed diagonal is constant speed.',
+        `<MotionCurves rows={${JSON.stringify(curves)}} />`,
+      ].join('\n\n'),
+    },
+  ];
 };

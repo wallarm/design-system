@@ -434,6 +434,7 @@ const TOKEN_GUIDES: [prefix: string, title: string, page: string][] = [
   ['radius', 'Radius and elevation', 'radius-elevation'],
   ['shadow', 'Radius and elevation', 'radius-elevation'],
   ['focus', 'Focus', 'focus'],
+  ['motion', 'Motion', 'motion'],
   ['icon', 'Icons', 'icons'],
 ];
 

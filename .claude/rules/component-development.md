@@ -6,6 +6,8 @@ The full step-by-step guide (file structure, examples, Storybook categories, che
 
 ## Mandatory Patterns
 
+Follow the [Motion foundation](../../packages/design-system/src/guidelines/foundations/motion.md) for role tokens, feedback, exits and reduced motion.
+
 1. **CVA for variants** — Always use `class-variance-authority` for component variants. Keep the `cva()` definition in the component file; move it to a `classes.ts` file only when the styles are shared (several sub-components or files reuse the same recipe).
 
 2. **`cn()` for className** — Always merge classes with `cn()` from `../../utils/cn`. Never use template literals for class concatenation.

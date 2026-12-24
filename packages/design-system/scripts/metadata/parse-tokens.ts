@@ -9,7 +9,7 @@ import type { TokenCategory, TokenMetadata } from '@wallarm-org/mcp-core';
  * Also handles [data-theme="dark"] { ... } overrides in semantic.css.
  */
 
-const THEME_BLOCK_REGEX = /@theme\s*\{([^}]*(?:\{[^}]*\}[^}]*)*)\}/gs;
+const THEME_BLOCK_REGEX = /@theme(?:\s+static)?\s*\{([^}]*(?:\{[^}]*\}[^}]*)*)\}/gs;
 const CSS_VAR_REGEX = /^\s*(--[\w-]+)\s*:\s*(.+?)\s*;/gm;
 
 function parseThemeBlock(css: string): TokenMetadata[] {
@@ -70,6 +70,7 @@ function categoryDescription(name: string): string | undefined {
     blur: 'Blur values',
     focus: 'Focus ring colors',
     icon: 'Icon size values',
+    motion: 'Role-based transition durations and easing curves',
   };
 
   return descriptions[name];
@@ -94,6 +95,7 @@ export function parseTokens({ themeDir }: ParseTokensOptions): TokenCategory[] {
     'blur.css',
     'focus.css',
     'icon.css',
+    'motion.css',
     'semantic.css',
   ];
 

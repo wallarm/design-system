@@ -173,7 +173,7 @@ writeFileSync(
   path.join(docs, 'foundations/index.mdx'),
   renderSectionIndex(
     'Foundations',
-    'What everything else stands on. Brand says how Wallarm looks, sounds and moves. Foundations hold the tokens and rules every component is built from: spacing, color, typography, radius, elevation, layering, focus, code and icons.',
+    'What everything else stands on. Brand says how Wallarm looks, sounds and moves. Foundations hold the tokens and rules every component is built from: spacing, color, typography, radius, elevation, layering, focus, motion, code and icons.',
     {
       body: [
         'The base everything else is built on. Read it before you build a component or a screen.',

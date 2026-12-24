@@ -299,6 +299,8 @@ the guideline line it goes in front of. Color is the model:
   each, over a row a layer, highest first.
 - Focus (`FocusRings`, `FocusPairs`): the ring on real controls, one per ring color, over a row
   a ring.
+- Motion (`MotionScale`, `MotionCurves`): replayable bars at the role tokens' real durations and
+  static easing plots read from token metadata. Reduced motion replaces bar movement with a fade.
 - Icons (`IconSizes`): the sizes side by side, the real icon at each. The page is written by
   hand; a test holds the sizes to the tokens.
 - Code (`CodeForms`, `ColorRoles` with the `syntax` and `lines` examples, `CodePairs`): the page
