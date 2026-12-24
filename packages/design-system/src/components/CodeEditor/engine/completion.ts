@@ -74,7 +74,7 @@ const completionTheme = EditorView.theme({
   },
   '.cm-completionMatchedText': {
     textDecoration: 'none',
-    fontWeight: '600',
+    fontWeight: 'var(--font-weight-medium)',
   },
   '.cm-tooltip.cm-completionInfo': {
     padding: '6px 8px',

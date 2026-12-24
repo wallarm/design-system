@@ -13,7 +13,7 @@ export const FieldContent: FC<FieldContentProps> = props => {
       {...props}
       data-testid={testId}
       data-slot='field-content'
-      className={cn('group/field-content flex flex-1 flex-col gap-4 leading-snug')}
+      className={cn('group/field-content flex flex-1 flex-col gap-4')}
     />
   );
 };

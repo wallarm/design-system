@@ -11,7 +11,7 @@ import { Text } from '../Text';
 export interface AlertDescriptionProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
-  /** Maximum number of lines before truncation (default: 4). Set to 0 to disable truncation. */
+  /** Maximum number of lines before truncation. Omit or set to 0 for no truncation. */
   lineClamp?: number;
 }
 

@@ -20,7 +20,9 @@
     --font-weight-medium: 450;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
-    --font-weight-extrablod: 800;
+    --font-weight-extrabold: 800;
+    /* Keep the original spelling as an alias for existing consumers. */
+    --font-weight-extrablod: var(--font-weight-extrabold);
     --font-weight-black: 900;
 
     --text-2xs: 10px;
