@@ -309,21 +309,38 @@ describe('ChatInput — disclaimer, context, disabled', () => {
     );
     expect(screen.getByTestId('ci--context')).toBeTruthy();
     rerender(<Composer data-testid='ci' context={[]} />);
-    expect(screen.queryByTestId('ci--context')).toBeNull();
+    expect(screen.getByTestId('ci--context')).toHaveAttribute('data-empty');
   });
 
   it('hides the context bar for context={false}', () => {
     render(<Composer data-testid='ci' context={false} />);
-    expect(screen.queryByTestId('ci--context')).toBeNull();
+    expect(screen.getByTestId('ci--context')).toHaveAttribute('data-empty');
   });
 
   it('renders the context bar around the box only when context is set', () => {
     const { rerender } = render(<Composer data-testid='ci' />);
-    expect(screen.queryByTestId('ci--context')).toBeNull();
+    expect(screen.getByTestId('ci--context')).toHaveAttribute('data-empty');
     rerender(<Composer data-testid='ci' context={<span>Attacks</span>} />);
     const bar = screen.getByTestId('ci--context');
     expect(bar).toHaveTextContent('Attacks');
     expect(bar.lastElementChild).toBe(screen.getByTestId('ci--box'));
+  });
+
+  it('preserves the textarea, focus and selection across the first and last context chip', () => {
+    const { rerender } = render(<Composer data-testid='ci' initialValue='draft text' />);
+    const node = textarea();
+    node.focus();
+    if (node instanceof HTMLTextAreaElement) node.setSelectionRange(2, 5);
+    for (const context of [<span key='chip'>Attacks</span>, null]) {
+      rerender(<Composer data-testid='ci' initialValue='draft text' context={context} />);
+      expect(textarea()).toBe(node);
+      expect(node).toHaveFocus();
+      expect(node).toHaveValue('draft text');
+      if (node instanceof HTMLTextAreaElement) {
+        expect(node.selectionStart).toBe(2);
+        expect(node.selectionEnd).toBe(5);
+      }
+    }
   });
 
   it('disables the textarea and the button, and blocks submit', () => {

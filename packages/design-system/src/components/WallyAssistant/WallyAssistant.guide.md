@@ -73,3 +73,5 @@ WallyAssistant is built from the chat components, so the regions, the message na
 - `Chat`: the frame, for a chat with your own layout.
 - `ApprovalCard`: the request the panel shows above the input.
 - `AssistantMessage`: the answer, with its text and actions.
+
+Footer suggestions and docked approvals use the shared Collapse panel timing, with their spacing inside the clipped area. Items fade and remain inert during exit, then unmount. An approval keeps its measured pending height after resolving, until the dock closes; this prevents the composer from jumping during the decision. Reduced motion keeps the fade and removes the height transition. The empty state and the first conversation fade in. The existing stick-to-bottom observer and spring remain responsible for scroll position.

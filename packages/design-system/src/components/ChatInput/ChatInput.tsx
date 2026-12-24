@@ -112,18 +112,15 @@ export const ChatInput: FC<ChatInputProps> = ({
         }}
       >
         <TestIdProvider value={testId}>
-          {hasContext ? (
-            <div
-              data-slot='chat-input-context'
-              data-testid={slotTestId('context')}
-              className={chatInputContextVariants()}
-            >
-              <div className={chatInputContextChipsVariants()}>{context}</div>
-              {box}
-            </div>
-          ) : (
-            box
-          )}
+          <div
+            data-slot='chat-input-context'
+            data-testid={slotTestId('context')}
+            data-empty={!hasContext || undefined}
+            className={chatInputContextVariants({ withContext: hasContext })}
+          >
+            {hasContext && <div className={chatInputContextChipsVariants()}>{context}</div>}
+            {box}
+          </div>
         </TestIdProvider>
       </ChatInputContext.Provider>
       {hasDisclaimer && (
