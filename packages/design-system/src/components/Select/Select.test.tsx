@@ -165,6 +165,24 @@ describe('State persistence', () => {
   });
 });
 
+describe('Transitions', () => {
+  it.each([false, true])(
+    'transitions the input text, border color and shadow when multiple is %s',
+    multiple => {
+      const collection = createListCollection({ items });
+      render(
+        <Select collection={collection} multiple={multiple} data-testid='select'>
+          <SelectInput data-testid='trigger' />
+        </Select>,
+      );
+
+      expect(screen.getByTestId('trigger')).toHaveClass(
+        'transition-[color,border-color,box-shadow]',
+      );
+    },
+  );
+});
+
 describe('Size variants', () => {
   const collection = createListCollection({ items });
 
