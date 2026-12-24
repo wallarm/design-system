@@ -233,6 +233,8 @@ EOF
 
 `CI/CD Pipeline` is reported for the head commit of every push: as the `pipeline` job's check, or, on the bot's screenshot commit (which gets no run of its own), as a commit status with the same name. A branch whose head predates the `pipeline` job never reports it, so rebase such a branch onto `main` before merging.
 
+`Check PR Title` and `Require migration for breaking changes` run again when the bot's screenshot commit becomes the PR head. GitHub can hold a workflow triggered by a bot for approval; `screenshot-commit-status` approves it, so those checks report without a manual step.
+
 ### Workflow
 
 Quality checks, build, E2E, screenshot updates, and the release itself run as jobs inside [`main.yml`](./.github/workflows/main.yml), triggered on push to any branch. PR title validation is a separate workflow, [`pr-title.yml`](./.github/workflows/pr-title.yml). The GitHub Pages deploy (docs site and Storybook) is [`deploy-site.yml`](./.github/workflows/deploy-site.yml), dispatched by `release` after a stable release. The full job list is in [CLAUDE.md](./CLAUDE.md#pipeline-jobs).
