@@ -10,7 +10,7 @@ const DESCRIPTION = [
   'Compose the name next to the flag wherever the reader could be in any doubt, and expect an unrecognised code to drop the flag and print the code itself.',
 ].join(' ');
 
-const meta: Meta<typeof Country> = {
+const meta = {
   title: 'Data Display/Country',
   component: Country,
   subcomponents: {
@@ -34,7 +34,7 @@ const meta: Meta<typeof Country> = {
       options: ['small', 'medium'],
     },
   },
-};
+} satisfies Meta<typeof Country>;
 
 export default meta;
 

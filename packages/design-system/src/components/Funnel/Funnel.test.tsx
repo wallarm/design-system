@@ -1,7 +1,7 @@
 import { cloneElement, createRef, isValidElement, type ReactNode } from 'react';
 
 import { describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as actualRecharts from 'recharts' with { rstest: 'importActual' };
 
@@ -22,8 +22,7 @@ rs.mock('recharts', () => ({
       : null,
 }));
 
-const fills = (testId: string) =>
-  screen.getByTestId(`${testId}--ribbon`).querySelectorAll('[data-slot="funnel-ribbon-fill"]');
+const fills = (testId: string) => screen.getAllByTestId(`${testId}--ribbon--fill`);
 
 describe('Funnel — root', () => {
   it('renders root with data-slot="funnel", forwards className/aria/data props', () => {
@@ -253,7 +252,7 @@ describe('Funnel — ribbon', () => {
       </Funnel>,
     );
     const segments = fills('fp');
-    expect((segments[1] as SVGElement).style.getPropertyValue('--funnel-i')).toBe('1');
+    expect(segments[1]?.style.getPropertyValue('--funnel-i')).toBe('1');
     expect(segments[0]).toHaveClass('origin-left', 'motion-reduce:animate-none');
     const [, second] = screen.getAllByRole('listitem');
     expect(second?.style.getPropertyValue('--funnel-i')).toBe('1');
@@ -480,8 +479,9 @@ describe('FunnelSkeleton', () => {
     expect(root).toHaveAttribute('data-slot', 'funnel-skeleton');
     expect(root).toHaveAttribute('aria-busy', 'true');
     expect(root.firstElementChild).toHaveClass('h-288');
-    const cols = root.querySelectorAll('[data-slot="funnel-skeleton-column"]');
+    const cols = within(root).getAllByTestId('sk--column');
     expect(cols).toHaveLength(4);
+    for (const col of cols) expect(col).toHaveAttribute('data-slot', 'funnel-skeleton-column');
     expect(root.querySelectorAll('.not-first\\:border-l')).toHaveLength(4);
     expect(root.textContent).toBe('');
   });
@@ -490,16 +490,20 @@ describe('FunnelSkeleton', () => {
     const ref = createRef<HTMLDivElement>();
     render(<FunnelSkeleton ref={ref} data-testid='sk' />);
     expect(ref.current).toBe(screen.getByTestId('sk'));
-    expect(ref.current?.querySelectorAll('[data-slot="funnel-skeleton-column"]')).toHaveLength(3);
+    expect(screen.getAllByTestId('sk--column')).toHaveLength(3);
   });
 
   it('shimmers name / value / caption per column and a funnel-shaped ribbon', () => {
     render(<FunnelSkeleton data-testid='sk' steps={2} />);
-    const columns = screen
-      .getByTestId('sk')
-      .querySelectorAll('[data-slot="funnel-skeleton-column"]');
+    const columns = screen.getAllByTestId('sk--column');
+    expect(columns).toHaveLength(2);
     for (const col of columns) {
-      expect(col.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3);
+      for (const part of ['name', 'value', 'caption']) {
+        expect(within(col).getByTestId(`sk--column--${part}`)).toHaveAttribute(
+          'data-slot',
+          'skeleton',
+        );
+      }
     }
     const ribbon = screen.getByTestId('sk--ribbon');
     expect(ribbon).toHaveClass('animate-skeleton', '[clip-path:var(--funnel-skeleton-clip)]');

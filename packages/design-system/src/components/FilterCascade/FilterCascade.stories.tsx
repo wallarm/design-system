@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
+import { cn } from '../../utils/cn';
 import { FilterCascade, type FilterCascadeValueChangeDetails } from './FilterCascade';
 import { FilterCascadeClear } from './FilterCascadeClear';
 import { FilterCascadeContent } from './FilterCascadeContent';
@@ -82,7 +83,10 @@ const scopeAccessors = {
   getLabel: (scope: Scope) => scope.name,
   hasChildren: (scope: Scope) => scope.kind === 'deployment',
   getIcon: (scope: Scope) => (
-    <span aria-hidden className={`inline-block size-6 shrink-0 rounded-full ${DOT[scope.kind]}`} />
+    <span
+      aria-hidden
+      className={cn('inline-block size-6 shrink-0 rounded-full', DOT[scope.kind])}
+    />
   ),
   getDescription: (scope: Scope) => policies(scope.policies),
 };

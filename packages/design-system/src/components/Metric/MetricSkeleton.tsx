@@ -30,9 +30,9 @@ export const MetricSkeleton: FC<MetricSkeletonProps> = ({
     aria-live='polite'
     className={cn(metricRootClasses, className)}
   >
-    <Skeleton width='72px' height='36px' rounded={6} />
+    <Skeleton width='72px' height='36px' rounded={6} data-testid={testId && `${testId}--value`} />
     <div data-slot='metric-skeleton-line' className={metricSkeletonLineClasses}>
-      <Skeleton width='100%' height='8px' rounded={6} />
+      <Skeleton width='100%' height='8px' rounded={6} data-testid={testId && `${testId}--line`} />
     </div>
   </div>
 );

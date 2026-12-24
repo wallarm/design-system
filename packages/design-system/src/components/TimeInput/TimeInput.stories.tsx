@@ -10,7 +10,7 @@ const DESCRIPTION = [
   'It takes React Aria time objects, and hour cycle comes from `DateFormatProvider` app-wide rather than per input.',
 ].join(' ');
 
-const meta: Meta<typeof TimeInput> = {
+const meta = {
   title: 'Inputs Date/TimeInput',
   component: TimeInput,
   parameters: {
@@ -69,7 +69,7 @@ const meta: Meta<typeof TimeInput> = {
     showIcon: true,
     size: 'default',
   },
-};
+} satisfies Meta<typeof TimeInput>;
 
 export default meta;
 

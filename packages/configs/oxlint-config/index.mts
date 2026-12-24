@@ -14,6 +14,8 @@ import { defineConfig, type OxlintConfig } from 'oxlint';
  */
 export const base = defineConfig({
   plugins: ['typescript', 'unicorn', 'oxc', 'react', 'jsx-a11y', 'import'],
+  // House rules no published plugin checks (./wds.mjs).
+  jsPlugins: [{ name: 'wds', specifier: fileURLToPath(import.meta.resolve('./wds.mjs')) }],
   // Additional correctness checks are warnings; `pnpm lint` runs with --deny-warnings, so they fail CI too.
   categories: { correctness: 'warn' },
   // A suppression must keep earning its place; stale ones fail lint.
@@ -76,6 +78,7 @@ export const base = defineConfig({
     eqeqeq: ['error', 'always', { null: 'ignore' }],
     'no-console': ['error', { allow: ['warn', 'error'] }],
     'typescript/no-explicit-any': 'error',
+    'wds/disable-needs-reason': 'error',
     // Type-aware (lint scripts pass --type-aware; needs oxlint-tsgolint).
     'typescript/no-floating-promises': 'error',
     'typescript/no-deprecated': 'error',
@@ -311,6 +314,8 @@ export const base = defineConfig({
     },
     // Code Connect's `figma.*` handle types are declared by the Figma CLI, not resolvable here.
     { files: ['**/*.figma.ts'], rules: { 'typescript/no-redundant-type-constituents': 'off' } },
+    { files: ['**/*.{test,spec,e2e}.{ts,tsx}'], rules: { 'wds/no-data-slot-locator': 'error' } },
+    { files: ['**/*.stories.{ts,tsx}'], rules: { 'wds/satisfies-meta': 'error' } },
     // Storybook render callbacks are component entry points.
     { files: ['**/*.stories.{ts,tsx,js,jsx,mjs,cjs}'], rules: { 'react/rules-of-hooks': 'off' } },
   ],
