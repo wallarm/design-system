@@ -24,12 +24,8 @@ export const dropdownMenuClassNames = cn(
   'overflow-x-hidden overflow-y-auto overscroll-none outline-none [&_[data-part=viewport]]:overscroll-none',
   // Visual
   'rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 font-sans text-text-primary shadow-md outline-none',
-  // Animation opened
-  'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
-  // Animation closed
-  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
-  // Animation sides
-  'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
+  // Interruptible enter/exit with Presence retention.
+  'origin-(--transform-origin) motion-popup',
 );
 
 export const dropdownMenuItemVariants = cva(
@@ -37,7 +33,7 @@ export const dropdownMenuItemVariants = cva(
     // Base
     'flex items-center gap-8 rounded-6 px-8 py-6 text-sm',
     // Misc
-    'relative cursor-pointer transition-colors outline-none select-none',
+    'relative cursor-pointer outline-none select-none',
     // States
     'data-disabled:cursor-not-allowed data-disabled:opacity-50',
     // Icons
@@ -83,6 +79,8 @@ export const dropdownMenuItemIndicatorClassName = cn(
   'ml-auto flex items-center justify-center',
   // Dimensions
   'size-16 shrink-0',
+  // Keep the indicator mounted so selection changes can reverse in place.
+  'transition-[opacity,scale] duration-indicator ease-panel data-[state=unchecked]:scale-75 data-[state=unchecked]:opacity-0 motion-reduce:data-[state=unchecked]:scale-100',
   // Icon — inherits color from item variant via text-current
   '[&_svg]:icon-md [&_svg]:shrink-0 [&_svg]:text-current',
 );

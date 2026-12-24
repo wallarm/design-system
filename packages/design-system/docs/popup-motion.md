@@ -1,9 +1,21 @@
 # Interruptible popup motion
 
 Popover, Tooltip (including OverflowTooltip and Slider thumb tooltips), HoverCard
-and NotificationCenter use `motion-popup`. Their opacity and transform transitions
-reverse from the current value when closed or reopened. Anchor-relative surfaces
+and NotificationCenter use `motion-popup`. Menus (including submenus and Table
+column menus), Select, FilterDropdown, FilterInput and Calendar popups share the
+same recipe. Their opacity and transform transitions reverse from the current
+value when closed or reopened. Anchor-relative surfaces
 keep `origin-(--transform-origin)`.
+
+Calendar preserves its existing mount policy: the content stays mounted and is
+hidden after the exit completes. Menus and Select unmount after the exit.
+
+The time list uses the recipe's open base state and `origin-top` for its mount
+transition. It still unmounts immediately on close. FilterCascade keeps its current
+hidden-on-close behavior; neither gains exit retention in this migration.
+Menu row highlights are immediate. Menu and single-select check indicators stay
+mounted and transition opacity and scale from their checked state; reduced motion
+retains only the fade. Multi-select checkbox outlines remain visible when unchecked.
 
 The theme also provides two recipes for later overlay migrations:
 
