@@ -427,6 +427,10 @@ test.describe('Component: CodeEditor', () => {
       await fullscreenButton.click();
       await expect(fullscreenButton).toHaveAccessibleName('Exit full screen');
 
+      // The edge-positioned click uses unscaled offsets. Wait for the frame's
+      // enter transition so scrolling the editor cannot move that point under its gutter.
+      await expect(page.getByTestId('editing')).toHaveCSS('scale', '1');
+
       await editor.click({ position: EDITOR_CLICK_POSITION });
       await page.keyboard.press(`${MOD}+z`);
       await expect(editor).not.toContainText('api.wallarm.example.test');
@@ -441,6 +445,7 @@ test.describe('Component: CodeEditor', () => {
       const fullscreenButton = page.getByTestId('editing--fullscreen-button');
       await fullscreenButton.click();
       await expect(fullscreenButton).toHaveAccessibleName('Exit full screen');
+      await expect(page.getByTestId('editing')).toHaveCSS('scale', '1');
 
       await caretToLineEnd(page, editorOf(page, 'editing'), 4);
       await page.keyboard.press('Enter');
