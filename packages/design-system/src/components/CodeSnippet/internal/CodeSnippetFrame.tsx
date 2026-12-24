@@ -33,11 +33,15 @@ export interface CodeSnippetFrameProps extends Omit<HTMLAttributes<HTMLDivElemen
  * dialog it was opened from (standalone: layer 0, i.e. 40/50).
  */
 const FULLSCREEN_CLASSES = cn(
+  // Enter only: moving the persistent host back inline must not wait for an exit.
+  'scale-100 opacity-100 transition-[opacity,scale] duration-overlay ease-panel',
+  'starting:scale-96 starting:opacity-0 motion-reduce:starting:scale-100',
   'fixed inset-16 m-0 h-auto max-h-[none] min-h-0 w-auto max-w-[none] min-w-0',
   'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]',
 );
 const BACKDROP_CLASSES = cn(
   'fixed inset-0 bg-component-dialog-overlay backdrop-blur-xs',
+  'opacity-100 transition-opacity duration-overlay ease-panel starting:opacity-0',
   'z-[calc(var(--drawer-overlay-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]',
 );
 const HOST_CLASSES = 'contents';

@@ -47,7 +47,7 @@ const inlineCodeSnippetVariants = cva(
         inherit: 'px-[0.25em] py-[0.125em] text-[1em]',
       },
       copyable: {
-        true: 'cursor-pointer hover:bg-states-primary-hover active:bg-states-primary-pressed',
+        true: 'cursor-pointer transition-colors hover:bg-states-primary-hover active:bg-states-primary-pressed',
         false: '',
       },
     } satisfies VariantStyles,
