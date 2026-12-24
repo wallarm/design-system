@@ -1,0 +1,32 @@
+// Generated from @wallarm-org/ui-contract. Do not edit.
+
+syntax = "proto3";
+
+package wallarm.type.v1;
+
+import "wallarm/api/v1/constant.proto";
+
+// WidgetType is a kind of widget, named after the design-system component
+// that draws it. Meaning and data: @wallarm-org/ui-contract.
+enum WidgetType {
+  WIDGET_TYPE_UNSPECIFIED = 0;
+  // One number.
+  WIDGET_TYPE_METRIC = 1 [
+    (wallarm.api.v1.constant) = "metric",
+    (wallarm.api.v1.constant_aliases) = "single-value"
+  ];
+  // A value per time bucket, oldest first.
+  WIDGET_TYPE_LINE_CHART = 2 [
+    (wallarm.api.v1.constant) = "line-chart",
+    (wallarm.api.v1.constant_aliases) = "timeseries"
+  ];
+  // A share per dimension value.
+  WIDGET_TYPE_PIE_CHART = 3 [
+    (wallarm.api.v1.constant) = "pie-chart"
+  ];
+  // The highest values of a dimension, with their share.
+  WIDGET_TYPE_BAR_LIST = 4 [
+    (wallarm.api.v1.constant) = "bar-list",
+    (wallarm.api.v1.constant_aliases) = "top-list"
+  ];
+}
