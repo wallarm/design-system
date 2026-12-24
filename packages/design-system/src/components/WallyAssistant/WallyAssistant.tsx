@@ -1,5 +1,6 @@
-import type { FC, ReactNode, Ref } from 'react';
+import { type FC, type ReactNode, type Ref, useState } from 'react';
 
+import { cn } from '../../utils/cn';
 import {
   Chat,
   ChatFooter,
@@ -29,6 +30,7 @@ import {
   WallyPermissionsMenu,
   WallySuggestions,
 } from './parts';
+import { WallyFooterSection } from './parts/WallyFooterSection';
 import { ChatMessageView } from './views/ChatMessageView';
 import { ChatPartView } from './views/ChatPartView';
 import type { ChatViewConfig } from './views/ChatViewContext';
@@ -156,6 +158,7 @@ export const WallyAssistant: FC<WallyAssistantProps> = ({
     onSuggestionSelect,
   });
   const { state } = composer;
+  const [startedEmpty] = useState(state.empty);
   const lastRow = state.rows[state.rows.length - 1];
   const { ref: footerRef, onFocus: onFooterFocus, onBlur: onFooterBlur } = useApprovalDockFocus();
 
@@ -202,34 +205,61 @@ export const WallyAssistant: FC<WallyAssistantProps> = ({
             )}
             <Conversation autoScrollKey={state.lastUserMessageId}>
               <ConversationContent aria-label={labels.log} aria-busy={state.busy}>
-                {state.empty ? (
-                  emptyState !== undefined ? (
-                    emptyState
+                <div
+                  key={state.empty ? 'empty' : 'rows'}
+                  className={cn(
+                    'flex flex-col',
+                    (state.empty || startedEmpty) &&
+                      'transition-opacity duration-fade ease-out starting:opacity-0',
+                  )}
+                >
+                  {state.empty ? (
+                    emptyState !== undefined ? (
+                      emptyState
+                    ) : (
+                      <ConversationEmptyState title={labels.greeting}>
+                        {pills('greeting')}
+                      </ConversationEmptyState>
+                    )
                   ) : (
-                    <ConversationEmptyState title={labels.greeting}>
-                      {pills('greeting')}
-                    </ConversationEmptyState>
-                  )
-                ) : (
-                  state.rows.map((m, i) => (
-                    <ChatMessageView
-                      key={m.id}
-                      message={m}
-                      index={i}
-                      isLast={i === state.rows.length - 1}
-                    />
-                  ))
-                )}
+                    state.rows.map((m, i) => (
+                      <ChatMessageView
+                        key={m.id}
+                        message={m}
+                        index={i}
+                        isLast={i === state.rows.length - 1}
+                      />
+                    ))
+                  )}
+                </div>
               </ConversationContent>
               <ConversationScrollButton label={labels.scrollToBottom} />
             </Conversation>
-            <ChatFooter ref={footerRef} onFocus={onFooterFocus} onBlur={onFooterBlur}>
-              {footerStart}
-              {!state.empty && !state.running && !state.awaitingApproval && pills('footer')}
-              {lastRow &&
-                state.dockedApprovals.map(a => (
-                  <ChatPartView key={a.id} part={a} message={lastRow} isLast placement='docked' />
-                ))}
+            <ChatFooter
+              className='gap-0'
+              ref={footerRef}
+              onFocus={onFooterFocus}
+              onBlur={onFooterBlur}
+            >
+              {footerStart != null && <div className='mb-16'>{footerStart}</div>}
+              <WallyFooterSection
+                slot='footer-suggestions'
+                open={
+                  !state.empty && !state.running && !state.awaitingApproval && !!suggestions?.length
+                }
+              >
+                {pills('footer')}
+              </WallyFooterSection>
+              <WallyFooterSection
+                slot='footer-approvals'
+                open={!!state.dockedApprovals.length}
+                reserveHeight
+              >
+                {lastRow &&
+                  state.dockedApprovals.map(a => (
+                    <ChatPartView key={a.id} part={a} message={lastRow} isLast placement='docked' />
+                  ))}
+              </WallyFooterSection>
               {input !== undefined ? (
                 input
               ) : (

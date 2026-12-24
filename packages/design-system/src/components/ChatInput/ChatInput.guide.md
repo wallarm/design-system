@@ -82,3 +82,5 @@ ChatInput is a real form with a labeled text box, so sending by keyboard works t
 - `ChatPermissions`: the settings button inside the box.
 - `Textarea`: a multi-line field for forms.
 - `UserMessage`: where the sent text appears.
+
+The context wrapper stays mounted when the first chip appears or the last chip is removed. Its empty state has no border or padding, and the textarea keeps its node, focus, draft and selection.
