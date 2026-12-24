@@ -170,6 +170,7 @@ export const Toast = ({ toast }: ToastProps) => {
 
         {toast.type !== 'loading' && (
           <ToastProgress
+            key={`${toast.type}:${toast.duration}`}
             duration={
               toast.duration ?? (isSimple ? SIMPLE_TOAST_DURATION_MS : EXTENDED_TOAST_DURATION_MS)
             }
