@@ -42,7 +42,8 @@ export const WallySkeleton: FC<WallySkeletonProps> = ({
       background='strong'
       aria-hidden='true'
       data-testid={testId && `${testId}--chat`}
-      className='[&_*]:animate-none!'
+      // Loading-stage handoffs must also suppress the chat frame's enter transition.
+      className='animate-none transition-none [&_*]:animate-none! [&_*]:transition-none!'
     >
       <ChatHeader>
         <ChatHeaderTitle>
