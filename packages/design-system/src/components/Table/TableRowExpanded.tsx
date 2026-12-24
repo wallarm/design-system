@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import type { Row, RowData } from '@tanstack/react-table';
 
 import { cn } from '../../utils/cn';
@@ -10,15 +8,15 @@ import { useTableContext } from './TableContext';
 
 interface TableRowExpandedProps<T extends RowData> {
   row: Row<DSTableFeatures, T>;
-  /** When row DnD is active, pass the same transform style so expanded content moves with its parent row. */
-  dndStyle?: CSSProperties;
+  /** Expanded content shares its parent row's drag dimming. */
+  dndClassName?: string;
   /** Expanded content is the table's bottom edge — drop its bottom border, the frame draws it */
   lastRow?: boolean;
 }
 
 export const TableRowExpanded = <T extends RowData>({
   row,
-  dndStyle,
+  dndClassName,
   lastRow,
 }: TableRowExpandedProps<T>) => {
   const { table, stretch, renderExpandedRow } = useTableContext<T>();
@@ -37,7 +35,7 @@ export const TableRowExpanded = <T extends RowData>({
     (hasExpandColumn ? visibleColumns.length - 1 : visibleColumns.length) + fillerOffset;
 
   return (
-    <Tr data-testid={testId} style={dndStyle}>
+    <Tr data-testid={testId} className={cn(dndClassName)}>
       {hasExpandColumn && (
         <Td className='sticky left-0 border-r border-b-0 border-border-primary-light bg-bg-surface-2' />
       )}
@@ -48,7 +46,7 @@ export const TableRowExpanded = <T extends RowData>({
           lastRow && 'border-b-0',
         )}
       >
-        <div className='px-16 py-12'>
+        <div className='px-16 py-12 transition-opacity duration-fade starting:opacity-0'>
           {/* Consumer renderer: its own fiber, recreated on every table state change. */}
           <ConsumerRender render={renderExpandedRow} arg={row} rev={table.state} />
         </div>

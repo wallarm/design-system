@@ -113,6 +113,7 @@ export const TableBodyCell = <T extends RowData>({
     <Td
       data-testid={testId}
       className={cn(
+        dndStyle.className,
         getAlignClass(meta),
         getExpandBorderClass(isExpandColumn, cell.row.depth, lastRow),
         isCut && 'pr-0',
@@ -132,7 +133,7 @@ export const TableBodyCell = <T extends RowData>({
       style={{
         ...pinningStyles,
         width: size,
-        ...dndStyle,
+        ...dndStyle.style,
         ...(isCut && { overflow: 'hidden' }),
         // Force overflow:visible so the ::after indicator line extends past
         // the padding box into the border zone (overrides both the overlay

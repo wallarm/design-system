@@ -73,7 +73,8 @@ export const TableHeadCell = <T extends RowData>({
 
   const { isPinned, pinningStyles, lastPinnedLeft: lastLeft } = useColumnPinning(column);
 
-  const { canDnd, isDragging, setNodeRef, dndStyle, attributes, listeners } = useColumnDnd(column);
+  const { canDnd, isDragging, setNodeRef, dndStyle, dndClassName, attributes, listeners } =
+    useColumnDnd(column);
   const { hasOverflow } = useHorizontalScrollState(containerRef, isMasterColumn);
 
   // A function header is consumer code that may call hooks, read context or
@@ -146,6 +147,7 @@ export const TableHeadCell = <T extends RowData>({
       data-testid={testId}
       className={cn(
         'group',
+        dndClassName,
         hasTextDescription ? 'py-8 align-top' : 'align-middle',
         alignClass,
         isRightAligned && 'pr-16 pl-4',

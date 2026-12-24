@@ -102,7 +102,7 @@ export const EditableSelectCell: FC<EditableSelectCellProps> = ({
             <ChevronDown
               className={cn(
                 editableCellIcon,
-                'transition-transform group-data-[state=open]/cell:rotate-180',
+                'transition-transform group-data-[state=open]/cell:rotate-180 motion-reduce:transition-none',
               )}
             />
           </div>

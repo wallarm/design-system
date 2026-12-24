@@ -21,7 +21,7 @@ export const tableHeadCellVariants = cva(
     'py-4 pr-4 pl-16 text-xs font-medium text-text-secondary',
     'first:rounded-tl-12 last:rounded-tr-12',
     'bg-bg-light-primary',
-    'whitespace-nowrap outline-none',
+    'whitespace-nowrap transition-colors outline-none',
   ),
   {
     variants: {
@@ -121,7 +121,10 @@ export const tableContainerVariants = cva(
   },
 );
 
-export const tableRowVariants = cva('transition-colors');
+export const tableRowVariants = cva('');
+
+/** Shared dimming for a dragged column, settings item or source row. */
+export const TABLE_DRAGGED_CLASS = 'opacity-50';
 
 /**
  * Drop-indicator ::after pseudo-element (shared by TableBodyCell & filler Td).

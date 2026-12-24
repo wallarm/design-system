@@ -141,6 +141,23 @@ for bailouts with `pnpm compiler:audit`.
 
 ---
 
+### Motion
+
+Master-cell actions and the three mounted sort glyphs cross-fade with the shared
+fade timing. Header colors transition; row backgrounds remain cell-owned.
+Expanded content fades on its inner wrapper when mounted and unmounts immediately
+on collapse. Row height never animates.
+
+Column displacement and row-overlay drops use the indicator duration and ease-out.
+Columns, settings items and source rows share half-opacity while dragging. Runtime
+column transforms travel through a CSS custom property; their opacity and timing
+stay in classes. The dnd-kit reset frame still disables displacement transitions.
+Reduced motion preserves opacity fades but makes displacement and overlay drops
+immediate. Sort glyphs cross-fade without rotation in either preference.
+
+The pinned-column shadow intentionally retains its original single layer: the
+nearest shadow token adds a second layer and would change its appearance.
+
 ## API
 
 > **Feature activation principle:** there are no separate `enable*` flags. A feature is considered enabled if at least one of its props (callback or state) is provided. For example, column resizing is activated by passing `onColumnSizingChange`, pinning — by passing `columnPinning` or `onColumnPinningChange`, and so on.

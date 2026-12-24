@@ -88,7 +88,14 @@ const TableRowInner = <T extends RowData>({
     virtualized,
   } = useTableContext<T>();
   const testId = useTestId('row');
-  const { canDnd, isDragging, setNodeRef, style: dndStyle, attributes, listeners } = useRowDnd(row);
+  const {
+    canDnd,
+    isDragging,
+    setNodeRef,
+    className: dndClassName,
+    attributes,
+    listeners,
+  } = useRowDnd(row);
   const { activeId, overId } = useRowDndIndicator();
   const isGroupParent = useTableValue(() => isGroupRow(row, showEmptyGroups));
   const isSelected = useTableValue(() =>
@@ -229,13 +236,12 @@ const TableRowInner = <T extends RowData>({
         data-index={dataIndex}
         data-row-id={row.id}
         data-testid={testId}
-        className='group/row'
+        className={cn('group/row', dndClassName)}
         data-selected={isSelected || undefined}
         data-preview-active={isPreviewActive || undefined}
         data-dragging={isDragging || undefined}
         aria-selected={isSelected || undefined}
         data-depth={row.depth > 0 ? row.depth : undefined}
-        style={dndStyle}
       >
         {(isFullWidth ? cells.filter(c => SYSTEM_COLUMN_IDS.has(c.column.id)) : cells).map(cell => {
           const isDragHandleColumn = cell.column.id === TABLE_DRAG_HANDLE_COLUMN_ID;
@@ -278,7 +284,7 @@ const TableRowInner = <T extends RowData>({
         )}
       </Tr>
       {expandingEnabled && (
-        <TableRowExpanded row={row} dndStyle={dndStyle} lastRow={isLastRowExpanded} />
+        <TableRowExpanded row={row} dndClassName={dndClassName} lastRow={isLastRowExpanded} />
       )}
     </>
   );
