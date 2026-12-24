@@ -1,3 +1,10 @@
+## [5.12.4](https://github.com/wallarm/design-system/compare/v5.12.3...v5.12.4) (2026-12-24)
+
+### Bug Fixes
+
+* handle rejected promises that were left unhandled ([#664](https://github.com/wallarm/design-system/issues/664)) ([9b81e86](https://github.com/wallarm/design-system/commit/9b81e86a8e5fb16dcf8bc5c10115d133341f8f2e))
+* resolve all oxlint warnings and fail lint on warnings ([#660](https://github.com/wallarm/design-system/issues/660)) ([9bce286](https://github.com/wallarm/design-system/commit/9bce286fcf27424ea9ad1e2e1f8d66cb30a55a0a))
+
 ## [5.12.3](https://github.com/wallarm/design-system/compare/v5.12.2...v5.12.3) (2026-12-23)
 
 ### Bug Fixes
