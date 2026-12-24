@@ -585,7 +585,7 @@ jobs:
   screenshot-commit-status:
     name: Report on the screenshot commit
     runs-on: ubuntu-latest
-    needs: [quality, e2e, commit-screenshots]
+    needs: [quality, build, e2e-update-screenshots, screenshot-specs, e2e, commit-screenshots]
     if: always() && needs.commit-screenshots.outputs.sha != ''
     permissions:
       statuses: write
@@ -873,6 +873,40 @@ jobs:
         with:
           path: .e2e-verified
           key: ${{ steps.key.outputs.key }}
+
+  # ========================================
+  # Pipeline result
+  # ========================================
+  # The one check the `main: required checks` ruleset requires. Matrix and skipped jobs
+  # have no stable check name, so this job folds every job a merge depends on into one.
+  # The bot's screenshot commit gets no run of its own: `screenshot-commit-status` puts
+  # the same `CI/CD Pipeline` context on it as a commit status.
+  pipeline:
+    name: CI/CD Pipeline
+    runs-on: ubuntu-latest
+    needs:
+      [setup, quality, build, e2e-update-screenshots, screenshot-specs, e2e, commit-screenshots]
+    if: always()
+    steps:
+      - name: Fail when a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          UPDATE_SCREENSHOTS: ${{ needs.setup.outputs.should-update-screenshots }}
+          COMMIT_SCREENSHOTS: ${{ needs.commit-screenshots.result }}
+        run: |
+          echo "Job results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*)
+              echo "::error::A pipeline job failed or was cancelled"
+              exit 1
+              ;;
+          esac
+          # An [update-screenshots] run is done only when its baselines were regenerated,
+          # verified by E2E and committed: anything short of that fails the pipeline.
+          if [ "$UPDATE_SCREENSHOTS" = "true" ] && [ "$COMMIT_SCREENSHOTS" != "success" ]; then
+            echo "::error::[update-screenshots] did not regenerate, verify and commit the baselines"
+            exit 1
+          fi
 
   # ========================================
   # Release
