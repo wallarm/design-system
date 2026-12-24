@@ -18,18 +18,13 @@ const breadcrumbsItemVariants = cva(
     'font-sans-display text-sm whitespace-nowrap transition-colors',
     'focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none',
     'cursor-pointer',
+    'bg-transparent hover:bg-states-primary-hover active:bg-states-primary-pressed',
   ],
   {
     variants: {
       isCurrent: {
-        true: [
-          'font-medium text-text-primary',
-          'bg-transparent hover:bg-states-primary-hover active:bg-states-primary-pressed',
-        ],
-        false: [
-          'font-normal text-text-secondary',
-          'bg-transparent hover:bg-states-primary-hover active:bg-states-primary-pressed',
-        ],
+        true: 'font-medium text-text-primary',
+        false: 'font-normal text-text-secondary',
       },
     },
     defaultVariants: {

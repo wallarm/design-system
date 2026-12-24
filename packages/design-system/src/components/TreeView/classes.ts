@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 export const treeViewRowVariants = cva(
-  'group/row relative flex min-h-24 w-full items-center gap-4 px-8 py-2 text-left',
+  'group/row relative flex min-h-24 w-full items-center gap-4 px-8 py-2 text-left transition-colors',
   {
     variants: {
       interactive: {

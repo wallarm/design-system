@@ -1,10 +1,13 @@
 import { type ComponentProps, type FC, type Ref, useId } from 'react';
 
+import { Presence } from '@ark-ui/react/presence';
+
 import { useControlled } from '../../hooks/useControlled';
 import { PanelLeftClose, PanelRightClose } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { Button } from '../Button';
+import { tableOfContentsListVariants, tableOfContentsViewVariants } from './classes';
 import { TableOfContentsContext } from './TableOfContentsContext';
 import { TableOfContentsMinimized } from './TableOfContentsMinimized';
 
@@ -67,11 +70,12 @@ export const TableOfContents: FC<TableOfContentsProps> = ({
       className={cn('flex min-h-0 flex-col', full ? 'w-200' : 'w-48', className)}
     >
       <TestIdProvider value={testId}>
-        <div id={headerId} className='flex h-32 shrink-0 items-center gap-4 pr-8 pl-4'>
+        <div id={headerId} className='flex h-32 min-w-200 shrink-0 items-center gap-4 pr-8 pl-4'>
           <Button
             variant='ghost'
             color='neutral'
             size='small'
+            className='w-24 p-2'
             // A stable name: the state is in aria-expanded, not in the label.
             aria-label={label}
             aria-expanded={full}
@@ -80,25 +84,51 @@ export const TableOfContents: FC<TableOfContentsProps> = ({
             data-slot='table-of-contents-toggle'
             data-testid={slotTestId('toggle')}
           >
-            {full ? <PanelLeftClose /> : <PanelRightClose />}
+            <span className='grid shrink-0' aria-hidden>
+              <PanelLeftClose
+                className={cn(
+                  'col-start-1 row-start-1',
+                  tableOfContentsViewVariants({ visible: full }),
+                )}
+              />
+              <PanelRightClose
+                className={cn(
+                  'col-start-1 row-start-1',
+                  tableOfContentsViewVariants({ visible: !full }),
+                )}
+              />
+            </span>
           </Button>
-          {full && (
-            <span className='truncate text-xs font-medium text-text-secondary'>{title}</span>
-          )}
+          <span
+            aria-hidden={!full}
+            className={cn(
+              'truncate text-xs font-medium text-text-secondary',
+              tableOfContentsViewVariants({ visible: full }),
+            )}
+          >
+            {title}
+          </span>
         </div>
-        {full ? (
+        <div className='relative min-h-0'>
           <TableOfContentsContext value={{ value, onValueChange, mode: 'row' }}>
-            <ul
-              id={listId}
-              data-slot='table-of-contents-list'
-              data-testid={slotTestId('list')}
-              className='-m-3 flex min-h-0 flex-col gap-1 overflow-y-auto p-3'
-            >
-              {children}
-            </ul>
+            <Presence present={full} lazyMount unmountOnExit asChild>
+              <ul
+                id={listId}
+                data-slot='table-of-contents-list'
+                data-testid={slotTestId('list')}
+                inert={!full}
+                aria-hidden={!full}
+                className={cn(
+                  '-m-3 flex max-h-full min-h-0 w-[calc(100%+6px)] flex-col gap-1 overflow-y-auto p-3 data-[state=closed]:absolute data-[state=closed]:top-0 data-[state=closed]:left-0 data-[state=closed]:w-206',
+                  tableOfContentsListVariants(),
+                )}
+              >
+                {children}
+              </ul>
+            </Presence>
           </TableOfContentsContext>
-        ) : (
           <TableOfContentsMinimized
+            active={!full}
             anchorId={headerId}
             label={label}
             value={value}
@@ -106,7 +136,7 @@ export const TableOfContents: FC<TableOfContentsProps> = ({
           >
             {children}
           </TableOfContentsMinimized>
-        )}
+        </div>
       </TestIdProvider>
     </nav>
   );
