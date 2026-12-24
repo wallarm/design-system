@@ -512,6 +512,7 @@ test.describe('Component: FilterInput — WDS-156 remove button beside a sibling
       await expect(remove).toHaveCSS('opacity', '1');
       await remove.hover();
       await expect(remove).toHaveCSS('opacity', '1');
+      await expect(remove).toHaveCSS('position', 'absolute');
 
       // Clicking it removes the left chip, leaving the right one.
       await remove.click();

@@ -91,7 +91,8 @@ export const segmentTextVariants = cva('truncate text-sm', {
 export const removeButtonVariants = cva(
   cn(
     'pointer-events-none absolute top-[-1px] -right-[13px] bottom-[-1px] flex w-[18px] cursor-pointer items-center justify-center rounded-r-8 border border-l-0 border-solid p-0 opacity-0 transition-[opacity,background-color,color]',
-    'overlay hover:overlay-states-primary-hover active:overlay-states-primary-pressed',
+    // overlay-* also sets position: relative, displacing this absolute button on hover.
+    'overlay hover:before:bg-states-primary-hover active:before:bg-states-primary-pressed',
     'group-hover/chip:pointer-events-auto group-hover/chip:opacity-100 focus:pointer-events-auto focus:opacity-100',
     hiddenWhenSelected,
   ),
