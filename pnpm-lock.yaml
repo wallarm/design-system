@@ -830,6 +830,9 @@ importers:
       '@openuidev/react-lang':
         specifier: 1.3.0
         version: 1.3.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      '@wallarm-org/ui-contract':
+        specifier: workspace:*
+        version: link:../ui-contract
     devDependencies:
       '@internationalized/date':
         specifier: 'catalog:'
