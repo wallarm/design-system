@@ -4,6 +4,7 @@ import { Tabs as ArkUiTabs } from '@ark-ui/react/tabs';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import { useOverflowListMeasuring } from '../OverflowList/OverflowListContext';
 import { segmentedControlItemClassNamesBase } from '../SegmentedControl';
 
 type SegmentedTabsTriggerNativeProps = Omit<
@@ -31,6 +32,13 @@ export const SegmentedTabsTrigger: FC<SegmentedTabsTriggerProps> = ({
 }) => {
   const testId = useTestId('trigger', testIdProp);
   const indicatorTestId = useTestId('trigger-indicator');
+  const measuring = useOverflowListMeasuring();
+
+  // `OverflowList` measures a copy of every trigger inside the same list. A real trigger there
+  // is a second tab with the same value, and the indicator follows that hidden copy.
+  if (measuring) {
+    return <span className={cn(segmentedControlItemClassNamesBase, className)}>{children}</span>;
+  }
 
   return (
     <ArkUiTabs.Trigger
