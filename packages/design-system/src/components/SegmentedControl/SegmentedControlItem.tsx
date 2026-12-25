@@ -4,6 +4,7 @@ import { SegmentGroup } from '@ark-ui/react/segment-group';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import { useOverflowListMeasuring } from '../OverflowList/OverflowListContext';
 import { segmentedControlItemClassNamesBase } from './classes';
 
 type SegmentedControlItemNativeProps = Omit<
@@ -37,6 +38,14 @@ export const SegmentedControlItem: FC<PropsWithChildren<SegmentedControlItemProp
   ...rest
 }) => {
   const testId = useTestId('item', testIdProp);
+
+  const measuring = useOverflowListMeasuring();
+
+  // `OverflowList` measures a copy of every item inside the same group. A real item there is a
+  // second radio with the same value, and the indicator follows that hidden copy.
+  if (measuring) {
+    return <span className={cn(segmentedControlItemClassNamesBase, className)}>{children}</span>;
+  }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLLabelElement>) => {
     onKeyDown?.(event);

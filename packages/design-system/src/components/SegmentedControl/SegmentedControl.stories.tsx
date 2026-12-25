@@ -13,8 +13,17 @@ import {
   Search,
   SlidersHorizontal,
 } from '../../icons';
+import { cn } from '../../utils/cn';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '../DropdownMenu';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import { NumericBadge } from '../NumericBadge';
+import { OverflowList } from '../OverflowList';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { SegmentedControl, type SegmentedControlProps } from './SegmentedControl';
 import { SegmentedControlButton } from './SegmentedControlButton';
@@ -160,29 +169,64 @@ export const MoreButton: StoryFn<SegmentedControlProps> = () => (
   </SegmentedControl>
 );
 
+const MANY_ITEMS = Array.from({ length: 10 }, (_, index) => ({
+  id: String(index + 1),
+  text: `Item ${index + 1}`,
+}));
+
 /**
- * What too many options looks like — worth seeing so the limit is a judgement rather than a
- * rule you took on trust.
+ * More segments than the row holds: `OverflowList` keeps the ones that fit and folds the rest
+ * into a More menu. The menu sets the same value, and More looks picked while its option is.
  */
 export const Many: StoryFn<SegmentedControlProps> = () => {
-  const items = Array.from({ length: 10 }, (_, i) => ({
-    id: String(i + 1),
-    text: `Item ${i + 1}`,
-  }));
+  const [value, setValue] = useState('1');
 
   return (
-    <SegmentedControl defaultValue='1'>
-      {items.slice(0, 7).map(item => (
-        <SegmentedControlItem key={item.id} value={item.id}>
-          {item.text}
-        </SegmentedControlItem>
-      ))}
-      <SegmentedControlSeparator />
-      <SegmentedControlButton onClick={onShowMore}>
-        <Ellipsis />
-        More
-      </SegmentedControlButton>
-    </SegmentedControl>
+    <div className='w-480'>
+      <SegmentedControl
+        data-testid='segmented-control'
+        className='w-full'
+        value={value}
+        onChange={setValue}
+      >
+        <OverflowList
+          items={MANY_ITEMS}
+          itemRenderer={item => (
+            <SegmentedControlItem key={item.id} value={item.id}>
+              {item.text}
+            </SegmentedControlItem>
+          )}
+          overflowRenderer={hidden => (
+            <DropdownMenu>
+              <SegmentedControlSeparator />
+              <DropdownMenuTrigger asChild>
+                <SegmentedControlButton
+                  className={cn(
+                    hidden.some(item => item.id === value) &&
+                      'bg-bg-surface-3 text-text-primary shadow-sm',
+                  )}
+                >
+                  <Ellipsis />
+                  More
+                </SegmentedControlButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuRadioGroup
+                  value={value}
+                  onValueChange={details => setValue(details.value)}
+                >
+                  {hidden.map(item => (
+                    <DropdownMenuRadioItem key={item.id} value={item.id}>
+                      {item.text}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        />
+      </SegmentedControl>
+    </div>
   );
 };
 

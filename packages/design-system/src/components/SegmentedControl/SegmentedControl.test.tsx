@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { OverflowList } from '../OverflowList';
 import { SegmentedControl } from './SegmentedControl';
 import { SegmentedControlButton } from './SegmentedControlButton';
 import { SegmentedControlItem } from './SegmentedControlItem';
@@ -126,5 +127,31 @@ describe('fullWidth', () => {
 
     expect(screen.getByTestId('seg')).toHaveClass('w-full');
     expect(screen.getByTestId('seg')).not.toHaveClass('w-fit');
+  });
+});
+
+describe('inside an OverflowList', () => {
+  const ITEMS = ['list', 'grid', 'board'];
+
+  it('renders no second radio for a value in the measurement layer', () => {
+    render(
+      <SegmentedControl defaultValue='list'>
+        <OverflowList
+          items={ITEMS}
+          itemRenderer={item => (
+            <SegmentedControlItem key={item} value={item}>
+              {item}
+            </SegmentedControlItem>
+          )}
+        />
+      </SegmentedControl>,
+    );
+
+    const values = screen
+      .queryAllByRole('radio', { hidden: true })
+      .map(radio => radio.getAttribute('value'));
+    expect(new Set(values).size).toBe(values.length);
+    // The measured copies are still there, as plain text.
+    expect(screen.getAllByText('list').length).toBeGreaterThan(values.includes('list') ? 1 : 0);
   });
 });
