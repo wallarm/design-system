@@ -10,7 +10,7 @@ interface Item {
 const helper = createTableColumnHelper<Item>();
 const columns = [helper.accessor('name', { header: 'Name' })];
 const data = [{ id: 'one', name: 'One' }];
-describe('Table native scrolling', () => {
+describe('Table scrolling', () => {
   it('keeps the container viewport id and places consumer content outside the mask', () => {
     render(
       <Table data-testid='table' data={data} columns={columns}>
@@ -18,11 +18,13 @@ describe('Table native scrolling', () => {
       </Table>,
     );
     const viewport = screen.getByTestId('table--container--viewport');
-    expect(viewport).toHaveClass('overflow-auto', 'overscroll-x-contain');
+    // Scrollbars drawn over the table: a native one takes a strip beside the header.
+    expect(viewport).toHaveAttribute('data-scope', 'scroll-area');
+    expect(viewport).toHaveClass('overscroll-x-contain');
     expect(viewport).not.toHaveClass('scroll-fade-xy');
+    expect(screen.getAllByTestId('table--scrollbar')).toHaveLength(2);
     expect(viewport).toHaveAttribute('tabindex', '-1');
     expect(viewport).toHaveAttribute('data-table-scroll-container');
-    expect(viewport).not.toHaveAttribute('data-scope');
     expect(viewport).not.toContainElement(screen.getByTestId('action'));
     expect(screen.getByTestId('table--container')).toContainElement(screen.getByTestId('action'));
     expect(screen.getByTestId('table--head-cell')).toHaveTextContent('Name');

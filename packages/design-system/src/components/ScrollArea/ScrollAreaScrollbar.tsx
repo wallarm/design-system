@@ -23,7 +23,8 @@ export const ScrollAreaScrollbar: FC<ScrollAreaScrollbarProps> = ({
       return { left: 4, bottom: 4, right: 4 };
     }
 
-    return { top: 4, bottom: 4 };
+    // A sticky header moves the top of the track below itself.
+    return { top: 'calc(var(--scroll-area-inset-top, 0px) + 4px)', bottom: 4 };
   }, [orientation]);
 
   return (

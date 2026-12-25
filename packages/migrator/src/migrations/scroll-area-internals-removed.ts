@@ -10,7 +10,7 @@ const OVERLAY_TEST_ID =
   /--(?:body|list)--(?:viewport|content|scrollbar|corner)\b|--content--(?:viewport|content|scrollbar|corner|option(?:-text|-indicator)?|group(?:-label)?)\b/;
 const INTERNAL_GEOMETRY = /data-(?:overflow-[xy]|at-(?:top|bottom|left|right))\b|--scroll-area-/;
 const HINT =
-  'Internal ScrollArea wrappers were removed: Table keeps --container--viewport; Table and Select descendants now inherit the root test id. Drawer/Dialog and NotificationCenter scroll on --body; Select on --content; FilterDropdown on --list; DropdownMenu adds --list. Inner content, scrollbar, thumb and corner IDs are removed. CalendarPresets and TimeDropdown no longer have inherited ScrollArea viewport/content IDs. Review wrapper depth and geometry selectors; standalone ScrollArea remains supported';
+  'Internal ScrollArea wrappers were removed: Table keeps --container--viewport; Table and Select descendants now inherit the root test id. Drawer/Dialog and NotificationCenter scroll on --body; Select on --content; FilterDropdown on --list; DropdownMenu adds --list. Inner content, thumb and corner IDs are removed; Table scrollbars are now --scrollbar. CalendarPresets and TimeDropdown no longer have inherited ScrollArea viewport/content IDs. Review wrapper depth and geometry selectors; standalone ScrollArea remains supported';
 
 // Standalone ScrollArea remains supported. Generic selector matches need manual review.
 export const migration: Migration = {

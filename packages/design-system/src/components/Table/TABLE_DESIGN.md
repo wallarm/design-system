@@ -477,7 +477,7 @@ All interactive states work in two modes (via `useTableState`; pinning via `useC
   - `meta.cellClassName` — additional classes on `<td>`
   - `meta.align` — `'left' | 'center' | 'right'` (defaults to right for `number` / `score` / `size` sort types)
   - `meta.description` — text under the title or a tooltip (`{ type: 'text' | 'tooltip', content }`)
-- Container: native horizontal and vertical scrolling inside a rounded border frame.
+- Container: horizontal and vertical scrolling inside a rounded border frame, on `ScrollArea`: its scrollbars lie over the table and take no strip beside the header; the vertical track starts under the sticky header (`--scroll-area-inset-top`).
   Both container and window modes ship without an edge-fade mask: the mask did not
   establish the frame-performance gate on a loaded host. Sticky headers and pinned
   column shadows remain. Children render outside the container viewport.
