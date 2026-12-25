@@ -1,15 +1,13 @@
 ---
 title: "Motion"
-description: "How the Wallarm brand moves: five approaches, live demos of the durations and curves the components use today, recipes by surface and where motion is not allowed."
+description: "How the Wallarm brand moves: principles, live surface recipes and where motion is not allowed."
 ---
 
 # Motion
 
 Motion explains a change or confirms an action. If it does neither, leave it out.
 
-:::info
-The design system has no motion tokens yet. This page describes the approach, and the values in it are measured from the components as they ship today. Use them as the reference until tokens exist.
-:::
+The [Motion foundation](/foundations/motion) owns the duration and easing tokens. Use the built-in component recipes first.
 
 ## How we move
 
@@ -19,64 +17,36 @@ Something moves because its state changed, and the movement shows what changed. 
 
 ### Quick, and out of the way
 
-Interface motion is over before the next click: 150 to 300 ms. The reader never waits for an animation to finish, and a new action can interrupt one that is still running. Things that appear often, such as tooltips and menus, get the shortest times.
+Use a duration for the role: press feedback takes 100 ms, an anchored popup enters in 150 ms, and an edge drawer enters in 300 ms. The reader never waits for an animation to finish, and a new action can interrupt one that is still running. Things that appear often, such as tooltips and menus, get the shortest times.
 
 ### A soft landing
 
-Every curve we use starts quickly and settles gently, because the response has to be visible in the first frames. A curve that starts slowly feels like lag. Nothing moves at a constant speed except a loader, and nothing bounces or overshoots in the product.
+Enters use `ease-panel`; exits, hovers and presses use `ease-out`. The response is visible in the first frames and settles gently. A curve that starts slowly feels like lag. Nothing moves at a constant speed except a loader, and nothing bounces or overshoots in the product. Agent characters and entrances on this site also use Settle, `cubic-bezier(0.22, 1, 0.36, 1)`.
 
 ### Small moves
 
-A small overlay travels 8px, scales from 95 percent and fades. A large surface, such as a drawer, slides a quarter of its own size, not the whole way. That is enough to show where it came from. We animate position, scale and opacity, and almost never size or layout, so motion stays smooth on a heavy page.
+Anchored popups fade and scale from 96 percent around their anchor without sliding. Dialogs grow from their centre. Drawers slide their full width from the edge and stay opaque. Action bars fade and rise 8px. Animate transform and opacity; use a disclosure component when content must change height.
 
 ### One thing at a time
 
-One element leads; the rest hold still. Elements leave faster than they arrive: a surface that takes 300 ms to enter takes 150 ms to go. Lists do not cascade in row by row in the product.
-
-## What the system uses today
-
-### Durations
-
-Press Play to compare them.
-
-<BrandMotion demo="durations" />
-
-| Time | What it is for | Seen in |
-|---|---|---|
-| 150 ms | Hover and press states, small overlays opening, any surface leaving. | Tooltip, Popover, Dropdown menu, Slider, exits of Dialog and Drawer |
-| 200 ms | A change inside the view: a tab, a card, a tree row, a backdrop. | Tabs, Card, Tree, Overlay, Nav rail |
-| 220 ms | Content that changes height. | Accordion, collapse, the navigation drill-in |
-| 300 ms | A surface entering the page. | Dialog, Drawer, Bulk bar, Feedback pulse |
-| 500 ms | A whole-screen change, once. | App shell reveal, Splash screen |
-
-### Curves
-
-The same distance in the same time, on each curve. The plot shows progress over time.
-
-<BrandMotion demo="curves" />
-
-| Curve | Value | What it is for |
-|---|---|---|
-| Standard | `cubic-bezier(0.4, 0, 0.2, 1)` | The default. Hover and press states, and anything that stays on screen and changes size or place: accordion, drill-in, nav rail. |
-| Ease | `cubic-bezier(0.25, 0.1, 0.25, 1)` | Overlays entering and leaving: tooltip, popover, menu, dialog, drawer. |
-| Ease out | `cubic-bezier(0, 0, 0.2, 1)` | Things that arrive or fill: progress, a chart drawing in, the feedback pulse, the splash screen. |
-| Emphasized | `cubic-bezier(0.05, 0.7, 0.1, 1)` | The app shell reveal: a large surface that lands softly. |
-| Settle | `cubic-bezier(0.22, 1, 0.36, 1)` | The agent characters and the entrances on this site. |
+One element leads; the rest hold still. Elements leave faster than they arrive: a surface that takes 300 ms to enter takes 150 ms to go. Inline disclosures are the exception: both directions use 260 ms with `ease-panel`. Lists do not cascade in row by row in the product.
 
 ## Recipes
 
-Show and hide a surface to see how it enters and how it leaves.
+Show and hide a surface to see its recipe. Slow it down to inspect the movement; the dialog backdrop keeps its real timing.
 
-<BrandMotion demo="enter" />
+<BrandMotion />
 
 | Surface | Enter | Exit |
 |---|---|---|
-| Tooltip, popover, menu | Fade, scale from 95 percent and move 8px from the side of its trigger. 150 ms. | Fade, scale to 95 percent. 150 ms. |
-| Dialog | The backdrop fades in 200 ms; the panel fades in and rises a quarter of its height. 300 ms. | Fades and drops back. 150 ms. |
-| Drawer | Fades in and slides a quarter of its width from its edge. 300 ms. | Fades and slides back. 150 ms. |
-| Bulk bar | Fades in and slides up from the bottom edge. 300 ms. | Fades and slides down. 150 ms. |
-| Accordion, collapse | Height opens in 220 ms on the standard curve; the chevron turns with it. | The same, reversed. |
-| Hover, press, focus | Color or opacity changes in 150 ms on the standard curve. | The same. |
+| Tooltip, popover, menu | Fade and scale from 96 percent at the anchor, without sliding. 150 ms. | Fade and scale to 96 percent. 120 ms. |
+| Dialog | The backdrop fades; the panel fades and scales from its centre. 200 ms. | Fade and scale back. 150 ms. |
+| Drawer | Slide the full width from the edge, staying opaque. 300 ms. | Slide back. 150 ms. |
+| Action bar | Fade and rise 8px. 200 ms. | Fade and lower. 120 ms. |
+| Accordion, collapse | Open with `ease-panel`. 260 ms. | The same, reversed. |
+| Hover | Color or opacity changes with `ease-out`. 150 ms. | The same. |
+| Press | A brief compression with `ease-out`. 100 ms. | Release with the same timing. |
+| Keyboard focus | Immediate. | Immediate. |
 
 ## Loading
 
@@ -84,16 +54,16 @@ A loader is the one thing allowed to loop, because waiting is a state, not an ev
 
 | Loader | Motion |
 |---|---|
-| Skeleton | A soft sweep, 1.5 s, linear. |
-| Progress, unknown length | The bar travels, 1 s, ease in-out. |
-| Text an agent is still writing | A shimmer across the text, 2 s, linear. |
+| Skeleton | A soft linear sweep. |
+| Progress, unknown length | The bar travels with an ease in-out curve. |
+| Text an agent is still writing | A linear shimmer across the text. |
 | Spinner | A steady turn. |
 
 ## By surface
 
 | Surface | What moves | Limit |
 |---|---|---|
-| Product UI | Overlays, state changes, loading. | 300 ms at most, apart from a whole-screen change. |
+| Product UI | Overlays, state changes, loading. | Choose timing by role; larger staged reveals have their own tokens. |
 | Charts | Lines and bars draw in once when the data arrives. | No motion on refresh or hover. |
 | Agent characters | They blink, look around and react. Their timing is part of the character kit. | Do not retime or add moves. |
 | Home page | Sheets on the arc, the letter board, cursors. | Stops when scrolled off screen. |
@@ -110,7 +80,7 @@ A loader is the one thing allowed to loop, because waiting is a state, not an ev
 
 ## Reduced motion
 
-Every component honors the system setting for reduced motion: transitions and animations switch off, and the change happens at once. Anything new must do the same. An animated block that runs for more than a few seconds needs a way to pause it.
+Under reduced motion, remove translation, scaling, rotation and layout motion. Surfaces keep a short opacity fade when it explains their appearance; controls and disclosures may switch immediately. Anything new must honor the same system preference. An animated block that runs for more than a few seconds needs a way to pause it.
 
 ## Sound
 
