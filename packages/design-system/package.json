@@ -1,6 +1,6 @@
 {
   "name": "@wallarm-org/design-system",
-  "version": "5.13.0",
+  "version": "6.0.0",
   "description": "Core design system library with React components and Storybook documentation",
   "license": "MIT",
   "author": "Wallarm",

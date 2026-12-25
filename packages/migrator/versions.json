@@ -1,10 +1,15 @@
 {
-  "latest": "5.0.0",
+  "latest": "6.0.0",
   "migrations": {
     "numeric-badge-type-color": "2.0.0",
     "avatar-size-rename": "3.0.0",
     "tree-base-removed": "4.0.0",
     "command-rename": "5.0.0",
-    "simple-charts-split": "5.0.0"
+    "simple-charts-split": "5.0.0",
+    "action-bar-rename": "6.0.0",
+    "badge-clickable-role": "6.0.0",
+    "motion-tw-animate-removed": "6.0.0",
+    "scroll-area-internals-removed": "6.0.0",
+    "text-tracking-large": "6.0.0"
   }
 }

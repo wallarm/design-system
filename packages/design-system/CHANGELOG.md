@@ -1,3 +1,13 @@
+## [6.0.0](https://github.com/wallarm/design-system/compare/v5.13.0...v6.0.0) (2026-12-25)
+
+### ⚠ BREAKING CHANGES
+
+* scroll fade, unified scrolling, ActionBar rename and new components ([#723](https://github.com/wallarm/design-system/issues/723))
+
+### Features
+
+* scroll fade, unified scrolling, ActionBar rename and new components ([#723](https://github.com/wallarm/design-system/issues/723)) ([092b5ae](https://github.com/wallarm/design-system/commit/092b5ae88bff12bc33c23d816f7920b34bbcdcfa))
+
 ## [5.13.0](https://github.com/wallarm/design-system/compare/v5.12.4...v5.13.0) (2026-12-24)
 
 ### Features
