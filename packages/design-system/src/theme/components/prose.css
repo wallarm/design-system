@@ -9,17 +9,17 @@
     overflow-wrap: break-word;
 
     :where(&) :where(*):not(:where(
-        & :is([data-slot]:not(.typeset), [data-not-typeset]),
-        & :is([data-slot]:not(.typeset), [data-not-typeset]) *
+        & :is([data-slot]:not(.typeset, .typeset-scroll), [data-not-prose]),
+        & :is([data-slot]:not(.typeset, .typeset-scroll), [data-not-prose]) *
     )) {
         &:where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, pre, table, figure, hr) {
             margin-block: 0;
         }
         &:where(p, ul, ol, dl, blockquote) {
-            max-inline-size: var(--typeset-measure, 720px);
+            max-inline-size: var(--prose-measure, 720px);
         }
         &:where(p:not(:first-child), ul:not(:first-child), ol:not(:first-child), dl:not(:first-child), blockquote:not(:first-child)) {
-            margin-block-start: var(--typeset-gap, var(--spacing-16));
+            margin-block-start: var(--prose-gap, var(--spacing-16));
         }
         &:where(p, li, dd) { text-wrap: pretty; }
         &:where(strong, b, dt) { font-weight: var(--font-weight-medium); }
@@ -29,28 +29,28 @@
             text-wrap: balance;
         }
         &:where(h1) {
-            font-size: var(--typeset-h1-size, var(--text-3xl));
-            line-height: var(--typeset-h1-leading, var(--leading-3xl));
-            letter-spacing: var(--typeset-h1-tracking, var(--tracking-3xl));
+            font-size: var(--prose-h1-size, var(--text-3xl));
+            line-height: var(--prose-h1-leading, var(--leading-3xl));
+            letter-spacing: var(--prose-h1-tracking, var(--tracking-3xl));
         }
         &:where(h2) {
-            font-size: var(--typeset-h2-size, var(--text-2xl));
-            line-height: var(--typeset-h2-leading, var(--leading-2xl));
-            letter-spacing: var(--typeset-h2-tracking, var(--tracking-2xl));
+            font-size: var(--prose-h2-size, var(--text-2xl));
+            line-height: var(--prose-h2-leading, var(--leading-2xl));
+            letter-spacing: var(--prose-h2-tracking, var(--tracking-2xl));
         }
-        &:where(h2:not(:first-child)) { margin-block-start: var(--typeset-gap-h2, var(--spacing-64)); }
+        &:where(h2:not(:first-child)) { margin-block-start: var(--prose-gap-h2, var(--spacing-64)); }
         &:where(h3) {
-            font-size: var(--typeset-h3-size, var(--text-xl));
-            line-height: var(--typeset-h3-leading, var(--leading-xl));
-            letter-spacing: var(--typeset-h3-tracking, var(--tracking-xl));
+            font-size: var(--prose-h3-size, var(--text-xl));
+            line-height: var(--prose-h3-leading, var(--leading-xl));
+            letter-spacing: var(--prose-h3-tracking, var(--tracking-xl));
         }
-        &:where(h3:not(:first-child)) { margin-block-start: var(--typeset-gap-h3, var(--spacing-40)); }
+        &:where(h3:not(:first-child)) { margin-block-start: var(--prose-gap-h3, var(--spacing-40)); }
         &:where(h4, h5, h6) {
             font-size: var(--text-base);
             line-height: var(--leading-base);
             letter-spacing: normal;
         }
-        &:where(h4:not(:first-child), h5:not(:first-child), h6:not(:first-child)) { margin-block-start: var(--typeset-gap-h4, var(--spacing-32)); }
+        &:where(h4:not(:first-child), h5:not(:first-child), h6:not(:first-child)) { margin-block-start: var(--prose-gap-h4, var(--spacing-32)); }
         &:where(a) {
             color: var(--color-text-link-default);
             text-decoration-line: underline;
@@ -73,7 +73,7 @@
         &:where(ul) { list-style-type: disc; }
         &:where(ol) { list-style-type: decimal; font-variant-numeric: tabular-nums; }
         &:where(li)::marker { color: var(--color-text-secondary); }
-        &:where(li:not(:first-child)) { margin-block-start: var(--typeset-gap-item, var(--spacing-4)); }
+        &:where(li:not(:first-child)) { margin-block-start: var(--prose-gap-item, var(--spacing-4)); }
         &:where(li > ul:not(:first-child), li > ol:not(:first-child)) { margin-block-start: var(--spacing-4); }
         &:where(dd) { margin-inline-start: var(--spacing-20); }
         &:where(blockquote) {
@@ -82,13 +82,13 @@
             color: var(--color-text-secondary);
         }
         &:where(pre:not(:first-child), table:not(:first-child), figure:not(:first-child), img:not(:first-child), video:not(:first-child), .typeset-scroll:not(:first-child)) {
-            margin-block-start: var(--typeset-gap-figure, var(--spacing-24));
+            margin-block-start: var(--prose-gap-figure, var(--spacing-24));
         }
         &:where(pre + *, table + *, figure + *, img + *, video + *, .typeset-scroll + *) {
-            margin-block-start: var(--typeset-gap-figure, var(--spacing-24));
+            margin-block-start: var(--prose-gap-figure, var(--spacing-24));
         }
         &:where(hr) { border: 0; border-block-start: var(--spacing-1) solid var(--color-border-primary); }
-        &:where(hr:not(:first-child)), &:where(hr + *) { margin-block-start: var(--typeset-gap-rule, var(--spacing-48)); }
+        &:where(hr:not(:first-child)), &:where(hr + *) { margin-block-start: var(--prose-gap-rule, var(--spacing-48)); }
         &:where(code, kbd) {
             font-family: var(--font-mono);
             font-size: var(--text-xs);
@@ -139,36 +139,36 @@
         }
     }
     /* Opted-out component roots still participate in the article's flow. */
-    :where(&) > :where([data-slot]:not([data-not-typeset]):not(:first-child)) {
-        margin-block-start: var(--typeset-gap-figure, var(--spacing-24));
+    :where(&) > :where([data-slot]:not([data-not-prose]):not(:first-child)) {
+        margin-block-start: var(--prose-gap-figure, var(--spacing-24));
     }
 }
 
 @utility typeset-compact {
-    --typeset-measure: none;
-    --typeset-gap: var(--spacing-8);
-    --typeset-gap-figure: var(--spacing-8);
-    --typeset-gap-item: 0px;
-    --typeset-gap-h2: var(--spacing-16);
-    --typeset-gap-h3: var(--spacing-16);
-    --typeset-gap-h4: var(--spacing-16);
-    --typeset-gap-rule: var(--spacing-16);
-    --typeset-h1-size: var(--text-base);
-    --typeset-h1-leading: var(--leading-base);
-    --typeset-h1-tracking: normal;
-    --typeset-h2-size: var(--text-base);
-    --typeset-h2-leading: var(--leading-base);
-    --typeset-h2-tracking: normal;
-    --typeset-h3-size: var(--text-base);
-    --typeset-h3-leading: var(--leading-base);
-    --typeset-h3-tracking: normal;
+    --prose-measure: none;
+    --prose-gap: var(--spacing-8);
+    --prose-gap-figure: var(--spacing-8);
+    --prose-gap-item: 0px;
+    --prose-gap-h2: var(--spacing-16);
+    --prose-gap-h3: var(--spacing-16);
+    --prose-gap-h4: var(--spacing-16);
+    --prose-gap-rule: var(--spacing-16);
+    --prose-h1-size: var(--text-base);
+    --prose-h1-leading: var(--leading-base);
+    --prose-h1-tracking: normal;
+    --prose-h2-size: var(--text-base);
+    --prose-h2-leading: var(--leading-base);
+    --prose-h2-tracking: normal;
+    --prose-h3-size: var(--text-base);
+    --prose-h3-leading: var(--leading-base);
+    --prose-h3-tracking: normal;
 }
 
 /* Compose with scroll-fade-x from the shared edge-fade utility. */
 @utility typeset-scroll {
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    :where(&) > :where(table):not(:where([data-slot]:not(.typeset), [data-not-typeset])) {
+    :where(&) > :where(table):not(:where([data-slot]:not(.typeset, .typeset-scroll), [data-not-prose])) {
         inline-size: max-content;
         min-inline-size: 100%;
     }

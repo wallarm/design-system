@@ -1,33 +1,41 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
-import { Alert, AlertContent, AlertDescription, AlertTitle } from '../components/Alert';
-import { InlineCodeSnippet } from '../components/CodeSnippet/InlineCodeSnippet';
-import { typesetCopy, typesetEndpoints } from './typesetFixture';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '../Alert';
+import { InlineCodeSnippet } from '../CodeSnippet/InlineCodeSnippet';
+import { proseCopy, proseEndpoints } from './mocks';
+import { Prose } from './Prose';
+import { ProseScroll } from './ProseScroll';
 
 const meta = {
-  title: 'Typography/Typeset',
+  title: 'Typography/Prose',
+  component: Prose,
+  subcomponents: { ProseScroll },
   parameters: {
     layout: 'padded',
     docs: {
       description: {
         component:
-          'Running-text utilities for bare HTML from Markdown or a CMS. Components keep their own styles. Sanitize untrusted HTML before rendering it.',
+          'Typography for markup that cannot carry classes, such as rendered Markdown or CMS HTML. Wrap it once and headings, paragraphs, lists, tables, quotes and inline code are styled by element. Components inside keep their own styles. Sanitize untrusted HTML before rendering it.',
       },
     },
   },
-} satisfies Meta;
+  argTypes: {
+    size: { control: 'inline-radio', options: ['default', 'compact'] },
+    asChild: { control: false },
+  },
+} satisfies Meta<typeof Prose>;
 
 export default meta;
 
 /** Bare headings, paragraphs and native lists share a readable rhythm. */
 export const Basic: StoryFn = () => (
-  <article className='typeset' data-testid='typeset'>
-    <h1>{typesetCopy.title}</h1>
-    <p>{typesetCopy.intro}</p>
+  <Prose data-testid='prose'>
+    <h1>{proseCopy.title}</h1>
+    <p>{proseCopy.intro}</p>
     <h2>Start with a question</h2>
-    <p>{typesetCopy.detail}</p>
+    <p>{proseCopy.detail}</p>
     <p>Review the following signals:</p>
-    <ul className='list-disc' data-testid='typeset-list'>
+    <ul className='list-disc' data-testid='prose-list'>
       <li>Traffic volume and response codes</li>
       <li>Endpoints that handle sensitive data</li>
       <li>Changes after a deployment</li>
@@ -35,24 +43,24 @@ export const Basic: StoryFn = () => (
     <h3>Share the evidence</h3>
     <p>
       Read the{' '}
-      <a href='#report' data-testid='typeset-link'>
+      <a href='#report' data-testid='prose-link'>
         report checklist
       </a>{' '}
       before sharing.
     </p>
     <blockquote>
-      <p>{typesetCopy.quote}</p>
+      <p>{proseCopy.quote}</p>
     </blockquote>
-  </article>
+  </Prose>
 );
 
-/** The compact preset changes variables only, for a narrow reading column. */
+/** The compact size tightens the gaps and flattens the headings for a narrow reading column. */
 export const Compact: StoryFn = () => (
-  <article className='typeset max-w-444 typeset-compact' data-testid='typeset'>
-    <h1>{typesetCopy.title}</h1>
-    <p>{typesetCopy.intro}</p>
+  <Prose size='compact' className='max-w-444' data-testid='prose'>
+    <h1>{proseCopy.title}</h1>
+    <p>{proseCopy.intro}</p>
     <h2>Start with a question</h2>
-    <p>{typesetCopy.detail}</p>
+    <p>{proseCopy.detail}</p>
     <p>Review the following signals:</p>
     <ul>
       <li>Traffic volume and response codes</li>
@@ -64,14 +72,14 @@ export const Compact: StoryFn = () => (
       Read the <a href='#report'>report checklist</a> before sharing.
     </p>
     <blockquote>
-      <p>{typesetCopy.quote}</p>
+      <p>{proseCopy.quote}</p>
     </blockquote>
-  </article>
+  </Prose>
 );
 
 /** Fallback styling for semantic HTML, including inline code and a plain table. */
 export const Elements: StoryFn = () => (
-  <article className='typeset' data-testid='typeset'>
+  <Prose data-testid='prose'>
     <h1>HTML reference</h1>
     <h2>Text and lists</h2>
     <h3>Inline formatting</h3>
@@ -106,11 +114,11 @@ export const Elements: StoryFn = () => (
     <hr />
     <figure>
       <blockquote>
-        <p>{typesetCopy.quote}</p>
+        <p>{proseCopy.quote}</p>
       </blockquote>
       <figcaption>Investigation notes</figcaption>
     </figure>
-    <table data-testid='typeset-table'>
+    <table data-testid='prose-table'>
       <caption>Requests by endpoint</caption>
       <thead>
         <tr>
@@ -119,7 +127,7 @@ export const Elements: StoryFn = () => (
         </tr>
       </thead>
       <tbody>
-        {typesetEndpoints.map(row => (
+        {proseEndpoints.map(row => (
           <tr key={row.path}>
             <td>{row.path}</td>
             <td align='right'>{row.requests}</td>
@@ -127,15 +135,15 @@ export const Elements: StoryFn = () => (
         ))}
       </tbody>
     </table>
-  </article>
+  </Prose>
 );
 
-/** Components opt out via data-slot; data-not-typeset excludes a custom subtree. A nested typeset root can opt back in. */
+/** Components keep their own styles; data-not-prose excludes a custom subtree. A nested Prose styles its own text, here on a section through asChild. */
 export const WithComponents: StoryFn = () => (
-  <article className='typeset' data-testid='typeset'>
+  <Prose data-testid='prose'>
     <h2>Investigation summary</h2>
-    <p>{typesetCopy.intro}</p>
-    <Alert data-testid='typeset-alert'>
+    <p>{proseCopy.intro}</p>
+    <Alert data-testid='prose-alert'>
       <AlertContent>
         <AlertTitle>New endpoints found</AlertTitle>
         <AlertDescription>Review ownership before changing the policy.</AlertDescription>
@@ -145,37 +153,32 @@ export const WithComponents: StoryFn = () => (
       Inspect <InlineCodeSnippet code='/api/v1/accounts' /> for more details.
     </p>
     <div
-      data-not-typeset
+      data-not-prose
       className='rounded-8 border border-border-primary p-16 text-xs leading-xs'
-      data-testid='typeset-opt-out'
+      data-testid='prose-opt-out'
     >
-      <p data-testid='typeset-opt-out-text'>This custom block keeps its own rhythm.</p>
+      <p data-testid='prose-opt-out-text'>This custom block keeps its own rhythm.</p>
     </div>
-    <section data-slot='article' className='typeset typeset-compact' data-testid='typeset-nested'>
-      <h3 data-testid='typeset-nested-heading'>Related evidence</h3>
-      <p>Nested running text remains styled.</p>
-    </section>
-    <p className='mt-0 text-xs' data-testid='typeset-override'>
-      Element utilities override the article defaults.
+    <Prose asChild size='compact' data-testid='prose-nested'>
+      <section>
+        <h3 data-testid='prose-nested-heading'>Related evidence</h3>
+        <p>Nested running text remains styled.</p>
+      </section>
+    </Prose>
+    <p className='mt-0 text-xs' data-testid='prose-override'>
+      Element utilities override the Prose defaults.
     </p>
-  </article>
+  </Prose>
 );
 WithComponents.storyName = 'With Components';
 
-/** A named, keyboard-focusable region preserves table semantics. Add scroll-fade-x for the shared edge fade. */
+/** ProseScroll is a keyboard-focusable region with the shared edge fade; name it with aria-label. The table keeps its semantics. */
 export const ScrollingTable: StoryFn = () => (
-  <article className='typeset max-w-444' data-testid='typeset'>
+  <Prose className='max-w-444' data-testid='prose'>
     <h2>Endpoint inventory</h2>
     <p>Scroll horizontally to compare ownership and response times.</p>
-    <div
-      className='scroll-fade-x typeset-scroll'
-      role='region'
-      aria-label='Endpoint inventory'
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Native overflow regions need a keyboard focus stop to scroll in Safari.
-      tabIndex={0}
-      data-testid='typeset-scroll'
-    >
-      <table data-testid='typeset-table'>
+    <ProseScroll aria-label='Endpoint inventory'>
+      <table data-testid='prose-table'>
         <thead>
           <tr>
             <th>Endpoint</th>
@@ -187,7 +190,7 @@ export const ScrollingTable: StoryFn = () => (
           </tr>
         </thead>
         <tbody>
-          {typesetEndpoints.map(row => (
+          {proseEndpoints.map(row => (
             <tr key={row.path}>
               <td>{row.path}</td>
               <td>{row.method}</td>
@@ -199,7 +202,7 @@ export const ScrollingTable: StoryFn = () => (
           ))}
         </tbody>
       </table>
-    </div>
-  </article>
+    </ProseScroll>
+  </Prose>
 );
 ScrollingTable.storyName = 'Scrolling Table';

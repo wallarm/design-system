@@ -10,7 +10,7 @@ order: 30
 
 Set text with `Text`, `Heading` and `Code`; raw classes go only on your own elements.
 
-For bare HTML from Markdown or a CMS, use `typeset`; see [Running text](./running-text.md) for compact rhythm, opt-outs and wide tables.
+For bare HTML from Markdown or a CMS, wrap it in `Prose`; see [Running text](./running-text.md) for compact rhythm, opt-outs and wide tables.
 
 ## What you use
 

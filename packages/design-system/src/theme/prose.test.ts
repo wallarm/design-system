@@ -8,8 +8,8 @@ import { compile } from 'tailwindcss';
 
 import { cn } from '../utils/cn';
 
-const source = readFileSync(path.join(__dirname, 'utilities/typeset.css'), 'utf8');
-const require = createRequire(path.join(__dirname, 'typeset.test.ts'));
+const source = readFileSync(path.join(__dirname, 'components/prose.css'), 'utf8');
+const require = createRequire(path.join(__dirname, 'prose.test.ts'));
 const tailwindTheme = readFileSync(require.resolve('tailwindcss/theme.css'), 'utf8');
 const build = async () => {
   const compiler = await compile(`${tailwindTheme}\n@import './index.css';\n@tailwind utilities;`, {
@@ -22,13 +22,13 @@ const build = async () => {
   return compiler.build(['typeset', 'typeset-compact', 'typeset-scroll', 'mt-0', 'list-disc']);
 };
 
-describe('typeset utilities', () => {
+describe('Prose styles', () => {
   it('compiles zero-specificity descendants and preserves component exclusions', async () => {
     const css = await build();
     // Tailwind preserves native nesting; the browser resolves & inside :where().
     expect(css).toContain(':where(&)');
-    expect(css).toContain('[data-slot]:not(.typeset)');
-    expect(css).toContain('[data-not-typeset]');
+    expect(css).toContain('[data-slot]:not(.typeset, .typeset-scroll)');
+    expect(css).toContain('[data-not-prose]');
     const utility = parse(source).nodes.find(
       node => node.type === 'atrule' && node.params === 'typeset',
     );
@@ -42,9 +42,9 @@ describe('typeset utilities', () => {
     const descendants = utility.nodes?.filter(node => node.type === 'rule') ?? [];
     expect(descendants).toHaveLength(2);
     expect(descendants[0]?.toString()).toContain(
-      '& :is([data-slot]:not(.typeset), [data-not-typeset]) *',
+      '& :is([data-slot]:not(.typeset, .typeset-scroll), [data-not-prose]) *',
     );
-    expect(descendants[1]?.toString()).toContain('[data-not-typeset]');
+    expect(descendants[1]?.toString()).toContain('[data-not-prose]');
   });
 
   it('emits a variable-only compact preset and the complete public variable defaults', async () => {
@@ -54,7 +54,7 @@ describe('typeset utilities', () => {
     );
     if (compact?.type !== 'rule') throw new Error('Missing compact preset');
     expect(
-      compact.nodes.every(node => node.type === 'decl' && node.prop.startsWith('--typeset-')),
+      compact.nodes.every(node => node.type === 'decl' && node.prop.startsWith('--prose-')),
     ).toBe(true);
     const variables: string[] = [];
     compact.walkDecls(decl => {
@@ -62,7 +62,7 @@ describe('typeset utilities', () => {
     });
     expect(variables).toHaveLength(17);
     for (const variable of variables) expect(source).toContain(`var(${variable},`);
-    expect(css).toContain('max-inline-size: var(--typeset-measure, 720px)');
+    expect(css).toContain('max-inline-size: var(--prose-measure, 720px)');
     expect(css).toContain('font-size: var(--text-sm)');
     expect(css).toContain('line-height: var(--leading-base)');
   });

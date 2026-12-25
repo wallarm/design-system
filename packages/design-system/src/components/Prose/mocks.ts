@@ -1,4 +1,4 @@
-export const typesetCopy = {
+export const proseCopy = {
   title: 'Understanding API traffic',
   intro:
     'A traffic report connects individual requests to the behaviour of an application. Start with the endpoints that carry important data, then compare their activity over time.',
@@ -8,7 +8,7 @@ export const typesetCopy = {
     'Keep the explanation close to the evidence so another person can follow the investigation.',
 };
 
-export const typesetEndpoints = [
+export const proseEndpoints = [
   {
     path: '/api/v1/accounts',
     method: 'GET',

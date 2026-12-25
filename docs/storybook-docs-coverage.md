@@ -50,6 +50,7 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 ## Pages
 | Status | Page | Stories | With a sentence | Story file |
 |---|---|---|---|---|
+| ☐ | Typography/Prose | 5 | 5 | `components/Prose/Prose.stories.tsx` |
 | ☐ | Data Display/Spoiler | 11 | 11 | `components/Spoiler/Spoiler.stories.tsx` |
 | ☐ | Data Display/Marquee | 9 | 9 | `components/Marquee/Marquee.stories.tsx` |
 | ☐ | AI/ApprovalCard | 8 | 8 | `components/ApprovalCard/ApprovalCard.stories.tsx` |

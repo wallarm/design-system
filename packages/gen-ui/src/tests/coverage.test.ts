@@ -22,6 +22,7 @@ const PROVIDER = 'provider: the host app mounts it, with nothing to render';
 const VALUE = { entries: ['Table', 'KeyValueList'] };
 
 const DECISIONS: Record<string, Decision> = {
+  Prose: { excluded: 'typography for raw HTML; generated answers compose components' },
   Marquee: { excluded: 'decorative, not generated UI' },
   Spoiler: { excluded: 'long inline disclosure; generated content stays expanded' },
   Accordion: { entries: ['Accordion'] },

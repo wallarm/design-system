@@ -363,8 +363,8 @@ test: add tests
 refactor: refactor code
 ```
 
-The theme provides `typeset` for running HTML text, shared shimmer utilities and
-`scroll-fade` for native scrolling surfaces. Use Scroller for paging rows,
+The theme provides shared shimmer utilities and `scroll-fade` for native scrolling
+surfaces. Use Prose for running HTML text (rendered Markdown, CMS content), Scroller for paging rows,
 Toolbar for arrow-key action groups, ToggleGroup for multiple pressed options,
 ActionBar for selection actions, Spoiler for inline disclosure and Marquee for
 pausable decorative bands. Their Storybook pages document composition and keyboard behavior.

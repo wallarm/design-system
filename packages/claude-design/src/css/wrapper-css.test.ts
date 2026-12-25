@@ -21,7 +21,7 @@ const matches = (selector: string, html: string): boolean => {
 const wrap = (inner: string) => `<div class="sc-host-x" style="display:contents">${inner}</div>`;
 
 describe('tolerateCanvasWrappers', () => {
-  it('keeps Typeset paragraph spacing on the logical child through canvas wrappers', () => {
+  it('keeps Prose paragraph spacing on the logical child through canvas wrappers', () => {
     const selector = ':where(.typeset) :where(p:not(:first-child))';
     const result = tolerateCanvasWrappers(`${selector}{margin-top:16px}`);
     expect(result.skipped).toEqual([]);

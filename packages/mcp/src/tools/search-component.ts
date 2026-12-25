@@ -28,6 +28,9 @@ const CHARTS = [
  * phrases (see `words`); every target must be a real component (checked by tests).
  */
 export const ALIASES: Record<string, string[]> = {
+  markdown: ['Prose'],
+  'rich text': ['Prose'],
+  article: ['Prose'],
   'show more': ['Spoiler'],
   'read more': ['Spoiler'],
   truncate: ['Spoiler'],

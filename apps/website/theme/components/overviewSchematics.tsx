@@ -1894,6 +1894,26 @@ const TYPE_LOADING_PRIMITIVES: Record<string, ReactNode> = {
       <span className='h-2 w-64 rounded-full bg-text-secondary' />
     </span>
   ),
+  '/components/prose': (
+    <span className='flex w-[168px] flex-col gap-8'>
+      <span className='h-6 w-[96px] rounded-full bg-text-secondary' />
+      <Ln w='w-full' />
+      <Ln w='w-[136px]' />
+      <span className='flex flex-col gap-6 pl-8'>
+        <span className={ROW}>
+          <span className={DOT} />
+          <Ln w='w-[104px]' />
+        </span>
+        <span className={ROW}>
+          <span className={DOT} />
+          <Ln w='w-[72px]' />
+        </span>
+      </span>
+      <span className='border-l-2 border-text-secondary pl-8'>
+        <Ln w='w-[112px]' tone='faint' />
+      </span>
+    </span>
+  ),
   '/components/text': (
     <span className='flex w-[168px] flex-col gap-8'>
       <Ln w='w-full' />
