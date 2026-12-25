@@ -971,6 +971,14 @@ export {
 export { SplashScreen, type SplashScreenProps } from './components/SplashScreen';
 export { SplitButton, type SplitButtonProps } from './components/SplitButton';
 export {
+  Spoiler,
+  type SpoilerProps,
+  SpoilerContent,
+  type SpoilerContentProps,
+  SpoilerTrigger,
+  type SpoilerTriggerProps,
+} from './components/Spoiler';
+export {
   HStack,
   type HStackProps,
   Stack,
