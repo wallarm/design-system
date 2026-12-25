@@ -1,4 +1,4 @@
-import { type FC, type PropsWithChildren, useRef } from 'react';
+import { type FC, type PropsWithChildren } from 'react';
 
 import type { TabsSize, TabsVariant } from '../types';
 import { TabsSharedContext } from './TabsSharedContext';
@@ -12,12 +12,4 @@ export const TabsSharedContextProvider: FC<TabsSharedContextProviderProps> = ({
   children,
   size = 'medium',
   variant = 'default',
-}) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  return (
-    <TabsSharedContext.Provider value={{ scrollRef, size, variant }}>
-      {children}
-    </TabsSharedContext.Provider>
-  );
-};
+}) => <TabsSharedContext.Provider value={{ size, variant }}>{children}</TabsSharedContext.Provider>;

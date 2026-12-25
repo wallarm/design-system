@@ -5,7 +5,6 @@ import { Tabs as ArkUiTabs } from '@ark-ui/react/tabs';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { tabsTriggerVariants } from './classes';
-import { TABS_SCROLL_BUTTON_WIDTH } from './constants';
 import { useTabsSharedContext } from './TabsSharedContext';
 
 type TabsTriggerNativeProps = Omit<
@@ -31,32 +30,7 @@ export const TabsTrigger: FC<TabsTriggerProps> = ({
   ...rest
 }) => {
   const testId = useTestId('trigger', testIdProp);
-  const { scrollRef, size } = useTabsSharedContext();
-
-  const handleFocus = (e: FocusEvent<HTMLButtonElement>) => {
-    onFocus?.(e);
-
-    const el = e.currentTarget;
-    const parent = scrollRef.current;
-    if (!parent) return;
-
-    const rect = el.getBoundingClientRect();
-    const parentRect = parent.getBoundingClientRect();
-
-    if (rect.left < parentRect.left) {
-      parent.scrollBy({
-        left: rect.left - parentRect.left - TABS_SCROLL_BUTTON_WIDTH,
-        behavior: 'smooth',
-      });
-    }
-
-    if (rect.right > parentRect.right) {
-      parent.scrollBy({
-        left: rect.right - parentRect.right + TABS_SCROLL_BUTTON_WIDTH,
-        behavior: 'smooth',
-      });
-    }
-  };
+  const { size } = useTabsSharedContext();
 
   return (
     <ArkUiTabs.Trigger
@@ -66,7 +40,7 @@ export const TabsTrigger: FC<TabsTriggerProps> = ({
       value={value}
       disabled={disabled}
       asChild={asChild}
-      onFocus={handleFocus}
+      onFocus={onFocus}
       tabIndex={0}
     >
       {children}

@@ -14,7 +14,7 @@ The underlined bar is the main division of a page. For a second level under it, 
 | `size` | `medium` (default) or `small` for a dense panel |
 | `value`, `onChange` | The open tab held by the app, for example in the URL |
 | `lazyMount`, `unmountOnExit` | On by default: a panel is rendered only while its tab is open |
-| A long row of tabs | Scrolls sideways with arrow buttons. It never wraps. |
+| A long row of tabs | Scrolls sideways through `Scroller`, with edge fades and arrow buttons. It never wraps. |
 
 ## Anatomy
 
@@ -70,7 +70,7 @@ The underline slides between tabs, and each newly shown panel fades in without a
 
 - Keyboard focus draws a 3px ring around the tab.
 - A disabled tab is skipped by [[Tab]] and by the arrows.
-- A tab that takes focus outside the visible part of a scrolled bar is brought into view.
+- A focused or selected tab outside the visible part of a scrolled bar is brought into view, including the initial selection.
 
 ### Screen readers
 
