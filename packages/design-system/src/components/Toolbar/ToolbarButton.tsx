@@ -7,9 +7,15 @@ import { useTestId } from '../../utils/testId';
 import { Button, type ButtonProps } from '../Button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../Tooltip';
 
-const toolbarButtonVariants = cva(
-  'aria-pressed:bg-states-primary-active data-[state=open]:bg-states-primary-active',
-);
+// The pressed and open fill follows the surface: `neutral-alt` is the colour for a dark bar.
+const toolbarButtonVariants = cva('', {
+  variants: {
+    surface: {
+      default: 'aria-pressed:bg-states-primary-active data-[state=open]:bg-states-primary-active',
+      alt: 'aria-pressed:bg-states-primary-alt-active data-[state=open]:bg-states-primary-alt-active',
+    },
+  },
+});
 export interface ToolbarButtonProps extends Omit<ButtonProps, 'size'> {
   tooltip?: ReactNode;
 }
@@ -36,7 +42,10 @@ export const ToolbarButton: FC<ToolbarButtonProps> = ({
       color={color}
       size='small'
       type='button'
-      className={cn(toolbarButtonVariants(), className)}
+      className={cn(
+        toolbarButtonVariants({ surface: color === 'neutral-alt' ? 'alt' : 'default' }),
+        className,
+      )}
     />
   );
   return tooltip === undefined ? (

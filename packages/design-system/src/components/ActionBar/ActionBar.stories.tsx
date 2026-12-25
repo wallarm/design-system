@@ -146,7 +146,7 @@ export const WithMoreMenu: StoryFn<typeof ActionBar> = () => {
         <ActionBarActions>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <ToolbarButton tooltip='More actions' data-testid='more'>
+              <ToolbarButton color='neutral-alt' tooltip='More actions' data-testid='more'>
                 More
               </ToolbarButton>
             </DropdownMenuTrigger>
