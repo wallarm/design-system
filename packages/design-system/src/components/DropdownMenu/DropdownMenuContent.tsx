@@ -53,7 +53,8 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
 
   return (
     <Portal>
-      <Menu.Positioner>
+      {/* The positioner holds the viewport cap, so a `max-h-*` on the content can only lower it. */}
+      <Menu.Positioner className='flex max-h-(--available-height) flex-col'>
         <Menu.Content
           ref={contentRef}
           data-testid={testId}

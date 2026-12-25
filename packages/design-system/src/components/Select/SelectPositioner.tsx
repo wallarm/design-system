@@ -31,7 +31,11 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
 
   return (
     <ArkUiPortal>
-      <ArkUiSelect.Positioner {...props} className='outline-none'>
+      {/* The positioner holds the viewport cap, so a `max-h-*` on the content can only lower it. */}
+      <ArkUiSelect.Positioner
+        {...props}
+        className='flex max-h-(--available-height) flex-col outline-none'
+      >
         <ArkUiSelect.Content
           {...contentProps}
           ref={contentRef}
