@@ -13,7 +13,7 @@ describe('Skeleton recipes', () => {
         withDimensions: true,
         withChildren: false,
       }),
-      'overflow-hidden animate-skeleton rounded-6 w-(--skeleton-width) h-(--skeleton-height)',
+      'overflow-hidden shimmer-block forced-colors:outline forced-colors:-outline-offset-1 rounded-6 w-(--skeleton-width) h-(--skeleton-height)',
     );
   });
   it('skeletonVariants({ transparent: false, rounded: full, withDimensions: false, withChildren: true })', () => {
@@ -24,7 +24,7 @@ describe('Skeleton recipes', () => {
         withDimensions: false,
         withChildren: true,
       }),
-      'overflow-hidden animate-skeleton bg-bg-surface-1 rounded-full select-none pointer-events-none text-transparent *:invisible',
+      'overflow-hidden shimmer-block forced-colors:outline forced-colors:-outline-offset-1 bg-bg-surface-1 rounded-full select-none pointer-events-none text-transparent *:invisible',
     );
   });
 });

@@ -18,7 +18,7 @@
 @import './icon.css';
 @import './utilities/hover-overlay.css';
 @import './utilities/code-snippet-bg.css';
-@import './utilities/shimmer-text.css';
+@import './utilities/shimmer.css';
 
 @import './utilities/empty-state-medallion.css';
 @import './utilities/theme-switch.css';
@@ -33,7 +33,6 @@
 @import './components/product-nav.css';
 @import './components/animated-background.css';
 @import './components/app-shell.css';
-@import './components/skeleton.css';
 @import './components/chart.css';
 @import './components/agent-avatar.css';
 

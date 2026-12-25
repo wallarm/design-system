@@ -303,3 +303,17 @@ export const Transparent: StoryFn<SkeletonProps> = () => (
     </div>
   </div>
 );
+
+/** Use shimmer-block on a custom loading region. Its owner supplies the loading announcement; reduced motion keeps a flat fill. */
+export const OwnBox: StoryFn = () => (
+  <div
+    className='flex h-144 w-320 shimmer-block items-center justify-center rounded-12 border border-border-primary'
+    aria-busy='true'
+    data-testid='loading-box'
+  >
+    <span role='status' className='sr-only'>
+      Loading chart
+    </span>
+  </div>
+);
+OwnBox.storyName = 'Own Box';
