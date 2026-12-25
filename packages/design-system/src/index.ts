@@ -1102,6 +1102,16 @@ export {
   ToggleGroupItem,
   type ToggleGroupItemProps,
 } from './components/ToggleGroup';
+export {
+  Toolbar,
+  type ToolbarProps,
+  ToolbarButton,
+  type ToolbarButtonProps,
+  ToolbarGroup,
+  type ToolbarGroupProps,
+  ToolbarSeparator,
+  type ToolbarSeparatorProps,
+} from './components/Toolbar';
 export { Tooltip, TooltipContent, type TooltipProps, TooltipTrigger } from './components/Tooltip';
 export {
   TopHeader,
