@@ -699,6 +699,16 @@ export {
   type LogoType,
 } from './components/Logo';
 export {
+  Marquee,
+  type MarqueeProps,
+  MarqueeContent,
+  type MarqueeContentProps,
+  MarqueeItem,
+  type MarqueeItemProps,
+  MarqueeToggle,
+  type MarqueeToggleProps,
+} from './components/Marquee';
+export {
   MessageAction,
   type MessageActionProps,
   MessageActions,
