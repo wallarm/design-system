@@ -54,7 +54,7 @@ test.describe('Template: AI assistant', () => {
 
     test('Should attach a row to the chat from its master-cell menu', async ({ page }) => {
       await assistantStory.goto(page, 'Docked Panel');
-      const row = page.getByTestId('attacks-table--container--row').nth(2);
+      const row = page.getByTestId('attacks-table--row').nth(2);
       await row.hover();
       await row
         .getByRole('button', { name: 'Actions for SQL injection from 198.51.100.77' })

@@ -50,7 +50,7 @@ const columns = [
   columnHelper.accessor('status', { header: 'Status' }),
 ];
 
-const getRows = () => screen.getAllByTestId('tbl--container--row');
+const getRows = () => screen.getAllByTestId('tbl--row');
 const getRowNames = () => getRows().map(row => within(row).getAllByRole('cell')[0]?.textContent);
 const getHeader = (name: string) => screen.getByRole('columnheader', { name: new RegExp(name) });
 
@@ -73,7 +73,7 @@ describe('Table reactivity under the React Compiler', () => {
     render(<Harness />);
 
     const header = getHeader('Name');
-    const sortButton = () => within(header).getByTestId('tbl--container--sort');
+    const sortButton = () => within(header).getByTestId('tbl--sort');
 
     expect(sortButton()).toHaveAttribute('aria-label', 'Sort column');
     expect(header).not.toHaveAttribute('aria-sort');
@@ -128,7 +128,7 @@ describe('Table reactivity under the React Compiler', () => {
 
     const sortButton = () =>
       within(screen.getByTestId('name-sort-state').closest('th') as HTMLElement).getByTestId(
-        'tbl--container--sort',
+        'tbl--sort',
       );
 
     expect(screen.getByTestId('name-sort-state')).toHaveTextContent('false');
@@ -168,9 +168,9 @@ describe('Table reactivity under the React Compiler', () => {
     render(<Harness />);
 
     const headerCheckbox = () =>
-      within(screen.getByTestId('tbl--container--head')).getByRole('checkbox') as HTMLInputElement;
+      within(screen.getByTestId('tbl--head')).getByRole('checkbox') as HTMLInputElement;
     const selectedRows = () => getRows().filter(row => row.hasAttribute('data-selected'));
-    const actionBar = () => screen.getByTestId('tbl--container--action-bar');
+    const actionBar = () => screen.getByTestId('tbl--action-bar');
 
     expect(actionBar()).toHaveAttribute('data-state', 'closed');
 
@@ -218,10 +218,10 @@ describe('Table reactivity under the React Compiler', () => {
 
     for (let round = 0; round < 2; round++) {
       for (const cell of lastRowDataCells()) expect(cell.className).toMatch(/\bborder-b-0\b/);
-      expect(screen.queryByTestId('tbl--container--row-expanded')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('tbl--row-expanded')).not.toBeInTheDocument();
 
       await user.click(within(lastRow()).getByRole('button', { name: 'Expand row' }));
-      const expanded = screen.getByTestId('tbl--container--row-expanded');
+      const expanded = screen.getByTestId('tbl--row-expanded');
       expect(within(expanded).getByText('Details Charlie').closest('td')?.className).toMatch(
         /\bborder-b-0\b/,
       );
@@ -278,7 +278,7 @@ describe('Table reactivity under the React Compiler', () => {
     expect(initialWidth).not.toBe('250px');
 
     // The resize handle tracks the drag state on and off.
-    const handle = within(header).getByTestId('tbl--container--resize');
+    const handle = within(header).getByTestId('tbl--resize');
     for (let round = 0; round < 2; round++) {
       expect(handle).not.toHaveAttribute('data-resizing');
       fireEvent.mouseDown(handle, { clientX: 100 });
@@ -349,7 +349,7 @@ describe('Table reactivity under the React Compiler', () => {
       ];
     };
     const openMenu = async () =>
-      user.click(within(getHeader('Status')).getByTestId('tbl--container--column-menu'));
+      user.click(within(getHeader('Status')).getByTestId('tbl--column-menu'));
 
     for (let round = 0; round < 2; round++) {
       for (const cell of statusCells()) expect(cell.style.position).toBe('');
@@ -387,7 +387,7 @@ describe('Table reactivity under the React Compiler', () => {
 
     await user.click(screen.getByRole('button', { name: 'Table settings' }));
     const statusSwitch = () =>
-      within(screen.getByTestId('tbl--container--settings-menu-item-status')).getByRole(
+      within(screen.getByTestId('tbl--settings-menu-item-status')).getByRole(
         'checkbox',
       ) as HTMLInputElement;
 
@@ -881,9 +881,7 @@ describe('Consumer callbacks under the React Compiler', () => {
     observer.disconnect();
 
     expect(screen.getByTestId('custom-sort')).toBeInTheDocument();
-    expect(touched.filter(el => el.getAttribute('data-testid') === 'tbl--container--sort')).toEqual(
-      [],
-    );
+    expect(touched.filter(el => el.getAttribute('data-testid') === 'tbl--sort')).toEqual([]);
     expect(touched.filter(el => el.getAttribute('aria-label') === 'More')).toEqual([]);
   });
 

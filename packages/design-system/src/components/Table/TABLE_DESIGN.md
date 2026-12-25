@@ -368,7 +368,7 @@ All interactive states work in two modes (via `useTableState`; pinning via `useC
 ### 3. Action Bar (Batch Actions)
 - Floating panel based on Ark UI Popover, pinned to the bottom of the viewport within the table's horizontal bounds
 - Open while at least one row is selected
-- Contains the selection summary (`TableActionBarSelection`: count, Select all, Clear — composed from `BulkBarSummary*`) and consumer action controls (any children, e.g. `<Button>`)
+- Contains the selection summary (`TableActionBarSelection`: count, Select all, Clear — composed from `ActionBar*`) and consumer action controls (any children, e.g. `<Button>`)
 - Escape deselects all and hides the panel
 
 ### 4. Loading / Empty State
@@ -477,7 +477,11 @@ All interactive states work in two modes (via `useTableState`; pinning via `useC
   - `meta.cellClassName` — additional classes on `<td>`
   - `meta.align` — `'left' | 'center' | 'right'` (defaults to right for `number` / `score` / `size` sort types)
   - `meta.description` — text under the title or a tooltip (`{ type: 'text' | 'tooltip', content }`)
-- Container: DS `ScrollArea` with horizontal and vertical scrollbars, rounded border
+- Container: horizontal and vertical scrolling inside a rounded border frame, on `ScrollArea`: its scrollbars lie over the table and take no strip beside the header; the vertical track starts under the sticky header (`--scroll-area-inset-top`).
+  Both container and window modes ship without an edge-fade mask: the mask did not
+  establish the frame-performance gate on a loaded host. Sticky headers and pinned
+  column shadows remain. Children render outside the container viewport.
+  The viewport keeps `--container--viewport`; descendants inherit the Table root test ID.
 - Pinned columns: `position: sticky` + `z-index` + shadow at the boundary
 - **Sticky header**: `<thead>` sticks during vertical scroll (`position: sticky; top: 0`)
 - **Header height**: 32px, 48px when a column has a text description
@@ -494,7 +498,7 @@ All interactive states work in two modes (via `useTableState`; pinning via `useC
 | `@ark-ui/react/popover` | Action bar: positioning of the floating panel |
 | `@dnd-kit/core`, `@dnd-kit/sortable` | Drag & drop for columns, rows, and the settings menu list |
 | `class-variance-authority` | Component style variants |
-| Internal components | `BulkBar`, `Button`, `Checkbox`, `DropdownMenu`, `ScrollArea`, `Select`, `Separator`, `Skeleton`, `Stack`, `Switch`, `Text`, `ToggleButton`, `Tooltip`, icons |
+| Internal components | `ActionBar`, `Button`, `Checkbox`, `DropdownMenu`, `Select`, `Separator`, `Skeleton`, `Stack`, `Switch`, `Text`, `ToggleButton`, `Tooltip`, icons |
 
 ---
 
@@ -514,8 +518,8 @@ TableSettingsMenu, TableSettingsMenuItem, TableSettingsMenuSearch, TableSettings
 TableScrollHandler, TableScrollHandlerLeft, TableScrollHandlerRight
 TableSortTrigger
 EditableTextCell, EditableSelectCell, editableCellVariants, EDITABLE_CELL_COLUMN_META
-BulkBarSummary, BulkBarSummaryCount, BulkBarSummarySelectAll,
-  BulkBarSummarySeparator, BulkBarSummaryClear   // re-exported from BulkBar
+ActionBarSelection, ActionBarCount, ActionBarSelectAll,
+  ActionBarSeparator, ActionBarClear   // re-exported from ActionBar
 
 // Helpers
 createTableColumnHelper, TableColumnHelper

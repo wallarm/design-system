@@ -13,7 +13,7 @@ test.describe('Pattern: Feedback toasts', () => {
   test.describe('Visual', () => {
     test('Should render the channels page correctly', async ({ page }) => {
       await feedbackToastsStory.goto(page, 'Default');
-      await expect(page.getByTestId('channels-table--container--row')).toHaveCount(4);
+      await expect(page.getByTestId('channels-table--row')).toHaveCount(4);
       await expect(page).toHaveScreenshot();
     });
 
@@ -53,7 +53,7 @@ test.describe('Pattern: Feedback toasts', () => {
 
     test('Should turn the loading toast into the result in place', async ({ page }) => {
       await feedbackToastsStory.goto(page, 'Default');
-      const row = page.getByTestId('channels-table--container--row').filter({
+      const row = page.getByTestId('channels-table--row').filter({
         has: page.getByRole('button', { name: 'Actions for #soc-alerts' }),
       });
       await row.hover();
@@ -69,7 +69,7 @@ test.describe('Pattern: Feedback toasts', () => {
 
     test('Should close the dialog, then toast and remove the deleted row', async ({ page }) => {
       await feedbackToastsStory.goto(page, 'Default');
-      const row = page.getByTestId('channels-table--container--row').filter({
+      const row = page.getByTestId('channels-table--row').filter({
         has: page.getByRole('button', { name: 'Actions for SIEM ingest' }),
       });
       await row.hover();
@@ -84,7 +84,7 @@ test.describe('Pattern: Feedback toasts', () => {
         .click();
       await expect(page.getByTestId('channels-delete-dialog--content')).toBeHidden();
       await expect(page.getByTestId('delete-ch-siem--title')).toHaveText('Channel deleted');
-      await expect(page.getByTestId('channels-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('channels-table--row')).toHaveCount(3);
     });
 
     test('Should turn the loading toast into an error with the cause', async ({ page }) => {

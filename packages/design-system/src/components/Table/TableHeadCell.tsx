@@ -2,12 +2,12 @@ import { useLayoutEffect, useState } from 'react';
 
 import { flexRender, type Header, type RowData } from '@tanstack/react-table';
 
+import { useScrollEdges } from '../../hooks/useScrollEdges';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { HStack, VStack } from '../Stack';
 import { Text } from '../Text';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
-import { useHorizontalScrollState } from './hooks';
 import {
   ConsumerRender,
   type DSTableFeatures,
@@ -75,7 +75,7 @@ export const TableHeadCell = <T extends RowData>({
 
   const { canDnd, isDragging, setNodeRef, dndStyle, dndClassName, attributes, listeners } =
     useColumnDnd(column);
-  const { hasOverflow } = useHorizontalScrollState(containerRef, isMasterColumn);
+  const { hasOverflow } = useScrollEdges(containerRef, { enabled: isMasterColumn });
 
   // A function header is consumer code that may call hooks, read context or
   // read column getters: an element of its own, recreated on every table state

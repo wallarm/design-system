@@ -1,9 +1,11 @@
 import { type FC, type ReactNode, useEffect, useRef } from 'react';
 
+import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
-import { ScrollArea, ScrollAreaScrollbar, ScrollAreaViewport } from '../../ScrollArea';
+import { tableHeaderFadeClasses } from '../classes';
 import {
   useInfiniteScroll,
+  useStickyHeaderStuck,
   useWheelHorizontalScroll,
   useWindowScrollRoot,
   WindowScrollRootContext,
@@ -48,11 +50,14 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
   const testId = useTestId('window');
   const rootRef = useRef<HTMLDivElement>(null);
   const groupScrollRef = useRef<HTMLDivElement>(null);
+  const stuckSentinelRef = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(rootRef);
   const { scrollRoot, isSettled } = useWindowScrollRoot(
     containerRef,
     !isEmpty && table.getRowModel().rows.length > 0,
   );
+
+  useStickyHeaderStuck(stuckSentinelRef, rootRef, scrollRoot);
 
   useInfiniteScroll({
     mode: 'window',
@@ -125,7 +130,10 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
       aria-label={ariaLabel}
       className='group/scroll relative outline-none'
     >
-      <ScrollArea className='group/scroll rounded-12 border border-border-primary-light'>
+      <div
+        data-slot='table-window-frame'
+        className='group/scroll rounded-12 border border-border-primary-light'
+      >
         {/*
           Sticky header. It must sit outside the horizontal scroll viewport:
           any overflow other than `visible` makes that viewport the sticky
@@ -133,6 +141,8 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
           window, so a header inside it never snaps. The settings slot is
           absolutely positioned, so it rides along with the sticky shell.
         */}
+        {/* Leaves the scroll root as the header sticks: see `useStickyHeaderStuck`. */}
+        <div ref={stuckSentinelRef} aria-hidden className='-mb-px h-px' />
         <div className='sticky z-30' style={{ top: shellTop }}>
           <div ref={headerScrollRef} className='overflow-hidden'>
             <table className={tableStyles} style={{ width: tableWidth }} role='presentation'>
@@ -141,6 +151,15 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
             </table>
           </div>
           {showSettings && <TableSettingsMenuSlot hasConsumerMenu={hasConsumerSettingsMenu} />}
+          {/* Rows dissolve under the stuck header instead of being cut by its edge. */}
+          <div
+            aria-hidden
+            data-slot='table-header-fade'
+            className={cn(
+              tableHeaderFadeClasses,
+              'top-full h-24 opacity-0 transition-opacity duration-fade group-data-[header-stuck]/scroll:opacity-100 motion-reduce:transition-none',
+            )}
+          />
           {/* The stuck group row, under the header for the same reason. */}
           {hasSubRowGrouping && (
             <div
@@ -156,10 +175,13 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
             </div>
           )}
         </div>
-        <ScrollAreaViewport
+        <div
           ref={containerRef}
           data-table-scroll-container
-          style={{ overflowX: 'auto', overflowY: 'hidden' }}
+          data-slot='table-viewport'
+          data-testid={testId ? `${testId}--viewport` : undefined}
+          tabIndex={-1}
+          className='overflow-x-auto overflow-y-hidden overscroll-x-none'
         >
           {/* Body */}
           <table className={tableStyles} style={{ width: tableWidth }} role='presentation'>
@@ -170,10 +192,9 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
               </WindowScrollRootContext.Provider>
             )}
           </table>
-          {children}
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar orientation='horizontal' />
-      </ScrollArea>
+        </div>
+        {children}
+      </div>
     </div>
   );
 };

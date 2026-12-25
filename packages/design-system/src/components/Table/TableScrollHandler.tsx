@@ -11,11 +11,11 @@ import {
 
 import { createPortal } from 'react-dom';
 
+import { useScrollEdges } from '../../hooks/useScrollEdges';
 import { ArrowLeft, ArrowRight } from '../../icons';
 import { prefersReducedMotion } from '../../utils/prefersReducedMotion';
 import { Button } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
-import { useHorizontalScrollState } from './hooks';
 import { useTableContext } from './TableContext';
 import { useTableScrollHandlerContext } from './TableScrollHandlerContext';
 
@@ -151,7 +151,7 @@ export const TableScrollHandler: FC<TableScrollHandlerProps> = ({ children }) =>
   const { anchorNode } = useTableScrollHandlerContext();
   const { allLeafColumns, containerRef, headerScrollRef } = useTableContext();
   // Self-sufficient scroll state; works for both the default and consumer paths.
-  const { atStart, atEnd } = useHorizontalScrollState(containerRef, true);
+  const { atStart, atEnd } = useScrollEdges(containerRef);
   const frameRef = useRef<number | null>(null);
 
   useEffect(

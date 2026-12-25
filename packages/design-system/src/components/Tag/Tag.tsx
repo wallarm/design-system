@@ -35,8 +35,7 @@ export const Tag: FC<TagProps> = ({
   'data-testid': testIdProp,
   ...props
 }) => {
-  const inheritedTestId = useTestId();
-  const testId = testIdProp ?? inheritedTestId;
+  const testId = useTestId('tag', testIdProp);
   const Comp = asChild ? Slot : 'div';
 
   const handleClick = onClick

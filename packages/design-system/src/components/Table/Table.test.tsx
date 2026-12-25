@@ -1,17 +1,17 @@
 import { type FC, type ReactNode, createRef, useState } from 'react';
 
-import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { afterEach, onTestFinished, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
-import { AgentItem, AvatarContent, AvatarName } from '../Avatar';
 import {
-  BulkBarSummaryClear,
-  BulkBarSummaryCount,
-  BulkBarSummarySelectAll,
-  BulkBarSummarySeparator,
-} from '../BulkBar';
+  ActionBarClear,
+  ActionBarCount,
+  ActionBarSelectAll,
+  ActionBarSeparator,
+} from '../ActionBar';
+import { AgentItem, AvatarContent, AvatarName } from '../Avatar';
 import { Button } from '../Button';
 import {
   DropdownMenu,
@@ -792,9 +792,9 @@ describe('TableSettingsMenu: trigger analytics seam', () => {
     );
 
     // The wrapper carries the `settings-menu` testid (derived from the scroll-
-    // area container context, so the segment is `table--container--settings-menu`);
+    // area container context, so the segment is `table--settings-menu`);
     // analytics must live on the inner <button>, not on this wrapper.
-    const wrapper = screen.getByTestId('table--container--settings-menu');
+    const wrapper = screen.getByTestId('table--settings-menu');
     expect(wrapper).not.toHaveAttribute('data-analytics-id');
   });
 
@@ -895,10 +895,8 @@ describe('TableSettingsMenu items: partial-override analytics', () => {
     );
     await openMenu();
 
-    // Consumer `<TableSettingsMenu>` renders inside `children` → inside ScrollArea's
-    // TestIdProvider (base `table--container`), so the cascade base is `table--container`,
-    // NOT `table`. (The default-slot menu, with no consumer instance, would be `table--…`.)
-    const root = screen.getByTestId('table--container--settings-menu-item-status');
+    // Consumer and default menus inherit the Table root test-id cascade.
+    const root = screen.getByTestId('table--settings-menu-item-status');
     expect(root).toHaveAttribute('data-analytics-id', 'SETTINGS_COL_STATUS');
     expect(root).toHaveAttribute('data-analytics-props', '{"col":"status"}');
     // The hidden checkbox inside this switch must not receive analytics attrs.
@@ -909,11 +907,11 @@ describe('TableSettingsMenu items: partial-override analytics', () => {
     renderMenu(<TableSettingsMenuItem columnId='status' data-analytics-id='SETTINGS_COL_STATUS' />);
     await openMenu();
 
-    expect(screen.getByTestId('table--container--settings-menu-item-status')).toHaveAttribute(
+    expect(screen.getByTestId('table--settings-menu-item-status')).toHaveAttribute(
       'data-analytics-id',
       'SETTINGS_COL_STATUS',
     );
-    expect(screen.getByTestId('table--container--settings-menu-item-category')).not.toHaveAttribute(
+    expect(screen.getByTestId('table--settings-menu-item-category')).not.toHaveAttribute(
       'data-analytics-id',
     );
   });
@@ -922,7 +920,7 @@ describe('TableSettingsMenu items: partial-override analytics', () => {
     const captured = captureAnalyticsClicks();
     renderMenu(<TableSettingsMenuItem columnId='status' data-analytics-id='SETTINGS_COL_STATUS' />);
     await openMenu();
-    await userEvent.click(screen.getByTestId('table--container--settings-menu-item-status'));
+    await userEvent.click(screen.getByTestId('table--settings-menu-item-status'));
 
     expect(captured).toHaveBeenCalledWith('SETTINGS_COL_STATUS');
   });
@@ -931,7 +929,7 @@ describe('TableSettingsMenu items: partial-override analytics', () => {
     renderMenu(<TableSettingsMenuReset data-analytics-id='SETTINGS_RESET' />);
     await openMenu();
 
-    const reset = screen.getByTestId('table--container--settings-menu-reset');
+    const reset = screen.getByTestId('table--settings-menu-reset');
     expect(reset.tagName).toBe('BUTTON');
     expect(reset).toHaveAttribute('data-analytics-id', 'SETTINGS_RESET');
   });
@@ -940,7 +938,7 @@ describe('TableSettingsMenu items: partial-override analytics', () => {
     renderMenu(<TableSettingsMenuSearch data-analytics-id='SETTINGS_SEARCH' />);
     await openMenu();
 
-    const search = screen.getByTestId('table--container--settings-menu-search');
+    const search = screen.getByTestId('table--settings-menu-search');
     expect(search.tagName).toBe('INPUT');
     expect(search).toHaveAttribute('data-analytics-id', 'SETTINGS_SEARCH');
   });
@@ -954,11 +952,11 @@ describe('TableSettingsMenu items: partial-override analytics', () => {
     );
     await openMenu();
 
-    expect(screen.getByTestId('table--container--settings-menu-item-status')).toHaveAttribute(
+    expect(screen.getByTestId('table--settings-menu-item-status')).toHaveAttribute(
       'data-analytics-id',
       'SETTINGS_COL_STATUS',
     );
-    expect(screen.getByTestId('table--container--settings-menu-item-category')).toHaveAttribute(
+    expect(screen.getByTestId('table--settings-menu-item-category')).toHaveAttribute(
       'data-analytics-id',
       'SETTINGS_COL_CATEGORY',
     );
@@ -977,7 +975,7 @@ describe('TableSettingsMenu items: partial-override analytics', () => {
     await openMenu();
 
     // No consumer `<TableSettingsMenu>` → the default menu renders in the slot,
-    // which sits OUTSIDE ScrollArea, so the cascade base is `table` (not `table--container`).
+    // which shares the Table root cascade with consumer menus.
     // Every column toggle renders; none carry analytics attrs.
     expect(screen.getByTestId('table--settings-menu-item-status')).not.toHaveAttribute(
       'data-analytics-id',
@@ -1152,18 +1150,30 @@ describe('TableActionBarSelection: bulk action-bar composition analytics', () =>
     );
   };
 
+  it('gives the action row one tab stop', async () => {
+    const width = rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    const height = rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+    onTestFinished(() => {
+      width.mockRestore();
+      height.mockRestore();
+    });
+    render(<SelectionHarness />);
+    const bar = await screen.findByRole('toolbar', { name: 'Bulk actions' });
+    expect(bar.querySelectorAll('button[tabindex="0"]')).toHaveLength(1);
+  });
+
   it('lands data-analytics-id and verbatim data-analytics-props on the real <button>s', async () => {
     render(
       <SelectionHarness>
         <TableActionBarSelection>
-          <BulkBarSummaryCount />
-          <BulkBarSummarySelectAll
+          <ActionBarCount />
+          <ActionBarSelectAll
             data-testid='bulk-select-all'
             data-analytics-id='BULK_SELECT_ALL'
             data-analytics-props='{"area":"users"}'
           />
-          <BulkBarSummarySeparator />
-          <BulkBarSummaryClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' />
+          <ActionBarSeparator />
+          <ActionBarClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' />
         </TableActionBarSelection>
       </SelectionHarness>,
     );
@@ -1183,11 +1193,8 @@ describe('TableActionBarSelection: bulk action-bar composition analytics', () =>
     render(
       <SelectionHarness>
         <TableActionBarSelection>
-          <BulkBarSummarySelectAll
-            data-testid='bulk-select-all'
-            data-analytics-id='BULK_SELECT_ALL'
-          />
-          <BulkBarSummaryClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' />
+          <ActionBarSelectAll data-testid='bulk-select-all' data-analytics-id='BULK_SELECT_ALL' />
+          <ActionBarClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' />
         </TableActionBarSelection>
       </SelectionHarness>,
     );
@@ -1206,7 +1213,7 @@ describe('TableActionBarSelection: bulk action-bar composition analytics', () =>
     render(
       <SelectionHarness>
         <TableActionBarSelection>
-          <BulkBarSummaryClear
+          <ActionBarClear
             data-testid='bulk-clear'
             data-analytics-id='BULK_CLEAR'
             onClick={e => {
@@ -1226,16 +1233,19 @@ describe('TableActionBarSelection: bulk action-bar composition analytics', () =>
     expect(screen.getAllByRole('checkbox').some(cb => (cb as HTMLInputElement).checked)).toBe(true);
   });
 
-  it('injects the live selection count into BulkBarSummaryCount', async () => {
+  it('injects the live selection count into ActionBarCount', async () => {
     render(
       <SelectionHarness>
         <TableActionBarSelection>
-          <BulkBarSummaryCount data-testid='bulk-count' />
+          <div>
+            <ActionBarCount data-testid='bulk-count' />
+          </div>
         </TableActionBarSelection>
       </SelectionHarness>,
     );
 
     expect(await screen.findByTestId('bulk-count')).toHaveTextContent('1 selected');
+    expect(screen.getByRole('toolbar', { name: 'Bulk actions' })).toBeInTheDocument();
   });
 
   it('renders the default block (no analytics) when no override is supplied', async () => {
@@ -1526,7 +1536,7 @@ describe('TableSettingsMenu: deferColumnVisibility', () => {
 });
 
 describe('Last row bottom border (container frame owns the bottom edge)', () => {
-  const getRows = () => screen.getAllByTestId('tbl--container--row');
+  const getRows = () => screen.getAllByTestId('tbl--row');
 
   it('drops the bottom border on the last data row only', () => {
     render(<Table data={data} columns={baseColumns} getRowId={row => row.id} data-testid='tbl' />);
@@ -1577,7 +1587,7 @@ describe('Last row bottom border (container frame owns the bottom edge)', () => 
     const lastRow = rows[rows.length - 1];
     await user.click(within(lastRow).getByRole('button', { name: 'Expand row' }));
 
-    const expanded = screen.getByTestId('tbl--container--row-expanded');
+    const expanded = screen.getByTestId('tbl--row-expanded');
     const contentCell = within(expanded).getByText('Details Bravo').closest('td');
     expect(contentCell?.className).toMatch(/\bborder-b-0\b/);
 
@@ -1596,7 +1606,7 @@ describe('Loading skeleton bottom border', () => {
     render(<Table data={[]} columns={baseColumns} isLoading data-testid='tbl' />);
 
     const skeletonRows = screen
-      .getByTestId('tbl--container--body')
+      .getByTestId('tbl--body')
       .querySelectorAll('tr[data-loading-position]');
     const lastRow = skeletonRows[skeletonRows.length - 1];
     const cells = lastRow?.querySelectorAll('td') ?? [];
@@ -1679,7 +1689,7 @@ describe('Row reordering inside sub-row groups', () => {
 
   const rowById = (id: string) =>
     screen
-      .getAllByTestId('tbl--container--row')
+      .getAllByTestId('tbl--row')
       .find(row => row.getAttribute('data-row-id') === id) as HTMLElement;
   const isSortable = (row: HTMLElement) => !!row.querySelector('[aria-roledescription="sortable"]');
   const isGroupRow = (row: HTMLElement) => !!row.querySelector('td[aria-hidden="true"]');

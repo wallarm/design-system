@@ -22,6 +22,8 @@ A removable tag gets a `TagClose` as its last child: a small button with a cross
 | `Tag` | Required. The chip itself, with the text and optional icons. |
 | `TagClose` | Optional. The remove button, placed last. Clicking it does not run the tag's own `onClick`. |
 
+An inherited test-ID namespace gets a `--tag` suffix; an explicit `data-testid` overrides it. `TagClose` appends `--close` to that namespace.
+
 ## Best practices
 
 - Do: Use for a value the user added and can remove or open: labels, recipients, picked options.

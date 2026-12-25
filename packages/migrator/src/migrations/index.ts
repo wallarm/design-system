@@ -4,6 +4,7 @@ import { migration as avatarSizeRename } from './avatar-size-rename';
 import { migration as commandRename } from './command-rename';
 import { migration as motionTwAnimateRemoved } from './motion-tw-animate-removed';
 import { migration as numericBadgeTypeColor } from './numeric-badge-type-color';
+import { migration as scrollAreaInternalsRemoved } from './scroll-area-internals-removed';
 import { migration as simpleChartsSplit } from './simple-charts-split';
 import { migration as treeBaseRemoved } from './tree-base-removed';
 
@@ -16,4 +17,5 @@ export const migrations: Migration[] = [
   simpleChartsSplit,
   motionTwAnimateRemoved,
   actionBarRename,
+  scrollAreaInternalsRemoved,
 ];

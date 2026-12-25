@@ -20,6 +20,9 @@ export const tableHeadCellVariants = cva(
     tableCellBase,
     'py-4 pr-4 pl-16 text-xs font-medium text-text-secondary',
     'first:rounded-tl-12 last:rounded-tr-12',
+    // A header stuck to the top of a window-scrolled table is square: rows pass behind it and
+    // would show through the cut of a rounded corner.
+    'group-data-[header-stuck]/scroll:first:rounded-tl-none group-data-[header-stuck]/scroll:last:rounded-tr-none',
     'bg-bg-light-primary',
     'whitespace-nowrap transition-colors outline-none',
   ),
@@ -140,4 +143,14 @@ export const tableHeaderButtonClass = cn(
   'cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-press ease-out',
   'active:not-disabled:scale-90 motion-reduce:active:not-disabled:scale-none',
   'inline-flex items-center justify-center border-0 bg-transparent p-0',
+);
+
+/**
+ * The gradient under a sticky header that rows dissolve into. It holds most of its strength
+ * over the first pixels and then lets go: a plain two-stop ramp is half gone 8px down, and
+ * the row still looks cut by the header's edge.
+ */
+export const tableHeaderFadeClasses = cn(
+  'pointer-events-none absolute inset-x-0',
+  'bg-[linear-gradient(to_bottom,var(--color-bg-surface-2),color-mix(in_srgb,var(--color-bg-surface-2)_85%,transparent)_30%,color-mix(in_srgb,var(--color-bg-surface-2)_45%,transparent)_65%,transparent)]',
 );
