@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { createRef, type MouseEvent } from 'react';
 
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -220,6 +220,23 @@ describe('NotificationCenterItemTitle', () => {
 });
 
 describe('Analytics', () => {
+  it('forwards body attributes and ref to the native scroller', () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <NotificationCenter open data-testid='nc'>
+        <NotificationCenterContent>
+          <NotificationCenterBody ref={ref} data-analytics-id='NOTIFICATIONS'>
+            Body
+          </NotificationCenterBody>
+        </NotificationCenterContent>
+      </NotificationCenter>,
+    );
+    const body = screen.getByTestId('nc--body');
+    expect(ref.current).toBe(body);
+    expect(body).toHaveAttribute('data-analytics-id', 'NOTIFICATIONS');
+    expect(body).toHaveClass('overflow-y-auto', 'scroll-fade');
+    expect(body.querySelector('[data-scope=scroll-area]')).toBeNull();
+  });
   it('forwards data-analytics-* to the real interactive nodes', () => {
     renderInbox({ open: true });
     expect(screen.getByTestId('nc--trigger')).toHaveAttribute('data-analytics-id', 'inbox-open');

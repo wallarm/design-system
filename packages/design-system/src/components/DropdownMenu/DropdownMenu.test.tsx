@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
@@ -287,12 +287,6 @@ describe('Interact outside', () => {
 });
 
 describe('Keyboard focus', () => {
-  // jsdom has no layout, so zag's tabbable check (offsetWidth/getClientRects) sees every
-  // element as hidden and never picks the ScrollArea viewport for initial focus. Report a
-  // width like a real browser does, so the menu's initial-focus logic runs as in production.
-  beforeEach(() => {
-    rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
-  });
   afterEach(() => {
     rs.restoreAllMocks();
   });
@@ -329,6 +323,9 @@ describe('Keyboard focus', () => {
     await user.keyboard('{Enter}');
 
     const content = await screen.findByTestId('menu--content');
+    expect(content.querySelector('[data-scope=scroll-area]')).toBeNull();
+    expect(screen.getByTestId('menu--list')).toHaveClass('overflow-y-auto', 'scroll-fade');
+    expect(screen.getByTestId('menu--list')).toHaveAttribute('tabindex', '-1');
     await waitFor(() => expect(document.activeElement).toBe(content));
 
     await user.keyboard('{ArrowDown}');
@@ -376,6 +373,8 @@ describe('Keyboard focus', () => {
   });
 
   it('still focuses a DropdownMenuInput when the menu opens', async () => {
+    // jsdom has no layout; only the search input needs geometry for Zag's tabbable check.
+    rs.spyOn(HTMLInputElement.prototype, 'offsetHeight', 'get').mockReturnValue(32);
     const user = userEvent.setup();
     render(
       <DropdownMenu data-testid='menu'>

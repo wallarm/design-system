@@ -46,6 +46,7 @@ export const Select = <T extends CollectionItem>({
     <TestIdProvider value={testId}>
       <SelectSharedProvider value={{ loading }}>
         <ArkUiSelect.Root
+          scrollToIndexFn={({ getElement }) => getElement()?.scrollIntoView({ block: 'nearest' })}
           {...props}
           data-testid={testId}
           disabled={disabled}

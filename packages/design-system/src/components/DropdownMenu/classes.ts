@@ -17,11 +17,8 @@ export const dropdownMenuClassNames = cn(
   // using this re-syncs the positioner via useLayerZIndexRef
   // (utils/syncLayerZIndex.ts).
   'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]',
-  // Scrolling. overscroll-none stops the macOS rubber-band bounce / scroll
-  // chaining when the menu is scrolled to its end — applied to the content and
-  // to the inner ScrollArea viewport (the actual scroller), since either can be
-  // the overflow container depending on content height.
-  'overflow-x-hidden overflow-y-auto overscroll-none outline-none [&_[data-part=viewport]]:overscroll-none',
+  // The inner list owns scrolling; keep the frame outside its mask.
+  'overflow-hidden overscroll-none outline-none',
   // Visual
   'rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 font-sans text-text-primary shadow-md outline-none',
   // Interruptible enter/exit with Presence retention.

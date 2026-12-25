@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { createRef, useEffect, useState } from 'react';
 
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import {
@@ -28,6 +28,33 @@ import { DrawerTitle } from './DrawerTitle';
 import { DrawerTrigger } from './DrawerTrigger';
 
 describe('Attribute pass-through', () => {
+  it('forwards the body ref to the native scroller without ScrollArea internals', async () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <Drawer open data-testid='drawer'>
+        <DrawerContent>
+          <DrawerBody ref={ref}>Body</DrawerBody>
+        </DrawerContent>
+      </Drawer>,
+    );
+    const body = screen.getByTestId('drawer--body');
+    expect(ref.current).toBe(body);
+    expect(body).toHaveClass('overflow-y-auto', 'overscroll-none', 'scroll-fade');
+    expect(body.querySelector('[data-scope=scroll-area]')).toBeNull();
+    expect(body).toHaveAttribute('data-at-start');
+    expect(body).toHaveAttribute('data-at-end');
+    Object.defineProperties(body, {
+      scrollHeight: { configurable: true, value: 500 },
+      clientHeight: { configurable: true, value: 100 },
+    });
+    fireEvent.scroll(body);
+    await waitFor(() => expect(body).toHaveAttribute('data-overflow'));
+    expect(body).not.toHaveAttribute('data-at-end');
+    body.scrollTop = 400;
+    fireEvent.scroll(body);
+    await waitFor(() => expect(body).toHaveAttribute('data-at-end'));
+    expect(body).not.toHaveAttribute('data-at-start');
+  });
   it('forwards consumer attributes to the DrawerContent element', () => {
     render(
       <Drawer open data-testid='drawer'>

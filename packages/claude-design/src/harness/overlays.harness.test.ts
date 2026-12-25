@@ -15,6 +15,10 @@ function setup() {
   env.window.Element.prototype.scrollTo = () => {
     /* No scrolling in jsdom. */
   };
+  // Native menu keyboard reveal uses this browser API; geometry is checked in Chromium.
+  env.window.Element.prototype.scrollIntoView = () => {
+    /* No scrolling in jsdom. */
+  };
   // jsdom has no layout engine. These observers are browser capabilities used by
   // Ark positioning and Table virtualization, not component implementations.
   env.window.ResizeObserver = class {

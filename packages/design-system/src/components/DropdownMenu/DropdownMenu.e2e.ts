@@ -3,6 +3,7 @@ import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
 const dropdownMenuStory = createStoryHelper('actions-dropdownmenu', [
   'Basic',
+  'Scrollable',
   'Context',
   'With Descriptions',
   'With Icons',
@@ -217,6 +218,23 @@ test.describe('Component: DropdownMenu', () => {
   });
 
   test.describe('Accessibility', () => {
+    test('Should be fully visible via keyboard navigation to the last command', async ({
+      page,
+    }) => {
+      await dropdownMenuStory.goto(page, 'Scrollable');
+      await page.getByTestId('scrollable-menu--trigger').click();
+      await expect(page.getByTestId('scrollable-menu--content')).toBeFocused();
+      await page.keyboard.press('End');
+      const item = page.getByTestId('command-29');
+      await expect(item).toHaveAttribute('data-highlighted');
+      await expect
+        .poll(async () => {
+          const row = await item.boundingBox();
+          const list = await page.getByTestId('scrollable-menu--list').boundingBox();
+          return row && list ? list.y + list.height - row.y - row.height : -Infinity;
+        })
+        .toBeGreaterThanOrEqual(0);
+    });
     test('Should close dropdown menu via Escape key', async ({ page }) => {
       await dropdownMenuStory.goto(page, 'Basic');
       await openMenu(page);

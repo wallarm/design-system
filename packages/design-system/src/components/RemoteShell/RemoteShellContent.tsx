@@ -29,7 +29,7 @@ export const RemoteShellContent: FC<RemoteShellContentProps> = ({
       data-slot='remote-shell-content'
       data-testid={testId}
       className={cn(
-        'min-h-0 [scrollbar-width:thin] overflow-auto overscroll-none transition-opacity duration-fade ease-out [grid-area:content] starting:opacity-0',
+        'min-h-0 overflow-auto overscroll-none transition-opacity duration-fade ease-out [grid-area:content] starting:opacity-0',
         isLoading && 'flex items-center justify-center',
         className,
       )}

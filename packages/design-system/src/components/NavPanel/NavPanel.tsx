@@ -102,7 +102,7 @@ export const NavPanel: FC<NavPanelProps> = ({
               className,
             )}
           >
-            <div className='flex h-full [scrollbar-width:thin] flex-col gap-2 overflow-y-auto overscroll-none px-8 pb-8'>
+            <div className='flex h-full flex-col gap-2 overflow-y-auto overscroll-none px-8 pb-8'>
               {children}
             </div>
             <NavPanelResizeHandle />
@@ -121,7 +121,7 @@ export const NavPanel: FC<NavPanelProps> = ({
         data-slot='nav-panel'
         data-testid={testId}
         className={cn(
-          'flex h-full w-[216px] shrink-0 [scrollbar-width:thin] flex-col gap-2 overflow-y-auto overscroll-none border-r border-border-primary-light p-8',
+          'flex h-full w-[216px] shrink-0 flex-col gap-2 overflow-y-auto overscroll-none border-r border-border-primary-light p-8',
           className,
         )}
       >

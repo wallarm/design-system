@@ -201,17 +201,9 @@ describe('InlineEditSelect', () => {
     // off the root — InlineEditSelect only forwards a transparent useTestId()
     // onto <Select>.
     expect(screen.getByTestId('ie--button')).toBeInTheDocument();
-    // SelectOption cascades too, but with two twists verified against the real
-    // DOM (not asserted from the doc comment alone): (a) one level further —
-    // SelectContent's ScrollArea wrapper re-provides the cascade scoped to its
-    // own 'content' slot, so options resolve under `{base}--content--option`
-    // rather than `{base}--option`; and (b) with no per-item disambiguation —
-    // every SelectOption in the collection resolves to the identical derived
-    // testid (no index/value segment), so a 2-item collection always yields 2
-    // matches sharing one testid. Both are pre-existing `Select`-family cascade
-    // characteristics, orthogonal to this bridge — assert on the first match,
-    // in items order.
-    const options = await screen.findAllByTestId('ie--content--option');
+    // SelectOption derives directly from the root. All options share one derived ID,
+    // so assert on the first match in collection order.
+    const options = await screen.findAllByTestId('ie--option');
     expect(options[0]).toHaveTextContent('Admin');
   });
 

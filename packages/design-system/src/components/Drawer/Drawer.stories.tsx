@@ -588,7 +588,7 @@ export const LongValues: StoryFn<DrawerProps> = () => (
  * work.
  */
 export const Scrollable: StoryFn<DrawerProps> = () => (
-  <Drawer>
+  <Drawer data-testid='scrollable-drawer'>
     <DrawerTrigger asChild>
       <Button variant='outline' color='neutral'>
         Open Drawer with Scroll
@@ -601,9 +601,13 @@ export const Scrollable: StoryFn<DrawerProps> = () => (
       </DrawerHeader>
 
       <DrawerBody>
-        <div className='flex flex-col gap-16 py-12'>
+        <div className='flex flex-col gap-16 py-12 text-sm text-text-primary'>
           {Array.from({ length: 20 }).map((_, i) => (
-            <ContentPlaceholder key={i} height={100} />
+            <p key={i}>
+              Rule {i + 1} blocks requests that match the signature on the listed endpoints. It
+              applies to every environment of the application and takes effect after the next node
+              synchronization.
+            </p>
           ))}
         </div>
       </DrawerBody>

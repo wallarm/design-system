@@ -1,13 +1,9 @@
-import type { FC, ReactNode, Ref } from 'react';
+import { type FC, type ReactNode, type Ref, useRef } from 'react';
 
+import { useScrollEdges } from '../../hooks/useScrollEdges';
 import { cn } from '../../utils/cn';
+import { mergeRefs } from '../../utils/mergeRefs';
 import { useTestId } from '../../utils/testId';
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../ScrollArea';
 
 export interface DrawerBodyProps {
   children: ReactNode;
@@ -21,22 +17,28 @@ export interface DrawerBodyProps {
  */
 export const DrawerBody: FC<DrawerBodyProps> = ({ children, ref }) => {
   const testId = useTestId('body');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { hasOverflow, atStart, atEnd } = useScrollEdges(scrollRef, { axis: 'y' });
 
   return (
-    <ScrollArea className={cn('min-h-0 flex-1')} data-slot='drawer-body' data-testid={testId}>
-      <ScrollAreaViewport ref={ref}>
-        <ScrollAreaContent
-          // zag gives scroll-area content an inline `min-width: fit-content`. A drawer has a fixed
-          // width, so its body must not grow with its widest line — otherwise a long value widens
-          // the whole body instead of truncating.
-          className={cn('flex h-auto min-h-full min-w-0! flex-col px-24')}
-          data-slot='drawer-scroll-area-content'
-        >
-          {children}
-        </ScrollAreaContent>
-      </ScrollAreaViewport>
-      <ScrollAreaScrollbar />
-    </ScrollArea>
+    <div
+      ref={mergeRefs(scrollRef, ref)}
+      className={cn(
+        'min-h-0 flex-1 scroll-fade overflow-y-auto overscroll-none outline-none focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:ring-inset',
+      )}
+      data-slot='drawer-body'
+      data-testid={testId}
+      data-overflow={hasOverflow ? '' : undefined}
+      data-at-start={atStart ? '' : undefined}
+      data-at-end={atEnd ? '' : undefined}
+    >
+      <div
+        className={cn('flex h-auto min-h-full min-w-0 flex-col px-24 *:shrink-0')}
+        data-slot='drawer-scroll-area-content'
+      >
+        {children}
+      </div>
+    </div>
   );
 };
 
