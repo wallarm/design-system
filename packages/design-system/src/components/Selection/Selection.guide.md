@@ -1,5 +1,5 @@
 ---
-examples: [WithSelectAll, Grid, WithDisabled, RangeSelection, BulkActions, CompoundBulkBar, InsideDrawer]
+examples: [WithSelectAll, Grid, WithDisabled, RangeSelection, BulkActions, CompoundActionBar, InsideDrawer]
 ---
 
 ## About
@@ -13,7 +13,7 @@ The selection is controlled: you pass the list, the selected ids and a handler. 
 | `items`, `getItemId` | The list and how to read an id from an item |
 | `value`, `onChange` | The selected ids and the handler that receives the next ones |
 | `disabled` on `SelectionItem` | An item that cannot be selected and is left out of "select all" and ranges |
-| `placement` on `SelectionBulkBar` | `floating` at the bottom of the window (default) or `absolute` inside a container |
+| `placement` on `SelectionActionBar` | `floating` at the bottom of the window (default) or `absolute` inside a container |
 
 ## Anatomy
 
@@ -21,7 +21,7 @@ The selection is controlled: you pass the list, the selected ids and a handler. 
 | --- | --- |
 | `SelectionItem` | Required. Wraps one item and puts a checkbox before it. |
 | `SelectionAll` | Optional. A header checkbox that selects or clears everything, with a mixed state in between. |
-| `SelectionBulkBar` | Optional. The bar with the count, "Select all", "Clear" and your action buttons. Shown only while something is selected. |
+| `SelectionActionBar` | Optional. The bar with the count, "Select all", "Clear" and your action buttons. Shown only while something is selected. |
 
 ## Best practices
 
@@ -48,7 +48,8 @@ Selection is built from standard checkboxes and a toolbar, so it works from the 
 
 | Key | What it does |
 | --- | --- |
-| [[Tab]] | Moves between the checkboxes, then to the bar |
+| [[Tab]] | Moves between the checkboxes, then enters the bar once |
+| [[←]] / [[→]], [[Home]] / [[End]] | Moves between actions in the bar |
 | [[Space]] | Selects or clears the item in focus |
 | [[Shift]] [[Space]] | Selects or clears the range from the last toggled item |
 

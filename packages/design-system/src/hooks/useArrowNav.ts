@@ -4,137 +4,121 @@ export interface UseArrowNavOptions {
   onArrowRight?: () => void;
   onArrowLeft?: () => void;
   onEnter?: () => void;
+  orientation?: 'vertical' | 'horizontal';
+  loop?: boolean;
+  clickOnEnter?: boolean;
 }
 
-/** Check visibility by walking ancestors up to the container — catches overflow-hidden clipping */
 function isVisible(el: HTMLElement, container: HTMLElement): boolean {
   let current: HTMLElement | null = el;
   while (current && current !== container) {
-    if (current.offsetWidth === 0 || current.offsetHeight === 0) return false;
+    if (current.hidden || current.offsetWidth === 0 || current.offsetHeight === 0) return false;
     current = current.parentElement;
   }
-  return true;
+  return !container.hidden;
 }
 
-/**
- * Roving-tabindex keyboard navigation over the items matching `selector`
- * inside `containerRef`: ArrowUp/ArrowDown (wrapping), Home and End move
- * focus, Enter clicks the focused item. ArrowLeft/ArrowRight call the
- * optional handlers. Hidden items are skipped; the `aria-current="page"`
- * item (or the first one) gets the initial `tabindex=0`.
- *
- * @example
- * const navRef = useRef<HTMLElement>(null);
- * useArrowNav(navRef, '[role="menuitem"]', { onArrowLeft: closeSubmenu });
- */
+/** One tab stop with arrow navigation. Vertical navigation, wrapping and Enter activation are the defaults. */
 export function useArrowNav(
   containerRef: RefObject<HTMLElement | null>,
   selector: string,
   options?: UseArrowNavOptions,
 ): void {
-  const { onArrowRight, onArrowLeft, onEnter } = options ?? {};
-
+  const {
+    onArrowRight,
+    onArrowLeft,
+    onEnter,
+    orientation = 'vertical',
+    loop = true,
+    clickOnEnter = true,
+  } = options ?? {};
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    function getItems(): HTMLElement[] {
-      const all = container!.querySelectorAll<HTMLElement>(selector);
-      return Array.from(all).filter(el => isVisible(el, container!));
-    }
-
-    function syncTabIndex(): void {
+    const current = containerRef.current;
+    if (!current) return;
+    const container = current;
+    const document = container.ownerDocument;
+    const getCandidates = () => Array.from(container.querySelectorAll<HTMLElement>(selector));
+    const getItems = () =>
+      getCandidates().filter(el => !el.matches(':disabled') && isVisible(el, container));
+    function syncTabIndex(preferred?: HTMLElement): void {
       const items = getItems();
-      if (items.length === 0) return;
-
-      const active = items.find(el => el.getAttribute('aria-current') === 'page');
-      const hasFocused = items.find(el => el.getAttribute('tabindex') === '0');
-
-      // Only set initial tabindex if no item already has tabindex=0
-      if (!hasFocused) {
-        const target = active ?? items[0];
-        for (const item of items) {
-          item.setAttribute('tabindex', item === target ? '0' : '-1');
-        }
-      } else {
-        // Ensure new/visible items get tabindex=-1
-        for (const item of items) {
-          if (!item.hasAttribute('tabindex')) {
-            item.setAttribute('tabindex', '-1');
-          }
-        }
+      const target =
+        preferred && items.includes(preferred)
+          ? preferred
+          : (items.find(el => el === document.activeElement) ??
+            items.find(el => el.tabIndex === 0) ??
+            items.find(el => el.getAttribute('aria-current') === 'page') ??
+            items[0]);
+      for (const item of getCandidates()) item.tabIndex = item === target ? 0 : -1;
+    }
+    function handleFocus(event: FocusEvent): void {
+      if (event.target instanceof HTMLElement && getItems().includes(event.target)) {
+        syncTabIndex(event.target);
       }
     }
-
     function handleKeyDown(event: KeyboardEvent): void {
+      if (
+        event.defaultPrevented ||
+        !(event.target instanceof HTMLElement) ||
+        !container.contains(event.target)
+      ) {
+        return;
+      }
+      const items = getItems();
+      const index = items.indexOf(event.target);
+      if (index < 0 || event.target.isContentEditable) return;
       const { key } = event;
-
+      const rtl = orientation === 'horizontal' && getComputedStyle(container).direction === 'rtl';
+      const previous = orientation === 'vertical' ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
+      const next = orientation === 'vertical' ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight';
       if (key === 'Enter') {
-        const target = document.activeElement as HTMLElement;
-        if (target && getItems().includes(target)) {
+        if (clickOnEnter) {
           event.preventDefault();
-          target.click();
+          event.target.click();
           onEnter?.();
         }
         return;
       }
-
-      if (key === 'ArrowRight' && onArrowRight) {
-        event.preventDefault();
-        onArrowRight();
-        return;
-      }
-
-      if (key === 'ArrowLeft' && onArrowLeft) {
-        event.preventDefault();
-        onArrowLeft();
-        return;
-      }
-
-      if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return;
-
-      const items = getItems();
-      if (items.length === 0) return;
-
-      const currentIndex = items.indexOf(document.activeElement as HTMLElement);
-      if (currentIndex === -1) return;
-
-      event.preventDefault();
-
-      let nextIndex: number;
-
-      switch (key) {
-        case 'ArrowDown':
-          nextIndex = currentIndex + 1 >= items.length ? 0 : currentIndex + 1;
-          break;
-        case 'ArrowUp':
-          nextIndex = currentIndex - 1 < 0 ? items.length - 1 : currentIndex - 1;
-          break;
-        case 'Home':
-          nextIndex = 0;
-          break;
-        case 'End':
-          nextIndex = items.length - 1;
-          break;
-        default:
+      if (key !== previous && key !== next) {
+        const callback =
+          key === 'ArrowRight' ? onArrowRight : key === 'ArrowLeft' ? onArrowLeft : undefined;
+        if (callback) {
+          event.preventDefault();
+          callback();
           return;
+        }
       }
-
-      items[currentIndex]?.setAttribute('tabindex', '-1');
-      items[nextIndex]?.setAttribute('tabindex', '0');
-      items[nextIndex]?.focus();
+      let nextIndex = index;
+      if (key === 'Home') nextIndex = 0;
+      else if (key === 'End') nextIndex = items.length - 1;
+      else if (key === next) {
+        nextIndex = loop ? (index + 1) % items.length : Math.min(index + 1, items.length - 1);
+      } else if (key === previous) {
+        nextIndex = loop ? (index - 1 + items.length) % items.length : Math.max(index - 1, 0);
+      } else return;
+      event.preventDefault();
+      const target = items[nextIndex];
+      if (target) {
+        syncTabIndex(target);
+        target.focus();
+      }
     }
-
     syncTabIndex();
-
-    const observer = new MutationObserver(syncTabIndex);
-    observer.observe(container, { childList: true, subtree: true, attributes: true });
-
-    container.addEventListener('keydown', handleKeyDown);
-
+    const observer = new MutationObserver(() => syncTabIndex());
+    observer.observe(container, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['disabled', 'hidden'],
+    });
+    container.addEventListener('focusin', handleFocus);
+    // React's delegated consumer handlers run before this document bubble listener.
+    // This lets preventDefault in a nested control or on the root retain its keys.
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       observer.disconnect();
-      container.removeEventListener('keydown', handleKeyDown);
+      container.removeEventListener('focusin', handleFocus);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [containerRef, selector, onArrowRight, onArrowLeft, onEnter]);
+  }, [containerRef, selector, onArrowRight, onArrowLeft, onEnter, orientation, loop, clickOnEnter]);
 }

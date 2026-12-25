@@ -13,13 +13,13 @@ const hasLinks = instance.getBoolean('Links');
 const actions = instance.getSlot('actions-bulk-bar');
 
 const count = hasCustomCounter
-  ? figma.code`<BulkBarSummaryCount>${counter}</BulkBarSummaryCount>`
-  : figma.code`<BulkBarSummaryCount />`;
+  ? figma.code`<ActionBarCount>${counter}</ActionBarCount>`
+  : figma.code`<ActionBarCount />`;
 const links = hasLinks
   ? figma.code`
-    <BulkBarSummarySelectAll />
-    <BulkBarSummarySeparator />
-    <BulkBarSummaryClear />`
+    <ActionBarSelectAll />
+    <ActionBarSeparator />
+    <ActionBarClear />`
   : '';
 const hasOverride = hasCustomCounter || !hasLinks;
 const selection = hasOverride
@@ -35,9 +35,9 @@ const example = figma.code`<TableActionBar>${selection}
 
 const names = [
   'TableActionBar',
-  ...(hasOverride ? ['BulkBarSummaryCount', 'TableActionBarSelection'] : []),
+  ...(hasOverride ? ['ActionBarCount', 'TableActionBarSelection'] : []),
   ...(hasOverride && hasLinks
-    ? ['BulkBarSummaryClear', 'BulkBarSummarySelectAll', 'BulkBarSummarySeparator']
+    ? ['ActionBarClear', 'ActionBarSelectAll', 'ActionBarSeparator']
     : []),
 ].sort();
 

@@ -18,15 +18,17 @@
 @import './icon.css';
 @import './utilities/hover-overlay.css';
 @import './utilities/code-snippet-bg.css';
-@import './utilities/shimmer-text.css';
+@import './utilities/shimmer.css';
+
 @import './utilities/empty-state-medallion.css';
 @import './utilities/theme-switch.css';
+@import './utilities/scroll-fade.css';
+@import './components/prose.css';
 @import './components/drawer.css';
 @import './components/dialog.css';
 @import './components/tooltip.css';
 @import './components/toast.css';
 @import './components/tour.css';
-@import './components/skeleton.css';
 @import './components/accordion.css';
 @import './components/progress.css';
 @import './components/product-nav.css';
@@ -48,31 +50,57 @@
 
 /**
  * Global native-scrollbar styling, matching the ScrollArea component's look
- * (thin slate thumb, transparent track) for every plain `overflow:
- * auto/scroll` element that isn't opting into ScrollArea's own JS-drawn
- * thumb (excluded above via higher-specificity attribute selector). The
- * thumb is permanently visible: `overflow: auto` already only renders a
- * scrollbar when content overflows, so that's the only "show it when
- * scrollable" gate this needs.
+ * (4px rounded slate thumb set in from the edge, transparent track) for every
+ * plain `overflow: auto/scroll` element. ScrollArea's own viewport is excluded
+ * above. The thumb is permanently visible: a native scrollbar cannot fade in
+ * on hover reliably, and `overflow: auto` already renders it only when the
+ * content overflows.
  *
- * Deliberately uses only the standard `scrollbar-width`/`scrollbar-color`
- * properties, not `::-webkit-scrollbar-*`. The legacy pseudo-elements would
- * allow a fully custom (rounded, inset) thumb, but their hover-driven state
- * changes only repaint reliably when the pointer is over the scrollbar
- * widget itself, not the rest of the scrollable container — unreliable
- * enough that a permanently-visible thumb sidesteps the issue entirely.
+ * Chromium and WebKit draw it with `::-webkit-scrollbar-*`. A non-auto
+ * `scrollbar-width` or `scrollbar-color` turns those pseudo-elements off, so
+ * the standard properties are kept for the engines that have nothing else
+ * (Firefox), where the thumb stays the browser's thin one.
  */
-* {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--color-badge-slate-dark-alt) 50%, transparent)
-        transparent;
+:root {
+    --ds-scrollbar-thumb: color-mix(in srgb, var(--color-badge-slate-dark-alt) 50%, transparent);
 }
 
 /* The dark theme's base gray is neutral. */
-[data-theme='dark'],
-[data-theme='dark'] * {
-    scrollbar-color: color-mix(in srgb, var(--color-badge-neutral-dark-alt) 50%, transparent)
-        transparent;
+[data-theme='dark'] {
+    --ds-scrollbar-thumb: color-mix(in srgb, var(--color-badge-neutral-dark-alt) 50%, transparent);
+}
+
+@supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    /* 10px strip, 3px transparent border on each side: a 4px thumb. */
+    ::-webkit-scrollbar-thumb {
+        border: 3px solid transparent;
+        border-radius: 9999px;
+        background-color: var(--ds-scrollbar-thumb);
+        background-clip: padding-box;
+    }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--ds-scrollbar-thumb) transparent;
+    }
+}
+
+/* No rubber band when the page reaches its top or bottom (macOS, iOS). Only the block axis:
+   on the inline axis this would also turn off the browser's swipe to go back. */
+:root {
+    overscroll-behavior-y: none;
 }
 
 /** Remove when old DS will be removed **/

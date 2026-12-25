@@ -55,6 +55,15 @@ test.describe('Component: Tabs', () => {
       await expect(page).toHaveScreenshot();
     });
 
+    test('Should render the selected underline in an overflowing list correctly', async ({
+      page,
+    }) => {
+      await tabsStory.goto(page, 'Scrollable');
+      await page.getByRole('tab').last().click();
+      await expect(page.getByRole('tab').last()).toHaveAttribute('aria-selected', 'true');
+      await expect(page).toHaveScreenshot();
+    });
+
     test('Should render disabled tabs correctly', async ({ page }) => {
       await tabsStory.goto(page, 'Disabled');
       await expect(page).toHaveScreenshot();

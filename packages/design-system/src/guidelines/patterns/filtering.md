@@ -61,7 +61,7 @@ There is no `FilterBar`, `PageFilters` or `Combobox` (use `Select` + `useSelectS
 **Searchable select**
 
 - Put `SelectSearchInput` in `SelectHeader`, wired to `useSelectSearch`. Pass `filteredCollection` to `Select` and render it, so arrow keys skip hidden options.
-- If the menu must match the trigger, pass `positioning={{ sameWidth: true }}` and `SelectPositioner className='min-w-full max-w-full'`; otherwise it is 240–320px.
+- The menu is at least as wide as its trigger (240px minimum). For exactly the trigger width pass `positioning={{ sameWidth: true }}` and `SelectPositioner className='max-w-full'`.
 - Option icons: set `icon` on each item.
 - For several values use `SelectInput multiple`. `SelectButtonTag` is a trigger, not a chip list.
 

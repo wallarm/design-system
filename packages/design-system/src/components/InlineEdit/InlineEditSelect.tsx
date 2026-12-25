@@ -26,10 +26,7 @@ export interface InlineEditSelectProps {
    * `SelectPositioner > SelectContent > SelectOption…`) — exactly as you'd
    * compose a standalone `Select`. `SelectButton` already cascades its own
    * testid slot from this root with zero extra wiring (`{base}--button`).
-   * `SelectOption` cascades too, but nested one level further: `SelectContent`
-   * re-provides the cascade scoped to its own `content` slot (a `ScrollArea`
-   * implementation detail — see its own testid comment), so bare options
-   * resolve under `{base}--content--option` rather than `{base}--option`.
+   * `SelectOption` cascades directly from this root as `{base}--option`.
    * That cascaded id also has no per-item disambiguation (every option in a
    * collection resolves to the same testid) — pass a per-item `data-testid`
    * override if a test needs to address one option by id rather than by text.

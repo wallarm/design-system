@@ -22,7 +22,7 @@ listed here so the gaps below are not mistaken for the whole inventory:
 | Column visibility toggle | `TableSettingsMenuItem` → `Switch` (`...rest`) | switch |
 | Settings menu reset | `TableSettingsMenuReset` | `<button>` |
 | Horizontal scroll controls (← / →) | `TableScrollHandler` (Table child) + `TableScrollHandlerLeft` / `TableScrollHandlerRight` | `<button>` |
-| Bulk action-bar "Select all" / "Clear" | `TableActionBarSelection` override + `BulkBarSummarySelectAll` / `BulkBarSummaryClear` | `<button>` |
+| Bulk action-bar "Select all" / "Clear" | `TableActionBarSelection` override + `ActionBarSelectAll` / `ActionBarClear` | `<button>` |
 
 Arbitrary action buttons passed as `TableActionBar` `children` are owned and instrumented by the
 consumer — not a gap.
@@ -46,14 +46,14 @@ consumer renders `<TableScrollHandler>` as a `Table` child with `TableScrollHand
 
 Closed via a block-level composition seam (mirrors `TableScrollHandler`): the consumer renders
 `<TableActionBarSelection>` as a `TableActionBar` child and composes the summary from the exported
-`BulkBarSummary*` primitives. `TableActionBarSelection` injects the table state/action
-(`toggleAllRowsSelected`, `disabled`) into `BulkBarSummarySelectAll` while forwarding the consumer's
+`ActionBar*` primitives. `TableActionBar` provides table state/actions through context to nested parts, wiring
+`toggleAllRowsSelected` and `disabled` to `ActionBarSelectAll` while forwarding the consumer's
 attributes verbatim to the real `<button>`; the consumer `onClick` runs first and may
 `preventDefault()` to opt out of the DS action. See the "Already covered" table above.
 
 ### MF-3 — Bulk action-bar "Clear" — ✅ RESOLVED (2026-06-09)
 
-Closed by the same `TableActionBarSelection` seam as MF-2: `BulkBarSummaryClear` receives the DS
+Closed by the same `TableActionBarSelection` seam as MF-2: `ActionBarClear` receives the DS
 `resetRowSelection` action (composed with the consumer `onClick`) and forwards all consumer
 attributes to the real `<button>`. See the "Already covered" table above.
 

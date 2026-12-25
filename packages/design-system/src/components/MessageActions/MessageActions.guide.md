@@ -50,20 +50,21 @@ dont: NoPressedThumb | Nothing shows that a rating was given, so the user clicks
 
 ## Accessibility
 
-Every action is a native button, and the row is announced as one group named "Message actions".
+Every action is a native button, and the row is announced as a toolbar named "Message actions".
 
 ### Keyboard
 
 | Key | What it does |
 | --- | --- |
-| [[Tab]] | Moves focus to the next action, also in a hidden row |
+| [[Tab]] | Enters the row once, then moves past it |
+| [[←]] / [[→]], [[Home]] / [[End]] | Moves between actions |
 | [[Shift]] [[Tab]] | Moves focus back |
 | [[Enter]] | Runs the action |
 | [[Space]] | Runs the action |
 
 ### Focus
 
-- A hidden row is transparent, not removed. Its buttons stay in the tab order, and the row appears as soon as focus enters it.
+- A hidden row is transparent, not removed. Its last focused action stays in the tab order, and the row appears as soon as focus enters it.
 - On touch screens, where there is no hover, the row is always shown.
 
 ### Screen readers

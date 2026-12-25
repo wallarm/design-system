@@ -340,12 +340,12 @@ describe('ChainOfThought', () => {
       expect(li()).toHaveAttribute('data-entered', 'true');
       expect(li().className).toContain('starting:opacity-0');
       expect(connector()?.className).toContain('motion-safe:starting:scale-y-0');
-      expect(label().className).toContain('[-webkit-text-fill-color:transparent]');
+      expect(label()).toHaveClass('shimmer-text');
 
       rerender(steps('done'));
       expect(li()).toHaveAttribute('data-entered', 'true');
-      expect(label()).toHaveClass('shimmer-text', '[animation-play-state:paused]');
-      expect(label().className).toContain('[-webkit-text-fill-color:var(--color-text-secondary)]');
+      expect(label()).toHaveClass('shimmer-text', 'shimmer-paused');
+      expect(label().className).toContain('[--shimmer-fill:currentColor]');
 
       // After the fill fade the label drops to the static classes, so colored children keep theirs.
       fireEvent.transitionEnd(label(), { propertyName: '-webkit-text-fill-color' });
@@ -369,7 +369,7 @@ describe('ChainOfThought', () => {
       expect(chainOfThoughtStepVariants()).not.toContain('starting:');
       expect(chainOfThoughtLineVariants()).not.toContain('starting:');
       expect(chainOfThoughtLabelVariants({ status: 'running' })).toBe(
-        'min-w-0 flex-1 shimmer-text',
+        'min-w-0 flex-1 shimmer-text text-text-secondary',
       );
     });
   });

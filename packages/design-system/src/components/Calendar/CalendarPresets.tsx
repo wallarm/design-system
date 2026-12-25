@@ -3,10 +3,6 @@ import { type FC, type ReactNode, useEffect } from 'react';
 import { DatePicker, type UseDatePickerReturn } from '@ark-ui/react';
 
 import { cn } from '../../utils/cn';
-import { ScrollArea } from '../ScrollArea/ScrollArea';
-import { ScrollAreaContent } from '../ScrollArea/ScrollAreaContent';
-import { ScrollAreaScrollbar } from '../ScrollArea/ScrollAreaScrollbar';
-import { ScrollAreaViewport } from '../ScrollArea/ScrollAreaViewport';
 import { DEFAULT_RANGE_PRESETS, DEFAULT_SINGLE_PRESETS } from './Calendar';
 import { useCalendarContext } from './CalendarContext';
 import { CalendarPresetItem } from './CalendarPresetItem';
@@ -29,6 +25,8 @@ const KeyboardShortcutHandler: FC<{
   api: UseDatePickerReturn;
 }> = ({ presets, api }) => {
   useEffect(() => {
+    if (!api.open) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
         return;
@@ -87,6 +85,7 @@ export const CalendarPresets: FC<CalendarPresetsProps> = ({
 
   return (
     <div
+      data-slot='calendar-presets'
       className={cn(
         'flex flex-col',
         'w-182 px-4 py-4',
@@ -99,25 +98,21 @@ export const CalendarPresets: FC<CalendarPresetsProps> = ({
           {api => <KeyboardShortcutHandler presets={presets} api={api} />}
         </DatePicker.Context>
       )}
-      <ScrollArea>
-        <ScrollAreaViewport>
-          <ScrollAreaContent className='px-4 py-4'>
-            <div className='flex flex-col gap-1'>
-              {children ??
-                presets?.map(preset => (
-                  <CalendarPresetItem
-                    key={preset.label}
-                    label={preset.label}
-                    value={preset.value}
-                    shortcut={preset.shortcut}
-                    showShortcut={showShortcuts}
-                  />
-                ))}
-            </div>
-          </ScrollAreaContent>
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar />
-      </ScrollArea>
+      <div
+        tabIndex={-1}
+        className='scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-none px-4 py-4 *:shrink-0'
+      >
+        {children ??
+          presets?.map(preset => (
+            <CalendarPresetItem
+              key={preset.label}
+              label={preset.label}
+              value={preset.value}
+              shortcut={preset.shortcut}
+              showShortcut={showShortcuts}
+            />
+          ))}
+      </div>
     </div>
   );
 };

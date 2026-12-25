@@ -1,14 +1,14 @@
 ---
 title: Motion
 description: Use when choosing transition durations and easing, adding feedback, or adapting movement for reduced motion.
-components: [Button, Popover, Dialog, Drawer, Tabs, Checkbox, Switch, Accordion, Tooltip, Toaster]
+components: [Button, Popover, Dialog, Drawer, Tabs, Checkbox, Switch, Accordion, Skeleton, Spoiler, Marquee, Tooltip, Toaster]
 keywords: [motion, animation, transition, duration, easing, enter, exit, popup, press, reduced motion, prefers-reduced-motion]
 order: 70
 ---
 
 # Motion
 
-Motion explains a change of state. Use the component's built-in response first; choose role tokens only for elements your app owns.
+Motion explains state changes. Use built-in component feedback; choose role tokens for app-owned elements.
 
 ## What you use
 
@@ -36,9 +36,13 @@ Use `duration-<role>` for timing. Paired roles have a shorter `duration-<role>-e
 
 ## Rules
 
+- Loading may loop: use `Skeleton`, `Loader` or `shimmer-text`, never shimmer on overlay roots. Keep it static under reduced motion.
+
+- Use `scroll-fade` for scroll-linked edge fading; it may remain under reduced motion. Never replace it with a gradient overlay.
 - Make exits shorter than enters and use `ease-out`: removing a surface should not delay the next action. Inline disclosures are the exception: both directions use `duration-panel ease-panel`.
-- Popups fade and scale from .96 to 1 around their anchor. They never slide. Dialogs grow from their center; drawers move from their attached edge. Use `Popover`, `Dialog` and `Drawer` without adding motion classes.
-- Prefer `transform` and `opacity`. Avoid animating width, height, padding, margins or position offsets. For an expanding inline region, use a disclosure component; it owns the necessary layout change.
+- Use built-in `Popover`, `Dialog` and `Drawer` motion: popups fade and scale from .96 around their anchor, never slide; dialogs grow centrally; drawers enter from their edge.
+- Prefer `transform` and `opacity`. For inline layout changes, use `Accordion` or `Spoiler`.
+- Continuous decorative motion (`Marquee`) runs linearly at a distance rate, never as feedback. Make it pausable and stop it entirely under reduced motion.
 - Keep repeated actions immediate: menu-row highlights, typing, caret movement and keyboard focus. Do not delay content or input to finish an animation.
 - Press feedback is a brief compression, not a bounce. Ordinary enabled buttons scale to .97 with `duration-press ease-out`. Full-width, joined, loading and disabled buttons keep their geometry; tab triggers do too. Use `Button` rather than recreating its response.
 - Keep transitions interruptible: closing or reopening should continue from the current visual state. Never lock a control until motion finishes.

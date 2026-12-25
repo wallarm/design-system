@@ -40,7 +40,7 @@ test.describe('Template: Security dashboard', () => {
 
     test('Should open the row menu of a threat', async ({ page }) => {
       await dashboardStory.goto(page, 'Default');
-      const row = page.getByTestId('threats-table--container--row').first();
+      const row = page.getByTestId('threats-table--row').first();
       await row.hover();
       await row.getByRole('button', { name: 'Actions for atk-7f3a21' }).click();
       const menu = page.getByTestId('threats-row-menu--content');

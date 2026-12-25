@@ -22,6 +22,9 @@ const PROVIDER = 'provider: the host app mounts it, with nothing to render';
 const VALUE = { entries: ['Table', 'KeyValueList'] };
 
 const DECISIONS: Record<string, Decision> = {
+  Prose: { excluded: 'typography for raw HTML; generated answers compose components' },
+  Marquee: { excluded: 'decorative, not generated UI' },
+  Spoiler: { excluded: 'long inline disclosure; generated content stays expanded' },
   Accordion: { entries: ['Accordion'] },
   AgentAvatar: { excluded: CHAT },
   AgentGlyph: { excluded: CHAT },
@@ -39,7 +42,8 @@ const DECISIONS: Record<string, Decision> = {
   BarChart: { entries: ['BarChart'] },
   BarList: { entries: ['BarList'] },
   Breadcrumbs: { excluded: CHROME },
-  BulkBar: {
+  Toolbar: { excluded: 'Application-owned action controls and keyboard navigation.' },
+  ActionBar: {
     excluded: 'a bulk action is a Button whose context reads the bound Table selection',
   },
   Button: { entries: ['Button'] },
@@ -142,6 +146,7 @@ const DECISIONS: Record<string, Decision> = {
   Resizable: { excluded: `${PRIMITIVE}; an answer's layout is Grid and Stack` },
   ResponseCode: VALUE,
   ScrollArea: { excluded: PRIMITIVE },
+  Scroller: { excluded: PRIMITIVE },
   SearchInput: { entries: ['SearchInput'] },
   SegmentedControl: { entries: ['SegmentedControl'] },
   SegmentedTabs: {
@@ -176,6 +181,7 @@ const DECISIONS: Record<string, Decision> = {
   Timeline: { entries: ['Timeline'] },
   Toast: { excluded: 'overlay: the agent fires an app action and the app toasts' },
   ToggleButton: { entries: ['ToggleButton'] },
+  ToggleGroup: { excluded: 'Application-owned multi-selection controls.' },
   Tooltip: { excluded: 'hover-only: hides data from touch and keyboard users' },
   TopHeader: { excluded: CHROME },
   Tour: { excluded: 'overlay: the app runs it over its own page' },

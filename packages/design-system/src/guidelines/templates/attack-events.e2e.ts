@@ -12,7 +12,7 @@ test.describe('Template: Attack events', () => {
   test.describe('Visual', () => {
     test('Should render the event log correctly', async ({ page }) => {
       await attackEventsStory.goto(page, 'Default');
-      await expect(page.getByTestId('attacks-table--container--row')).toHaveCount(10);
+      await expect(page.getByTestId('attacks-table--row')).toHaveCount(10);
       await expect(page.getByTestId('attacks-pagination')).toBeVisible();
       await expect(page).toHaveScreenshot();
     });
@@ -76,7 +76,7 @@ test.describe('Template: Attack events', () => {
 
     test('Should open the row menu from the master cell', async ({ page }) => {
       await attackEventsStory.goto(page, 'Default');
-      const row = page.getByTestId('attacks-table--container--row').first();
+      const row = page.getByTestId('attacks-table--row').first();
       await row.hover();
       await row.getByRole('button', { name: /^Actions for event / }).click();
       await page.getByRole('menuitem', { name: 'Open event' }).click();
@@ -85,7 +85,7 @@ test.describe('Template: Attack events', () => {
 
     test('Should mark selected attacks as false positives from the bulk bar', async ({ page }) => {
       await attackEventsStory.goto(page, 'Default');
-      const firstRow = page.getByTestId('attacks-table--container--row').first();
+      const firstRow = page.getByTestId('attacks-table--row').first();
       // The real <input> sits visually hidden under the styled control, so a pointer click
       // never lands on it; dispatch the click to the input itself.
       await firstRow.getByRole('checkbox').dispatchEvent('click');
@@ -97,14 +97,14 @@ test.describe('Template: Attack events', () => {
       await attackEventsStory.goto(page, 'No Results');
       await page.getByTestId('attacks-reset-filters').click();
       await expect(page.getByTestId('attacks-no-results')).toBeHidden();
-      await expect(page.getByTestId('attacks-table--container--row').first()).toBeVisible();
+      await expect(page.getByTestId('attacks-table--row').first()).toBeVisible();
     });
 
     test('Should load the rows on Try again', async ({ page }) => {
       await attackEventsStory.goto(page, 'Load Error');
       await page.getByTestId('attacks-retry').click();
       await expect(page.getByTestId('attacks-error')).toBeHidden();
-      await expect(page.getByTestId('attacks-table--container--row').first()).toBeVisible();
+      await expect(page.getByTestId('attacks-table--row').first()).toBeVisible();
     });
   });
 });

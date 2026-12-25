@@ -62,7 +62,7 @@ const getNamedJsDoc = (sourceFile: SourceFile | undefined, name: string): string
   return docs.at(0)?.getDescription().trim() || undefined;
 };
 
-/** A `/** … *\/` comment opening the file — for a folder of parts with no root component (BulkBar). */
+/** A `/** … *\/` comment opening the file — for a folder of parts with no root component (ActionBar). */
 const leadingDoc = (sourceFile: SourceFile | undefined): string | undefined => {
   const comment = sourceFile?.getStatements()[0]?.getLeadingCommentRanges()[0]?.getText();
   const body = comment?.match(/^\/\*\*([\s\S]*?)\*\/$/)?.[1];

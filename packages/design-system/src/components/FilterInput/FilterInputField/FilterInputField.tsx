@@ -1,9 +1,7 @@
-import type { FC, HTMLAttributes } from 'react';
+import type { CSSProperties, FC, HTMLAttributes } from 'react';
 
 import { cn } from '../../../utils/cn';
-import { TestIdProvider, useTestId } from '../../../utils/testId';
 import { inputVariants } from '../../Input/classes';
-import { ScrollArea, ScrollAreaScrollbar, ScrollAreaViewport } from '../../ScrollArea';
 import { useFilterInputContext } from '../FilterInputContext';
 import { ChipsWithGaps, TrailingGap } from './ChipsWithGaps';
 import {
@@ -50,9 +48,6 @@ export const FilterInputField: FC<FilterInputFieldProps> = ({ className, ...prop
     menuRef,
   } = useFilterInputContext();
 
-  // ScrollArea resets the cascade for its children — re-establish it for the chips.
-  const testId = useTestId();
-
   const hasContent = chips.length > 0 || buildingChipData != null;
 
   const { isExpanded, isOverflowing, innerRef, toggleExpand, multiRow } = useExpandCollapse();
@@ -68,7 +63,7 @@ export const FilterInputField: FC<FilterInputFieldProps> = ({ className, ...prop
     onConnectorChange,
     onChipRemove,
     onGapClick,
-  } as const;
+  };
 
   const { handleSegmentEditKeyDown, handleSegmentEditBlur } = useSegmentEditKeyboard({
     editingChipId,
@@ -84,6 +79,13 @@ export const FilterInputField: FC<FilterInputFieldProps> = ({ className, ...prop
     onSwitchEditSegment,
     onRemoveEditingChip,
   });
+
+  const viewportStyle: CSSProperties & { '--filter-input-max-height': string } = {
+    '--filter-input-max-height': `${COLLAPSED_MAX_HEIGHT}px`,
+  };
+  const contentStyle: CSSProperties & { '--filter-input-actions-padding': string } = {
+    '--filter-input-actions-padding': `${ACTIONS_PADDING}px`,
+  };
 
   return (
     <EditingProvider
@@ -110,10 +112,11 @@ export const FilterInputField: FC<FilterInputFieldProps> = ({ className, ...prop
         data-slot='filter-input'
         onClick={e => {
           // Wrapper-level click delegation for the gaps the inner content
-          // doesn't cover — the field's border, the ScrollArea root, the
+          // doesn't cover — the field's border, the scroll container and the
           // scrollbar strip. The inner-content onClick handles its own area;
           // skip here to avoid double-firing onAreaClick.
-          const t = e.target as HTMLElement;
+          const t = e.target;
+          if (!(t instanceof HTMLElement)) return;
           if (t.closest('[data-filter-input-inner]')) return;
           if (
             t.closest(
@@ -126,76 +129,73 @@ export const FilterInputField: FC<FilterInputFieldProps> = ({ className, ...prop
         }}
         {...props}
       >
-        <ScrollArea
-          className='h-auto min-w-0 flex-1'
-          style={{ maxHeight: !isExpanded ? COLLAPSED_MAX_HEIGHT : undefined }}
+        <div
+          data-slot='filter-input-viewport'
+          tabIndex={-1}
+          className={cn(
+            'h-auto min-w-0 flex-1 overflow-y-auto overscroll-none',
+            !isExpanded && 'max-h-(--filter-input-max-height)',
+          )}
+          style={viewportStyle}
         >
-          {/* Inline style overrides h-full in ScrollAreaViewport (className is stripped). */}
-          <ScrollAreaViewport style={{ height: 'auto', maxHeight: 'inherit' }}>
-            {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Empty-space clicks delegate to the input; keyboard users enter through the input and the existing gap buttons. */}
-            <div
-              ref={innerRef}
-              data-filter-input-inner=''
-              className={cn(filterInputInnerVariants({ hasContent }))}
-              style={{ paddingRight: hasContent ? ACTIONS_PADDING : undefined }}
-              onClick={e => {
-                // Area click: the empty area itself, or the building chip's
-                // padding/border (anywhere the user might aim "outside the
-                // menu" while still inside the field). Skip interactive
-                // children — segments, gap buttons, inline input, action
-                // buttons — and committed chips, which the drag-selection +
-                // segment-click handlers own.
-                const t = e.target as HTMLElement;
-                if (t === e.currentTarget) {
-                  onAreaClick();
-                  return;
-                }
-                if (
-                  t.closest(
-                    '[data-slot^="segment-"], button, input, [data-slot="filter-input-chip-delete"]',
-                  )
-                ) {
-                  return;
-                }
-                if (t.closest('[data-building]')) onAreaClick();
-              }}
-            >
-              <TestIdProvider value={testId}>
-                <ChipsWithGaps
-                  chips={chipsBefore}
-                  hideTrailingGap={hideTrailingGap}
-                  {...chipsGapProps}
-                />
+          {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Empty-space clicks delegate to the input; keyboard users enter through the input and the existing gap buttons. */}
+          <div
+            ref={innerRef}
+            data-filter-input-inner=''
+            className={cn(
+              filterInputInnerVariants({ hasContent }),
+              hasContent && 'pr-(--filter-input-actions-padding)',
+            )}
+            style={contentStyle}
+            onClick={e => {
+              // Area click: the empty area itself, or the building chip's
+              // padding/border (anywhere the user might aim "outside the
+              // menu" while still inside the field). Skip interactive
+              // children — segments, gap buttons, inline input, action
+              // buttons — and committed chips, which the drag-selection +
+              // segment-click handlers own.
+              const t = e.target;
+              if (!(t instanceof HTMLElement)) return;
+              if (t === e.currentTarget) {
+                onAreaClick();
+                return;
+              }
+              if (
+                t.closest(
+                  '[data-slot^="segment-"], button, input, [data-slot="filter-input-chip-delete"]',
+                )
+              ) {
+                return;
+              }
+              if (t.closest('[data-building]')) onAreaClick();
+            }}
+          >
+            <ChipsWithGaps
+              chips={chipsBefore}
+              hideTrailingGap={hideTrailingGap}
+              {...chipsGapProps}
+            />
 
-                {buildingChipData ? (
-                  <FilterInputChip
-                    ref={buildingChipRef}
-                    building
-                    attribute={buildingChipData.attribute}
-                    operator={buildingChipData.operator}
-                    value={buildingChipData.value}
-                    pair={buildingChipData.pair}
-                    onSegmentClick={onBuildingChipClick}
-                    className='mx-4'
-                  />
-                ) : (
-                  <FilterInputSearch hasContent={hasContent} />
-                )}
+            {buildingChipData ? (
+              <FilterInputChip
+                ref={buildingChipRef}
+                building
+                attribute={buildingChipData.attribute}
+                operator={buildingChipData.operator}
+                value={buildingChipData.value}
+                pair={buildingChipData.pair}
+                onSegmentClick={onBuildingChipClick}
+                className='mx-4'
+              />
+            ) : (
+              <FilterInputSearch hasContent={hasContent} />
+            )}
 
-                <ChipsWithGaps
-                  chips={chipsAfter}
-                  hideLeadingGap={hideLeadingGap}
-                  {...chipsGapProps}
-                />
+            <ChipsWithGaps chips={chipsAfter} hideLeadingGap={hideLeadingGap} {...chipsGapProps} />
 
-                {chipsAfter.length > 0 && (
-                  <TrailingGap chips={chipsAfter} onGapClick={onGapClick} />
-                )}
-              </TestIdProvider>
-            </div>
-          </ScrollAreaViewport>
-          {!isExpanded && <ScrollAreaScrollbar orientation='vertical' />}
-        </ScrollArea>
+            {chipsAfter.length > 0 && <TrailingGap chips={chipsAfter} onGapClick={onGapClick} />}
+          </div>
+        </div>
 
         <FilterInputFieldActions
           isExpanded={isExpanded}

@@ -18,7 +18,7 @@ export const navRailVariants = cva(
 const railGap = { expanded: 'gap-2', collapsed: 'gap-2', compact: 'gap-4' } as const;
 
 export const navRailBodyVariants = cva(
-  'flex min-h-0 flex-1 [scrollbar-width:thin] flex-col overflow-y-auto overscroll-none',
+  'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none',
   { variants: { mode: railGap }, defaultVariants: { mode: 'expanded' } },
 );
 

@@ -47,7 +47,9 @@ export const commandItemVariants = cva(
   },
 );
 
-export const commandBodyVariants = cva(cn('flex-1 overflow-y-auto px-8 py-8'));
+export const commandBodyVariants = cva(
+  cn('scrollbar-none min-h-0 flex-1 scroll-fade overflow-y-auto overscroll-none px-8 py-8'),
+);
 
 export const commandGroupLabelVariants = cva(cn('px-8 pt-8 pb-2'));
 

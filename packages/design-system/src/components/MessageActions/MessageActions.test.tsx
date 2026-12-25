@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { afterEach, onTestFinished, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
@@ -25,10 +25,27 @@ afterEach(() => {
 });
 
 describe('MessageActions', () => {
+  it('gives the action row one tab stop', async () => {
+    const width = rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    const height = rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+    onTestFinished(() => {
+      width.mockRestore();
+      height.mockRestore();
+    });
+    render(
+      <MessageActions data-testid='bar'>
+        <MessageAction aria-label='Copy'>Copy</MessageAction>
+        <MessageAction aria-label='Edit'>Edit</MessageAction>
+      </MessageActions>,
+    );
+    const bar = await screen.findByTestId('bar');
+    expect(bar.querySelectorAll('button[tabindex="0"]')).toHaveLength(1);
+  });
+
   it('renders a labelled group with its data-slot', () => {
     render(<MessageActions data-testid='row' />);
     const row = screen.getByTestId('row');
-    expect(row).toBe(screen.getByRole('group', { name: 'Message actions' }));
+    expect(row).toBe(screen.getByRole('toolbar', { name: 'Message actions' }));
     expect(row).toHaveAttribute('data-slot', 'message-actions');
   });
 

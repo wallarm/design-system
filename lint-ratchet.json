@@ -30,9 +30,6 @@
   "apps/website/theme/components/BrandLogos.tsx": {
     "typescript(consistent-type-assertions)": 1
   },
-  "apps/website/theme/components/BrandMotion.tsx": {
-    "typescript(consistent-type-assertions)": 1
-  },
   "apps/website/theme/components/BrandType.tsx": {
     "typescript(consistent-type-assertions)": 1
   },
@@ -495,10 +492,6 @@
   "packages/design-system/src/components/CodeSnippet/CodeSnippetAdapterProvider.tsx": {
     "typescript(consistent-type-assertions)": 2
   },
-  "packages/design-system/src/components/CodeSnippet/CodeSnippetContent.tsx": {
-    "eslint(no-restricted-imports)": 1,
-    "typescript(consistent-type-assertions)": 2
-  },
   "packages/design-system/src/components/CodeSnippet/CodeSnippetRoot.tsx": {
     "eslint(no-restricted-imports)": 2,
     "typescript(consistent-type-assertions)": 6
@@ -597,9 +590,6 @@
     "eslint(no-restricted-imports)": 1,
     "typescript(consistent-type-assertions)": 1
   },
-  "packages/design-system/src/components/DropdownMenu/DropdownMenu.tsx": {
-    "eslint(no-restricted-imports)": 1
-  },
   "packages/design-system/src/components/DropdownMenu/DropdownMenuContent.tsx": {
     "typescript(consistent-type-assertions)": 1
   },
@@ -693,9 +683,6 @@
   },
   "packages/design-system/src/components/FilterInput/FilterInputField/FilterInputConnectorChip/FilterInputConnectorChip.tsx": {
     "eslint(no-restricted-imports)": 1
-  },
-  "packages/design-system/src/components/FilterInput/FilterInputField/FilterInputField.tsx": {
-    "typescript(consistent-type-assertions)": 2
   },
   "packages/design-system/src/components/FilterInput/FilterInputField/hooks/useChipsSplitting.ts": {
     "eslint(no-restricted-imports)": 1
@@ -1278,9 +1265,6 @@
   "packages/design-system/src/components/Table/TableActionBar/TableActionBarProvider.tsx": {
     "eslint(no-restricted-imports)": 1
   },
-  "packages/design-system/src/components/Table/TableActionBar/TableActionBarSelection.tsx": {
-    "typescript(consistent-type-assertions)": 3
-  },
   "packages/design-system/src/components/Table/TableBody/TableBodyRowDndContext.test.tsx": {
     "typescript(consistent-type-assertions)": 3
   },
@@ -1522,10 +1506,6 @@
   },
   "packages/design-system/src/hooks/__tests__/useScrollSpy.test.tsx": {
     "typescript(consistent-type-assertions)": 7
-  },
-  "packages/design-system/src/hooks/useArrowNav.ts": {
-    "typescript(consistent-type-assertions)": 2,
-    "typescript(no-non-null-assertion)": 2
   },
   "packages/design-system/src/hooks/useCopyToClipboard.ts": {
     "eslint(no-restricted-imports)": 1

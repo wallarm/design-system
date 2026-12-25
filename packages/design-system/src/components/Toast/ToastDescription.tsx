@@ -1,5 +1,7 @@
 import type { FC, ReactNode, Ref } from 'react';
 
+import { Toast as ArkToast, useToastContext } from '@ark-ui/react/toast';
+
 import { useTestId } from '../../utils/testId';
 import {
   OverflowTooltip,
@@ -22,13 +24,23 @@ export interface ToastDescriptionProps {
  */
 export const ToastDescription: FC<ToastDescriptionProps> = ({ ref, children }) => {
   const testId = useTestId('description');
+  const toast = useToastContext();
 
   return (
     <OverflowTooltip>
       <OverflowTooltipTrigger>
-        <Text ref={ref} size='sm' color='secondary-alt' lineClamp={4} data-testid={testId}>
-          {children}
-        </Text>
+        <ArkToast.Description asChild>
+          <Text
+            id={toast.getDescriptionProps().id}
+            ref={ref}
+            size='sm'
+            color='secondary-alt'
+            lineClamp={4}
+            data-testid={testId}
+          >
+            {children}
+          </Text>
+        </ArkToast.Description>
       </OverflowTooltipTrigger>
       <OverflowTooltipContent>{children}</OverflowTooltipContent>
     </OverflowTooltip>

@@ -29,7 +29,7 @@ It scrolls only inside a parent with a set height or width. With nothing to over
 - Do: Use for a region that scrolls inside the page: a side panel, a long list in a card, a pane of `Resizable`.
 - Do: Give the parent a height, or a width for horizontal scroll, and hide its overflow.
 - Do: Add a bar only for the direction that really scrolls.
-- Do: Show that there is more: let the box end mid-row or fade its edge. The bar itself appears only on hover.
+- Do: Show that there is more: let the box end mid-row or put `className='scroll-fade'` on `ScrollAreaViewport`. The bar itself appears only on hover.
 - Do: Pass the viewport's `ref` to the virtualizer for a long list, so only the visible rows are rendered.
 - Don't: Wrap the whole page in it. The page scrolls natively, or through `Page`.
 - Don't: Put it inside `Select`, `DropdownMenu` or the body of a `Drawer`. They scroll their own content.
@@ -55,3 +55,5 @@ ScrollArea scrolls natively, so the wheel, touch and the keyboard behave as in a
 - `Resizable`: panes that each scroll on their own.
 - `Page`: scrolling of the page content.
 - `OverflowList`: a row that folds its extra items instead of scrolling.
+
+For a horizontal row with paging buttons, use `Scroller`. `TabsList` already uses it.

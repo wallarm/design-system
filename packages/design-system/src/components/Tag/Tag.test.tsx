@@ -3,11 +3,28 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { TestIdProvider } from '../../utils/testId';
 import { AgentGlyph } from '../AgentGlyph';
 import { Tag } from './Tag';
 import { TagClose } from './TagClose';
 
 describe('Attribute pass-through', () => {
+  it('namespaces an inherited id instead of duplicating the parent root', () => {
+    render(
+      <TestIdProvider value='table'>
+        <div data-testid='table'>
+          <Tag>
+            Attacks
+            <TagClose />
+          </Tag>
+        </div>
+      </TestIdProvider>,
+    );
+
+    expect(screen.getByTestId('table')).toContainElement(screen.getByTestId('table--tag'));
+    expect(screen.getByTestId('table--tag--close')).toHaveAccessibleName('Remove tag');
+  });
+
   it('forwards data-analytics-id to the Tag root <div>', () => {
     render(
       <Tag data-testid='tag' data-analytics-id='TAG_HOST'>

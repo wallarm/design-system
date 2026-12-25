@@ -67,7 +67,7 @@ export const FilterDropdownContent: FC<FilterDropdownContentProps> = ({
           focus and the Tab order so focus lands on the content (role=listbox with
           aria-activedescendant). Keyboard handling lives on the content and is unaffected. */}
       <SelectContent data-testid={listTestId} tabIndex={-1} data-no-autofocus=''>
-        {/* The list's ScrollArea starts its own test-id cascade; restore the root's for the parts. */}
+        {/* Keep item IDs rooted at FilterDropdown when the list has an explicit ID. */}
         <TestIdProvider value={baseTestId}>{body}</TestIdProvider>
       </SelectContent>
       {footer}

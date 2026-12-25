@@ -61,7 +61,7 @@ test.describe('Template: Page states', () => {
       page,
     }) => {
       await pageStatesStory.goto(page, 'Default');
-      const row = page.getByTestId('api-tokens-table--container--row').first();
+      const row = page.getByTestId('api-tokens-table--row').first();
       await row.hover();
       await row.getByTestId('api-tokens-actions-tok-2201').click();
       const menu = page.getByTestId('api-tokens-row-menu--content');

@@ -70,7 +70,6 @@ export const Textarea: FC<TextareaProps> = ({
         className={cn(
           inputVariants({ error: invalid }),
           textareaPaddingVariants({ size }),
-          '[scrollbar-width:thin]',
           !autoResize && textareaHeightVariants({ size }),
           autoResize && 'resize-none',
         )}

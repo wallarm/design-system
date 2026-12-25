@@ -6,10 +6,9 @@ import { describe, expect, it } from '@rstest/core';
 import { parse, type Rule } from 'postcss';
 import { compile } from 'tailwindcss';
 
-import { bulkBarSurfaceClasses } from '../components/BulkBar/classes';
+import { actionBarSurfaceClasses, actionBarSurfaceVariants } from '../components/ActionBar/classes';
 import { drawerContentVariants, drawerPositionerVariants } from '../components/Drawer/classes';
 import { feedbackPulseVariants } from '../components/FeedbackPulse/classes';
-import { selectionBulkBarVariants } from '../components/Selection/classes';
 import { cn } from '../utils/cn';
 import { MOTION_DURATION_MS } from './motion';
 
@@ -166,8 +165,8 @@ const ownDeclarations = (rule: Rule) =>
 
 describe('presence motion recipes', () => {
   it.each([
-    ['table', bulkBarSurfaceClasses],
-    ['selection', selectionBulkBarVariants()],
+    ['table', actionBarSurfaceClasses],
+    ['selection', actionBarSurfaceVariants({ placement: 'floating' })],
     ['feedback', feedbackPulseVariants()],
   ])('configures the %s bar with a short sheet fade and matching exit hold', async (_, classes) => {
     const css = await buildTheme(classes.split(' '));

@@ -12,14 +12,7 @@ import { Menu } from '@ark-ui/react/menu';
 import { Portal } from '../../lib/portal/Portal';
 import { cn } from '../../utils/cn';
 import { useLayerZIndexRef } from '../../utils/syncLayerZIndex';
-import { TestIdProvider, useTestId } from '../../utils/testId';
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaCorner,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../ScrollArea';
+import { useTestId } from '../../utils/testId';
 import { dropdownMenuClassNames } from './classes';
 import { DropdownMenuFooter } from './DropdownMenuFooter';
 import { DropdownMenuInput } from './DropdownMenuInput';
@@ -37,12 +30,8 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
 }) => {
   const testId = useTestId('content');
   const contentRef = useLayerZIndexRef(ref);
-  // ScrollArea wraps menu items in its own TestIdProvider (value scoped to ScrollArea's
-  // own data-testid prop, which is unset here) — that blocks DropdownMenu's cascade
-  // from reaching menu items. Re-establish the cascade explicitly for the children.
-  const cascadeBase = useTestId();
   const childArray = Children.toArray(children);
-  // The search input renders ABOVE the ScrollArea (pinned, unclipped). Match it
+  // The search input renders ABOVE the scroller (pinned, unclipped). Match it
   // by identity OR by a `dropdownMenuSlot: 'input'` tag, so a wrapper that
   // re-exports the input (e.g. TableSettingsMenuSearch) is lifted out too —
   // otherwise it lands inside the scroll viewport and its border is clipped.
@@ -64,7 +53,8 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
 
   return (
     <Portal>
-      <Menu.Positioner>
+      {/* The positioner holds the viewport cap, so a `max-h-*` on the content can only lower it. */}
+      <Menu.Positioner className='flex max-h-(--available-height) flex-col'>
         <Menu.Content
           ref={contentRef}
           data-testid={testId}
@@ -77,20 +67,18 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
           {...props}
         >
           {inputChildren}
-          <ScrollArea className={cn('flex min-h-0 flex-col')} style={{ position: 'static' }}>
-            {/* data-no-autofocus: on open zag focuses the first tabbable in the content. The
-                viewport is tabbable (tabindex=0) until ScrollArea measures no overflow and drops
-                it — the browser then blurs it to <body> and keyboard nav dies. Skip it so the
-                content itself (or a DropdownMenuInput) gets focus. */}
-            <ScrollAreaViewport data-no-autofocus=''>
-              {/* !min-w-0 overrides Ark UI inline min-width:fit-content that causes horizontal scroll expansion with long content */}
-              <ScrollAreaContent className={cn('flex !min-w-0 flex-col gap-1')}>
-                <TestIdProvider value={cascadeBase}>{menuChildren}</TestIdProvider>
-              </ScrollAreaContent>
-            </ScrollAreaViewport>
-            <ScrollAreaScrollbar />
-            <ScrollAreaCorner />
-          </ScrollArea>
+          <div
+            data-slot='dropdown-menu-list'
+            data-testid={useTestId('list')}
+            tabIndex={-1}
+            className={cn(
+              // The list bleeds through the popup's padding, so the fade runs to the frame.
+              '-mx-8 px-8 first:-mt-8 first:pt-8 last:-mb-8 last:pb-8',
+              'scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-none *:shrink-0 has-[[data-slot=dropdown-menu-label][data-sticky]]:scroll-fade-t-0',
+            )}
+          >
+            {menuChildren}
+          </div>
           {footerChildren}
         </Menu.Content>
       </Menu.Positioner>

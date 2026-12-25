@@ -1,5 +1,7 @@
 import type { FC, ReactNode, Ref } from 'react';
 
+import { Toast as ArkToast, useToastContext } from '@ark-ui/react/toast';
+
 import { useTestId } from '../../utils/testId';
 import {
   OverflowTooltip,
@@ -23,20 +25,24 @@ export interface ToastTitleProps {
 export const ToastTitle: FC<ToastTitleProps> = ({ ref, children, variant = 'extended' }) => {
   const isSimple = variant === 'simple';
   const testId = useTestId('title');
+  const toast = useToastContext();
 
   return (
     <OverflowTooltip>
       <OverflowTooltipTrigger>
-        <Text
-          ref={ref}
-          size='sm'
-          weight='medium'
-          color='primary-alt'
-          lineClamp={isSimple ? 1 : 2}
-          data-testid={testId}
-        >
-          {children}
-        </Text>
+        <ArkToast.Title asChild>
+          <Text
+            id={toast.getTitleProps().id}
+            ref={ref}
+            size='sm'
+            weight='medium'
+            color='primary-alt'
+            lineClamp={isSimple ? 1 : 2}
+            data-testid={testId}
+          >
+            {children}
+          </Text>
+        </ArkToast.Title>
       </OverflowTooltipTrigger>
       <OverflowTooltipContent>{children}</OverflowTooltipContent>
     </OverflowTooltip>

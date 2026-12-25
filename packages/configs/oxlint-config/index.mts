@@ -326,7 +326,6 @@ export const designSystemClasses = [
   '^sb-(annotation(-alt)?|unstyled)$',
   '^docs-frame-(rule|muted)$',
   '^lg-(frame|mesh|blob)$',
-  '^animate-skeleton$',
 ];
 
 /**

@@ -13,7 +13,7 @@ test.describe('Pattern: Attributes outside tables', () => {
   test.describe('Visual', () => {
     test('Should render one object in four places correctly', async ({ page }) => {
       await attributePlacementStory.goto(page, 'Places');
-      await expect(page.getByTestId('places-table--container--row')).toHaveCount(1);
+      await expect(page.getByTestId('places-table--row')).toHaveCount(1);
       await expect(page.getByTestId('places-card')).toBeVisible();
       await expect(page).toHaveScreenshot();
     });

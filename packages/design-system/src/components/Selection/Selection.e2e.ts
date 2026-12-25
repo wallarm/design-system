@@ -15,7 +15,7 @@ const selectionStory = createStoryHelper('actions-selection', [
 // `role="checkbox"` lives on ark-ui's hidden input; click targets the visible label.
 const getCheckboxes = (page: Page) => page.getByTestId('selection--item').locator('label');
 const getSelectAll = (page: Page) => page.getByTestId('selection--all');
-const getBulkBar = (page: Page) => page.getByTestId('selection--bulk-bar');
+const getActionBar = (page: Page) => page.getByTestId('selection--action-bar');
 
 // Visual screenshot tests are added after baselines exist.
 // Generate baselines by including [update-screenshots] in a commit on main.
@@ -45,9 +45,9 @@ test.describe('Component: Selection', () => {
     test('Should clear selection via Clear link in bulk bar', async ({ page }) => {
       await selectionStory.goto(page, 'Default');
       await getCheckboxes(page).first().click();
-      await getBulkBar(page).getByText('Clear', { exact: true }).click();
+      await getActionBar(page).getByText('Clear', { exact: true }).click();
       await expect(getCheckboxes(page).first()).toHaveAttribute('data-state', 'unchecked');
-      await expect(getBulkBar(page)).toBeHidden();
+      await expect(getActionBar(page)).toBeHidden();
     });
 
     test('Should select range when shift-clicking', async ({ page }) => {

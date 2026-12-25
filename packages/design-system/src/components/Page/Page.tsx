@@ -56,8 +56,7 @@ export const Page: FC<PageProps> = ({
         className={cn(
           'flex flex-col',
           fixedHeight && 'h-full',
-          contained &&
-            'max-h-screen max-w-screen [scrollbar-width:thin] overflow-auto overscroll-none',
+          contained && 'max-h-screen max-w-screen overflow-auto overscroll-none',
           className,
         )}
       >

@@ -506,7 +506,7 @@ describe('FunnelSkeleton', () => {
       }
     }
     const ribbon = screen.getByTestId('sk--ribbon');
-    expect(ribbon).toHaveClass('animate-skeleton', '[clip-path:var(--funnel-skeleton-clip)]');
+    expect(ribbon).toHaveClass('shimmer-block', '[clip-path:var(--funnel-skeleton-clip)]');
     const clip = screen.getByTestId('sk').querySelector('clipPath');
     expect(clip).toHaveAttribute('clipPathUnits', 'objectBoundingBox');
     const paths = [...(clip?.querySelectorAll('path') ?? [])].map(p => p.getAttribute('d'));

@@ -9,7 +9,7 @@ const { WithSearch } = composeStories(stories);
 
 const TEST_ID = 'select-with-search';
 const trigger = () => screen.getByTestId(`${TEST_ID}--button`);
-const options = () => screen.queryAllByTestId(`${TEST_ID}--content--option`);
+const options = () => screen.queryAllByTestId(`${TEST_ID}--option`);
 const search = async () =>
   within(await screen.findByTestId(`${TEST_ID}--search-input`)).getByRole('textbox');
 const highlighted = () => options().find(option => option.hasAttribute('data-highlighted'));
@@ -35,7 +35,7 @@ describe('Select WithSearch story (documented useSelectSearch pattern)', () => {
     await user.click(trigger());
     await user.click(
       await screen.findByText('React', {
-        selector: `[data-testid='${TEST_ID}--content--option-text']`,
+        selector: `[data-testid='${TEST_ID}--option-text']`,
       }),
     );
     await user.click(trigger());

@@ -127,18 +127,6 @@ export const lineChartZoomPopoverRangeClasses = [
   'whitespace-nowrap',
 ].join(' ');
 
-export const lineChartZoomPopoverConfirmClasses = [
-  'inline-flex items-center justify-center',
-  'h-24 px-8 w-full',
-  'rounded-8',
-  'bg-states-brand-default-alt text-text-brand',
-  'text-sm font-medium',
-  'transition-colors',
-  'outline-none',
-  'hover:bg-states-brand-hover',
-  'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-brand',
-].join(' ');
-
 export const lineChartEmptyRootClasses = ['relative w-full'].join(' ');
 
 export const lineChartEmptyMessageClasses = [

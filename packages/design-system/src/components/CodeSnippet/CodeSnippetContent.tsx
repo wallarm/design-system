@@ -5,19 +5,12 @@ import {
   isValidElement,
   type ReactElement,
   type Ref,
-  useMemo,
 } from 'react';
 
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaCorner,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../ScrollArea';
 import { CodeSnippetContext } from './CodeSnippetContext';
+import { CodeSnippetLineNumbers } from './CodeSnippetLineNumbers';
 import { useCodeSnippet } from './hooks';
 import { CodeSnippetHighlights } from './internal/CodeSnippetHighlights';
 import { ColorStickColumn } from './internal/ColorStickColumn';
@@ -28,9 +21,7 @@ import { SIZE_LINE_HEIGHT_CLASSES } from './lib/lineStyles';
 export type CodeSnippetContentProps = HTMLAttributes<HTMLDivElement> & {
   ref?: Ref<HTMLDivElement>;
   /**
-   * Use native browser scroll instead of ScrollArea.
-   * @temporary This is a temporary prop while ScrollArea is unstable.
-   * @default false
+   * @deprecated Native scrolling is always enabled; this prop is a no-op.
    */
   nativeScroll?: boolean;
 };
@@ -38,7 +29,8 @@ export type CodeSnippetContentProps = HTMLAttributes<HTMLDivElement> & {
 export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
   className,
   children,
-  nativeScroll = false,
+  // oxlint-disable-next-line typescript/no-deprecated -- Consume the compatibility prop so it never reaches the DOM.
+  nativeScroll: _nativeScroll,
   ...props
 }) => {
   const testId = useTestId('content');
@@ -54,13 +46,10 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
   const childrenArray = Children.toArray(children);
   const lineNumbersElement = childrenArray.find(
     (child): child is ReactElement =>
-      isValidElement(child) &&
-      (child.type as { displayName?: string })?.displayName === 'CodeSnippetLineNumbers',
+      isValidElement(child) && child.type === CodeSnippetLineNumbers,
   );
   const otherChildren = childrenArray.filter(
-    child =>
-      !isValidElement(child) ||
-      (child.type as { displayName?: string })?.displayName !== 'CodeSnippetLineNumbers',
+    child => !isValidElement(child) || child.type !== CodeSnippetLineNumbers,
   );
 
   const hasLineNumbers = Boolean(lineNumbersElement);
@@ -71,14 +60,11 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
   const hasGutter = !wrapLines && needsGutterElements;
 
   // Override context to enable inline gutter and line numbers when wrapping
-  const overriddenContext = useMemo(
-    () => ({
-      ...context,
-      inlineGutter: useInlineGutter,
-      showLineNumbers: hasLineNumbers,
-    }),
-    [context, useInlineGutter, hasLineNumbers],
-  );
+  const overriddenContext = {
+    ...context,
+    inlineGutter: useInlineGutter,
+    showLineNumbers: hasLineNumbers,
+  };
 
   const innerContent = (
     <div className='relative inline-flex min-w-full py-8'>
@@ -121,46 +107,19 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
     </div>
   );
 
-  if (nativeScroll) {
-    return (
-      <div
-        data-slot='code-snippet-content'
-        data-testid={testId}
-        className={cn(
-          'min-h-0 overscroll-none',
-          wrapLines ? 'overflow-x-hidden overflow-y-auto' : 'overflow-auto',
-          className,
-        )}
-        {...props}
-      >
-        {innerContent}
-      </div>
-    );
-  }
-
   return (
     <div
       data-slot='code-snippet-content'
       data-testid={testId}
       className={cn(
-        'min-h-0',
-        '[&_[data-part=viewport]]:overscroll-none',
-        // overflow:clip doesn't create a scroll container, so wheel events pass through to the page
-        '[&_[data-part=viewport]:not([data-overflow-x]):not([data-overflow-y])]:!overflow-clip',
+        'min-h-0 scroll-fade-xy overscroll-x-none focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none focus-visible:ring-inset',
+        wrapLines ? 'overflow-x-hidden overflow-y-auto' : 'overflow-auto',
         className,
       )}
       {...props}
     >
-      <ScrollArea>
-        <ScrollAreaViewport>
-          <ScrollAreaContent>{innerContent}</ScrollAreaContent>
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar orientation='horizontal' />
-        <ScrollAreaScrollbar orientation='vertical' />
-        <ScrollAreaCorner />
-      </ScrollArea>
+      {innerContent}
     </div>
   );
 };
-
 CodeSnippetContent.displayName = 'CodeSnippetContent';

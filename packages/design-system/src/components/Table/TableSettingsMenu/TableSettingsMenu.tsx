@@ -255,9 +255,9 @@ export const TableSettingsMenu: FC<TableSettingsMenuProps> = ({
         className={cn(
           'absolute top-0 right-0 z-30',
           'flex items-start',
-          'rounded-tr-12 border border-border-primary-light bg-bg-light-primary',
+          'rounded-tr-12 border border-border-primary-light bg-bg-light-primary group-data-[header-stuck]/scroll:rounded-tr-none',
           'py-4 pr-4 pl-6',
-          'rounded-tr-12',
+          'rounded-tr-12 group-data-[header-stuck]/scroll:rounded-tr-none',
         )}
         style={{
           height: hasTextDescription ? HEADER_HEIGHT_WITH_DESCRIPTION : DEFAULT_HEADER_HEIGHT,

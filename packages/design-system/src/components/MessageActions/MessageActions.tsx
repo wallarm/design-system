@@ -2,6 +2,7 @@ import type { FC, HTMLAttributes, Ref } from 'react';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
+import { Toolbar } from '../Toolbar';
 import { messageActionsVariants } from './classes';
 
 export interface MessageActionsProps extends HTMLAttributes<HTMLDivElement>, TestableProps {
@@ -25,8 +26,7 @@ export const MessageActions: FC<MessageActionsProps> = ({
   const testId = useTestId('actions', testIdProp);
 
   return (
-    <div
-      role='group'
+    <Toolbar
       aria-label='Message actions'
       {...props}
       ref={ref}
@@ -35,7 +35,7 @@ export const MessageActions: FC<MessageActionsProps> = ({
       className={cn(messageActionsVariants({ visible }), className)}
     >
       <TestIdProvider value={testId}>{children}</TestIdProvider>
-    </div>
+    </Toolbar>
   );
 };
 

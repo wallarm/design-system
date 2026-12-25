@@ -62,6 +62,7 @@ export const Alert: FC<AlertProps> = ({
       {...props}
       ref={ref}
       role='alert'
+      data-slot='alert'
       data-testid={testId}
       data-color={color}
       className={alertVariants({ color })}

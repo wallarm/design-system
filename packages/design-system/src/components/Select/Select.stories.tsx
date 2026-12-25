@@ -99,6 +99,44 @@ const skills: SelectDataItem[] = [
 const skillsWithoutIcons: SelectDataItem[] = skills.map(({ icon: _icon, ...skill }) => skill);
 
 /**
+ * Menus follow a wide trigger by default; min-w-240 restores the fixed floor.
+ * For exactly the trigger width use sameWidth and max-w-full, as in the filtering pattern.
+ */
+export const MenuWidth: StoryFn<typeof Select> = () => {
+  const collection = createListCollection({ items: skillsWithoutIcons });
+
+  return (
+    <div className='flex w-400 flex-col gap-16'>
+      <Select collection={collection} data-testid='wide-select'>
+        <SelectButton placeholder='Menu follows the trigger' />
+        <SelectPositioner contentProps={{ 'data-testid': 'wide-panel' }}>
+          <SelectContent>
+            {collection.items.map(item => (
+              <SelectOption key={item.value} item={item}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>
+      <Select collection={collection} data-testid='fixed-select'>
+        <SelectButton placeholder='Menu keeps the 240px floor' />
+        <SelectPositioner className='min-w-240' contentProps={{ 'data-testid': 'fixed-panel' }}>
+          <SelectContent>
+            {collection.items.map(item => (
+              <SelectOption key={item.value} item={item}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>
+    </div>
+  );
+};
+MenuWidth.storyName = 'Menu Width';
+
+/**
  * The minimum composition: a trigger, a `SelectPositioner`, and `SelectContent` holding the
  * options. Every part is explicit, which is what lets the trigger change without the menu changing.
  */

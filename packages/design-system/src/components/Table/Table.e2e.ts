@@ -11,7 +11,7 @@ const tableStory = createStoryHelper('data-display-table', [
   'Context Menu',
   'Column Drag And Drop',
   'Row Reordering',
-  'Sticky Group Parent',
+  'Sticky Group Parent Story',
   'Sticky Group Parent Virtualized',
   'Sticky Group Parent Window In Pane',
   'Infinite Scroll Window In Pane',
@@ -97,7 +97,7 @@ test.describe('Component: Table', () => {
       const tagsHeader = page.getByRole('columnheader', { name: 'Tags' });
       await expect(tagsHeader).toBeVisible();
 
-      const handle = tagsHeader.getByTestId('resizing-overflow-table--container--resize');
+      const handle = tagsHeader.getByTestId('resizing-overflow-table--resize');
       const box = await handle.boundingBox();
       if (!box) throw new Error('Tags column resize handle not found');
 
@@ -620,7 +620,7 @@ test.describe('Component: Table', () => {
     test('Should show sticky group parent when scrolled into an expanded group', async ({
       page,
     }) => {
-      await tableStory.goto(page, 'Sticky Group Parent');
+      await tableStory.goto(page, 'Sticky Group Parent Story');
 
       const scrollContainer = page.locator('[data-table-scroll-container]');
       await expect(scrollContainer).toBeVisible();
@@ -639,7 +639,7 @@ test.describe('Component: Table', () => {
     });
 
     test('Should hide sticky overlay when a stuck group is collapsed', async ({ page }) => {
-      await tableStory.goto(page, 'Sticky Group Parent');
+      await tableStory.goto(page, 'Sticky Group Parent Story');
 
       const scrollContainer = page.locator('[data-table-scroll-container]');
       await expect(scrollContainer).toBeVisible();
@@ -670,15 +670,15 @@ test.describe('Component: Table', () => {
 
       const table = page.getByTestId('few-rows-table');
       const viewport = page.getByTestId('few-rows-table--container--viewport');
-      const rows = table.getByTestId('few-rows-table--container--row');
+      const rows = table.getByTestId('few-rows-table--row');
       await expect(rows).toHaveCount(3);
 
       for (const row of await rows.all()) {
         expect((await row.boundingBox())!.height).toBeLessThan(60);
       }
-      expect(
-        (await table.getByTestId('few-rows-table--container--head').boundingBox())!.height,
-      ).toBeLessThan(60);
+      expect((await table.getByTestId('few-rows-table--head').boundingBox())!.height).toBeLessThan(
+        60,
+      );
 
       // The spare height stays below the rows: the table still fills the container.
       const tableBox = (await viewport.getByRole('table').boundingBox())!;
@@ -693,7 +693,7 @@ test.describe('Component: Table', () => {
     }) => {
       await tableStory.goto(page, 'Few Rows Fixed Height');
 
-      const rows = page.getByTestId('fixed-height-table--container--row');
+      const rows = page.getByTestId('fixed-height-table--row');
       await expect(rows).toHaveCount(3);
 
       for (const row of await rows.all()) {
@@ -706,10 +706,10 @@ test.describe('Component: Table', () => {
     }) => {
       await tableStory.goto(page, 'No Results Virtualized');
 
-      const head = page.getByTestId('no-results-table--container--head');
+      const head = page.getByTestId('no-results-table--head');
       await expect(head).toBeVisible();
       expect((await head.boundingBox())!.height).toBeLessThan(60);
-      await expect(page.getByTestId('no-results-table--container--empty-state')).toBeInViewport();
+      await expect(page.getByTestId('no-results-table--empty-state')).toBeInViewport();
     });
 
     test('Should append newer rows when scrolled to the bottom', async ({ page }) => {
@@ -739,25 +739,25 @@ test.describe('Component: Table', () => {
   test.describe('Visual', () => {
     test('Should render an empty container table correctly', async ({ page }) => {
       await tableStory.goto(page, 'No Results Virtualized');
-      await expect(page.getByTestId('no-results-table--container--empty-state')).toBeVisible();
+      await expect(page.getByTestId('no-results-table--empty-state')).toBeVisible();
       await expect(page).toHaveScreenshot();
     });
 
     test('Should render the first load of a container table correctly', async ({ page }) => {
       await tableStory.goto(page, 'Loading Virtualized');
-      await expect(page.getByTestId('loading-table--container--loading')).toBeVisible();
+      await expect(page.getByTestId('loading-table--loading')).toBeVisible();
       await expect(page).toHaveScreenshot();
     });
 
     test('Should render a container table with a single row correctly', async ({ page }) => {
       await tableStory.goto(page, 'Single Row Virtualized');
-      await expect(page.getByTestId('single-row-table--container--row')).toBeVisible();
+      await expect(page.getByTestId('single-row-table--row')).toBeVisible();
       await expect(page).toHaveScreenshot();
     });
 
     test('Should render a container table with a few rows correctly', async ({ page }) => {
       await tableStory.goto(page, 'Few Rows Virtualized');
-      await expect(page.getByTestId('few-rows-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('few-rows-table--row')).toHaveCount(3);
       await expect(page).toHaveScreenshot();
     });
 
@@ -765,7 +765,7 @@ test.describe('Component: Table', () => {
       page,
     }) => {
       await tableStory.goto(page, 'Few Rows Fixed Height');
-      await expect(page.getByTestId('fixed-height-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('fixed-height-table--row')).toHaveCount(3);
       await expect(page).toHaveScreenshot();
     });
 
@@ -774,7 +774,7 @@ test.describe('Component: Table', () => {
     }) => {
       await tableStory.goto(page, 'Few Rows Virtualized');
       const viewport = page.getByTestId('few-rows-table--container--viewport');
-      await expect(page.getByTestId('few-rows-table--container--row')).toHaveCount(3);
+      await expect(page.getByTestId('few-rows-table--row')).toHaveCount(3);
 
       // The pinned master column and its divider below the rows stay in place.
       await viewport.evaluate((el: HTMLElement) => {
@@ -790,7 +790,7 @@ test.describe('Component: Table', () => {
     }) => {
       await tableStory.goto(page, 'Virtualization');
       const viewport = page.getByTestId('virtualized-table--container--viewport');
-      await expect(page.getByTestId('virtualized-table--container--row').first()).toBeVisible();
+      await expect(page.getByTestId('virtualized-table--row').first()).toBeVisible();
 
       // Rows are measured as they render: scroll until the end stays the end.
       await expect
@@ -828,13 +828,7 @@ test.describe('Component: Table', () => {
     }) => {
       await tableStory.goto(page, 'Row Selection Window Scroll');
       const anchor = page.getByTestId('row-selection-window-scroll-table');
-      // Not getByTestId: TableActionBar renders inside TableInnerWindow's
-      // ScrollArea, which unconditionally re-scopes TestIdProvider to its own
-      // (here, unset) data-testid — a pre-existing ScrollArea cascade gap,
-      // same class as the previously-found SelectContent one — so the
-      // `--action-bar` cascade never reaches this element. role="dialog" is
-      // unique on this story regardless.
-      const bar = page.getByRole('dialog');
+      const bar = page.getByTestId('row-selection-window-scroll-table--action-bar');
 
       await anchor
         .locator('[data-row-id]')
@@ -860,7 +854,7 @@ test.describe('Component: Table', () => {
     });
 
     test('Should render sticky group parent correctly during mid-scroll', async ({ page }) => {
-      await tableStory.goto(page, 'Sticky Group Parent');
+      await tableStory.goto(page, 'Sticky Group Parent Story');
 
       const scrollContainer = page.locator('[data-table-scroll-container]');
       await expect(scrollContainer).toBeVisible();
@@ -881,13 +875,7 @@ test.describe('Component: Table', () => {
     }) => {
       await tableStory.goto(page, 'Row Selection Window Scroll');
       const anchor = page.getByTestId('row-selection-window-scroll-table');
-      // Not getByTestId: TableActionBar renders inside TableInnerWindow's
-      // ScrollArea, which unconditionally re-scopes TestIdProvider to its own
-      // (here, unset) data-testid — a pre-existing ScrollArea cascade gap,
-      // same class as the previously-found SelectContent one — so the
-      // `--action-bar` cascade never reaches this element. role="dialog" is
-      // unique on this story regardless.
-      const bar = page.getByRole('dialog');
+      const bar = page.getByTestId('row-selection-window-scroll-table--action-bar');
 
       await anchor
         .locator('[data-row-id]')

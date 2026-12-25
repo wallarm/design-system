@@ -39,6 +39,23 @@ export {
   type AccordionVariant,
 } from './components/Accordion';
 export {
+  ActionBarSelection,
+  type ActionBarSelectionProps,
+  ActionBarCount,
+  type ActionBarCountProps,
+  ActionBarClear,
+  type ActionBarClearProps,
+  ActionBarSelectAll,
+  type ActionBarSelectAllProps,
+  ActionBarSeparator,
+  ActionBar,
+  type ActionBarProps,
+  type ActionBarPlacement,
+  ActionBarActions,
+  type ActionBarActionsProps,
+  type ActionBarSeparatorProps,
+} from './components/ActionBar';
+export {
   AgentAvatar,
   type AgentAvatarBeat,
   AgentAvatarGroup,
@@ -682,6 +699,16 @@ export {
   type LogoType,
 } from './components/Logo';
 export {
+  Marquee,
+  type MarqueeProps,
+  MarqueeContent,
+  type MarqueeContentProps,
+  MarqueeItem,
+  type MarqueeItemProps,
+  MarqueeToggle,
+  type MarqueeToggleProps,
+} from './components/Marquee';
+export {
   MessageAction,
   type MessageActionProps,
   MessageActions,
@@ -810,6 +837,7 @@ export {
 export { PasswordInput, type PasswordInputProps } from './components/PasswordInput';
 export { Popover, PopoverContent, PopoverTrigger } from './components/Popover';
 export { Progress, type ProgressColor, type ProgressProps } from './components/Progress';
+export { Prose, type ProseProps, ProseScroll, type ProseScrollProps } from './components/Prose';
 export {
   Radio,
   RadioDescription,
@@ -924,9 +952,9 @@ export {
   Selection,
   SelectionAll,
   type SelectionAllProps,
-  SelectionBulkBar,
-  type SelectionBulkBarPlacement,
-  type SelectionBulkBarProps,
+  SelectionActionBar,
+  type SelectionActionBarPlacement,
+  type SelectionActionBarProps,
   type SelectionContextValue,
   SelectionItem,
   type SelectionItemProps,
@@ -952,6 +980,14 @@ export {
 } from './components/Slider';
 export { SplashScreen, type SplashScreenProps } from './components/SplashScreen';
 export { SplitButton, type SplitButtonProps } from './components/SplitButton';
+export {
+  Spoiler,
+  type SpoilerProps,
+  SpoilerContent,
+  type SpoilerContentProps,
+  SpoilerTrigger,
+  type SpoilerTriggerProps,
+} from './components/Spoiler';
 export {
   HStack,
   type HStackProps,
@@ -1017,6 +1053,9 @@ export {
   Table,
   type TableAccessorColumnDef,
   TableActionBar,
+  type TableActionBarProps,
+  TableActionBarSelection,
+  type TableActionBarSelectionProps,
   type TableCellContext,
   type TableColumnBase,
   type TableColumnDef,
@@ -1096,6 +1135,22 @@ export {
 } from './components/Timeline';
 export { Toast, ToastActions, Toaster, toaster } from './components/Toast';
 export { ToggleButton, type ToggleButtonProps } from './components/ToggleButton';
+export {
+  ToggleGroup,
+  type ToggleGroupProps,
+  ToggleGroupItem,
+  type ToggleGroupItemProps,
+} from './components/ToggleGroup';
+export {
+  Toolbar,
+  type ToolbarProps,
+  ToolbarButton,
+  type ToolbarButtonProps,
+  ToolbarGroup,
+  type ToolbarGroupProps,
+  ToolbarSeparator,
+  type ToolbarSeparatorProps,
+} from './components/Toolbar';
 export { Tooltip, TooltipContent, type TooltipProps, TooltipTrigger } from './components/Tooltip';
 export {
   TopHeader,
@@ -1239,3 +1294,14 @@ export {
 } from './hooks';
 export { cn } from './utils/cn';
 export { type TestableProps, TestIdProvider, useTestId } from './utils/testId';
+
+export {
+  Scroller,
+  ScrollerViewport,
+  ScrollerPrevious,
+  ScrollerNext,
+  type ScrollerProps,
+  type ScrollerViewportProps,
+  type ScrollerPreviousProps,
+  type ScrollerNextProps,
+} from './components/Scroller';

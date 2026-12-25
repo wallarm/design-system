@@ -50,7 +50,7 @@ test.describe('Template: Incident detail', () => {
     test('Should open the row menu from the master cell', async ({ page }) => {
       await incidentStory.goto(page, 'Default');
       await page.getByTestId('incident-tab-events').click();
-      const row = page.getByTestId('incident-events-table--container--row').first();
+      const row = page.getByTestId('incident-events-table--row').first();
       await row.hover();
       await row.getByRole('button', { name: 'Actions for request r-90412' }).click();
       const menu = page.getByTestId('incident-event-menu--content');

@@ -8,7 +8,7 @@ const integrationsStory = createStoryHelper('templates-integrations-settings', [
 
 const openRowMenu = async (page: Page, id: string) => {
   await page
-    .getByTestId('integrations-table--container--row')
+    .getByTestId('integrations-table--row')
     .filter({ has: page.getByTestId(`integrations-actions-${id}`) })
     .hover();
   await page.getByTestId(`integrations-actions-${id}`).click();
