@@ -20,7 +20,7 @@ Left alone, the button tracks its own state and starts off. Own the state with `
 
 - Do: Use for a view option that is on or off and applies at once: "Pin panel", "Show grid", "Only mine".
 - Do: Start from `ghost` and `neutral` in toolbars. Use `outline` when the toggle needs a visible edge, `brand` for the one toggle whose on state should stand out.
-- Do: Lay several independent toggles in a row. Each keeps its own state.
+- Do: Use `ToggleGroup` for related options that can be on together.
 - Do: Listen to `onToggle`. It gives the new state and the event.
 - Don't: Use for a setting in a form or on a settings page. Use `Switch` instead.
 - Don't: Use for a set where exactly one option wins. Use `SegmentedControl` instead.
@@ -43,7 +43,7 @@ dont: FlippingLabel | "Unpin panel" is pressed. Is it pinned now, or will a clic
 
 ## Accessibility
 
-ToggleButton is a native `<button>`, so focus and keys work as on `Button`. The pressed state is shown by color only: the component does not set `aria-pressed` itself.
+ToggleButton is a native `<button>`, so focus and keys work as on `Button`. The component announces its state with `aria-pressed`, except when a consumer supplies another role or `aria-expanded`.
 
 ### Keyboard
 
@@ -62,11 +62,11 @@ ToggleButton is a native `<button>`, so focus and keys work as on `Button`. The 
 
 - The label is the accessible name.
 - An icon-only toggle has no text, so it needs an `aria-label`.
-- On and off are not announced unless you pass `aria-pressed`.
+- On and off are announced through the built-in `aria-pressed`.
 
 ### Your part
 
-- Do: Pass `aria-pressed` with the same value as `active`, so the state is announced.
+- Do: Keep the label stable so the pressed state is clear.
 - Do: Give every icon-only toggle an `aria-label` that names what it switches.
 - Don't: Rely on the pressed color alone when the state matters. Show the result on the page too.
 - Don't: Change the label between states when you set `aria-pressed`. The state would be said twice.

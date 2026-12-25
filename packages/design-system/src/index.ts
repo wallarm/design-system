@@ -1096,6 +1096,12 @@ export {
 } from './components/Timeline';
 export { Toast, ToastActions, Toaster, toaster } from './components/Toast';
 export { ToggleButton, type ToggleButtonProps } from './components/ToggleButton';
+export {
+  ToggleGroup,
+  type ToggleGroupProps,
+  ToggleGroupItem,
+  type ToggleGroupItemProps,
+} from './components/ToggleGroup';
 export { Tooltip, TooltipContent, type TooltipProps, TooltipTrigger } from './components/Tooltip';
 export {
   TopHeader,
