@@ -9,8 +9,8 @@ export const speedDialTriggerClasses = cn(
 );
 export const speedDialActionsClasses = cn(
   'flex items-center gap-8',
-  'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-left-2',
-  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
+  'motion-sheet [--motion-sheet-opacity:0] [--motion-sheet-x:-8px]',
+  '[--motion-sheet-enter:var(--transition-duration-popup)] [--motion-sheet-exit:var(--transition-duration-popup-exit)]',
 );
 export const speedDialActionClasses = cn(
   buttonBaseRecipe({ size: 'medium', iconOnly: false, fullWidth: false }),

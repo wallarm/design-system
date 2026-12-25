@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, FC, MouseEvent } from 'react';
 
 import { todayDate } from '@wallarm-org/behaviors';
 
+import { FIELD_TRANSITION } from '../../../components/Input/fieldTransition';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { useCalendarContext } from './CalendarContext';
@@ -59,7 +60,7 @@ export const CalendarPresetItem: FC<CalendarPresetItemProps> = ({
         'w-full rounded-6 px-8 py-6',
         'font-sans text-sm leading-sm font-normal text-text-primary',
         'select-none',
-        'transition-colors',
+        FIELD_TRANSITION,
         'outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
         isDisabled
           ? 'cursor-default opacity-50'

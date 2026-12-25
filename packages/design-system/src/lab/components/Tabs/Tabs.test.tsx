@@ -38,7 +38,7 @@ import type {
 import { CircleDashed, Earth, Ellipsis, LayoutDashboard, Search } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import type { TestableProps } from '../../../utils/testId';
-import { defined, ofType } from '../../testing/dom';
+import { defined } from '../../testing/dom';
 import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals, HasKey } from '../../testing/typeEquals';
@@ -808,18 +808,36 @@ describe('Behavior', () => {
     }
   });
 
-  it('a focused trigger outside the scroll area scrolls it into view', () => {
-    render(<Fixture defaultValue='a' />);
-    const scrollArea = ofType(screen.getByRole('tablist').parentElement, HTMLElement);
-    const scrollBy = rs.spyOn(scrollArea, 'scrollBy');
-    rs.spyOn(scrollArea, 'getBoundingClientRect').mockReturnValue(
-      DOMRect.fromRect({ x: 0, width: 100 }),
-    );
-    rs.spyOn(tab('Tab c'), 'getBoundingClientRect').mockReturnValue(
-      DOMRect.fromRect({ x: 150, width: 40 }),
-    );
-    act(() => tab('Tab c').focus());
-    expect(scrollBy).toHaveBeenCalledWith({ left: 122, behavior: 'smooth' });
+  it('reveals an off-screen default selection and cascades test ids to the scroller parts (as components/Tabs)', () => {
+    const scrollBy = rs.spyOn(HTMLElement.prototype, 'scrollBy').mockImplementation(() => {});
+    rs.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.getAttribute('data-testid') === 'last'
+        ? new DOMRect(200, 0, 40, 20)
+        : new DOMRect(0, 0, 100, 20);
+    });
+    try {
+      render(
+        <Tabs data-testid='tabs' defaultValue='last'>
+          <TabsList>
+            <TabsTrigger value='first'>First</TabsTrigger>
+            <TabsTrigger value='last' data-testid='last'>
+              Last
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>,
+      );
+      expect(scrollBy).toHaveBeenCalledWith({ left: 140, behavior: 'instant' });
+      expect(screen.getByTestId('tabs--list-viewport')).toHaveAttribute('tabindex', '-1');
+      expect(screen.getByTestId('tabs--list-indicator')).toBeInTheDocument();
+      for (const side of ['previous', 'next']) {
+        expect(screen.getByTestId(`tabs--list-${side}`)).toBeDisabled();
+        expect(screen.getByTestId(`tabs--list-${side}`)).toHaveAttribute('tabindex', '-1');
+      }
+    } finally {
+      rs.restoreAllMocks();
+    }
   });
 });
 

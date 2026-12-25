@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react';
 
 import { Portal, useMergedRef } from '@wallarm-org/behaviors/react';
 
+import { drawerContentVariants } from '../../../../components/Drawer/classes';
 import { Overlay } from '../../../../components/Overlay/Overlay';
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
@@ -9,44 +10,8 @@ import { usePortalContainer } from '../../Popover/usePortalContainer';
 import { useNestedSameKindCount } from './NestingContext';
 import { usePanel } from './PanelContext';
 
-/**
- * components/Drawer/classes.ts `drawerContentVariants` (not resizing), with the body's
- * border-on-scroll rules on the lab ScrollArea viewport (`[data-part=viewport]` →
- * `[data-slot=scroll-area-viewport]`). Written out whole: Tailwind reads classes from the source.
- */
-export const panelContentClasses = cn(
-  'relative',
-  'bg-bg-surface-2',
-  'border border-border-primary-light',
-  'rounded-12',
-  'shadow-xl',
-  'flex flex-col',
-  'overflow-visible',
-  'outline-none',
-
-  // Scroll Area paddings
-  '**:data-[slot=drawer-scroll-area-content]:pb-24',
-  'has-data-[slot=drawer-footer]:**:data-[slot=drawer-scroll-area-content]:pb-8',
-  '**:data-[slot=drawer-scroll-area-content]:pt-8',
-
-  // Scroll Area borders: shown while content is hidden in that direction
-  '[&_[data-slot=drawer-body]:has([data-slot=scroll-area-viewport][data-overflow-y])]:border-y',
-  '[&_[data-slot=drawer-body]:has([data-slot=scroll-area-viewport][data-overflow-y])]:border-transparent',
-  '[&_[data-slot=drawer-body]:has([data-slot=scroll-area-viewport][data-overflow-y])]:transition-colors',
-  '[&_[data-slot=drawer-body]:has([data-slot=scroll-area-viewport][data-overflow-y]:not([data-at-top]))]:border-t-border-primary-light',
-  '[&_[data-slot=drawer-body]:has([data-slot=scroll-area-viewport][data-overflow-y]:not([data-at-bottom]))]:border-b-border-primary-light',
-
-  // No top border when Tabs are in or right after the header
-  '[&:has([data-slot=drawer-header]_[data-scope=tabs])_[data-slot=drawer-body]]:border-t-0',
-  '[&:has([data-slot=drawer-header]_[data-slot=tabs-list])_[data-slot=drawer-body]]:border-t-0',
-  '[&:has([data-slot=drawer-header]+[data-scope=tabs])_[data-slot=drawer-body]]:border-t-0',
-  '[&:has([data-slot=drawer-header]+[data-slot=tabs-list])_[data-slot=drawer-body]]:border-t-0',
-
-  // Animations
-  'data-[state=closed]:animate-out data-[state=open]:animate-in',
-  'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-  'data-[state=closed]:duration-150 data-[state=open]:duration-300',
-);
+// components/Drawer/classes.ts `drawerContentVariants` (not resizing).
+const panelContentClasses = drawerContentVariants({ isResizing: false });
 
 export interface PanelContentProps
   extends Omit<ComponentPropsWithRef<'div'>, 'children' | 'id'>, TestableProps {

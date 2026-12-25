@@ -38,11 +38,12 @@ export const ToolbarItem: FC<ToolbarItemProps> = ({
   ...props
 }) => {
   const testId = useTestId('item', ownTestId);
+  const isDisabled = disabled || loading;
   return (
     <ItemPart
       type={asChild ? undefined : 'button'}
       {...props}
-      disabled={disabled || loading}
+      disabled={isDisabled}
       asChild={asChild}
       data-testid={testId}
       data-loading={loading ? 'true' : undefined}
@@ -53,6 +54,7 @@ export const ToolbarItem: FC<ToolbarItemProps> = ({
           hasNonTextEnd: hasNonTextEnd(children),
           fullWidth,
           loading,
+          pressable: !isDisabled,
         }),
         buttonVariants({ variant, color }),
         className,

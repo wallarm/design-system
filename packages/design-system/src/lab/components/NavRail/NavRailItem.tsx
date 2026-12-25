@@ -90,11 +90,14 @@ export const NavRailItem: FC<NavRailItemProps> = ({
           <Icon size='md' />
         )}
       </span>
-      {mode === 'expanded' && (
-        <span className='truncate pl-8 whitespace-nowrap transition-[opacity,width] duration-200'>
-          {label}
-        </span>
-      )}
+      <span
+        data-testid={testId && `${testId}--label`}
+        data-mode={mode}
+        aria-hidden={mode !== 'expanded'}
+        className='truncate pl-8 whitespace-nowrap opacity-0 transition-opacity duration-fade-exit ease-out data-[mode=compact]:hidden data-[mode=expanded]:opacity-100 data-[mode=expanded]:duration-fade'
+      >
+        {label}
+      </span>
       {showsLabel && mode === 'compact' && (
         <span className={navRailItemCompactLabelClassName}>{label}</span>
       )}
@@ -116,6 +119,7 @@ export const NavRailItem: FC<NavRailItemProps> = ({
       aria-current={active ? ('page' as const) : undefined}
       data-slot='nav-rail-item'
       data-testid={testId}
+      data-mode={mode}
       className={cn(navRailItemVariants({ mode, active, avatar: hasPlate }), className)}
     >
       {child ? (
@@ -132,11 +136,13 @@ export const NavRailItem: FC<NavRailItemProps> = ({
   const hasShortcut = !!shortcut?.length;
   const trigger = props['aria-haspopup'] ? <span className='flex flex-1'>{element}</span> : element;
 
-  // A visible label without a shortcut leaves the tooltip nothing to add, so the DS unmounts it.
-  if (showsLabel && !hasShortcut) return trigger;
-
   return (
-    <Tooltip positioning={{ placement: 'right' }}>
+    // Keep the trigger tree stable so its label can fade between modes, as the DS: a visible
+    // label without a shortcut leaves the tooltip nothing to add, so it is held closed.
+    <Tooltip
+      open={showsLabel && !hasShortcut ? false : undefined}
+      positioning={{ placement: 'right' }}
+    >
       <TooltipTrigger asChild>{trigger}</TooltipTrigger>
       <TooltipContent>
         {!showsLabel && label}

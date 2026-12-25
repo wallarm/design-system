@@ -13,7 +13,7 @@ import { Skeleton } from './index';
 
 const DESCRIPTION = [
   'The lab Skeleton above, the DS `Skeleton` story below.',
-  'The twin re-exports the DS component (an `aria-hidden` div with the `animate-skeleton` shimmer, no Ark and no behavior), so markup, classes and look are the same code.',
+  'The twin re-exports the DS component (an `aria-hidden` div with the `shimmer-block` shimmer, no Ark and no behavior), so markup, classes and look are the same code.',
   'The real content beside the placeholders is on the lab Button and SegmentedTabs.',
 ].join(' ');
 

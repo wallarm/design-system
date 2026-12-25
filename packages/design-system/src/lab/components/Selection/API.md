@@ -1,11 +1,12 @@
 # Lab Selection — API sketch
 
-DS `Selection` (`Selection`, `SelectionAll`, `SelectionItem`, `SelectionBulkBar`,
+DS `Selection` (`Selection`, `SelectionAll`, `SelectionItem`, `SelectionActionBar`,
 `useSelectionContext`) on behaviors: the model is `createKeySelection` (ported from UI SDK) with
 Shift ranges in `toggle` mode (K7: the range takes the pressed item's new state, so it can also
-clear), the checkboxes are the lab `Checkbox`, and the bulk bar enters and leaves through the lab
-`usePresence` (`whenExitEnds`) and the behaviors `Portal`. The `BulkBar` summary parts are the DS
-ones, used as they are: they hold no behavior (no Ark), so they need no twin.
+clear), the checkboxes are the lab `Checkbox`, and the action bar enters and leaves through the lab
+`usePresence` (`whenExitEnds`) and the behaviors `Portal`. The DS `ActionBar` surface (with its
+`Toolbar` arrow keys), announcer and selection parts are used as they are: they hold no Ark, so
+they need no twin; only DS `ActionBar` itself (Ark `Presence`) is replaced.
 
 ## Sketch
 
@@ -15,9 +16,9 @@ ones, used as they are: they hold no behavior (no Ark), so they need no twin.
   {clusters.map(c => (
     <SelectionItem key={c.id} itemId={c.id} disabled={c.locked}>{c.title}</SelectionItem>
   ))}
-  <SelectionBulkBar>
+  <SelectionActionBar>
     <Button>Delete</Button>
-  </SelectionBulkBar>
+  </SelectionActionBar>
 </Selection>
 ```
 
@@ -32,6 +33,6 @@ The DS props and context, unchanged (`Equals` pinned in the test).
 - **`selection-all` slot.** On the lab Checkbox's input, not its label (no CSS reads it).
 - **A closed bar isn't rendered.** It unmounts after its exit animation (`whenExitEnds`, at once
   with nothing animating); DS kept it in the DOM with `hidden` (Ark `Presence`), in a browser too.
-- Kept: `role="toolbar"` without toolbar keys (every action keeps its Tab stop), ids no item has
+- Kept: `role="toolbar"` with the DS `Toolbar` keys (one Tab stop, arrows between actions), ids no item has
   stay in the value after the items' ids, select-all counts only enabled items and drops the
   selected disabled ones.

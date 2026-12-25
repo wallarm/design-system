@@ -13,7 +13,7 @@ div[data-slot=calendar][data-state][data-empty][data-readonly]    Calendar: the 
     button[data-slot=calendar-trigger] (T--trigger)                CalendarTrigger, asChild by default: rest props on the child
   (portal) div[data-slot=calendar-positioner]
     div[data-slot=calendar-content][role=dialog] (T--content)      CalendarContent, named "Calendar"; in the page only while open (OB-C15)
-      div[data-slot=calendar-presets] (T--presets)                 CalendarPresets: lab ScrollArea, the DS w-182 panel
+      div[data-slot=calendar-presets] (T--presets)                 CalendarPresets: the DS w-182 panel, a scroll-fade list
         button[data-slot=calendar-preset-item] (T--preset-item)    CalendarPresetItem; the key chip a DS span
       div[data-slot=calendar-body]                                 CalendarBody
         div[data-slot=calendar-input-header]                       CalendarInputHeader

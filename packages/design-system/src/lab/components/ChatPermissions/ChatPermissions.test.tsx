@@ -115,7 +115,7 @@ describe('ChatPermissions — lab', () => {
     expect(screen.getByTestId('permissions--item--input')).toBeChecked();
   });
 
-  it('keeps the DS a11yMode: a tick in the track while on', async () => {
+  it('keeps the DS a11yMode: both track symbols stay mounted', async () => {
     const icons = async (tree: ReactElement) => {
       const { unmount } = render(tree);
       const svgs = (await screen.findByTestId('permissions--item--control')).querySelectorAll(
@@ -132,7 +132,7 @@ describe('ChatPermissions — lab', () => {
         </DsIndex.ChatPermissionsContent>
       </DsIndex.ChatPermissions>,
     );
-    expect(ds).toBe(1);
+    expect(ds).toBe(2);
     expect(
       await icons(
         <ChatPermissions data-testid='permissions' open>

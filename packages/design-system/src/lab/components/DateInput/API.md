@@ -79,9 +79,9 @@ by the `FieldDescription` (joined with the value description), and takes `invali
 
 ## TimeDropdown (R170)
 
-`lib/TimeDropdown.tsx` (the DS `TemporalCore/TimeDropdown` look: `dropdownMenuClassNames`
-without its viewport token, which the viewport takes as `overscroll-none`, the DS option classes and
-`Check`) on the behaviors `timeList` primitive: its `list` and `option` parts (`usePart`, under DS's
+`lib/TimeDropdown.tsx` (the DS `TemporalCore/TimeDropdown` look: `dropdownMenuClassNames`, a
+`scroll-fade` list with no tab stop, the DS option classes and `Check`; kept mounted through its
+`motion-popup` exit by `usePresence`) on the behaviors `timeList` primitive: its `list` and `option` parts (`usePart`, under DS's
 `time-dropdown` / `time-dropdown-option` slots), its control bound to the `div.relative` by a ref
 (`bindControl`: that div must keep no `data-slot`), and `anchorAttrs` on the focused segment.
 `lib/useTimeDropdown.ts` keeps only DS's own keys and `pickedValue`; the range twin reuses it

@@ -2,7 +2,7 @@
 import type { FC } from 'react';
 
 import { describe, expect, it, rs } from '@rstest/core';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import * as Ds from '../../../../components/Table/EditableCell';
@@ -180,6 +180,10 @@ describe('Look parity with components/Table/EditableCell', () => {
   it('an open select cell looks the same, its popup aside', async () => {
     const prepare = async () => {
       await userEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+      // Ark highlights the picked option as it opens, the lab a frame later (as Ark does).
+      await waitFor(() =>
+        expect(screen.getByRole('option', { selected: true })).toHaveAttribute('data-highlighted'),
+      );
     };
     expect(
       await lookParity(

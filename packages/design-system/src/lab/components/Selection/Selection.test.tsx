@@ -42,7 +42,7 @@ describe('Selection on createKeySelection', () => {
     const same: [
       Equals<Lab.SelectionItemProps, Ds.SelectionItemProps>,
       Equals<Lab.SelectionAllProps, Ds.SelectionAllProps>,
-      Equals<Lab.SelectionBulkBarProps, Ds.SelectionBulkBarProps>,
+      Equals<Lab.SelectionActionBarProps, Ds.SelectionActionBarProps>,
     ] = [true, true, true];
     expect(same).toEqual([true, true, true]);
   });
@@ -90,6 +90,7 @@ describe('Selection look parity', () => {
         'checkbox-control',
         'checkbox-indicator',
         'checkbox-input',
+        'checkmark',
         'button',
         'selection-all',
       ],

@@ -1,5 +1,5 @@
 // The DS CodeSnippet's exports. Twinned (Ark parts swapped for lab ones): the root (its fullscreen
-// frame on the kernel layers), content (lab ScrollArea), tabs (lab Tabs), the copy / wrap /
+// frame on the kernel layers), tabs (lab Tabs), the copy / wrap /
 // fullscreen buttons (lab Button, ToggleButton, Copyable, Tooltip) and InlineCodeSnippet. The rest
 // is the DS files, re-exported: they hold no Ark (adapters, contexts, hooks, header, title,
 // actions, code, line numbers, the show-more button on the DS Button, fold helpers).

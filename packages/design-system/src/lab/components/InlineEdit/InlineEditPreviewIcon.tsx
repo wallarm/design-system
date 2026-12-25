@@ -46,7 +46,10 @@ export const InlineEditPreviewIcon: FC<InlineEditPreviewIconProps> = ({ ref, chi
         data-slot='inline-edit-preview-icon'
         className='inline-flex items-center'
       >
-        <Check size='md' className='text-icon-success' />
+        <Check
+          size='md'
+          className='text-icon-success transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0'
+        />
       </span>
     );
   }

@@ -347,10 +347,14 @@ const arkStories = Object.keys(ArkStories)
 // The input is the radio in both; Ark's carries no data-scope/data-part, the lab's a data-slot.
 // RadioDescription renders its own `data-scope="radio"`, so Ark's description reads as
 // `radio-description`; it is the lab's `radio-group-description` (Ark's item classes select it
-// as `[data-part=description]`, read in the `radio-group` scope).
+// as `[data-part=description]`, read in the `radio-group` scope). The circle is DS's
+// `radio-indicator` slot under Ark, the kernel's `radio-group-item-control` slot in the lab.
 const PARITY = {
   ignoreSlots: ['radio-group-item-input'],
-  aliases: { 'radio-description': 'radio-group-description' },
+  aliases: {
+    'radio-description': 'radio-group-description',
+    'radio-group-item-control': 'radio-indicator',
+  },
 };
 
 // lookParity sees slotted elements only; the dot icon and the tooltip trigger have no data-slot,
@@ -682,11 +686,11 @@ describe('Behavior', () => {
     expect(checkedValues()).toEqual([]);
     await userEvent.click(radio('y'));
     expect(checkedValues()).toEqual(['y']);
-    // The indicator draws the dot from the state.
-    const dots = ['x', 'y'].map(item =>
-      Boolean(screen.getByTestId(`item-${item}--indicator`).querySelector('svg')),
+    // The dot stays mounted; the indicator's state shows it.
+    const states = ['x', 'y'].map(item =>
+      screen.getByTestId(`item-${item}--indicator`).getAttribute('data-state'),
     );
-    expect(dots).toEqual([false, true]);
+    expect(states).toEqual(['unchecked', 'checked']);
   });
 
   it('disabled on the group disables every radio', () => {

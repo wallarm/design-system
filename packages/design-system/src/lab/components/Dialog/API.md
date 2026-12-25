@@ -47,8 +47,8 @@ interface DialogProps extends TestableProps {
 
 Parts (each exports `<Part>Props`): `DialogTrigger` (button props, `asChild`, `value?: string`;
 no `id`, the root `id` seeds it), `DialogContent` (div props, `ref`, `asChild`, no `id`),
-`DialogHeader`, `DialogTitle` (`h2`, no `id`), `DialogDescription` (no `id`), `DialogBody` (`ref`
-on the scroll viewport; `className` and rest on the area root), `DialogFooter`,
+`DialogHeader`, `DialogTitle` (`h2`, no `id`), `DialogDescription` (no `id`), `DialogBody` (`ref`,
+`className` and rest on the native scroller), `DialogFooter`,
 `DialogFooterControls` (`placement`), `DialogClose` (`asChild`, `value?: string`,
 `action?: (event, details) => unknown`). The inner parts
 are the panel core parts re-exported (DS precedent: its Dialog parts are the Drawer ones), so their
@@ -63,7 +63,7 @@ are the panel core parts re-exported (DS precedent: its Dialog parts are the Dra
 | positioner | `dialog-positioner` (new) | `--positioner` (new) |
 | content | `dialog-content` (new) | `--content` (a consumer one wins, O1) |
 | header / title / description | `drawer-header` / `drawer-title` / `drawer-description` | `--header` / `--title` / `--description` |
-| body | `drawer-body` > `scroll-area-viewport` > `drawer-scroll-area-content` | `--body` (its parts `--body--viewport`, …) |
+| body | `drawer-body` (the native scroller) > `drawer-scroll-area-content` | `--body` |
 | footer / footer controls | `drawer-footer` / `drawer-footer-controls` (new) | `--footer` / `--footer-controls` |
 | close | `drawer-close` | `--close` (default and `asChild`, O5) |
 

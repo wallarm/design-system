@@ -7,7 +7,7 @@ describe('dsScenarios', () => {
   it('reads the titles of the DS e2e tests', () => {
     expect(dsScenarios('Popover')).toContain('Should close popover via Escape key');
     expect(dsScenarios('Radio')).not.toEqual([]);
-    expect(dsScenarios('Toolbar')).toEqual([]);
+    expect(dsScenarios('Listbox')).toEqual([]);
   });
 
   it('leaves out the visual tests', () => {

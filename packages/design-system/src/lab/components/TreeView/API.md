@@ -20,7 +20,7 @@ The `data-slot` values stay `tree-view-*`: look parity pairs them with today's T
 | ↳ toggle (internal) | `button` `tabIndex=-1`, `aria-label` Expand / Collapse | `tree-view-toggle` | `{tree}--toggle` |
 | ↳ group (internal) | `div` `role="group"`, the collapsing subtree (`inert` while closed) | `tree-view-group` | `{tree}--group` |
 | ↳ spacer (internal) | `span` `aria-hidden`, a leaf's place for the toggle | `tree-view-toggle-spacer` | `{tree}--toggle-spacer` (new) |
-| `TreeViewCheckbox` | `div` `role="checkbox"` (a tab stop, `aria-checked`), drawn like the Checkbox root around a `Checkmark` (`tree-view-checkbox-indicator`) | `tree-view-checkbox` | `{id}` or `{tree}--checkbox` |
+| `TreeViewCheckbox` | `div` `role="checkbox"` (a tab stop, `aria-checked`), drawn like the Checkbox root around a `Checkmark` (`checkmark`) | `tree-view-checkbox` | `{id}` or `{tree}--checkbox` |
 
 Rails (`tree-view-rail`), the indented content (`tree-view-left`) and the empty state
 (`tree-view-empty`, "No results") are drawn as today.

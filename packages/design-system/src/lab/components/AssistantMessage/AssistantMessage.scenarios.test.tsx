@@ -2,7 +2,7 @@
 // the same titles (R364). jsdom has no pixels: the visual ones check what the screenshot shows (the
 // parts, their state and the classes that draw it); `lab:a11y` checks the look. The hover and focus
 // reveal of the actions is read off the classes that drive it (the DS MessageActions classes).
-import { describe, expect, it } from '@rstest/core';
+import { describe, expect, it, onTestFinished, rs } from '@rstest/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -169,6 +169,13 @@ describe('Accessibility', () => {
   });
 
   it('Should reveal the actions via keyboard focus', async () => {
+    // jsdom lays nothing out: the toolbar's roving tabindex skips zero-size buttons.
+    const width = rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    const height = rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+    onTestFinished(() => {
+      width.mockRestore();
+      height.mockRestore();
+    });
     renderStory(Stories.WithActionsOnHover);
     const actions = screen.getByTestId('hover-actions--actions');
     expect(actions).toHaveClass('opacity-0', 'focus-within:opacity-100');

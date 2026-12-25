@@ -94,8 +94,10 @@ describe('Accessibility', () => {
     renderStory(Stories.WithSearch);
     const trigger = byId('filter-dropdown-single--trigger');
     await userEvent.click(trigger);
-    await settle();
-    expect(within(byId('filter-dropdown-single--search')).getByRole('combobox')).toHaveFocus();
+    // Focus moves in once the opened popup is placed, a frame or more after the press.
+    await waitFor(() =>
+      expect(within(byId('filter-dropdown-single--search')).getByRole('combobox')).toHaveFocus(),
+    );
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(screen.queryByTestId('filter-dropdown-single--content')).toBeNull();
     expect(trigger).toHaveAccessibleName('Scope, Scope A');
@@ -110,9 +112,8 @@ describe('Accessibility', () => {
   it('Should focus the listbox, not the footer, on open with a multi value', async () => {
     renderStory(Stories.Multi);
     await userEvent.click(byId('filter-dropdown--trigger'));
-    await settle();
+    await waitFor(() => expect(byId('filter-dropdown--listbox')).toHaveFocus());
     expect(byId('filter-dropdown--footer-clear')).toBeInTheDocument();
-    expect(byId('filter-dropdown--listbox')).toHaveFocus();
   });
 
   it('Should be clearable via Enter key on the focused footer clear button', async () => {
@@ -138,9 +139,8 @@ describe('Accessibility', () => {
     renderStory(Stories.WithSearch);
     act(() => byId('filter-dropdown-single--trigger').focus());
     await userEvent.keyboard('{Enter}');
-    await settle();
     const search = within(byId('filter-dropdown-single--search')).getByRole('combobox');
-    expect(search).toHaveFocus();
+    await waitFor(() => expect(search).toHaveFocus());
     await userEvent.keyboard('Scope C');
     expect(search).toHaveValue('Scope C');
     await userEvent.keyboard('{Enter}');

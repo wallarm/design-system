@@ -48,7 +48,7 @@ interface IndicatorProps {
   level: string | null;
 }
 
-// The kernel's indicator: the ✓, shown only while the option is picked.
+// The kernel's indicator: the ✓, always rendered and faded in while the option is picked, as DS.
 const Indicator: FC<IndicatorProps> = slotProps =>
   usePart(
     select,
@@ -56,7 +56,8 @@ const Indicator: FC<IndicatorProps> = slotProps =>
     { ...slotProps },
     {
       'aria-hidden': true,
-      className: 'flex',
+      hidden: false,
+      className: 'flex transition-opacity duration-fade ease-out data-[state=unchecked]:opacity-0',
       children: <Check />,
     },
   );
@@ -293,7 +294,11 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
     ...props,
     'data-level': level.depth,
     'data-testid': testId,
-    className: cn(filterCascadePanelClassNames, className),
+    className: cn(
+      filterCascadePanelClassNames,
+      'transition-opacity duration-fade ease-out starting:opacity-0',
+      className,
+    ),
   };
   const rows = <ParentKey value={parent}>{body}</ParentKey>;
   // A deeper panel is the kernel's level group. The top one holds the search and the sections

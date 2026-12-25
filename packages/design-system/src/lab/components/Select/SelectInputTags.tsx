@@ -153,7 +153,9 @@ export const SelectInputClear: FC = () => {
 
   return (
     <SelectClearTrigger
-      className={cn('icon-md cursor-pointer text-icon-secondary')}
+      className={cn(
+        'icon-md cursor-pointer text-icon-secondary transition-[color,opacity] hover:not-disabled:text-icon-primary starting:opacity-0',
+      )}
       onClick={handleClear}
       asChild
     >

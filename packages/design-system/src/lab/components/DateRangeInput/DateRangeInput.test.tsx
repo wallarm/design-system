@@ -405,10 +405,11 @@ describe('Golden key scripts (recon §6 item 4)', () => {
 describe('Placeholder and Clear (recon §6 items 6, 7; spec States)', () => {
   const overlay = () => screen.queryByText('Select a date range');
 
-  it('empty: the Clear addon exists, invisible, its button disabled', () => {
+  it('empty: the Clear addon exists, faded out and inert, its button disabled', () => {
     render(<DateRangeInput data-testid='r' />);
     expect(clearButton()).toBeDisabled();
-    expect(clearButton().parentElement).toHaveClass('invisible');
+    expect(clearButton().parentElement).toHaveClass('opacity-0');
+    expect(clearButton().parentElement).toHaveAttribute('inert');
     expect(overlay()).not.toBeNull();
   });
 
@@ -420,7 +421,8 @@ describe('Placeholder and Clear (recon §6 items 6, 7; spec States)', () => {
     blur();
     expect(overlay()).toBeNull();
     expect(clearButton()).toBeEnabled();
-    expect(clearButton().parentElement).not.toHaveClass('invisible');
+    expect(clearButton().parentElement).not.toHaveClass('opacity-0');
+    expect(clearButton().parentElement).not.toHaveAttribute('inert');
     await userEvent.click(clearButton());
     blur();
     expect(overlay()).not.toBeNull();

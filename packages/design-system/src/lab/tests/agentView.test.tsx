@@ -8,7 +8,7 @@ import { renderStory } from '../testing/labStory';
 import { AGENT_VIEW_EXEMPTIONS } from './agentViewExemptions';
 
 // jsdom has no 2D canvas (getContext returns null), matchMedia or document.fonts; the
-// AnimatedBackground pixel engine (and UtilityPage on it) needs all three. Calls that do nothing,
+// AnimatedBackground pixel engine (and UtilityPage on it) needs all three, TableOfContents fonts. Calls that do nothing,
 // and reduced motion, so the engine draws one static frame.
 Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
   configurable: true,
@@ -30,7 +30,13 @@ window.matchMedia ??= (query: string): MediaQueryList => ({
 if (!('fonts' in document)) {
   Object.defineProperty(document, 'fonts', {
     configurable: true,
-    value: { load: () => Promise.resolve([]) },
+    // TableOfContents re-measures when the fonts are ready or done loading.
+    value: {
+      load: () => Promise.resolve([]),
+      ready: Promise.resolve(),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    },
   });
 }
 

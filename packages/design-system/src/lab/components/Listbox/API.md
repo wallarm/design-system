@@ -18,7 +18,7 @@ exports only.
 | `ListboxLabel` | `span`, the option's text | `listbox-item-text` | `{list}--option-text` |
 | `ListboxDescription` | `span`, a second line | `listbox-item-description` | `{list}--option-description` |
 | `ListboxHint` | `span`, right-side text (a count) | `listbox-item-hint` | `{id}` or `{list}--option-hint` |
-| `ListboxIndicator` | a placing `div` (test id) around the mark `div` (`aria-hidden`; `ref` and props): a check (single, `hidden` unless selected) or a `Checkmark` (multiple, always shown) | `listbox-item-indicator` (the mark) | `{list}--option-indicator` (on the wrapper, as today) |
+| `ListboxIndicator` | a placing `div` (test id) around the mark `div` (`aria-hidden`; `ref` and props): a check (single, always mounted, faded and scaled out with `data-state="unchecked"`) or a `Checkmark` (multiple, always shown) | `listbox-item-indicator` (the mark) | `{list}--option-indicator` (on the wrapper, as today) |
 | `ListboxGroup` | `div` `role="group"`, labelled by its label | `listbox-group` | `{id}` or `{list}--group` |
 | `ListboxGroupLabel` | `div` | `listbox-group-label` | `{id}` or `{list}--group-label` |
 | `ListboxSeparator` | `hr` `role="none"` (decorative; a listbox owns only options and groups) | `listbox-separator` | `{list}--separator` |

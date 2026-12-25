@@ -1,4 +1,4 @@
-import type { FC, RefObject } from 'react';
+import { type FC, type RefObject, useState } from 'react';
 
 import type {
   FieldGroup,
@@ -21,6 +21,7 @@ import { FilterInputFieldMenu } from './FilterInputFieldMenu';
 import { FilterInputOperatorMenu } from './FilterInputOperatorMenu';
 import type { ValueOption } from './FilterInputValueMenu';
 import { FilterInputValueMenu } from './FilterInputValueMenu';
+import { FilterInputMenuMotionContext } from './menuMotion';
 
 export interface FilterInputAutocompleteState {
   inputText: string;
@@ -61,9 +62,16 @@ export const FilterInputMenu: FC<FilterInputMenuProps> = ({
   fieldGroups,
   autocomplete,
 }) => {
+  // Preserve the last menu's payload when committing/discarding clears the builder.
+  // Its dropdown must remain mounted long enough for Presence to finish the final exit.
+  const [lastOpen, setLastOpen] = useState(autocomplete);
+  if (autocomplete.menuState !== 'closed' && lastOpen !== autocomplete) {
+    setLastOpen(autocomplete);
+  }
+  const displayed = autocomplete.menuState === 'closed' ? lastOpen : autocomplete;
+  const { menuState } = autocomplete;
   const {
     inputText,
-    menuState,
     selectedField,
     selectedOperator,
     menuPositioning,
@@ -84,7 +92,7 @@ export const FilterInputMenu: FC<FilterInputMenuProps> = ({
     segmentMenuFilterText,
     editingSegment,
     blurCommitRef,
-  } = autocomplete;
+  } = displayed;
 
   // Route filter text: segment input when editing, main input otherwise.
   const fieldFilterText =
@@ -166,8 +174,15 @@ export const FilterInputMenu: FC<FilterInputMenuProps> = ({
     !!liveSelectedField?.loadingOptions ||
     !!liveSelectedField?.emptyOptionsLabel;
 
+  const active: MenuState =
+    menuState === 'value' && !isDateField && !hasValueOptions ? 'closed' : menuState;
+  const [motion, setMotion] = useState({ active, handoff: false });
+  if (motion.active !== active) {
+    setMotion({ active, handoff: motion.active !== 'closed' && active !== 'closed' });
+  }
+
   return (
-    <>
+    <FilterInputMenuMotionContext.Provider value={motion}>
       <FilterInputFieldMenu
         fields={fields}
         fieldGroups={fieldGroups}
@@ -236,7 +251,7 @@ export const FilterInputMenu: FC<FilterInputMenuProps> = ({
             />
           )
         ))}
-    </>
+    </FilterInputMenuMotionContext.Provider>
   );
 };
 

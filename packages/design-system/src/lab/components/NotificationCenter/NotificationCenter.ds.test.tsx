@@ -3,7 +3,7 @@
 // second argument, and the focus return is awaited: the kernel gives it back a frame after the close,
 // as Ark, but the lab content can leave the page before that frame. The DS
 // `formatCompactRelativeTime` table runs on the lab formatter.
-import type { MouseEvent } from 'react';
+import { createRef, type MouseEvent } from 'react';
 
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -126,6 +126,32 @@ const renderInbox = ({
   );
 
 describe('NotificationCenterTrigger', () => {
+  it('updates the accessible count immediately and removes the badge after it becomes read', async () => {
+    const { rerender } = render(
+      <NotificationCenter>
+        <NotificationCenterTrigger count={3} />
+      </NotificationCenter>,
+    );
+    expect(screen.getByRole('button', { name: 'Notifications, 3 unread' })).toBeInTheDocument();
+    rerender(
+      <NotificationCenter>
+        <NotificationCenterTrigger count={0} />
+      </NotificationCenter>,
+    );
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('3')).not.toBeInTheDocument());
+    rerender(
+      <NotificationCenter>
+        <NotificationCenterTrigger count={7} />
+      </NotificationCenter>,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Notifications, 7 unread' })).toHaveTextContent(
+        '7',
+      ),
+    );
+  });
+
   it('names the bell with the unread count and shows the badge', () => {
     renderInbox({ count: 9 });
     const trigger = screen.getByTestId('nc--trigger');
@@ -200,6 +226,23 @@ describe('NotificationCenterItemTitle', () => {
 });
 
 describe('Analytics', () => {
+  it('forwards body attributes and ref to the native scroller', () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <NotificationCenter open data-testid='nc'>
+        <NotificationCenterContent>
+          <NotificationCenterBody ref={ref} data-analytics-id='NOTIFICATIONS'>
+            Body
+          </NotificationCenterBody>
+        </NotificationCenterContent>
+      </NotificationCenter>,
+    );
+    const body = screen.getByTestId('nc--body');
+    expect(ref.current).toBe(body);
+    expect(body).toHaveAttribute('data-analytics-id', 'NOTIFICATIONS');
+    expect(body).toHaveClass('overflow-y-auto', 'scroll-fade');
+    expect(body.querySelector('[data-scope=scroll-area]')).toBeNull();
+  });
   it('forwards data-analytics-* to the real interactive nodes', () => {
     renderInbox({ open: true });
     expect(screen.getByTestId('nc--trigger')).toHaveAttribute('data-analytics-id', 'inbox-open');

@@ -5,15 +5,14 @@ import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
 
-import { Badge } from '../../../components/Badge';
-import * as DSBulkBar from '../../../components/BulkBar';
 import {
-  BulkBarSummary,
-  BulkBarSummaryClear,
-  BulkBarSummaryCount,
-  BulkBarSummarySelectAll,
-  BulkBarSummarySeparator,
-} from '../../../components/BulkBar';
+  ActionBarClear,
+  ActionBarCount,
+  ActionBarSelectAll,
+  ActionBarSelection,
+  ActionBarSeparator,
+} from '../../../components/ActionBar';
+import { Badge } from '../../../components/Badge';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../../../components/Card';
 import { HStack, VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
@@ -32,7 +31,7 @@ import {
 import {
   Selection,
   SelectionAll,
-  SelectionBulkBar,
+  SelectionActionBar,
   SelectionItem,
   useSelectionContext,
 } from './index';
@@ -71,7 +70,7 @@ const meta = {
   subcomponents: {
     SelectionItem,
     SelectionAll,
-    SelectionBulkBar,
+    SelectionActionBar,
   },
   parameters: {
     layout: 'padded',
@@ -84,7 +83,7 @@ export default meta;
 const label = 'text-xs text-text-secondary mb-8';
 /**
  * The shape at its smallest: `Selection` around the collection, a `SelectionItem` per card,
- * and a `SelectionBulkBar` that stays out of the way until something is selected.
+ * and a `SelectionActionBar` that stays out of the way until something is selected.
  */
 export const Default: StoryFn<typeof meta> = () => {
   const [selected, setSelected] = useState<string[]>([]);
@@ -124,14 +123,14 @@ export const Default: StoryFn<typeof meta> = () => {
             ))}
           </VStack>
 
-          <SelectionBulkBar>
+          <SelectionActionBar>
             <Button variant='ghost' color='neutral-alt' onClick={() => onDuplicate(selected)}>
               <Copy /> Duplicate
             </Button>
             <Button color='brand' onClick={() => onDelete(selected)}>
               <Trash2 /> Delete
             </Button>
-          </SelectionBulkBar>
+          </SelectionActionBar>
         </Selection>
       </div>
       <div data-testid='ds' className='w-full'>
@@ -162,14 +161,14 @@ export const Default: StoryFn<typeof meta> = () => {
               </DS.SelectionItem>
             ))}
           </DS.VStack>
-          <DS.SelectionBulkBar>
+          <DS.SelectionActionBar>
             <DS.Button variant='ghost' color='neutral-alt' onClick={handleDsClick}>
               <Copy /> Duplicate
             </DS.Button>
             <DS.Button color='brand' onClick={handleDsClick2}>
               <Trash2 /> Delete
             </DS.Button>
-          </DS.SelectionBulkBar>
+          </DS.SelectionActionBar>
         </DS.Selection>
       </div>
     </div>
@@ -226,11 +225,11 @@ export const WithSelectAll: StoryFn<typeof meta> = () => {
             </VStack>
           </VStack>
 
-          <SelectionBulkBar>
+          <SelectionActionBar>
             <Button color='brand' onClick={() => onDelete(selected)}>
               <Trash2 /> Delete
             </Button>
-          </SelectionBulkBar>
+          </SelectionActionBar>
         </Selection>
       </div>
       <div data-testid='ds' className='w-full'>
@@ -269,11 +268,11 @@ export const WithSelectAll: StoryFn<typeof meta> = () => {
               ))}
             </DS.VStack>
           </DS.VStack>
-          <DS.SelectionBulkBar>
+          <DS.SelectionActionBar>
             <DS.Button color='brand' onClick={handleDsClick}>
               <Trash2 /> Delete
             </DS.Button>
-          </DS.SelectionBulkBar>
+          </DS.SelectionActionBar>
         </DS.Selection>
       </div>
     </div>
@@ -321,9 +320,9 @@ export const Grid: StoryFn<typeof meta> = () => {
             ))}
           </div>
 
-          <SelectionBulkBar>
+          <SelectionActionBar>
             <Button onClick={() => onInspect(selected)}>Inspect</Button>
-          </SelectionBulkBar>
+          </SelectionActionBar>
         </Selection>
       </div>
       <div data-testid='ds' className='w-full'>
@@ -354,9 +353,9 @@ export const Grid: StoryFn<typeof meta> = () => {
               </DS.SelectionItem>
             ))}
           </div>
-          <DS.SelectionBulkBar>
+          <DS.SelectionActionBar>
             <DS.Button onClick={handleDsClick}>Inspect</DS.Button>
-          </DS.SelectionBulkBar>
+          </DS.SelectionActionBar>
         </DS.Selection>
       </div>
     </div>
@@ -413,11 +412,11 @@ export const WithDisabled: StoryFn<typeof meta> = () => {
             </VStack>
           </VStack>
 
-          <SelectionBulkBar>
+          <SelectionActionBar>
             <Button color='brand' onClick={() => onDelete(selected)}>
               <Trash2 /> Delete
             </Button>
-          </SelectionBulkBar>
+          </SelectionActionBar>
         </Selection>
       </div>
       <div data-testid='ds' className='w-full'>
@@ -456,11 +455,11 @@ export const WithDisabled: StoryFn<typeof meta> = () => {
               ))}
             </DS.VStack>
           </DS.VStack>
-          <DS.SelectionBulkBar>
+          <DS.SelectionActionBar>
             <DS.Button color='brand' onClick={handleDsClick}>
               <Trash2 /> Delete
             </DS.Button>
-          </DS.SelectionBulkBar>
+          </DS.SelectionActionBar>
         </DS.Selection>
       </div>
     </div>
@@ -509,11 +508,11 @@ export const RangeSelection: StoryFn<typeof meta> = () => {
             ))}
           </VStack>
 
-          <SelectionBulkBar>
+          <SelectionActionBar>
             <Button color='brand' onClick={() => onConfirm(selected)}>
               Confirm
             </Button>
-          </SelectionBulkBar>
+          </SelectionActionBar>
         </Selection>
       </div>
       <div data-testid='ds' className='w-full'>
@@ -545,11 +544,11 @@ export const RangeSelection: StoryFn<typeof meta> = () => {
               </DS.SelectionItem>
             ))}
           </DS.VStack>
-          <DS.SelectionBulkBar>
+          <DS.SelectionActionBar>
             <DS.Button color='brand' onClick={handleDsClick}>
               Confirm
             </DS.Button>
-          </DS.SelectionBulkBar>
+          </DS.SelectionActionBar>
         </DS.Selection>
       </div>
     </div>
@@ -599,7 +598,7 @@ export const BulkActions: StoryFn<typeof meta> = () => {
             ))}
           </VStack>
 
-          <SelectionBulkBar>
+          <SelectionActionBar>
             <Button variant='ghost' color='neutral-alt' onClick={() => onMove(selected)}>
               <Folder /> Move
             </Button>
@@ -609,7 +608,7 @@ export const BulkActions: StoryFn<typeof meta> = () => {
             <Button color='brand' onClick={() => onDelete(selected)}>
               <Trash2 /> Delete
             </Button>
-          </SelectionBulkBar>
+          </SelectionActionBar>
         </Selection>
       </div>
       <div data-testid='ds' className='w-full'>
@@ -640,7 +639,7 @@ export const BulkActions: StoryFn<typeof meta> = () => {
               </DS.SelectionItem>
             ))}
           </DS.VStack>
-          <DS.SelectionBulkBar>
+          <DS.SelectionActionBar>
             <DS.Button variant='ghost' color='neutral-alt' onClick={handleDsClick}>
               <Folder /> Move
             </DS.Button>
@@ -650,7 +649,7 @@ export const BulkActions: StoryFn<typeof meta> = () => {
             <DS.Button color='brand' onClick={handleDsClick3}>
               <Trash2 /> Delete
             </DS.Button>
-          </DS.SelectionBulkBar>
+          </DS.SelectionActionBar>
         </DS.Selection>
       </div>
     </div>
@@ -727,11 +726,11 @@ export const EmptyAndPartial: StoryFn<typeof meta> = () => {
               )}
             </VStack>
 
-            <SelectionBulkBar>
+            <SelectionActionBar>
               <Button color='brand' onClick={() => onDelete(selected)}>
                 <Trash2 /> Delete
               </Button>
-            </SelectionBulkBar>
+            </SelectionActionBar>
           </Selection>
         </VStack>
       </div>
@@ -778,11 +777,11 @@ export const EmptyAndPartial: StoryFn<typeof meta> = () => {
                 ))
               )}
             </DS.VStack>
-            <DS.SelectionBulkBar>
+            <DS.SelectionActionBar>
               <DS.Button color='brand' onClick={handleDsClick3}>
                 <Trash2 /> Delete
               </DS.Button>
-            </DS.SelectionBulkBar>
+            </DS.SelectionActionBar>
           </DS.Selection>
         </DS.VStack>
       </div>
@@ -797,9 +796,9 @@ EmptyAndPartial.parameters = { docs: { story: { inline: false, height: '720px' }
  * No bar at all: the selection still works and the count is rendered from state, for a page
  * that acts on the selection somewhere else entirely.
  */
-export const WithoutBulkBar: StoryFn<typeof meta> = () => {
+export const WithoutActionBar: StoryFn<typeof meta> = () => {
   const [selected, setSelected] = useState<string[]>([]);
-  // DS: WithoutBulkBar (from components/Selection/Selection.stories.tsx)
+  // DS: WithoutActionBar (from components/Selection/Selection.stories.tsx)
   const [dsSelected, setDsSelected] = useState<string[]>([]);
 
   return (
@@ -879,33 +878,29 @@ export const WithoutBulkBar: StoryFn<typeof meta> = () => {
   );
 };
 
-// `partitionChildren` inside SelectionBulkBar matches `<BulkBarSummary>` by
+// `partitionChildren` inside SelectionActionBar matches `<ActionBarSelection>` by
 // React element type, so the summary must be a direct JSX child of
-// SelectionBulkBar — wrapper components are opaque and would force the
+// SelectionActionBar — wrapper components are opaque and would force the
 // default Selection-wired summary to render alongside.
 // Kept as components: they call `useSelectionContext`, which only works inside `Selection`.
 const CompoundToolbar = ({ onDeleteSelected }: { onDeleteSelected: (ids: string[]) => void }) => {
   const { selectedIds, isAllSelected, selectAll, clear } = useSelectionContext();
 
   return (
-    <SelectionBulkBar data-testid='selection-bulk-bar'>
-      <BulkBarSummary data-testid='bulk-summary'>
-        <BulkBarSummaryCount count={selectedIds.size} data-testid='bulk-count' />
+    <SelectionActionBar data-testid='selection-action-bar'>
+      <ActionBarSelection data-testid='bulk-summary'>
+        <ActionBarCount count={selectedIds.size} data-testid='bulk-count' />
         <HStack gap={6}>
-          <BulkBarSummarySelectAll
+          <ActionBarSelectAll
             data-testid='bulk-select-all'
             data-analytics-id='BULK_SELECT_ALL'
             onClick={selectAll}
             disabled={isAllSelected}
           />
-          <BulkBarSummarySeparator />
-          <BulkBarSummaryClear
-            data-testid='bulk-clear'
-            data-analytics-id='BULK_CLEAR'
-            onClick={clear}
-          />
+          <ActionBarSeparator />
+          <ActionBarClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' onClick={clear} />
         </HStack>
-      </BulkBarSummary>
+      </ActionBarSelection>
       <Button
         data-testid='bulk-delete'
         data-analytics-id='BULK_DELETE'
@@ -918,7 +913,7 @@ const CompoundToolbar = ({ onDeleteSelected }: { onDeleteSelected: (ids: string[
       >
         <Trash2 /> Delete
       </Button>
-    </SelectionBulkBar>
+    </SelectionActionBar>
   );
 };
 
@@ -926,24 +921,24 @@ const DsCompoundToolbar = ({ onDeleteSelected }: { onDeleteSelected: (ids: strin
   const { selectedIds, isAllSelected, selectAll, clear } = DS.useSelectionContext();
 
   return (
-    <DS.SelectionBulkBar placement='absolute' data-testid='selection-bulk-bar'>
-      <DSBulkBar.BulkBarSummary data-testid='bulk-summary'>
-        <DSBulkBar.BulkBarSummaryCount count={selectedIds.size} data-testid='bulk-count' />
+    <DS.SelectionActionBar placement='absolute' data-testid='selection-action-bar'>
+      <DS.ActionBarSelection data-testid='bulk-summary'>
+        <DS.ActionBarCount count={selectedIds.size} data-testid='bulk-count' />
         <DS.HStack gap={6}>
-          <DSBulkBar.BulkBarSummarySelectAll
+          <DS.ActionBarSelectAll
             data-testid='bulk-select-all'
             data-analytics-id='BULK_SELECT_ALL'
             onClick={selectAll}
             disabled={isAllSelected}
           />
-          <DSBulkBar.BulkBarSummarySeparator />
-          <DSBulkBar.BulkBarSummaryClear
+          <DS.ActionBarSeparator />
+          <DS.ActionBarClear
             data-testid='bulk-clear'
             data-analytics-id='BULK_CLEAR'
             onClick={clear}
           />
         </DS.HStack>
-      </DSBulkBar.BulkBarSummary>
+      </DS.ActionBarSelection>
       <DS.Button
         data-testid='bulk-delete'
         data-analytics-id='BULK_DELETE'
@@ -956,7 +951,7 @@ const DsCompoundToolbar = ({ onDeleteSelected }: { onDeleteSelected: (ids: strin
       >
         <Trash2 /> Delete
       </DS.Button>
-    </DS.SelectionBulkBar>
+    </DS.SelectionActionBar>
   );
 };
 
@@ -964,7 +959,7 @@ const DsCompoundToolbar = ({ onDeleteSelected }: { onDeleteSelected: (ids: strin
  * Composing the summary — count, select-all, clear — instead of taking the default. It has
  * to be a direct child of the bar; a wrapper component hides it and the default appears too.
  */
-export const CompoundBulkBar: StoryFn<typeof meta> = () => {
+export const CompoundActionBar: StoryFn<typeof meta> = () => {
   const [items, setItems] = useState<Cluster[]>(clusters);
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -974,7 +969,7 @@ export const CompoundBulkBar: StoryFn<typeof meta> = () => {
     setItems(prev => prev.filter(c => !ids.includes(c.id)));
     setSelected([]);
   };
-  // DS: CompoundBulkBar (from components/Selection/Selection.stories.tsx)
+  // DS: CompoundActionBar (from components/Selection/Selection.stories.tsx)
   const [dsItems, setDsItems] = useState<Cluster[]>(clusters);
   const [dsSelected, setDsSelected] = useState<string[]>([]);
   const dsDeleteSelected = (ids: string[]) => {
@@ -1116,7 +1111,7 @@ export const InsideDrawer: StoryFn<typeof meta> = () => {
                 </VStack>
               </DrawerBody>
 
-              <SelectionBulkBar placement='absolute'>
+              <SelectionActionBar placement='absolute'>
                 <Button
                   variant='secondary'
                   color='neutral-alt'
@@ -1141,7 +1136,7 @@ export const InsideDrawer: StoryFn<typeof meta> = () => {
                 >
                   <Trash2 /> Delete
                 </Button>
-              </SelectionBulkBar>
+              </SelectionActionBar>
             </Selection>
           </DrawerContent>
         </Drawer>
@@ -1195,7 +1190,7 @@ export const InsideDrawer: StoryFn<typeof meta> = () => {
                   </DS.VStack>
                 </DS.VStack>
               </DS.DrawerBody>
-              <DS.SelectionBulkBar placement='absolute'>
+              <DS.SelectionActionBar placement='absolute'>
                 <DS.Button
                   variant='secondary'
                   color='neutral-alt'
@@ -1220,7 +1215,7 @@ export const InsideDrawer: StoryFn<typeof meta> = () => {
                 >
                   <Trash2 /> Delete
                 </DS.Button>
-              </DS.SelectionBulkBar>
+              </DS.SelectionActionBar>
             </DS.Selection>
           </DS.DrawerContent>
         </DS.Drawer>

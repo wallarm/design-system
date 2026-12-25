@@ -93,7 +93,6 @@ const label = 'text-xs text-text-secondary mb-8';
 // The DS stories' ContentPlaceholder, as classes (no wrapper component).
 const fill = 'w-full rounded-12 bg-bg-surface-5 flex-1 min-h-0';
 const placeholder = 'w-full rounded-12 bg-bg-surface-5 h-[200px]';
-const placeholder100 = 'w-full rounded-12 bg-bg-surface-5 h-[100px]';
 const placeholder150 = 'w-full rounded-12 bg-bg-surface-5 h-[150px]';
 const placeholder300 = 'w-full rounded-12 bg-bg-surface-5 h-[300px]';
 const placeholder1600 = 'w-full rounded-12 bg-bg-surface-5 h-[1600px]';
@@ -984,9 +983,13 @@ export const Scrollable: Story = () => (
             <DrawerTitle>Scrollable Content</DrawerTitle>
           </DrawerHeader>
           <DrawerBody>
-            <div className='flex flex-col gap-16 py-12'>
+            <div className='flex flex-col gap-16 py-12 text-sm text-text-primary'>
               {TWENTY.map(i => (
-                <div key={i} className={placeholder100} />
+                <p key={i}>
+                  Rule {i + 1} blocks requests that match the signature on the listed endpoints. It
+                  applies to every environment of the application and takes effect after the next
+                  node synchronization.
+                </p>
               ))}
             </div>
           </DrawerBody>
@@ -1006,7 +1009,7 @@ export const Scrollable: Story = () => (
     {/* DS: Scrollable (from components/Drawer/Drawer.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DS.Drawer>
+      <DS.Drawer data-testid='scrollable-drawer'>
         <DS.DrawerTrigger asChild>
           <DS.Button variant='outline' color='neutral'>
             Open Drawer with Scroll
@@ -1017,9 +1020,13 @@ export const Scrollable: Story = () => (
             <DS.DrawerTitle>Scrollable Content</DS.DrawerTitle>
           </DS.DrawerHeader>
           <DS.DrawerBody>
-            <div className='flex flex-col gap-16 py-12'>
+            <div className='flex flex-col gap-16 py-12 text-sm text-text-primary'>
               {Array.from({ length: 20 }).map((_, i) => (
-                <ContentPlaceholder key={i} height={100} />
+                <p key={i}>
+                  Rule {i + 1} blocks requests that match the signature on the listed endpoints. It
+                  applies to every environment of the application and takes effect after the next
+                  node synchronization.
+                </p>
               ))}
             </div>
           </DS.DrawerBody>

@@ -11,7 +11,6 @@ import {
 } from '../../../components/Tabs';
 import { Settings } from '../../../icons';
 import { lookParity } from '../../testing/lookParity';
-import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import { Button } from '../Button';
 import { TabsContent, TabsTrigger } from '../Tabs';
 import * as LabIndex from './index';
@@ -112,22 +111,18 @@ const empty = ({ I }: Kit) => (
   </I.NotificationCenter>
 );
 
-const scroll = scrollAreaParity();
 const base = {
-  ...scroll,
   // The kernel parts own their data-slot: the bell and header actions are the lab Button's
-  // (`button`, as the lab ChatTrigger), the content and title the lab Popover's, the body the lab
-  // ScrollArea root's. No DS class reads the NotificationCenter slots.
+  // (`button`, as the lab ChatTrigger), the content and title the lab Popover's. No DS class reads
+  // the NotificationCenter slots.
   aliases: {
     'notification-center-trigger': 'button',
     'notification-center-header-action': 'button',
     'notification-center-content': 'popover-content',
     'notification-center-title': 'popover-title',
-    'notification-center-body': 'scroll-area',
   },
   ignoreAttrs: { button: ['data-disabled', 'aria-disabled'] },
   labOnlyClasses: {
-    ...scroll.labOnlyClasses,
     button: (el: Element) =>
       [...el.classList].filter(token => /^(aria|data)-disabled:/.test(token)).join(' '),
   },
@@ -185,7 +180,7 @@ describe('Public API', () => {
   });
 });
 
-describe('On the lab Popover, Tabs and ScrollArea', () => {
+describe('On the lab Popover and Tabs', () => {
   it('names the dialog by the title through the kernel id', () => {
     render(inbox(LAB));
     const title = screen.getByTestId('nc--title');
@@ -211,17 +206,12 @@ describe('On the lab Popover, Tabs and ScrollArea', () => {
     );
   });
 
-  it('the panel and viewport classes select real nodes (data-slot, not Ark data-part)', () => {
+  it('the panel class selects real nodes (data-slot, not Ark data-part)', () => {
     render(inbox(LAB));
     const tabs = screen.getByTestId('nc--tabs');
     const panel = screen.getByTestId('nc--tabs--content');
     expect(panel.parentElement).toBe(tabs);
     expect(panel).toHaveAttribute('data-slot', 'tabs-content');
     expect(tabs.className).toContain('[&>[data-slot=tabs-content]]:flex-1');
-    const body = screen.getByTestId('nc--body');
-    // oxlint-disable-next-line wds/no-data-slot-locator -- the slot selector the class uses is the subject
-    const viewport = body.querySelector(':scope > [data-slot=scroll-area-viewport]');
-    expect(viewport).not.toBeNull();
-    expect(body.className).toContain('[&>[data-slot=scroll-area-viewport]]:flex-1');
   });
 });

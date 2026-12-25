@@ -12,11 +12,6 @@ import { MenuContent, MenuPositioner, Portal } from '@wallarm-org/behaviors/reac
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';
-import { ScrollAreaContent } from '../ScrollArea/ScrollAreaContent';
-import { ScrollAreaCorner } from '../ScrollArea/ScrollAreaCorner';
-import { ScrollAreaRoot } from '../ScrollArea/ScrollAreaRoot';
-import { ScrollAreaScrollbar } from '../ScrollArea/ScrollAreaScrollbar';
-import { ScrollAreaViewport } from '../ScrollArea/ScrollAreaViewport';
 import { contentClassNames } from './classes';
 import { DropdownMenuFooter } from './DropdownMenuFooter';
 import { DropdownMenuInput } from './DropdownMenuInput';
@@ -28,7 +23,7 @@ export interface DropdownMenuContentProps extends Omit<HTMLAttributes<HTMLDivEle
   'data-slot'?: string;
 }
 
-// The search input renders ABOVE the scroll area (pinned, unclipped), and the footer below it.
+// The search input renders ABOVE the list (pinned, unclipped), and the footer below it.
 // The input matches by identity OR by a `dropdownMenuSlot: 'input'` tag, as in the DS, so a
 // wrapper that re-exports it (e.g. TableSettingsMenuSearch) is lifted out too.
 const isInputChild = (child: ReactNode): boolean => {
@@ -52,13 +47,15 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
   ...props
 }) => {
   const testId = useTestId('content');
+  const listTestId = useTestId('list');
   const container = usePortalContainer();
   if (container === undefined) return null;
   const childArray = Children.toArray(children);
 
   return (
     <Portal container={container}>
-      <MenuPositioner>
+      {/* The positioner holds the viewport cap, so a `max-h-*` on the content can only lower it. */}
+      <MenuPositioner className='flex max-h-(--available-height) flex-col'>
         <MenuContent
           ref={ref}
           dataSlot={dataSlot}
@@ -72,19 +69,19 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
           {...props}
         >
           {childArray.filter(isInputChild)}
-          {/* components/DropdownMenu/DropdownMenuContent.tsx; its inline `position: static` as a
-              class. An active-descendant menu: the viewport is never a tab stop. */}
-          <ScrollAreaRoot tabStop={false} className='static flex min-h-0 flex-col'>
-            {/* dropdownMenuClassNames' `[&_[data-part=viewport]]:overscroll-none`, on the viewport. */}
-            <ScrollAreaViewport data-no-autofocus='' className='overscroll-none'>
-              {/* !min-w-0 overrides the content's fit-content min-width */}
-              <ScrollAreaContent className='flex !min-w-0 flex-col gap-1'>
-                {childArray.filter(child => !isInputChild(child) && !isFooterChild(child))}
-              </ScrollAreaContent>
-            </ScrollAreaViewport>
-            <ScrollAreaScrollbar />
-            <ScrollAreaCorner />
-          </ScrollAreaRoot>
+          {/* components/DropdownMenu/DropdownMenuContent.tsx: the list owns scrolling and bleeds
+              through the popup's padding, so the fade runs to the frame. */}
+          <div
+            data-slot='dropdown-menu-list'
+            data-testid={listTestId}
+            tabIndex={-1}
+            className={cn(
+              '-mx-8 px-8 first:-mt-8 first:pt-8 last:-mb-8 last:pb-8',
+              'scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-none *:shrink-0 has-[[data-slot=dropdown-menu-label][data-sticky]]:scroll-fade-t-0',
+            )}
+          >
+            {childArray.filter(child => !isInputChild(child) && !isFooterChild(child))}
+          </div>
           {childArray.filter(isFooterChild)}
         </MenuContent>
       </MenuPositioner>

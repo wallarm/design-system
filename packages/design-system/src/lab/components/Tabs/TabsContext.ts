@@ -1,16 +1,14 @@
-import { createContext, type RefObject, useContext } from 'react';
+import { createContext, useContext } from 'react';
 
 import type { TabsSize, TabsVariant } from '../../../components/Tabs/types';
 
 export interface TabsContextValue {
-  scrollRef: RefObject<HTMLDivElement | null>;
   size: TabsSize;
   variant: TabsVariant;
   disabled: boolean;
 }
 
 export const TabsContext = createContext<TabsContextValue>({
-  scrollRef: { current: null },
   size: 'medium',
   variant: 'default',
   disabled: false,

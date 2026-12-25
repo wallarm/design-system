@@ -1,14 +1,13 @@
 // The lab FilterDropdown against DS components/FilterDropdown: look parity on the DS stories (closed
 // and open), and the DS behavior on the kernel's sentinel («All») and alias ("Selected") rows.
 import { describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import * as DsStories from '../../../components/FilterDropdown/FilterDropdown.stories';
 import { defined, query } from '../../testing/dom';
 import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import { createListCollection } from '../Select/collection';
 import * as LabStories from './FilterDropdown.stories';
 import {
@@ -27,8 +26,6 @@ import {
 const Ds: object = DsStories;
 const Lab: object = LabStories;
 
-// As the lab Select's parity: the list is the scroll area root and keeps Ark's `select-list` slot.
-const scrollArea = scrollAreaParity({ scope: 'select', root: 'select-list' });
 const PARITY = {
   // The tooltip trigger is DS's own span (OverflowTooltip's precedent).
   // `select-listbox`: the kernel's List, the listbox inside the popup (select-api #9).
@@ -42,11 +39,8 @@ const PARITY = {
     'filter-dropdown-group': 'select-item-group',
     'filter-dropdown-group-label': 'select-item-group-label',
   },
-  classAliases: scrollArea.classAliases,
-  labOnlyClasses: scrollArea.labOnlyClasses,
   // The kernel's item parts carry their option's highlight; Zag's indicator doesn't.
   ignoreAttrs: {
-    'scroll-area-corner': ['data-state'],
     'select-item-indicator': ['data-highlighted'],
   },
 };
@@ -214,7 +208,8 @@ describe('Behavior on the kernel rows', () => {
     );
     await userEvent.click(trigger());
     const search = screen.getByRole('combobox', { name: 'Search Scope' });
-    expect(search).toHaveFocus();
+    // The kernel moves the initial focus a frame after opening, as Ark does.
+    await waitFor(() => expect(search).toHaveFocus());
     expect(search).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
     await userEvent.keyboard('Scope B');
     expect(screen.queryByTestId('fd--selected')).toBeNull();

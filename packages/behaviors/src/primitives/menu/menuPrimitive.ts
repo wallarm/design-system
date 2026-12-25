@@ -1364,13 +1364,15 @@ export const menu = definePrimitive({
     },
     // Ark's: `hidden` while its item is unchecked; its item's highlight and disabled state too.
     'item-indicator': {
-      props: slotProps<{ checked: boolean; item: string; disabled?: boolean }>({
+      // A consumer `hidden={false}` keeps an unchecked indicator mounted (to animate it out), as Ark.
+      props: slotProps<{ checked: boolean; item: string; disabled?: boolean; hidden?: boolean }>({
         checked: true,
         item: true,
         disabled: true,
+        hidden: true,
       }),
       attrs: (state, { props }) => ({
-        hidden: !props.checked,
+        hidden: props.hidden ?? !props.checked,
         'data-state': props.checked ? 'checked' : 'unchecked',
         'data-highlighted': present(state.highlighted === props.item),
         'data-disabled': present(props.disabled),

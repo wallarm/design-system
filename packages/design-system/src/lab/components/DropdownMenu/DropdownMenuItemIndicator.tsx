@@ -7,12 +7,17 @@ import { useTestId } from '../../../utils/testId';
 
 export type DropdownMenuItemIndicatorProps = PropsWithChildren;
 
-/** Shown only while its checkbox or radio item is checked. */
+/** Stays mounted; `data-state` fades and scales it out while its item is unchecked. */
 export const DropdownMenuItemIndicator: FC<DropdownMenuItemIndicatorProps> = ({ children }) => {
   const testId = useTestId('item-indicator');
 
   return (
-    <MenuItemIndicator data-testid={testId} className={dropdownMenuItemIndicatorClassName}>
+    <MenuItemIndicator
+      data-testid={testId}
+      className={dropdownMenuItemIndicatorClassName}
+      hidden={false}
+      aria-hidden='true'
+    >
       {children}
     </MenuItemIndicator>
   );

@@ -26,7 +26,6 @@ behavior 1:1; it stays a backlog row behind the same tests).
 | DropdownMenu (field, operator, value, nested value + submenu, connector chip, date) | lab `DropdownMenu`; DS `onRequestDismiss={keepOpenOnMenuHandoff}` → `onOpenChange` veto (`lib/dom.ts` `vetoMenuHandoff`); DS `positioning.getAnchorRect` → the kernel menu `anchor` (a virtual rect, read on every compute; `lib/dom.ts` `toKernelPositioning`); `onHighlightChange(value)` and a `null` controlled-empty highlight (DS `''`) |
 | Field-menu description popover (`ArkUiPopover.Root`) | kernel `PopoverRoot` + lab `PopoverContent`: `initialFocus='none'`, no Escape or outside close, a virtual `anchor` (K2) |
 | Tooltip (chip attribute description, Expand / Collapse) | lab `Tooltip` |
-| ScrollArea (expanded field) | lab `ScrollArea` |
 | Errors `AlertTitle` (Ark OverflowTooltip) | a local title: DS `Text` in the lab `OverflowTooltip`; DS `Alert`, `AlertContent`, `AlertIcon` |
 | Date value menu (Ark DatePicker, `parseDate`) | lab menu below (lab `Calendar`) |
 | `CheckboxCheckedState` (Ark type) | lab `Checkbox`'s |

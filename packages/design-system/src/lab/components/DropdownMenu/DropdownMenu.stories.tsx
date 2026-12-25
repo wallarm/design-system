@@ -34,7 +34,7 @@ const DESCRIPTION = [
   'The lab DropdownMenu (behaviors `menu` primitive) above, the DS `DropdownMenu` story below, with the same content.',
   'Look and behavior are meant to be the same: the same layout, arrows and typeahead move the highlight, Enter or a click selects, a submenu opens from its trigger item (a pointer path across a sibling on the way keeps it open), and the open and close animations play in full. Checkbox and radio items keep the menu open.',
   'Ark bugs not copied: Escape in a submenu closes the whole chain in Ark, the lab closes one level; after a pointer select Ark leaves focus on the page body, the lab returns it to the trigger; in a `DropdownMenuInput` Ark swallows Space, ArrowLeft/Right, Home and End (a space cannot be typed), the lab leaves them to the input; typeahead never reaches a checkbox item given no `value` in Ark (it matches the generated id, so `WithCheckboxItems` cannot type to Italic), the lab matches the item’s text.',
-  'Gaps: no modality is built (Ark’s menu was measured not modal, so nothing is lost); the scroll area (see `WithFooter`) has no thumb drag and no track press (see API.md); `ids` and `onRequestDismiss` are dropped.',
+  'Gaps: no modality is built (Ark’s menu was measured not modal, so nothing is lost); `ids` and `onRequestDismiss` are dropped.',
   'API differences: `onOpenChange(open, details)` can veto with `details.cancel()`, `defaultOpen` is new, `onValueChange(value, details)` on the radio group, `positioning` is a DS type. A lab menu does not nest with Ark overlays.',
   '`NestedLayers` has no DS half: it puts a lab `Tooltip` on an item and opens a submenu two levels deep, which needs the lab layer stack end to end (a lab tooltip would not nest in an Ark menu).',
 ].join(' ');
@@ -72,6 +72,51 @@ export default meta;
 type Story = StoryFn<typeof meta>;
 
 const label = 'text-xs text-text-secondary mb-8';
+
+/** A bounded list keeps keyboard-highlighted commands clear of the edge fade. */
+export const Scrollable: Story = () => (
+  <DS.VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <DropdownMenu data-testid='scrollable-menu'>
+        <DropdownMenuTrigger asChild>
+          <Button>Open long menu</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className='max-h-240'>
+          {Array.from({ length: 30 }, (_, index) => (
+            <DropdownMenuItem
+              key={index}
+              value={`command-${index}`}
+              data-testid={`command-${index}`}
+            >
+              Command {index + 1}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+    {/* DS: Scrollable (from components/DropdownMenu/DropdownMenu.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.DropdownMenu data-testid='scrollable-menu'>
+        <DS.DropdownMenuTrigger asChild>
+          <DS.Button>Open long menu</DS.Button>
+        </DS.DropdownMenuTrigger>
+        <DS.DropdownMenuContent className='max-h-240'>
+          {Array.from({ length: 30 }, (_, index) => (
+            <DS.DropdownMenuItem
+              key={index}
+              value={`command-${index}`}
+              data-testid={`command-${index}`}
+            >
+              Command {index + 1}
+            </DS.DropdownMenuItem>
+          ))}
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
+    </div>
+  </DS.VStack>
+);
 
 /**
  * The smallest composition — `DropdownMenuTrigger` with `asChild`, so your own `Button`

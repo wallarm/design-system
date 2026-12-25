@@ -60,7 +60,7 @@ describe('the clear button', () => {
     render(<SearchInput data-testid='search' />);
     expect(clear()).toHaveAttribute('aria-hidden', 'true');
     expect(clear()).toBeDisabled();
-    expect(clear().className).toContain('invisible');
+    expect(clear().className).toContain('opacity-0');
     await userEvent.type(input(), 'a');
     expect(clear()).not.toBeDisabled();
     expect(clear()).toHaveAttribute('tabindex', '-1');

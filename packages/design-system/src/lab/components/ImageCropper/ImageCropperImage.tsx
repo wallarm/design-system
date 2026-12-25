@@ -1,6 +1,9 @@
 import type { FC, ImgHTMLAttributes, Ref } from 'react';
 
-import { ImageCropperImage as KernelImage } from '@wallarm-org/behaviors/react';
+import {
+  ImageCropperImage as KernelImage,
+  useImageCropperState,
+} from '@wallarm-org/behaviors/react';
 
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -18,14 +21,19 @@ export const ImageCropperImage: FC<ImageCropperImageProps> = ({
   ...props
 }) => {
   const testId = useTestId('image', testIdProp);
+  // The kernel's `data-state`: a src the state does not belong to yet is still loading.
+  const loaded = useImageCropperState(
+    state => state.status === 'loaded' && state.src === (props.src ?? ''),
+  );
   return (
     <KernelImage
       {...props}
       ref={ref}
       alt={alt}
       data-testid={testId}
+      inert={!loaded}
       className={cn(
-        'block size-full select-none data-[state=error]:invisible data-[state=loading]:invisible',
+        'block size-full transition-opacity duration-fade select-none data-[state=error]:pointer-events-none data-[state=error]:opacity-0 data-[state=loading]:pointer-events-none data-[state=loading]:opacity-0 motion-reduce:transition-none',
         className,
       )}
     />

@@ -15,8 +15,9 @@ No Ark/Zag type or import; flat named exports only.
 | `TabsButton` | `button` | — | — | `{id}--button` |
 | `TabsLineActions` | `div` | — | — | `{id}--line-actions` |
 
-`TabsList` also renders the scroll buttons and the selection underline (`data-slot='tabs-indicator'`,
-internal, not exported) exactly as today.
+`TabsList` also renders DS's `Scroller` (`{id}--list-previous`, `{id}--list-viewport`, `{id}--list-next`)
+and the selection underline (`data-slot='tabs-indicator'`, `{id}--list-indicator`, internal, not
+exported) exactly as components/Tabs.
 
 ## Props
 

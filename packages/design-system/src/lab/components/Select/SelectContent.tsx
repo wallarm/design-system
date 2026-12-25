@@ -10,15 +10,9 @@ import {
 import type { PathNode } from '@wallarm-org/behaviors';
 import { useMergedRef, useSelectState } from '@wallarm-org/behaviors/react';
 
-import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { LevelLoading } from '../../lib/listStatus';
 import { useDevWarning, type VirtualOptions, VirtualRows } from '../../lib/virtual';
-import { ScrollAreaContent } from '../ScrollArea/ScrollAreaContent';
-import { ScrollAreaCorner } from '../ScrollArea/ScrollAreaCorner';
-import { ScrollAreaRoot } from '../ScrollArea/ScrollAreaRoot';
-import { ScrollAreaScrollbar } from '../ScrollArea/ScrollAreaScrollbar';
-import { ScrollAreaViewport } from '../ScrollArea/ScrollAreaViewport';
 import type { SelectDataItem } from './collection';
 import { LevelError } from './LevelError';
 import { useSelectContext } from './SelectContext';
@@ -38,7 +32,7 @@ export type SelectContentProps = Omit<ComponentPropsWithRef<'div'>, 'className' 
     children?: ReactNode | ((state: { items: SelectDataItem[] }) => ReactNode);
     /** The scroller: a virtualizer's `connect` binds here. */
     viewportRef?: Ref<HTMLDivElement>;
-    /** Merged over the options' column (`flex flex-col gap-1`); a window passes `h-auto min-h-full`. */
+    /** Merged over the listbox's column (`flex flex-col gap-1`). */
     contentClassName?: string;
   };
 
@@ -90,14 +84,15 @@ const SelectWindow: FC<{
 };
 
 /**
- * The scrolling list of options (Ark's `Select.List` on the DS `ScrollArea`), drawn with the lab
- * ScrollArea. With no children (or, for a render function, no items) it shows `SelectEmptyState`. Other props land on the list root, as
- * the DS forwards Ark's `ContentProps` to `Select.List`.
+ * The scrolling list of options (Ark's `Select.List` in the DS), itself the scroller with the
+ * scroll fade. With no children (or, for a render function, no items) it shows `SelectEmptyState`.
+ * Other props land on the list, as the DS forwards Ark's `ContentProps` to `Select.List`.
  */
 export const SelectContent: FC<SelectContentProps> = ({
   children,
   viewportRef,
   contentClassName,
+  ref,
   'data-testid': testIdProp,
   ...props
 }) => {
@@ -116,6 +111,7 @@ export const SelectContent: FC<SelectContentProps> = ({
     '[Select] `virtual` windows a SelectContent with no children: rendering its children, every row.',
   );
   const windowed = children === undefined ? virtual : undefined;
+  const listRef = useMergedRef(ref, windowed ? scrollerRef : viewportRef);
   let content: ReactNode;
   let isEmpty: boolean;
   if (windowed) {
@@ -135,53 +131,41 @@ export const SelectContent: FC<SelectContentProps> = ({
   }
 
   return (
-    // An active-descendant list: the viewport is never a tab stop.
-    <ScrollAreaRoot
+    // components/Select/SelectContent.tsx: the list is the scroller, with the scroll fade. The
+    // paged list scrolls to `data-load-more` (R103).
+    <div
       {...props}
-      slot='select-list'
-      tabStop={false}
+      ref={listRef}
+      data-slot='select-content'
       data-testid={testId}
-      className='flex flex-col overflow-hidden p-8 outline-none'
+      data-load-more={paged ? '' : undefined}
+      data-no-autofocus=''
+      tabIndex={-1}
+      className='scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-none p-8 outline-none *:shrink-0'
     >
-      {/* The positioner's `[&_[data-part=viewport]]:overscroll-none`, on the viewport itself. The
-          paged list scrolls to `data-load-more` (R103). */}
-      <ScrollAreaViewport
-        ref={windowed ? scrollerRef : viewportRef}
-        data-load-more={paged ? '' : undefined}
-        data-no-autofocus=''
-        className='overscroll-none'
-      >
-        {/* R94: the content grows with the sizer, so the thumb's ResizeObserver sees it. */}
-        <ScrollAreaContent
-          className={cn('flex flex-col gap-1', windowed && 'h-auto min-h-full', contentClassName)}
-        >
-          {/* The listbox (the kernel's List): the options, while the popup around it holds the
-              header, the footer and the page's status rows (DS keeps them in the listbox). */}
-          <SelectListbox aria-labelledby={trigger?.['aria-labelledby']}>
-            <TestIdProvider value={testId}>
-              {/* While a page loads, its outlines stand in for the empty state (UI SDK's `empty && !loading`). */}
-              {isEmpty && status !== 'loading' ? <SelectEmptyState /> : content}
-            </TestIdProvider>
-          </SelectListbox>
-          {/* After the last row (after the window's sizer): FilterCascadeLevel's loading and error rows. */}
-          {status === 'loading' && (
-            <LevelLoading
-              slot='select-loading-more'
-              data-testid={rootTestId && `${rootTestId}--loading-more`}
-            />
-          )}
-          {status === 'error' && (
-            <LevelError
-              slot='select-load-error'
-              data-testid={rootTestId && `${rootTestId}--load-error`}
-              retryTestId={rootTestId && `${rootTestId}--load-more-retry`}
-            />
-          )}
-        </ScrollAreaContent>
-      </ScrollAreaViewport>
-      <ScrollAreaScrollbar />
-      <ScrollAreaCorner />
-    </ScrollAreaRoot>
+      {/* The listbox (the kernel's List): the options, while the popup around it holds the
+          header, the footer and the page's status rows (DS keeps them in the listbox). */}
+      <SelectListbox aria-labelledby={trigger?.['aria-labelledby']} className={contentClassName}>
+        <TestIdProvider value={testId}>
+          {/* While a page loads, its outlines stand in for the empty state (UI SDK's `empty && !loading`). */}
+          {isEmpty && status !== 'loading' ? <SelectEmptyState /> : content}
+        </TestIdProvider>
+      </SelectListbox>
+      {/* After the last row (after the window's sizer): FilterCascadeLevel's loading and error rows. */}
+      {status === 'loading' && (
+        <LevelLoading
+          slot='select-loading-more'
+          data-testid={rootTestId && `${rootTestId}--loading-more`}
+        />
+      )}
+      {status === 'error' && (
+        <LevelError
+          slot='select-load-error'
+          data-testid={rootTestId && `${rootTestId}--load-error`}
+          retryTestId={rootTestId && `${rootTestId}--load-more-retry`}
+        />
+      )}
+    </div>
   );
 };
 

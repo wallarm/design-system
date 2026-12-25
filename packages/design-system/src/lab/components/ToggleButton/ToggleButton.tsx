@@ -91,6 +91,7 @@ export const ToggleButton: FC<ToggleButtonProps> = ({
           hasNonTextEnd: hasNonTextEnd(children),
           fullWidth,
           loading,
+          pressable: !(disabled || loading),
         }),
         toggleButtonPartRecipe({ variant, color, active }),
         className,

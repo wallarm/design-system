@@ -13,8 +13,8 @@ export interface ListboxIndicatorProps extends ComponentPropsWithRef<'div'>, Tes
 }
 
 /**
- * The option's selected mark at its right end (SelectOptionIndicator): a check when single, shown
- * only when selected; a `Checkmark` box when multiple, always shown.
+ * The option's selected mark at its right end (SelectOptionIndicator): a check when single, always
+ * mounted and faded and scaled in when selected; a `Checkmark` box when multiple, always shown.
  */
 export const ListboxIndicator: FC<ListboxIndicatorProps> = ({
   className,
@@ -34,7 +34,14 @@ export const ListboxIndicator: FC<ListboxIndicatorProps> = ({
         {...props}
         value={value}
         disabled={disabled}
-        className={cn('pointer-events-none flex items-center', className)}
+        // Mounted while unselected too, so the single check fades and scales out (DS hidden={false}).
+        hidden={false}
+        className={cn(
+          'pointer-events-none flex items-center',
+          !multiple &&
+            'transition-[opacity,scale] duration-indicator ease-panel data-[state=unchecked]:scale-75 data-[state=unchecked]:opacity-0 motion-reduce:data-[state=unchecked]:scale-100',
+          className,
+        )}
       >
         {children ??
           (multiple ? <Checkmark checkedState={selected} /> : <Check className='icon-md' />)}

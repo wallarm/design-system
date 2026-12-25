@@ -17,7 +17,6 @@ import * as DsTimeStories from '../../../../components/TimeInput/TimeInput.stori
 import { defined } from '../../../testing/dom';
 import { storyComponent } from '../../../testing/labStory';
 import { lookParity } from '../../../testing/lookParity';
-import { scrollAreaParity } from '../../../testing/scrollAreaParity';
 import { Drawer, DrawerBody, DrawerContent } from '../../Drawer';
 import { TimeInput } from '../../TimeInput';
 import * as LabTimeStories from '../../TimeInput/TimeInput.stories';
@@ -418,13 +417,7 @@ describe('DS e2e scenarios (TimeInput.e2e.ts)', () => {
 // DS's listbox and options carry no data-slot (lookParity never pairs them): their classes are
 // compared here, with the DS option `button` read as the lab `div` (OB-DI7).
 describe('List and option classes against DS', () => {
-  // The lab list moves dropdownMenuClassNames' viewport token onto its viewport (lookParity checks it).
-  const VIEWPORT_TOKEN = '[&_[data-part=viewport]]:overscroll-none';
-  const tokens = (el: Element) =>
-    [...el.classList]
-      .filter(token => token !== VIEWPORT_TOKEN)
-      .sort()
-      .join(' ');
+  const tokens = (el: Element) => [...el.classList].sort().join(' ');
   const read = (container: HTMLElement) => {
     const listbox = within(container).getByRole('listbox');
     return [tokens(listbox), ...within(listbox).getAllByRole('option').map(tokens)];
@@ -453,7 +446,6 @@ describe('List and option classes against DS', () => {
 
 describe('Look parity (open TimeDropdownSteps against DS)', () => {
   const DsSteps = storyComponent(DsTimeStories, 'TimeDropdownSteps');
-  const scrollArea = scrollAreaParity();
   // The lab half of the TimeDropdownSteps story (the DS story's layout and fields).
   const LabSteps = () => (
     <HStack gap={24}>
@@ -477,6 +469,8 @@ describe('Look parity (open TimeDropdownSteps against DS)', () => {
   it('TimeDropdownSteps, the first field open', async () => {
     const openFirst = async () => {
       focus(defined(screen.getAllByRole('spinbutton')[0], 'the hour'));
+      // DS's Presence mounts the list a tick after it opens.
+      await act(async () => {});
     };
     expect(
       await lookParity(<LabSteps />, <DsSteps />, {
@@ -490,11 +484,8 @@ describe('Look parity (open TimeDropdownSteps against DS)', () => {
           'time-dropdown',
           'time-dropdown-option',
         ],
-        classAliases: scrollArea.classAliases,
-        labOnlyClasses: scrollArea.labOnlyClasses,
         ignoreAttrs: {
           input: ['style', 'data-react-aria-pressable'],
-          'scroll-area-corner': ['data-state'],
         },
         extraAttrs: ['aria-invalid', 'data-readonly', 'data-size'],
       }),

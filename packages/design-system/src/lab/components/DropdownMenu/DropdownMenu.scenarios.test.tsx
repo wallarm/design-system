@@ -113,6 +113,8 @@ describe('Accessibility', () => {
 
   it('Should navigate menu items via ArrowDown key', async () => {
     const user = await open(Stories.Basic);
+    // The content takes focus a frame after it opens; ArrowDown is pressed in the menu.
+    await waitFor(() => expect(document.activeElement).toBe(content()));
     await user.keyboard('{ArrowDown}');
     expect(highlighted()).toHaveLength(1);
   });

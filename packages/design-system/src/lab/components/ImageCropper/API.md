@@ -154,7 +154,7 @@ Other named differences (kernel rulings of Tasks 1–5, carried here so none is 
   rule the spec reuses), with one `onCropChange(null, { reason: 'image-error' })`; DS stays
   `loading` until a source arrives. A later `src` loads normally on both sides.
 - **Before ready.** The viewport and the selection get their inline size only once ready (kernel
-  paint); DS sizes them from `outputSize` while loading. The image is invisible while loading in
+  paint); DS sizes them from `outputSize` while loading. The image is transparent and inert while loading in
   both, so nothing visible differs; the selection ARIA shows the DS loading fallback (`now 0`,
   `max 0`, `X 0, Y 0`), at any zoom (DS derives other 0s from `outputSize` at a zoom other than 1).
 

@@ -1,22 +1,11 @@
-import {
-  type ComponentProps,
-  type FC,
-  type ReactNode,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import type { ComponentProps, FC, ReactNode } from 'react';
 
 import type { ChangeDetails, PositionOptions } from '@wallarm-org/behaviors';
 import { HoverCardRoot, useHoverCardState } from '@wallarm-org/behaviors/react';
 
-import {
-  HoverCardReopenContext,
-  HoverCardTriggerSideContext,
-} from '../../../components/HoverCard/HoverCardContext';
+import { HoverCardTriggerSideContext } from '../../../components/HoverCard/HoverCardContext';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { SuppressTooltipsContext } from '../Tooltip/SuppressTooltipsContext';
-import { HoverCardContentRefContext } from './HoverCardContentRefContext';
 
 /**
  * What the public API can send, plus `imperative` for an agent's `setOpen`. The kernel's 'disabled'
@@ -81,34 +70,13 @@ export const HoverCard: FC<HoverCardProps> = ({
 }) => {
   const inheritedTestId = useTestId();
   const testId = testIdProp ?? inheritedTestId;
-  const contentRef = useRef<HTMLDivElement | null>(null);
-  const [reopenFrom, setReopenFrom] = useState<Keyframe | null>(null);
 
-  // Runs before the store flips data-state, so the content still shows the exit's frame. The
-  // consumer goes first with the kernel object itself (cancel()/canceled stay live); a veto
-  // leaves reopenFrom alone, so it neither starts a reopen nor kills one in flight.
+  // The consumer gets the kernel object itself (cancel()/canceled stay live). A reopen mid-exit
+  // turns back on its own: the DS `motion-popup` transitions are interruptible.
   const handleOpenChange: KernelOpenChange = (next, details) => {
     // The kernel union also has 'disabled', which no lab path sends (no `disabled` prop).
     if (details.reason !== 'disabled') onOpenChange?.(next, details);
-    if (details.canceled) return;
-    const content = contentRef.current;
-    if (next && details.reopen && content) {
-      const { opacity, transform } = getComputedStyle(content);
-      setReopenFrom({ opacity, transform });
-    } else {
-      setReopenFrom(null);
-    }
   };
-
-  // Reopened mid-exit: go up from the exit's frame before the first paint, so the fading card
-  // turns back instead of blinking to 0. HoverCardContent has its CSS enter off meanwhile.
-  useLayoutEffect(() => {
-    if (!reopenFrom) return;
-    contentRef.current?.animate?.([reopenFrom, { opacity: 1, transform: 'none' }], {
-      duration: 150,
-      easing: 'ease',
-    });
-  }, [reopenFrom]);
 
   return (
     <TestIdProvider value={testId}>
@@ -124,11 +92,7 @@ export const HoverCard: FC<HoverCardProps> = ({
         tab='native'
       >
         <SuppressTriggerSideTooltips>
-          <HoverCardContentRefContext value={contentRef}>
-            <HoverCardReopenContext value={reopenFrom}>
-              <HoverCardTriggerSideContext value>{children}</HoverCardTriggerSideContext>
-            </HoverCardReopenContext>
-          </HoverCardContentRefContext>
+          <HoverCardTriggerSideContext value>{children}</HoverCardTriggerSideContext>
         </SuppressTriggerSideTooltips>
       </HoverCardRoot>
     </TestIdProvider>

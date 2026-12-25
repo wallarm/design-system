@@ -280,14 +280,14 @@ describe('Rail modes', () => {
 
   it('hides every label when collapsed', () => {
     renderRail({ mode: 'collapsed' });
-    expect(screen.getByTestId('item-api')).not.toHaveTextContent('API Security');
+    expect(screen.getByTestId('item-api--label')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('keeps the label under the icon when compact, except on the avatar item', () => {
     renderRail({ mode: 'compact' });
     expect(screen.getByTestId('rail')).toHaveAttribute('data-mode', 'compact');
     expect(screen.getByTestId('item-api')).toHaveTextContent('API Security');
-    expect(screen.getByTestId('item-user')).not.toHaveTextContent('Meow Meow');
+    expect(screen.getByTestId('item-user--label')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('still honours the collapsed shorthand', () => {
@@ -338,14 +338,41 @@ describe('Accessible names', () => {
 });
 
 describe('Tooltip', () => {
-  it('does not mount a tooltip when expanded without a shortcut', () => {
+  it('preserves the item and label nodes across collapse and expansion', () => {
+    const { rerender } = render(
+      <NavRail mode='expanded'>
+        <NavRailItem icon={Activity} label='Activity' href='#activity' data-testid='item' />
+      </NavRail>,
+    );
+    const item = screen.getByTestId('item');
+    const label = screen.getByTestId('item--label');
+    item.focus();
+    rerender(
+      <NavRail mode='collapsed'>
+        <NavRailItem icon={Activity} label='Activity' href='#activity' data-testid='item' />
+      </NavRail>,
+    );
+    expect(screen.getByTestId('item')).toBe(item);
+    expect(screen.getByTestId('item--label')).toBe(label);
+    expect(label).toHaveAttribute('data-mode', 'collapsed');
+    expect(item).toHaveFocus();
+    rerender(
+      <NavRail mode='expanded'>
+        <NavRailItem icon={Activity} label='Activity' href='#activity' data-testid='item' />
+      </NavRail>,
+    );
+    expect(screen.getByTestId('item--label')).toBe(label);
+    expect(label).toHaveAttribute('aria-hidden', 'false');
+  });
+
+  it('holds the tooltip closed when expanded without a shortcut', () => {
     render(
       <NavRail mode='expanded'>
         <NavRailItem icon={Activity} label='Activity' data-testid='item' />
       </NavRail>,
     );
-    // Ark's TooltipTrigger adds data-state; its absence proves Tooltip is unmounted.
-    expect(screen.getByTestId('item')).not.toHaveAttribute('data-state');
+    // The stable tooltip trigger stays closed when there is nothing to add.
+    expect(screen.getByTestId('item')).toHaveAttribute('data-state', 'closed');
   });
 
   it('shows only the shortcut in the tooltip when expanded with a shortcut', () => {
@@ -395,15 +422,15 @@ describe('Tooltip', () => {
     // Collapsed: tooltip is mounted.
     expect(screen.getByTestId('item')).toHaveAttribute('data-state');
 
-    // Switch to expanded: label is visible, no shortcut → tooltip unmounted.
+    // Switch to expanded: hold the tooltip closed without replacing its trigger.
     rerender(
       <NavRail mode='expanded'>
         <NavRailItem icon={Activity} label='Activity' data-testid='item' />
       </NavRail>,
     );
-    expect(screen.getByTestId('item')).not.toHaveAttribute('data-state');
+    expect(screen.getByTestId('item')).toHaveAttribute('data-state', 'closed');
 
-    // Switch back to collapsed: tooltip re-mounts fresh, no stale zag state.
+    // Switch back to collapsed: pointerleave still clears Zag's hover state.
     rerender(
       <NavRail mode='collapsed'>
         <NavRailItem icon={Activity} label='Activity' data-testid='item' />

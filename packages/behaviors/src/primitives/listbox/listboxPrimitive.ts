@@ -128,6 +128,12 @@ const insideItem = slotProps<Omit<ItemProps, 'value'> & { value?: string }>({
   disabled: true,
   index: 'number',
 });
+const indicatorProps = slotProps<Omit<ItemProps, 'value'> & { value?: string; hidden?: boolean }>({
+  value: { kind: 'string', from: 'item' },
+  disabled: true,
+  index: 'number',
+  hidden: true,
+});
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 const keysOf = (value: ListboxState['value']) =>
@@ -145,9 +151,9 @@ const isRangeKey = (key: string) => key.startsWith('Arrow') || key === 'Home' ||
 /**
  * Listbox (APG): `role="option"`s in a named `role="listbox"`, one tab stop with arrows and
  * typeahead (no `aria-activedescendant`), single or multiple selection with Shift ranges. In a
- * multiple list, Space and Enter both toggle the focused option. `ListboxItemIndicator` is always
- * rendered, with `data-state="unchecked"` on an unselected option: hide it with
- * `data-[state=unchecked]:opacity-0`. `ComponentProps<typeof ListboxRoot>` is a union of the
+ * multiple list, Space and Enter both toggle the focused option. `ListboxItemIndicator` carries
+ * `data-state`; a single list hides it on an unselected option unless it gets `hidden={false}`
+ * (then fade it out with `data-[state=unchecked]:opacity-0`). `ComponentProps<typeof ListboxRoot>` is a union of the
  * single and the multiple list, which `Omit` collapses: narrow it first,
  * `Omit<Extract<ComponentProps<typeof ListboxRoot>, { multiple: true }>, 'value' | …>`.
  * @experimental
@@ -384,14 +390,15 @@ export const listbox = definePrimitive({
       attrs: (state, view) => look(state, String(view.key), view.props),
     },
     'item-indicator': {
-      props: insideItem,
+      props: indicatorProps,
       attrs: (state, view) => {
         const on = isOn(state, String(view.key));
         return {
           'aria-hidden': true,
           'data-state': on ? 'checked' : 'unchecked',
-          // Shown when selected (a check), always with multiple (a box, checked or not), as Ark.
-          hidden: on || state.multiple ? undefined : true,
+          // Shown when selected (a check), always with multiple (a box, checked or not), as Ark; a
+          // consumer `hidden={false}` keeps an unselected check mounted to animate it out.
+          hidden: view.props.hidden ?? (on || state.multiple ? undefined : true),
         };
       },
     },

@@ -20,7 +20,10 @@ export function PanelDescription({
     <parts.Description
       {...props}
       data-testid={testId}
-      className={cn('col-start-1 row-start-2 text-sm font-normal text-text-secondary', className)}
+      className={cn(
+        'col-start-1 row-start-2 text-sm font-normal text-pretty text-text-secondary',
+        className,
+      )}
     />
   );
 }

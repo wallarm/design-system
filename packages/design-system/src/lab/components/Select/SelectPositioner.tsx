@@ -26,7 +26,8 @@ export interface SelectPositionerProps extends Omit<
    * Props for the content element (the popup panel around the listbox): a ref, an inline
    * measurement such as a locked width, or `data-*` attributes. `className` on the positioner
    * itself lands on the content, and overrides its default sizes
-   * (`min-w-[max(240px,var(--reference-width))] max-w-320 max-h-(--available-height)`) through tailwind-merge.
+   * (at least the trigger width, never under 240px; `max-w-320` caps long options) through
+   * tailwind-merge. `className='min-w-240'` restores the fixed floor.
    */
   contentProps?: Omit<ComponentPropsWithRef<'div'>, 'className' | 'children' | 'id'> & {
     [dataAttribute: `data-${string}`]: string | undefined;
@@ -53,7 +54,8 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
 
   return (
     <Portal container={container}>
-      <PositionerPart {...props} className='outline-none'>
+      {/* The positioner holds the viewport cap, so a `max-h-*` on the content can only lower it. */}
+      <PositionerPart {...props} className='flex max-h-(--available-height) flex-col outline-none'>
         {/* The popup; the listbox is the kernel's List inside it, named by a Field's label too. */}
         <SelectContent
           {...contentProps}
@@ -63,7 +65,7 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
             'flex flex-col',
             'h-full',
             // At least as wide as the trigger, and never under the DS's 240px.
-            'min-w-[max(240px,var(--reference-width))]',
+            'min-w-[max(240px,var(--reference-width,0px))]',
             'max-w-320',
             'max-h-(--available-height)',
             'p-0',

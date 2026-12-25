@@ -28,7 +28,6 @@ import { TestIdProvider, useTestId } from '../../../utils/testId';
 import { defined, ofType, query } from '../../testing/dom';
 import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import type { Assignable, Equals, HasKey } from '../../testing/typeEquals';
 import { DateInput } from '../DateInput';
 import * as LabStories from './Calendar.stories';
@@ -1558,15 +1557,11 @@ const openStory = async () => {
 // has no part) and the lab's week rows. Ignored as lab-only: the slots the lab adds on DS's
 // slot-less layout divs (body, grids, footer, footer controls, hints); their classes are compared
 // against the DS parts in 'Footer: DS classes'.
-// The lab ScrollArea in the presets panel reads as DS's (step 10 scrollAreaParity). Ignored as
-// lab-only: the slots the lab adds on DS's slot-less presets panel, preset buttons and header divs
+// Ignored as lab-only: the slots the lab adds on DS's slot-less preset buttons and header divs
 // (compared in 'Presets and header: DS classes'), and the DateInput segments and literals, which
 // react-aria draws with no slot (DateInput.test.tsx's segment-class test compares them).
-const scrollParity = scrollAreaParity();
 const PARITY = {
   prepare: openStory,
-  classAliases: scrollParity.classAliases,
-  labOnlyClasses: scrollParity.labOnlyClasses,
   ignoreAttrs: { input: ['style', 'data-react-aria-pressable'] },
   aliases: {
     'date-picker': 'calendar',
@@ -1595,7 +1590,6 @@ const PARITY = {
     'calendar-footer',
     'calendar-footer-controls',
     'calendar-keyboard-hints',
-    'calendar-presets',
     'calendar-preset-item',
     'calendar-input-header',
     'date-input-segment',
@@ -1636,9 +1630,9 @@ describe('Footer: DS classes', () => {
 // The presets panel, its buttons and the range header sit on DS divs and buttons with no data-slot:
 // read them off the open DS RangeFullFeatured story (by text) and the lab twin (by test id).
 const presetsLook = (item: HTMLElement) => {
-  // button › item list › ScrollArea content › viewport › root › panel, on both sides.
-  let panel: HTMLElement = item;
-  for (let up = 0; up < 5; up++) panel = ofType(panel.parentElement, HTMLElement, 'panel');
+  // button › item list › panel, on both sides.
+  const list = ofType(item.parentElement, HTMLElement, 'list');
+  const panel = ofType(list.parentElement, HTMLElement, 'panel');
   // The header's arrow span (the keyboard hints draw a → Kbd too).
   const arrow = defined(
     screen.getAllByText('→').find(el => el.tagName === 'SPAN'),
@@ -1647,7 +1641,7 @@ const presetsLook = (item: HTMLElement) => {
   const inner = ofType(arrow.parentElement, HTMLElement, 'inner');
   return {
     panel: panel.className,
-    list: item.parentElement?.className,
+    list: list.className,
     item: item.className,
     chip: item.lastElementChild?.className,
     header: inner.parentElement?.className,

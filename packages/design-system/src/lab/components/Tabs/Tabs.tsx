@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type FC, useRef } from 'react';
+import type { ComponentPropsWithRef, FC } from 'react';
 
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { TabsRoot } from '@wallarm-org/behaviors/react';
@@ -42,36 +42,32 @@ export const Tabs: FC<TabsProps> = ({
   className,
   'data-testid': testId,
   ...props
-}) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  return (
-    <TestIdProvider value={testId}>
-      <TabsContext value={{ scrollRef, size, variant, disabled }}>
-        <TabsRoot
-          {...props}
-          // A controlled root takes no default (the behavior warns on both).
-          defaultValue={props.value === undefined ? defaultValue : undefined}
-          // Ark's natively disabled tabs, out of the arrows' reach (the primitive's default is UI SDK's).
-          focusableWhenDisabled={false}
-          // Ark selects nothing without a default (the primitive's default picks the first tab).
-          autoSelect={false}
-          data-testid={testId}
-          className={cn('relative', className)}
-          // Never `find-in-page` or `item-removed`: these tabs don't pass `findable`, and don't
-          // auto-select. An agent's `setValue` reports `imperative`.
-          onValueChange={
-            onValueChange &&
-            ((next, details) => {
-              if (details.reason !== 'find-in-page' && details.reason !== 'item-removed') {
-                onValueChange(next, details);
-              }
-            })
-          }
-        />
-      </TabsContext>
-    </TestIdProvider>
-  );
-};
+}) => (
+  <TestIdProvider value={testId}>
+    <TabsContext value={{ size, variant, disabled }}>
+      <TabsRoot
+        {...props}
+        // A controlled root takes no default (the behavior warns on both).
+        defaultValue={props.value === undefined ? defaultValue : undefined}
+        // Ark's natively disabled tabs, out of the arrows' reach (the primitive's default is UI SDK's).
+        focusableWhenDisabled={false}
+        // Ark selects nothing without a default (the primitive's default picks the first tab).
+        autoSelect={false}
+        data-testid={testId}
+        className={cn('relative', className)}
+        // Never `find-in-page` or `item-removed`: these tabs don't pass `findable`, and don't
+        // auto-select. An agent's `setValue` reports `imperative`.
+        onValueChange={
+          onValueChange &&
+          ((next, details) => {
+            if (details.reason !== 'find-in-page' && details.reason !== 'item-removed') {
+              onValueChange(next, details);
+            }
+          })
+        }
+      />
+    </TabsContext>
+  </TestIdProvider>
+);
 
 Tabs.displayName = 'Tabs';

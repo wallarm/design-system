@@ -93,7 +93,7 @@ api: ctx => {
 },
 ```
 
-`autoPosition` sets the positioner's inline `position`, `top`, `left`, `translate`, `z-index`, `isolation` and `min-width` (or `width` with `sameWidth`). The `z-index` is the one computed on its first child, so put the layer's z-index on the content. It moves the element with the `translate` property (`translate: var(--x) var(--y)`), not `transform`, so an open animation on `transform` (the DS `animate-in zoom-in`) composes with it: a content that is its own floating element scales in place instead of flying in from the corner. Don't set your own `translate` on it.
+`autoPosition` sets the positioner's inline `position`, `top`, `left`, `translate`, `z-index`, `isolation` and `min-width` (or `width` with `sameWidth`). The `z-index` is the one computed on its first child, so put the layer's z-index on the content. It moves the element with the `translate` property (`translate: var(--x) var(--y)`), not `transform`, so an open animation on `transform` (the DS `motion-popup` scale) composes with it: a content that is its own floating element scales in place instead of flying in from the corner. Don't set your own `translate` on it.
 
 ### Connect the parts
 
@@ -192,12 +192,10 @@ The example's panel caps its height with `max-h-[var(--available-height)]`. `sam
 
 ## Animate from the reference
 
-`--transform-origin` and `data-side` are what an entrance animation needs. `surfaceClasses`, the DS popover surface the example uses, already reads both: it scales in from `origin-(--transform-origin)` and slides in from the reference with `data-[side=bottom]:slide-in-from-top-2` and the like. For your own panel:
+`--transform-origin` is what an entrance animation needs. `surfaceClasses`, the DS popover surface the example uses, already reads it: its `motion-popup` recipe (the theme's `motion.css`) fades and scales the panel in from `origin-(--transform-origin)` and reverses from where it is when it closes. DS popups never slide in from their side. For your own panel:
 
 ```ts
-const panel =
-  'animate-in fade-in-0 zoom-in-95 origin-(--transform-origin) ' +
-  'data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2';
+const panel = 'motion-popup origin-(--transform-origin)';
 ```
 
 Put these on the content, not on the positioner: the positioner's `transform` is where `autoPosition` moves it.

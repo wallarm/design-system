@@ -20,6 +20,7 @@ import {
   type DropdownMenuOpenChangeDetails,
 } from '../../../DropdownMenu';
 import { type FilterInputMenuPositioning, toKernelPositioning, vetoMenuHandoff } from '../../lib';
+import { useFilterInputMenuMotion } from '../menuMotion';
 import { tryParseDateValue } from './utils';
 
 export interface FilterInputDateValueMenuProps {
@@ -62,6 +63,7 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
   menuRef,
   className,
 }) => {
+  const motion = useFilterInputMenuMotion('value');
   const contentRef = useRef<HTMLDivElement>(null);
   const handleOpenChange = (next: boolean, details: DropdownMenuOpenChangeDetails) => {
     // Escape inside the content is the content's (below), as DS stopped it before Ark's menu saw
@@ -104,7 +106,8 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
     >
       <DropdownMenuContent
         ref={mergeRefs(menuRef, contentRef)}
-        className={cn('w-fit', className)}
+        className={cn('w-fit', motion.className, className)}
+        data-motion-handoff={motion['data-motion-handoff']}
         data-filter-input-menu='true'
         onKeyDown={handleKeyDown}
       >

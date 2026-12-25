@@ -4,7 +4,7 @@ import { cn } from '../../../../utils/cn';
 
 // Copied verbatim from DS `TemporalCore/TemporalSegment.tsx:18-45` (that file reaches react-aria).
 export const segmentVariants = cva(
-  cn('relative text-left outline-none', 'font-sans text-sm transition-all', 'focus:outline-none'),
+  cn('relative text-left outline-none', 'font-sans text-sm tabular-nums', 'focus:outline-none'),
   {
     variants: {
       isPlaceholder: {
@@ -31,7 +31,7 @@ export const segmentVariants = cva(
 
 // Copied verbatim from DS `TemporalCore/TemporalSegmentGroup.tsx:19-31`: the literals DS inserts.
 export const literalVariants = cva(
-  'relative text-left font-sans text-sm text-text-primary outline-none select-none',
+  'relative text-left font-sans text-sm text-text-primary tabular-nums transition-opacity outline-none select-none',
   {
     variants: {
       disabled: {
@@ -72,6 +72,7 @@ export const literalClass = (origin: 'ds' | 'locale', disabled: boolean) =>
 export const clearClass = cn(
   'inline-flex items-center justify-center',
   'icon-md text-icon-primary',
+  'transition-[color,opacity] hover:not-disabled:text-icon-secondary starting:opacity-0',
   'border-0 bg-transparent p-0',
   'cursor-pointer',
   'disabled:cursor-not-allowed disabled:opacity-50',

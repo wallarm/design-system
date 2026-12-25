@@ -34,10 +34,10 @@ Behaviors brings the state, keys, focus and ARIA. The design system brings the l
 ## Peer dependencies
 
 - **Behaviors** needs `react` and `react-dom` 19 or newer, and only for the `/react` entry. The other entries never import React, so they also run in a plain script or a test without it. `@floating-ui/dom` comes with it as a regular dependency.
-- **The design system** needs `react` and `react-dom` 19, `tailwindcss` 4, `tw-animate-css` 1 and `@internationalized/date` 3.12 or newer.
+- **The design system** needs `react` and `react-dom` 19, `tailwindcss` 4 and `@internationalized/date` 3.12 or newer.
 
 ```bash
-pnpm add react react-dom tailwindcss tw-animate-css @internationalized/date
+pnpm add react react-dom tailwindcss @internationalized/date
 ```
 
 ## Entry points
@@ -66,12 +66,11 @@ The parts render no styles. The recipes are Tailwind classes, so the app's globa
 /* src/styles.css */
 @import '@wallarm-org/behaviors/layer.css';
 @import 'tailwindcss';
-@import 'tw-animate-css';
 @import '@wallarm-org/design-system/theme';
 ```
 
 - **`layer.css` goes first.** It declares the `wds-behaviors` layer before every other layer, so any style of yours wins over the few rules behaviors adds at runtime. It also holds those rules, so server-rendered markup has them before it hydrates.
-- **The theme** holds the DS tokens and scans the DS package with `@source`, so every recipe class is generated. Tailwind finds your own files by itself, except ignored ones and `node_modules`.
+- **The theme** holds the DS tokens, the motion roles and recipes (`duration-<role>`, `ease-panel`, `motion-popup`, …) and scans the DS package with `@source`, so every recipe class is generated. Tailwind finds your own files by itself, except ignored ones and `node_modules`.
 - **A library package** that ships components ships its own stylesheet with `@source './';`, and the app imports it.
 
 Then import the stylesheet once, from the app's entry:

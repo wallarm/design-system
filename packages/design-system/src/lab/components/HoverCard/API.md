@@ -5,8 +5,8 @@ classes (`components/Popover/classes.ts`, imported; Ark-free). `HoverCardHeader`
 `HoverCardAction` are the DS files, re-exported (Ark-free; `HoverCardAction` typed without DS
 Button's `as`, R223). `HoverCardTitle` and
 `HoverCardDescription` copy the DS ones on the lab `OverflowTooltip`. The root provides the lab
-`SuppressTooltipsContext` and the DS `HoverCardReopenContext` / `HoverCardTriggerSideContext`
-(Ark-free files), so the lab `Tooltip` and a lab or DS `AvatarName` behave as under the DS card.
+`SuppressTooltipsContext` and the DS `HoverCardTriggerSideContext`
+(an Ark-free file), so the lab `Tooltip` and a lab or DS `AvatarName` behave as under the DS card.
 No Ark/Zag type or import.
 
 ## Sketch
@@ -101,8 +101,7 @@ the exit animation.
   closes when the delay ends (D5, copied from Zag). Focus moving out never closes it.
 - Touch pointers are ignored. Focus never enters the card.
 - A re-hover of the trigger or the fading content during the exit reopens it at 0 ms without
-  unmounting, animated from the exit's frame (opacity and transform read from the content element
-  by ref, then `el.animate` 150 ms `ease`, with `animate-none!` meanwhile), as the DS.
+  unmounting; the DS `motion-popup` transition turns back from wherever the exit reached, as the DS.
 - While the card is up (open or fading), every lab `Tooltip` under the root outside the content is
   held closed; inside the content tooltips stay live.
 
@@ -112,7 +111,7 @@ Ledger: `hover-card-api` in [`../MIGRATION.md`](../../MIGRATION.md) (rows #1–#
 
 | Today | Lab |
 | --- | --- |
-| `onOpenChange(open)` | `onOpenChange(open, details)`: `details.reason` (`trigger-hover`, `trigger-focus`, `focus-out`, `escape-key`, `outside-press`, `parent-close`), `event`, `cancel()`, `canceled`. The consumer runs before the change and `cancel()` vetoes it; a vetoed reopen mid-exit lets the exit finish, a vetoed close leaves an in-flight reopen animation alone. `onOpenChange={setOpen}` still fits |
+| `onOpenChange(open)` | `onOpenChange(open, details)`: `details.reason` (`trigger-hover`, `trigger-focus`, `focus-out`, `escape-key`, `outside-press`, `parent-close`), `event`, `cancel()`, `canceled`. The consumer runs before the change and `cancel()` vetoes it; a vetoed reopen mid-exit lets the exit finish, a vetoed close keeps a card reopened mid-exit open. `onOpenChange={setOpen}` still fits |
 | — | `defaultOpen` (uncontrolled start state) |
 | `HoverCardTrigger` takes the Ark trigger props, `value: string \| number \| readonly string[]` | button props, `value?: string` |
 | `ids={{ trigger }}` shared with a `Tooltip`'s `ids.trigger` | gone: nest `HoverCardTrigger` and `TooltipTrigger asChild` on the one element, either order (the Tooltip/Popover precedent, R126) |

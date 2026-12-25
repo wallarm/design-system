@@ -1,6 +1,6 @@
 // NotificationCenterItem.tsx is the DS file re-exported (an `ul`, `li`, `p` and `div`, no Ark), so
 // 1:1 by construction. Every other part is the DS part on the lab Popover, PopoverTitle,
-// usePopoverOpen, Tabs, ScrollArea, Tooltip, Button and Separator, and the lab date formatter.
+// usePopoverOpen, Tabs, Tooltip, Button and Separator, and the lab date formatter.
 export {
   NotificationCenterItem,
   NotificationCenterItemActions,

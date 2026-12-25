@@ -40,10 +40,19 @@ import {
   SlidersHorizontal,
 } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { cn } from '../../../utils/cn';
 import { byTestId, defined, ofType, query } from '../../testing/dom';
 import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals, HasKey } from '../../testing/typeEquals';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '../DropdownMenu';
+import { OverflowList } from '../OverflowList';
 import {
   SegmentedControl,
   SegmentedControlButton,
@@ -274,7 +283,58 @@ const Controlled = () => {
   );
 };
 
-const many = Array.from({ length: 7 }, (_, i) => String(i + 1));
+const MANY_ITEMS = Array.from({ length: 10 }, (_, index) => ({
+  id: String(index + 1),
+  text: `Item ${index + 1}`,
+}));
+
+const Many = () => {
+  const [value, setValue] = useState<string | null>('1');
+  return (
+    <div className='w-480'>
+      <SegmentedControl
+        data-testid='segmented-control'
+        className='w-full'
+        value={value}
+        onValueChange={setValue}
+      >
+        <OverflowList
+          items={MANY_ITEMS}
+          itemRenderer={item => (
+            <SegmentedControlItem key={item.id} value={item.id}>
+              {item.text}
+            </SegmentedControlItem>
+          )}
+          overflowRenderer={hidden => (
+            <DropdownMenu>
+              <SegmentedControlSeparator />
+              <DropdownMenuTrigger asChild>
+                <SegmentedControlButton
+                  className={cn(
+                    hidden.some(item => item.id === value) &&
+                      'bg-bg-surface-3 text-text-primary shadow-sm',
+                  )}
+                >
+                  <Ellipsis />
+                  More
+                </SegmentedControlButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuRadioGroup value={value ?? undefined} onValueChange={setValue}>
+                  {hidden.map(item => (
+                    <DropdownMenuRadioItem key={item.id} value={item.id}>
+                      {item.text}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        />
+      </SegmentedControl>
+    </div>
+  );
+};
 
 // Every components/SegmentedControl story through the lab API, in the same state.
 const labStories: Record<string, ReactElement> = {
@@ -348,20 +408,7 @@ const labStories: Record<string, ReactElement> = {
       </SegmentedControlButton>
     </SegmentedControl>
   ),
-  Many: (
-    <SegmentedControl defaultValue='1'>
-      {many.map(id => (
-        <SegmentedControlItem key={id} value={id}>
-          {`Item ${id}`}
-        </SegmentedControlItem>
-      ))}
-      <SegmentedControlSeparator />
-      <SegmentedControlButton>
-        <Ellipsis />
-        More
-      </SegmentedControlButton>
-    </SegmentedControl>
-  ),
+  Many: <Many />,
   Badge: (
     <SegmentedControl defaultValue='icon-badge'>
       <SegmentedControlItem value='icon-only' aria-label='Icon'>
@@ -448,6 +495,11 @@ const PARITY = {
   },
 };
 
+// Many's More button is a slotted menu trigger, which keeps the plain `focus-visible:` ring the
+// item aliases above would rewrite; the unslotted check below compares its classes as they are.
+const parityOf = (name: string) =>
+  name === 'Many' ? { ...PARITY, ignoreSlots: [...PARITY.ignoreSlots, 'menu-trigger'] } : PARITY;
+
 // lookParity sees slotted elements only; icons, the separator and the More button have no
 // data-slot, so every element inside the group (the inputs aside) is compared here too, in order.
 const inner = (tree: ReactElement) => {
@@ -467,7 +519,9 @@ describe('Look parity with components/SegmentedControl', () => {
 
   for (const [name, ArkStory] of arkStories) {
     it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
-      expect(await lookParity(defined(labStories[name], name), <ArkStory />, PARITY)).toBe('');
+      expect(await lookParity(defined(labStories[name], name), <ArkStory />, parityOf(name))).toBe(
+        '',
+      );
     });
     it(`${name}: unslotted elements inside the group have the Ark classes`, () => {
       const lab = inner(defined(labStories[name], name));
@@ -844,5 +898,32 @@ describe('Test ids, refs and props', () => {
       expect(group.querySelectorAll('[data-scope], [data-part]')).toHaveLength(0);
       unmount();
     }
+  });
+});
+
+// Ported from components/SegmentedControl/SegmentedControl.test.tsx: "inside an OverflowList".
+describe('inside an OverflowList', () => {
+  const ITEMS = ['list', 'grid', 'board'];
+
+  it('renders no second radio for a value in the measurement layer', () => {
+    render(
+      <SegmentedControl defaultValue='list'>
+        <OverflowList
+          items={ITEMS}
+          itemRenderer={item => (
+            <SegmentedControlItem key={item} value={item}>
+              {item}
+            </SegmentedControlItem>
+          )}
+        />
+      </SegmentedControl>,
+    );
+
+    const values = screen
+      .queryAllByRole('radio', { hidden: true })
+      .map(radio => radio.getAttribute('value'));
+    expect(new Set(values).size).toBe(values.length);
+    // The measured copies are still there, as plain text.
+    expect(screen.getAllByText('list').length).toBeGreaterThan(values.includes('list') ? 1 : 0);
   });
 });

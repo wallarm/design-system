@@ -9,12 +9,7 @@ import {
 } from 'react';
 
 import type { PathNode } from '@wallarm-org/behaviors';
-import {
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  useSelectState,
-} from '@wallarm-org/behaviors/react';
+import { SelectItem, SelectItemText, useSelectState } from '@wallarm-org/behaviors/react';
 
 import { Checkmark } from '../../../components/Checkmark';
 import {
@@ -156,9 +151,16 @@ const LevelRow: FC<LevelRowProps> = ({
         {branch ? (
           <ChevronRight data-slot='select-level-chevron' />
         ) : multiple ? null : (
-          <SelectItemIndicator aria-hidden className='flex'>
+          // Drawn here, not the kernel indicator (`hidden` while unchecked): FilterCascadeItem keeps
+          // it mounted and fades it out.
+          <span
+            aria-hidden
+            data-slot='select-item-indicator'
+            data-state={check}
+            className='flex transition-opacity duration-fade ease-out data-[state=unchecked]:opacity-0'
+          >
             <Check />
-          </SelectItemIndicator>
+          </span>
         )}
       </span>
     </SelectItem>

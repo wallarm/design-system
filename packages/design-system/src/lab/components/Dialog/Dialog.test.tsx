@@ -29,7 +29,6 @@ import {
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { defined, ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
-import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import type { Equals, HasKey } from '../../testing/typeEquals';
 import {
   Calendar,
@@ -1334,33 +1333,21 @@ const openDlg = async () => {
   await flush();
 };
 
-// The DS look on the lab parts. Ark-only markup that no style reads is ignored; the lab ScrollArea
-// root carries the `drawer-body` slot and its content the `drawer-scroll-area-content` slot.
-const area = scrollAreaParity({ root: 'drawer-body' });
-// DS `drawerContentVariants` reads Ark's viewport (`[data-part=viewport]`, read as `dialog-viewport`
-// in the content's scope); the lab reads the lab ScrollArea viewport by its slot.
-const BORDER_RULES = [
-  ':has(VP[data-overflow-y])]:border-y',
-  ':has(VP[data-overflow-y])]:border-transparent',
-  ':has(VP[data-overflow-y])]:transition-colors',
-  ':has(VP[data-overflow-y]:not([data-at-top]))]:border-t-border-primary-light',
-  ':has(VP[data-overflow-y]:not([data-at-bottom]))]:border-b-border-primary-light',
-];
-const borderAliases = Object.fromEntries(
-  BORDER_RULES.map(rule => [
-    `[&_[data-slot=drawer-body]${rule.replace('VP', '[data-slot=dialog-viewport]')}`,
-    `[&_[data-slot=drawer-body]${rule.replace('VP', '[data-slot=scroll-area-viewport]')}`,
-  ]),
-);
+// The DS look on the lab parts; the tooltip's trigger state on the close is ignored, and the Tabs
+// parts (with the DS tab list's Scroller) are held to DS by the lab Tabs tests.
 const PARITY = {
   prepare: openDlg,
-  // The kernel's scroll-area parts vs Ark's; the tooltip's trigger state on the close.
-  ignoreSlots: ['drawer-footer-controls', 'tabs', 'tabs-list', 'tabs-trigger', 'tabs-content'],
-  classAliases: { ...area.classAliases, ...borderAliases },
-  labOnlyClasses: {
-    ...area.labOnlyClasses,
-    'drawer-scroll-area-content': 'min-w-fit',
-  },
+  ignoreSlots: [
+    'drawer-footer-controls',
+    'tabs',
+    'tabs-list',
+    'tabs-trigger',
+    'tabs-content',
+    'scroller',
+    'scroller-previous',
+    'scroller-viewport',
+    'scroller-next',
+  ],
 };
 
 describe('Exit complete', () => {

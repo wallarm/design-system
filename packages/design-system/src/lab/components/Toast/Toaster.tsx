@@ -63,11 +63,13 @@ function useOwnsRegion() {
 // → `[data-slot=toast]` (R158).
 export const REGION_CLASSES = cn(
   'fixed right-0 bottom-0 !z-(--toast-z-index) mx-auto flex max-w-[560px] flex-col gap-12 p-24',
-  '[&_[data-slot=toast]]:z-[var(--z-index)] [&_[data-slot=toast]]:h-[var(--height)] [&_[data-slot=toast]]:[translate:var(--x)_var(--y)] [&_[data-slot=toast]]:scale-[var(--scale)] [&_[data-slot=toast]]:opacity-[var(--opacity)] [&_[data-slot=toast]]:[will-change:translate,opacity,scale]',
-  '[&_[data-slot=toast]]:[transition-property:translate,scale,opacity,height,box-shadow,visibility] [&_[data-slot=toast]]:[transition-duration:300ms] [&_[data-slot=toast]]:[transition-timing-function:ease]',
-  '[&_[data-slot=toast][data-state=closed]]:[transition-property:translate,scale,opacity] [&_[data-slot=toast][data-state=closed]]:[transition-duration:150ms] [&_[data-slot=toast][data-state=closed]]:[transition-timing-function:ease]',
-  '[&_[data-slot=toast]]:after:pointer-events-none [&_[data-slot=toast]]:after:absolute [&_[data-slot=toast]]:after:inset-0 [&_[data-slot=toast]]:after:z-[1] [&_[data-slot=toast]]:after:rounded-[inherit] [&_[data-slot=toast]]:after:opacity-0 [&_[data-slot=toast]]:after:content-[""] [&_[data-slot=toast]]:after:[transition:opacity_300ms_ease]',
-  '[&_[data-slot=toast][data-state=closed]]:after:[transition:opacity_150ms_ease]',
+  '[&_[data-slot=toast]]:z-[var(--z-index)] [&_[data-slot=toast]]:h-[var(--height)] [&_[data-slot=toast]]:[translate:var(--x)_var(--y)] [&_[data-slot=toast]]:scale-[var(--scale)] [&_[data-slot=toast]]:opacity-[var(--opacity)]',
+  '[&_[data-slot=toast]]:[transition-property:translate,scale,opacity,height,box-shadow,visibility] [&_[data-slot=toast]]:[transition-duration:var(--transition-duration-toast)] [&_[data-slot=toast]]:[transition-timing-function:var(--ease-panel)]',
+  '[&_[data-slot=toast][data-state=closed]]:[transition-property:translate,scale,opacity,height] [&_[data-slot=toast][data-state=closed]]:[transition-duration:var(--transition-duration-toast-exit)] [&_[data-slot=toast][data-state=closed]]:[transition-timing-function:var(--ease-out)]',
+  'motion-reduce:[&_[data-slot=toast]]:[transition-property:opacity] motion-reduce:[&_[data-slot=toast][data-state=closed]]:[transition-property:opacity]',
+  'motion-reduce:[&_[data-slot=toast]]:[translate:var(--x)_calc(var(--lift-amount)*var(--index))] motion-reduce:[&_[data-slot=toast]]:scale-none motion-reduce:[&_[data-slot=toast][data-stack]]:[translate:var(--x)_calc(var(--lift)*var(--offset))]',
+  '[&_[data-slot=toast]]:after:pointer-events-none [&_[data-slot=toast]]:after:absolute [&_[data-slot=toast]]:after:inset-0 [&_[data-slot=toast]]:after:z-[1] [&_[data-slot=toast]]:after:rounded-[inherit] [&_[data-slot=toast]]:after:opacity-0 [&_[data-slot=toast]]:after:content-[""] [&_[data-slot=toast]]:after:[transition:opacity_var(--transition-duration-toast)_var(--ease-panel)]',
+  '[&_[data-slot=toast][data-state=closed]]:after:[transition:opacity_var(--transition-duration-toast-exit)_var(--ease-out)]',
   '[&_[data-slot=toast]:not([data-first]):not([data-stack])]:after:opacity-100 [&_[data-slot=toast]:not([data-first]):not([data-stack])]:after:[background:--alpha(var(--color-white)/50%)]',
   '[&_[data-slot=toast]:nth-child(2):not([data-stack])]:after:opacity-100 [&_[data-slot=toast]:nth-child(2):not([data-stack])]:after:[background:--alpha(var(--color-white)/20%)]',
 );

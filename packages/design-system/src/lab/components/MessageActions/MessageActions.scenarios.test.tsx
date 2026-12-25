@@ -2,7 +2,7 @@
 // same titles (R364). jsdom has no pixels: the visual ones check what the screenshot shows, and the
 // hover/focus reveal is read off the classes that drive it (the DS classes, re-exported). Where the
 // tooltip sits beside the open menu's trigger is a browser scenario (lab:a11y).
-import { describe, expect, it } from '@rstest/core';
+import { describe, expect, it, onTestFinished, rs } from '@rstest/core';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -77,6 +77,13 @@ describe('Interactions', () => {
 
 describe('Accessibility', () => {
   it('Should be revealed via keyboard focus', async () => {
+    // jsdom lays nothing out: the toolbar's roving tabindex skips zero-size buttons.
+    const width = rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    const height = rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+    onTestFinished(() => {
+      width.mockRestore();
+      height.mockRestore();
+    });
     renderStory(Stories.Visible);
     const actions = screen.getByTestId('actions-default');
     expect(actions).toHaveClass('opacity-0', 'focus-within:opacity-100');
@@ -86,7 +93,7 @@ describe('Accessibility', () => {
 
   it('Should be exposed as a named group via role', () => {
     renderStory(Stories.Wally);
-    expect(screen.getByRole('group', { name: 'Message actions' })).toBe(
+    expect(screen.getByRole('toolbar', { name: 'Message actions' })).toBe(
       screen.getByTestId('wally-actions'),
     );
   });

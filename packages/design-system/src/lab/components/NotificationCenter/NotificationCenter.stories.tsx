@@ -68,8 +68,8 @@ import {
 
 const DESCRIPTION = [
   'The lab NotificationCenter above, the DS `Messaging/NotificationCenter` story below, in the same state.',
-  'The list, item, description and actions are the DS file re-exported (no Ark). The root, content and title sit on the lab Popover (`PopoverTitle` names the dialog), the title card closes it through `usePopoverOpen` (`close-press`), the tabs and body on the lab Tabs and ScrollArea (panel CSS keyed on `data-slot`), the bell and the time on the lab Tooltip and Button, the time on the lab formatter.',
-  'What differs: no Ark `ids` (the tooltip anchors to the bell node), `onOpenChange(open, details)` with `defaultOpen`, and the kernel parts keep their own `data-slot`: the bell and header actions `button`, the content `popover-content`, the title `popover-title`, the body `scroll-area` (no DS class reads the NotificationCenter ones).',
+  'The list, item, description and actions are the DS file re-exported (no Ark). The root, content and title sit on the lab Popover (`PopoverTitle` names the dialog), the title card closes it through `usePopoverOpen` (`close-press`), the tabs on the lab Tabs (panel CSS keyed on `data-slot`), the body a native `scroll-fade` scroller as DS, the bell and the time on the lab Tooltip and Button, the time on the lab formatter.',
+  'What differs: no Ark `ids` (the tooltip anchors to the bell node), `onOpenChange(open, details)` with `defaultOpen`, and the kernel parts keep their own `data-slot`: the bell and header actions `button`, the content `popover-content` and the title `popover-title` (no DS class reads the NotificationCenter ones).',
 ].join(' ');
 
 const meta = {

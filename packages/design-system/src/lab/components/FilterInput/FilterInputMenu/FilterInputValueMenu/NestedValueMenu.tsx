@@ -17,6 +17,7 @@ import {
 import { useFloatingRecomputeOn } from '../../hooks/useFloatingRecomputeOn';
 import { toKernelPositioning, vetoMenuHandoff } from '../../lib';
 import { MenuEmptyState } from '../MenuEmptyState';
+import { useFilterInputMenuMotion } from '../menuMotion';
 import type { FilterInputValueMenuProps } from './FilterInputValueMenu';
 import { NestedValueMenuItem } from './NestedValueMenuItem';
 import { SELECT_ALL_ID, useNestedValueMenuState } from './useNestedValueMenuState';
@@ -59,6 +60,7 @@ export const NestedValueMenu: FC<FilterInputValueMenuProps> = ({
   className,
   emptyLabel,
 }) => {
+  const motion = useFilterInputMenuMotion('value');
   const submenuRef = useRef<HTMLDivElement | null>(null);
   const rowElsRef = useRef<Map<string, HTMLElement>>(new Map());
 
@@ -154,8 +156,9 @@ export const NestedValueMenu: FC<FilterInputValueMenuProps> = ({
       >
         <DropdownMenuContent
           ref={menuRef}
-          className={cn(widthClass, 'max-h-[430px]', className)}
+          className={cn(widthClass, 'max-h-[430px]', motion.className, className)}
           style={widthStyle}
+          data-motion-handoff={motion['data-motion-handoff']}
           data-filter-input-menu='true'
         >
           {hasRows ? (

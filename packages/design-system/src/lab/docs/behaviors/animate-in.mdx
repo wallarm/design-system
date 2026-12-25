@@ -115,11 +115,13 @@ import { cardRecipe, cn } from '@wallarm-org/design-system/recipes';
 
 const notice = cn(
   cardRecipe({ color: 'primary', interactive: false, disabled: false }),
-  'transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none',
+  'transition-[opacity,translate] duration-toast ease-panel motion-reduce:transition-none',
   'data-[starting-style]:translate-y-8 data-[starting-style]:opacity-0',
-  'data-[ending-style]:opacity-0',
+  'data-[ending-style]:opacity-0 data-[ending-style]:duration-toast-exit data-[ending-style]:ease-out',
 );
 ```
+
+Take the timing from the DS motion roles (`duration-<role>`, `ease-panel` in, `ease-out` and the shorter `-exit` role out; see the Motion foundation), never a literal like `duration-300`.
 
 The reduced motion class matters: without a transition, `animateOut` has nothing to wait for and calls you back at once.
 
@@ -164,7 +166,7 @@ A row that fades out still holds its space until it's removed, and the rows belo
 
 ```ts
 const row = cn(
-  'grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-300',
+  'grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-panel ease-panel',
   'data-[starting-style]:grid-rows-[0fr] data-[starting-style]:opacity-0',
   'data-[ending-style]:grid-rows-[0fr] data-[ending-style]:opacity-0',
 );
@@ -185,7 +187,7 @@ Use it for work that waits for the element to settle, like letting go of a size 
 
 ## Keyframe exits
 
-An element styled by `data-state` with CSS keyframes needs only `whenExitEnds`. Keep a `mounted` key that outlives `open`, render the part while `mounted`, and turn `mounted` off when the exit ends:
+An element styled by `data-state` whose exit runs a CSS keyframe animation needs only `whenExitEnds`. Keep a `mounted` key that outlives `open`, render the part while `mounted`, and turn `mounted` off when the exit ends:
 
 <Example of={AnimateInStories.Keyframes} />
 
@@ -217,7 +219,7 @@ content: {
 },
 ```
 
-`update` runs after each render, so the check sees `data-state="closed"` on the page and the exit keyframes already running. Opening sets `open` and `mounted` together. The panel uses the DS popover's classes: `animate-in fade-in-0`, and `data-[state=closed]:animate-out data-[state=closed]:fade-out-0`.
+`update` runs after each render, so the check sees `data-state="closed"` on the page and the exit keyframes already running. Opening sets `open` and `mounted` together. The panel uses the DS popup recipe, `motion-popup` from the theme's `motion.css`: transitions draw the fade and scale, and while `data-state="closed"` it runs `ds-presence-hold`, a keyframe animation exactly as long as the exit. That animation is what `whenExitEnds` waits for, and opening again cancels it on the same node.
 
 `whenExitEnds` ignores CSS transitions and what's inside the element: only keyframe animations on the element count. In a DOM without `getAnimations`, it listens for `animationend` and `animationcancel` instead. `settled(el)` is the same wait as a promise.
 

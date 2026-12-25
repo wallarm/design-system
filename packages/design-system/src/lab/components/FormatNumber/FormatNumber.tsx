@@ -102,7 +102,7 @@ export const FormatNumber: FC<FormatNumberProps> = ({
     return (
       <Tooltip positioning={TOOLTIP_POSITIONING}>
         <TooltipTrigger asChild>
-          <span ref={ref} className='w-fit' data-slot='format-number' {...props}>
+          <span ref={ref} className='w-fit tabular-nums' data-slot='format-number' {...props}>
             <Inner inherit={inherit} secondary>
               —
             </Inner>
@@ -116,7 +116,7 @@ export const FormatNumber: FC<FormatNumberProps> = ({
   // NaN / Infinity → em dash, no tooltip
   if (!Number.isFinite(value)) {
     return (
-      <span ref={ref} data-slot='format-number' {...props}>
+      <span ref={ref} className='tabular-nums' data-slot='format-number' {...props}>
         <Inner inherit={inherit} secondary>
           —
         </Inner>
@@ -127,7 +127,7 @@ export const FormatNumber: FC<FormatNumberProps> = ({
   // Percent
   if (type === 'percent') {
     return (
-      <span ref={ref} data-slot='format-number' {...props}>
+      <span ref={ref} className='tabular-nums' data-slot='format-number' {...props}>
         <Inner inherit={inherit}>{formatPercent(value, decimals)}</Inner>
       </span>
     );
@@ -144,15 +144,13 @@ export const FormatNumber: FC<FormatNumberProps> = ({
           <TooltipTrigger asChild>
             <span
               ref={ref}
-              className='w-fit'
+              className='w-fit tabular-nums'
               data-slot='format-number'
               aria-label={full}
               {...props}
             >
               <Inner inherit={inherit}>
-                <span className={cn('whitespace-nowrap tabular-nums', DASHED_UNDERLINE)}>
-                  {display}
-                </span>
+                <span className={cn('whitespace-nowrap', DASHED_UNDERLINE)}>{display}</span>
               </Inner>
             </span>
           </TooltipTrigger>
@@ -163,9 +161,15 @@ export const FormatNumber: FC<FormatNumberProps> = ({
 
     if (isAbbreviated) {
       return (
-        <span ref={ref} data-slot='format-number' aria-label={full} {...props}>
+        <span
+          ref={ref}
+          className='tabular-nums'
+          data-slot='format-number'
+          aria-label={full}
+          {...props}
+        >
           <Inner inherit={inherit}>
-            <span className='whitespace-nowrap tabular-nums'>{display}</span>
+            <span className='whitespace-nowrap'>{display}</span>
           </Inner>
         </span>
       );
@@ -173,7 +177,7 @@ export const FormatNumber: FC<FormatNumberProps> = ({
 
     // Standard notation for bytes
     return (
-      <span ref={ref} data-slot='format-number' {...props}>
+      <span ref={ref} className='tabular-nums' data-slot='format-number' {...props}>
         <Inner inherit={inherit}>{full}</Inner>
       </span>
     );
@@ -191,15 +195,13 @@ export const FormatNumber: FC<FormatNumberProps> = ({
         <TooltipTrigger asChild>
           <span
             ref={ref}
-            className='w-fit'
+            className='w-fit tabular-nums'
             data-slot='format-number'
             aria-label={fullWithUnit}
             {...props}
           >
             <Inner inherit={inherit}>
-              <span className={cn('whitespace-nowrap tabular-nums', DASHED_UNDERLINE)}>
-                {abbreviated}
-              </span>
+              <span className={cn('whitespace-nowrap', DASHED_UNDERLINE)}>{abbreviated}</span>
             </Inner>
           </span>
         </TooltipTrigger>
@@ -212,9 +214,15 @@ export const FormatNumber: FC<FormatNumberProps> = ({
     const displayValue = unit ? `${abbreviated}\u00A0${unit}` : abbreviated;
 
     return (
-      <span ref={ref} data-slot='format-number' aria-label={fullWithUnit} {...props}>
+      <span
+        ref={ref}
+        className='tabular-nums'
+        data-slot='format-number'
+        aria-label={fullWithUnit}
+        {...props}
+      >
         <Inner inherit={inherit}>
-          <span className='whitespace-nowrap tabular-nums'>{displayValue}</span>
+          <span className='whitespace-nowrap'>{displayValue}</span>
         </Inner>
       </span>
     );
@@ -224,7 +232,7 @@ export const FormatNumber: FC<FormatNumberProps> = ({
   const displayValue = unit ? `${fullValue}\u00A0${unit}` : fullValue;
 
   return (
-    <span ref={ref} data-slot='format-number' {...props}>
+    <span ref={ref} className='tabular-nums' data-slot='format-number' {...props}>
       <Inner inherit={inherit}>{displayValue}</Inner>
     </span>
   );

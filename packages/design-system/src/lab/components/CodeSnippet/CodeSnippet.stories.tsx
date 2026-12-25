@@ -38,7 +38,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab CodeSnippet above, today’s `CodeSnippet` below, in the same state: the DS parts with the lab Tabs, ScrollArea, Button, ToggleButton, Copyable and Tooltip, and the fullscreen frame a behaviors layer and focus trap instead of Zag’s.',
+  'The lab CodeSnippet above, today’s `CodeSnippet` below, in the same state: the DS parts with the lab Tabs, Button, ToggleButton, Copyable and Tooltip, and the fullscreen frame a behaviors layer and focus trap instead of Zag’s.',
   'Look and behavior are meant to be the same: copy, wrap, fullscreen (Escape and the backdrop leave it, a drawer around it stays open), show more and tabs. Syntax highlighting is the DS adapters, unchanged.',
 ].join(' ');
 

@@ -1,6 +1,6 @@
 # Lab MessageActions — API sketch
 
-`MessageActions` (a `role='group'` row) and `MessageTimestamp` (a `<time>`) are the DS files
+`MessageActions` (a `role='toolbar'` row, one Tab stop) and `MessageTimestamp` (a `<time>`) are the DS files
 re-exported: no Ark, so 1:1 by construction. `MessageAction` is the DS action rebuilt on the lab
 Button (behaviors `button` primitive) inside the lab Tooltip; it composes with the lab `Copyable`
 and `DropdownMenuTrigger asChild`. Same props.
@@ -9,7 +9,7 @@ and `DropdownMenuTrigger asChild`. Same props.
 
 | Part | Element | Role | `data-slot` | Test id |
 | --- | --- | --- | --- | --- |
-| `MessageActions` | `div` (`ref` lands here) | `group` named "Message actions" | `message-actions` | the consumer's, or `{base}--actions` |
+| `MessageActions` | `div` (`ref` lands here) | `toolbar` named "Message actions" | `message-actions` | the consumer's, or `{base}--actions` |
 | `MessageAction` | `button` (`ref` lands here) | `button` named by `aria-label` | `button` (DS: `message-action`) | the consumer's, or `{base}--action` |
 | its tooltip | `div`, portaled | `tooltip` | the lab Tooltip's | `{action}--content` |
 | `MessageTimestamp` | `time` | none | `message-timestamp` | the consumer's, or `{base}--timestamp` |

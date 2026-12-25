@@ -1,9 +1,8 @@
-// MessageActions and MessageTimestamp are the DS files re-exported (a `role='group'` div and a
-// `<time>`: no Ark), so 1:1 by construction. MessageAction is rebuilt on the lab Tooltip and Button.
-export {
-  MessageActions,
-  type MessageActionsProps,
-} from '../../../components/MessageActions/MessageActions';
+// MessageTimestamp is the DS file re-exported (a `<time>`: no Ark), so 1:1 by construction.
+// MessageActions is the DS file on the DS `Toolbar` file (roving tabindex on `useArrowNav`): the
+// DS one imports the Toolbar barrel, whose ToolbarButton reaches Ark. MessageAction is rebuilt on
+// the lab Tooltip and Button.
+export { MessageActions, type MessageActionsProps } from './MessageActions';
 export {
   MessageTimestamp,
   type MessageTimestampProps,

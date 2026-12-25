@@ -37,7 +37,7 @@ export const TreeItemHeader: FC<TreeItemHeaderProps> = ({
       >
         <ItemParts.Trigger
           className={cn(
-            'flex min-w-0 flex-1 cursor-pointer items-center text-left',
+            'flex min-w-0 flex-1 cursor-pointer items-center text-left transition-colors hover:bg-states-primary-hover active:bg-states-primary-pressed',
             'before:absolute before:inset-y-0 before:right-0 before:left-0',
           )}
         >

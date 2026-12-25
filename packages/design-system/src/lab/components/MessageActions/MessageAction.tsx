@@ -30,7 +30,8 @@ const StatefulButton: FC<ButtonProps & { outerState?: string }> = ({ outerState,
 );
 
 /**
- * Icon-only ghost button with a tooltip: the DS `MessageAction` on the lab Tooltip and Button. The
+ * Icon-only ghost button with a tooltip: the DS `MessageAction` (a `ToolbarButton`) on the lab
+ * Tooltip and Button; as the DS, an open outer menu leaves the button unfilled. The
  * tooltip anchors to the button node, not to an id, so an outer `DropdownMenuTrigger asChild` (which
  * sets its own id) needs no `ids` (the DS passes Ark `ids={{ trigger }}`).
  *
@@ -67,7 +68,7 @@ export const MessageAction: FC<MessageActionProps> = ({
           size='small'
           aria-label={ariaLabel}
           data-testid={testId}
-          className={cn(messageActionVariants(), className)}
+          className={cn(messageActionVariants(), 'data-[state=open]:bg-transparent', className)}
         >
           {children}
         </StatefulButton>

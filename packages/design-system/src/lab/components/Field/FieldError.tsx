@@ -5,6 +5,7 @@ import { FieldError as ErrorPart, FieldSetError } from '@wallarm-org/behaviors/r
 import { fieldErrorClassNames } from '../../../components/Field/classes';
 import { Text } from '../../../components/Text';
 import { OctagonAlert } from '../../../icons';
+import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import {
   FieldPartIds,
@@ -37,7 +38,10 @@ export const FieldError: FC<FieldErrorProps> = ({
     'data-testid': testId,
     role: 'alert',
     'data-slot': 'field-error',
-    className: fieldErrorClassNames,
+    className: cn(
+      fieldErrorClassNames,
+      'transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0',
+    ),
     children: (
       <>
         <OctagonAlert size='md' className='my-2 self-start' />

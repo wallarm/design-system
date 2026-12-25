@@ -3,8 +3,8 @@ export { useSelectionContext } from '../../../components/Selection/useSelectionC
 export { Selection, type SelectionProps } from './Selection';
 export { SelectionAll, type SelectionAllProps } from './SelectionAll';
 export {
-  SelectionBulkBar,
-  type SelectionBulkBarPlacement,
-  type SelectionBulkBarProps,
-} from './SelectionBulkBar';
+  SelectionActionBar,
+  type SelectionActionBarPlacement,
+  type SelectionActionBarProps,
+} from './SelectionActionBar';
 export { SelectionItem, type SelectionItemProps } from './SelectionItem';

@@ -6,6 +6,7 @@ import { useNotificationCenterItemUnread } from '../../../components/Notificatio
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { formatAbsoluteTime, formatCompactRelativeTime, toInstant } from '../../lib/formatDateTime';
+import { usePresence } from '../../lib/presence';
 import { Indicator } from '../Indicator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
@@ -29,6 +30,8 @@ export const NotificationCenterItemTime: FC<NotificationCenterItemTimeProps> = (
   ...props
 }) => {
   const unread = useNotificationCenterItemUnread();
+  const dot = usePresence(unread);
+  const attachDot = (el: HTMLSpanElement | null) => dot.attach(el);
   const dateFormat = useDateFormat();
   const testId = useTestId('time', testIdProp);
   const date = toInstant(value);
@@ -47,7 +50,16 @@ export const NotificationCenterItemTime: FC<NotificationCenterItemTimeProps> = (
             className,
           )}
         >
-          {unread && <Indicator aria-hidden size='sm' color='info' />}
+          {dot.mounted && (
+            <Indicator
+              ref={attachDot}
+              data-state={dot.state}
+              aria-hidden
+              size='sm'
+              color='info'
+              className='motion-popup ease-out [--ds-motion-enter:var(--transition-duration-fade)] [--ds-motion-exit:var(--transition-duration-fade-exit)] [--ds-motion-scale:1]'
+            />
+          )}
           {formatCompactRelativeTime(date, undefined, dateFormat)}
         </time>
       </TooltipTrigger>

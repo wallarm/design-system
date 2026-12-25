@@ -56,7 +56,7 @@ A select-only combobox, as Zag's `select`:
 | `SelectFilterClear` | `button` (rendered while a path or a multiple value is set) | — | `select-filter-clear`, or its `data-slot` | `{id}--clear` |
 | `SelectClearTrigger` | `button` (`hidden` while there is no value) | — | `select-clear-trigger` | `{id}--clear-trigger` |
 | `SelectPositioner` | the content `div` (via `contentProps.ref`), in a portaled positioner | `listbox` | `select-content` (positioner `select-positioner`) | consumer's (`contentProps`) |
-| `SelectContent` | the scroll area `div` (every other prop and `ref`, as the DS spreads Ark's on `Select.List`) | `presentation` | `select-list` | `{id}--content` (`--viewport`, `--content`, `--scrollbar`, `--thumb`, `--corner`) |
+| `SelectContent` | the scrolling list `div` with the scroll fade, `tabindex=-1` (every other prop and `ref`, as the DS spreads Ark's on `Select.List`) | — | `select-content` (the listbox inside it `select-listbox`) | `{id}--content` (listbox `{id}--listbox`) |
 | `SelectGroup` | `div` | `group` | `select-item-group` | `{id}--content--group` |
 | `SelectGroupLabel` | `div` | `presentation` | `select-item-group-label` | `{id}--content--group-label` |
 | `SelectOption` | `div` | `option` | `select-item` | `{id}--content--option` |
@@ -79,7 +79,6 @@ A select-only combobox, as Zag's `select`:
 
 Drawn here, not reused, because the DS part reaches Ark:
 
-- `SelectContent` uses the lab `ScrollArea` (the DS one is Ark's).
 - `SelectSearchInput` is the lab `Input` with the `SearchInput` recipes, fenced from an enclosing
   lab Field (`FieldControlScope value={null}`, R64): it takes none of the Field's id,
   description, invalid or disabled. The DS one takes the Field's id, so the id is on the search
@@ -531,8 +530,8 @@ const renderWindow = ({ items: visible }: { items: SelectDataItem[] }) => (
   order: the arrows, Home / End, the page keys and typeahead walk the data, mounted or not.
 - `SelectContent`'s children as a function get `{ items }`: the visible items in order, the
   filtered ones while a search runs.
-- `SelectContent viewportRef` is the scroller. `contentClassName` merges after the options'
-  `flex flex-col gap-1`; `h-auto min-h-full` lets the scroll area's thumb see the tall sizer (R94).
+- `SelectContent viewportRef` is the scroller. `contentClassName` merges after the listbox's
+  `flex flex-col gap-1`.
 - Nested levels are windowed by the `virtual` prop only: each panel is `SelectLevels`' own
   scroller, and there is no per-panel ref (R92).
 
@@ -545,7 +544,7 @@ Unlike a non-virtual Select:
 - Rows sit at `position: absolute` with `style={{ top }}` in a sizer with `style={{ height }}`,
   the lab's one inline style (R93).
 - The window never reaches past the browser window (a popup's scroller has no height until it is
-  positioned), and rows are measured by their layout box, not their rect (the open's zoom-in
+  positioned), and rows are measured by their layout box, not their rect (the open's scale-in
   scales it).
 
 ## Infinite scroll
@@ -571,7 +570,7 @@ const collection = createListCollection({ items: pages.items });
   scroller comes within 40 px of its end. It never runs while `status` is `loading`, and runs
   again at the same row count and last row only after an `error`. A count that drops, or a list
   that lands on the asked count with another last row (a new query's page 0), re-arms it.
-- The scroller that pages is marked `data-load-more`: the flat `SelectContent` viewport, or the
+- The scroller that pages is marked `data-load-more`: the flat `SelectContent` list, or the
   top `SelectLevels` panel (its search list too). Scrolling a deeper panel never pages (R103).
 - `status: 'loading'` sets `aria-busy` on the listbox (and the top level's group), shows three
   outline rows after the last row (after the window's sizer with `virtual`), `{select}--loading-more`,
@@ -623,9 +622,6 @@ const handleSearchChange = (query: string) => {
 - **A parent row's `data-value` is the lab's own per-branch parent key** (R27), not FilterCascade's
   (`production-us,__filter-cascade-parent__`). `data-type` matches (`leaf` on the parent row).
 
-- **The highlight scrolls into view**, on open and on every keyboard move (not under the pointer),
-  as Zag intends. DS never scrolls: Zag scrolls the content, and in the DS only the ScrollArea
-  viewport inside it scrolls.
 - **R85: PageUp / PageDown go to the first / last row of the open list**, virtual or not (UI SDK
   `select-keyboard.ts`). DS Select ignores them (L5). In the search field Home and End stay the
   caret's, while PageUp / PageDown still move the highlight.
@@ -653,9 +649,6 @@ Nested, against FilterCascade (Zag `cascade-select`):
   normalization never yields, so Space does nothing there.
 - **R10: a search result selects its full path**, by keyboard and pointer alike. FilterCascade's
   Enter on a result stores a single un-split path key; its click picks the path.
-- **The exit animation plays.** FilterCascade's content stays mounted and Zag hides it at once
-  on close, so its `animate-out` classes never run; the lab keeps the DS Select exit
-  (`unmountOnExit` after the animation).
 - **R34: a nested search lists its matches as `option`s outside any level.** FilterCascade keeps
   them as `treeitem`s in one level (`role=group aria-level`). ARIA only: keys, focus, pointer and
   picks match (probe); a screen reader announces a list, not a tree level.
@@ -699,15 +692,12 @@ Also not the same, by the lab rules:
   style on the trigger's `:focus-visible`.
 
 Kept as measured: a tag's close button removes its value and the click still bubbles to the
-`SelectInput`, which opens; the clear icon clears without opening. Tab stops as Ark's: a list
-that scrolls with no stop inside is a Tab stop after the list, as Chromium makes Ark's ScrollArea
-viewport keyboard-focusable (measured in Chromium only; Firefox and Safari not checked); a stop
+`SelectInput`, which opens; the clear icon clears without opening. Tab stops as Ark's: the
+scrolling list is `tabindex=-1`, as the DS List, so an overflowing list adds no Tab stop; a stop
 that refuses focus is skipped, so Tab never traps.
 
 ## Look
 
-- The scroll area is the lab `ScrollArea` (`ScrollArea/API.md`, root slot `select-list`,
-  `tabStop={false}`); Ark's `[data-part=thumb]` selectors on the List read as the lab ScrollArea's.
 - The hidden `<select>` carries `data-slot="select-hidden-select"`; Ark's has no part attributes.
 
 ## Usage
@@ -759,5 +749,5 @@ const collection = createListCollection({ items });
 | `invalid` / `disabled` / `required` / `readOnly` from `<Field>` | the same from the lab `Field` (`Lab/Field`); a Field's `disabled` now applies |
 | `ids`, `onSelect`, `loopFocus`, `onInteractOutside`… | gone (see Dropped) |
 | `SelectPositioner contentProps={{ id }}` | gone: the kernel sets it; locate by `data-testid` |
-| `data-scope` / `data-part`, Zag ids | gone; style on `data-slot` (`select-trigger`, `select-item`, `select-list`…) and state attributes |
+| `data-scope` / `data-part`, Zag ids | gone; style on `data-slot` (`select-trigger`, `select-item`, `select-content`…) and state attributes |
 | nests with Ark overlays (one Zag layer stack) | does not, until every DS overlay moves (spec step 3 §4) |

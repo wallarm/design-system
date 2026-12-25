@@ -64,7 +64,7 @@ const EditableSelectCellTrigger: FC<TriggerProps> = ({ children, className, ...r
           <ChevronDown
             className={cn(
               editableCellIcon,
-              'transition-transform group-data-[state=open]/cell:rotate-180',
+              'transition-transform group-data-[state=open]/cell:rotate-180 motion-reduce:transition-none',
             )}
           />
         </>

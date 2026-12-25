@@ -121,7 +121,7 @@ const defaultPlaceholder = (granularity: DateRangeInputProps['granularity']) =>
 // Copied from DS `DateRangeGroup.tsx:6-12`.
 const groupClass = cn(
   'group/temporal relative flex h-full flex-1 items-center gap-4',
-  'focus-within:outline-none',
+  'transition-opacity focus-within:outline-none',
   'data-disabled:cursor-not-allowed data-disabled:opacity-50',
 );
 
@@ -279,8 +279,8 @@ interface RangeLayoutProps extends HTMLAttributes<HTMLDivElement> {
 /**
  * The DS `DateRangeInputInternal` body around the kernel root (rendered `asChild` into the
  * `date-range-group` div): InputGroup, the icon, the group with the placeholder overlay, both
- * fields and the `→` separator, and the Clear addon (always there unless read-only, `invisible`
- * while nothing is filled, so the width never shifts).
+ * fields and the `→` separator, and the Clear addon (always there unless read-only, faded out and
+ * `inert` while nothing is filled, so the width never shifts).
  */
 function RangeLayout({
   order,
@@ -346,7 +346,13 @@ function RangeLayout({
         </div>
         {!readOnly && (
           <InputGroupAddon align='inline-end'>
-            <div className={cn(!filled && 'invisible')}>
+            <div
+              inert={!filled}
+              className={cn(
+                'transition-opacity duration-fade motion-reduce:transition-none',
+                !filled && 'pointer-events-none opacity-0',
+              )}
+            >
               {/* DS `TemporalClear` markup; it takes no `data-testid`, so the lab draws it. */}
               <button
                 type='button'

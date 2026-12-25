@@ -25,7 +25,7 @@ div[data-slot=date-range-input][data-testid=T]   wrapper: className, style, data
           div.relative.h-full > div[data-slot=input][data-field-type=end] …    T--end, T--end--segment-<type>, T--end--time-dropdown
         span                                     "Selected Range: January 1, 2026 to January 16, 2026" (`hidden`, while a range exists)
         input[type=hidden] ×2                    name (both) or startName / endName, form, each end's ISO value
-      div[data-slot=input-group-addon] > div(.invisible) > button[aria-label=Clear]   T--clear; unless read-only
+      div[data-slot=input-group-addon] > div(.opacity-0[inert]) > button[aria-label=Clear]   T--clear; unless read-only
 ```
 
 The segment layout, segment and literal classes, the TimeDropdown and the hour-cycle resolution are

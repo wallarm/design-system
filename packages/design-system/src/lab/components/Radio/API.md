@@ -13,7 +13,7 @@ Ark/Zag type or import; flat named exports only.
 | --- | --- | --- | --- |
 | `RadioGroup` | `div` `role="radiogroup"` | `radio-group` | `{id}` or `{parent}--group` |
 | `RadioGroupItem` | `<label>` (layout) + `<input type="radio">` (the control; `ref` and consumer props) | `radio-group-item` (input: `radio-group-item-input`) | `{id}` on the label, `{id}--input` (new) |
-| `RadioGroupIndicator` | `div` (`aria-hidden`), the dot when checked | `radio-group-item-control` | `{id}--indicator` |
+| `RadioGroupIndicator` | `div` (`aria-hidden`), a persistent dot that fades in when checked | `radio-group-item-control` | `{id}--indicator` |
 | `RadioGroupLabel` | `span` | `radio-group-item-text` | `{id}--label` |
 | `RadioGroupDescription` | `p` | `radio-group-description` | `{id}--description` |
 

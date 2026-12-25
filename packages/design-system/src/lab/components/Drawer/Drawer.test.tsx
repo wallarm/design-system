@@ -48,7 +48,6 @@ import {
 import { Text } from '../../../components/Text';
 import { defined } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
-import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Dialog, DialogBody, DialogContent, DialogTrigger } from '../Dialog';
 import {
@@ -532,13 +531,11 @@ describe('DrawerResizeHandle (DS mousedown contract)', () => {
     expect(screen.getByRole('dialog').style.width).toBe('640px');
   });
 
-  it('while dragging: data-resizing on handle and content, transition-none, and the positioner transition-transform (DS)', async () => {
+  it('while dragging: data-resizing on handle and content, and transition-none on the content (DS)', async () => {
     render(<Basic open handle />);
     await flush();
     const handle = screen.getByTestId('drawer--resize-handle');
     const content = screen.getByTestId('drawer--content');
-    const positioner = screen.getByTestId('drawer--positioner');
-    expect(positioner).not.toHaveClass('transition-transform');
     expect(content).not.toHaveClass('transition-none');
     act(() => {
       fireEvent.mouseDown(handle, { clientX: 500 });
@@ -546,14 +543,12 @@ describe('DrawerResizeHandle (DS mousedown contract)', () => {
     expect(handle).toHaveAttribute('data-resizing', 'true');
     expect(content).toHaveAttribute('data-resizing', 'true');
     expect(content).toHaveClass('transition-none');
-    expect(positioner).toHaveClass('transition-transform');
     act(() => {
       fireEvent.mouseUp(document);
     });
     await flush();
     expect(handle).not.toHaveAttribute('data-resizing');
     expect(content).not.toHaveAttribute('data-resizing');
-    expect(positioner).not.toHaveClass('transition-transform');
   });
 
   it('the tooltip "Drag to resize" opens on hover, not while dragging', async () => {
@@ -1292,13 +1287,16 @@ describe('Interactions (Drawer.e2e.ts)', () => {
     expect(new Set(widths).size).toBe(widths.length);
   });
 
-  it(':277 the body content keeps min-w-0! and its classes, so a long value truncates (LongValues)', async () => {
+  it(':277 the body is a native scroller and its content keeps min-w-0, so a long value truncates (LongValues)', async () => {
     render(<Basic open />);
     await flush();
-    const content = screen.getByTestId('drawer--body--content');
+    const body = screen.getByTestId('drawer--body');
+    expect(body).toHaveClass('overflow-y-auto', 'overscroll-none', 'scroll-fade');
+    expect(body).toHaveAttribute('data-at-start');
+    expect(body).toHaveAttribute('data-at-end');
+    const content = body.firstElementChild;
     expect(content).toHaveAttribute('data-slot', 'drawer-scroll-area-content');
-    // `min-w-0!` beats the content's `min-w-fit` (O3), as DS's beats Zag's inline fit-content.
-    expect(content).toHaveClass('flex', 'flex-col', 'px-24', 'min-h-full', 'h-auto', 'min-w-0!');
+    expect(content).toHaveClass('flex', 'flex-col', 'px-24', 'min-h-full', 'h-auto', 'min-w-0');
   });
 
   it('non-modal: Escape returns focus to the trigger; a page press dismisses without refocus', async () => {
@@ -1589,32 +1587,12 @@ const openDrw = async () => {
   await flush();
 };
 
-// The DS look on the lab parts (the lab Dialog's parity setup): Ark-only markup no style reads is
-// ignored; the DS border-on-scroll rules read Ark's viewport, the lab ones the lab viewport.
-const area = scrollAreaParity({ root: 'drawer-body' });
-const BORDER_RULES = [
-  ':has(VP[data-overflow-y])]:border-y',
-  ':has(VP[data-overflow-y])]:border-transparent',
-  ':has(VP[data-overflow-y])]:transition-colors',
-  ':has(VP[data-overflow-y]:not([data-at-top]))]:border-t-border-primary-light',
-  ':has(VP[data-overflow-y]:not([data-at-bottom]))]:border-b-border-primary-light',
-];
-const borderAliases = Object.fromEntries(
-  BORDER_RULES.map(rule => [
-    `[&_[data-slot=drawer-body]${rule.replace('VP', '[data-slot=dialog-viewport]')}`,
-    `[&_[data-slot=drawer-body]${rule.replace('VP', '[data-slot=scroll-area-viewport]')}`,
-  ]),
-);
+// The DS look on the lab parts (the lab Dialog's parity setup).
 const PARITY = {
   prepare: openDrw,
   // DS content has no data-slot (Ark's `dialog-content`); the lab's is `drawer-content`.
   aliases: { 'drawer-content': 'dialog-content' },
   ignoreSlots: ['drawer-footer-controls', 'tabs', 'tabs-list', 'tabs-trigger', 'tabs-content'],
-  classAliases: { ...area.classAliases, ...borderAliases },
-  labOnlyClasses: {
-    ...area.labOnlyClasses,
-    'drawer-scroll-area-content': 'min-w-fit',
-  },
 };
 
 describe('Exit complete', () => {

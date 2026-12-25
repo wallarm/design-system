@@ -1,4 +1,12 @@
-import { type FC, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type FC,
+  type KeyboardEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   activeLayers,
@@ -16,7 +24,9 @@ import type {
 import { feedbackPulseVariants } from '../../../components/FeedbackPulse/classes';
 import { Check, X } from '../../../icons';
 import { buttonBaseRecipe, toggleButtonRecipe } from '../../../recipes';
+import { MOTION_DURATION_MS } from '../../../theme/motion';
 import { cn } from '../../../utils/cn';
+import { prefersReducedMotion } from '../../../utils/prefersReducedMotion';
 import { usePresence } from '../../lib/presence';
 import { Button } from '../Button';
 import { Textarea } from '../Textarea';
@@ -60,7 +70,10 @@ function Score({
   );
 }
 
-/** The submitted phase's countdown bar: as wide as the time gone, paused while `paused`. */
+/**
+ * The submitted phase's countdown bar: DS's CSS fill over `--progress-duration`, frozen on
+ * `data-paused`; the `createCountdown` timer owns completion, so it ends with motion off too.
+ */
 function Progress({
   duration,
   paused,
@@ -72,7 +85,6 @@ function Progress({
   onComplete: () => void;
   testId?: string;
 }) {
-  const bar = useRef<HTMLDivElement>(null);
   const done = useRef(onComplete);
   const stopped = useRef(paused);
   const clock = useRef<Countdown | null>(null);
@@ -88,27 +100,30 @@ function Progress({
     const countdown = createCountdown(duration, () => done.current());
     clock.current = countdown;
     if (!stopped.current) countdown.run();
-    let frame = 0;
-    const tick = () => {
-      const gone = 1 - countdown.remaining() / duration;
-      bar.current?.style.setProperty('width', `${Math.min(1, Math.max(0, gone)) * 100}%`);
-      if (gone < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
     return () => {
-      cancelAnimationFrame(frame);
       countdown.stop();
       clock.current = null;
     };
   }, [duration]);
+  const variables: CSSProperties & { '--progress-duration': string } = {
+    '--progress-duration': `${duration}ms`,
+  };
   return (
     <div
       aria-hidden
       data-slot='feedback-pulse-progress'
       data-testid={testId}
+      data-paused={paused ? '' : undefined}
+      style={variables}
       className='pointer-events-none absolute inset-0 overflow-hidden rounded-12'
     >
-      <div ref={bar} className='h-full bg-states-primary-default-alt transition-none' />
+      <div
+        key={duration}
+        className={cn(
+          'h-full origin-left bg-states-primary-default-alt',
+          'animate-[ds-timed-progress_var(--progress-duration)_linear_forwards] motion-reduce:animate-none [[data-paused]>&]:[animation-play-state:paused]',
+        )}
+      />
     </div>
   );
 }
@@ -169,8 +184,8 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
       setRevealDone(false);
       return;
     }
-    // The ~200ms grid-rows reveal: overflow stays clipped until it settles, as in DS.
-    const timer = setTimeout(() => setRevealDone(true), 250);
+    // The panel grid-rows reveal: overflow stays clipped until it settles, as in DS.
+    const timer = setTimeout(() => setRevealDone(true), MOTION_DURATION_MS.panel);
     return () => clearTimeout(timer);
   }, [phase]);
 
@@ -181,12 +196,10 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
     const from = morphFrom.current;
     morphFrom.current = null;
     if (!el || phase !== 'submitted' || from == null) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const to = el.getBoundingClientRect().height;
-    if (reduced || Math.abs(from - to) < 1) return;
+    if (prefersReducedMotion() || Math.abs(from - to) < 1) return;
     el.style.setProperty('height', `${from}px`);
     const raf = requestAnimationFrame(() => {
-      el.style.setProperty('transition', 'height 200ms ease-out');
       el.style.setProperty('height', `${to}px`);
     });
     const reset = () => {
@@ -194,13 +207,12 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
       clearTimeout(failsafe);
       el.removeEventListener('transitionend', onEnd);
       el.style.removeProperty('height');
-      el.style.removeProperty('transition');
     };
     const onEnd = (event: TransitionEvent) => {
       if (event.propertyName === 'height') reset();
     };
     // A frame that never runs (a throttled tab) can't leave the card at the old height.
-    const failsafe = window.setTimeout(reset, 400);
+    const failsafe = window.setTimeout(reset, MOTION_DURATION_MS.panel * 2);
     el.addEventListener('transitionend', onEnd);
     return reset;
   }, [phase]);
@@ -328,7 +340,9 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
         ) : (
           <>
             <div className='flex items-start justify-between gap-8'>
-              <span className='flex-1 text-sm font-medium text-text-primary'>{question}</span>
+              <span className='flex-1 text-sm font-medium text-balance text-text-primary'>
+                {question}
+              </span>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -368,34 +382,31 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
               <div
                 inert={phase !== 'feedback'}
                 className={cn(
-                  'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
-                  phase === 'feedback' ? 'mt-8 grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                  'grid transition-[grid-template-rows] duration-panel ease-panel motion-reduce:transition-none',
+                  phase === 'feedback' ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
                 )}
               >
-                <div
-                  className={cn(
-                    'flex flex-col gap-8',
-                    revealDone ? 'overflow-visible' : 'overflow-hidden',
-                  )}
-                >
-                  {showComment && (
-                    <Textarea
-                      placeholder='Tell us why? (optional)'
-                      value={comment}
-                      onChange={e => setComment(e.target.value)}
-                      data-testid={tid('comment')}
-                    />
-                  )}
-                  <div className='flex justify-end'>
-                    <Button
-                      variant='primary'
-                      color='brand'
-                      size='medium'
-                      data-testid={tid('send')}
-                      onClick={handleSend}
-                    >
-                      Send
-                    </Button>
+                <div className={cn(revealDone ? 'overflow-visible' : 'overflow-hidden')}>
+                  <div className='flex flex-col gap-8 pt-8'>
+                    {showComment && (
+                      <Textarea
+                        placeholder='Tell us why? (optional)'
+                        value={comment}
+                        onChange={e => setComment(e.target.value)}
+                        data-testid={tid('comment')}
+                      />
+                    )}
+                    <div className='flex justify-end'>
+                      <Button
+                        variant='primary'
+                        color='brand'
+                        size='medium'
+                        data-testid={tid('send')}
+                        onClick={handleSend}
+                      >
+                        Send
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>

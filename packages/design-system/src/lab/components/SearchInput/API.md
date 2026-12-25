@@ -19,7 +19,7 @@ The DS `SearchInputProps`: `value`, `defaultValue`, `onChange(value)`, `onClear(
 ## Behavior
 
 - The clear button stays mounted (`keepMounted="inert"`): while there's nothing to clear it is
-  `invisible`, `disabled`, `aria-hidden` and `inert`, so the field never jumps, as DS.
+  `opacity-0`, `pointer-events-none`, `disabled`, `aria-hidden` and `inert`, so the field never jumps, as DS.
 - A press calls `onClear()`, then `onChange('')` through the field's own `input` event (reason
   `clear-press`), and puts focus back in the field (UI SDK's; DS left it on the button).
 - Escape in a filled field clears it too, like a native search field.

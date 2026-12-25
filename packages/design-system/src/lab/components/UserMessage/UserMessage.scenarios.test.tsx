@@ -72,6 +72,9 @@ describe('Interactions', () => {
 
 describe('Accessibility', () => {
   it('Should be revealed via keyboard focus', async () => {
+    // jsdom lays nothing out: the toolbar's roving tabindex skips zero-size buttons.
+    rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
     renderStory(Stories.WithActions);
     const actions = screen.getByTestId('with-actions--actions');
     expect(actions).toHaveClass('opacity-0', 'focus-within:opacity-100');

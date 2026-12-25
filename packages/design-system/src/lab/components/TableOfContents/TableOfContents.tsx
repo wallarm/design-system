@@ -1,10 +1,16 @@
 import { type ComponentProps, type FC, type Ref, useId, useState } from 'react';
 
+import {
+  tableOfContentsListVariants,
+  tableOfContentsViewVariants,
+} from '../../../components/TableOfContents/classes';
 import { TableOfContentsContext } from '../../../components/TableOfContents/TableOfContentsContext';
+import { TableOfContentsList } from '../../../components/TableOfContents/TableOfContentsList';
 import { useControlled } from '../../../hooks/useControlled';
 import { PanelLeftClose, PanelRightClose } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
+import { usePresence } from '../../lib/presence';
 import { Button } from '../Button';
 import { TableOfContentsMinimized } from './TableOfContentsMinimized';
 
@@ -50,6 +56,9 @@ export const TableOfContents: FC<TableOfContentsProps> = ({
   // The popover anchors to the element, not to an id (DS: Ark `ids.anchor`).
   const [header, setHeader] = useState<HTMLDivElement | null>(null);
   const listId = useId();
+  // DS: Ark `Presence lazyMount unmountOnExit` keeps the list through its exit fade.
+  const presence = usePresence(full);
+  const attachList = (el: HTMLUListElement | null) => presence.attach(el);
   const slotTestId = (slot: string) => (testId ? `${testId}--${slot}` : undefined);
 
   const handleToggle = () => {
@@ -69,11 +78,12 @@ export const TableOfContents: FC<TableOfContentsProps> = ({
       className={cn('flex min-h-0 flex-col', full ? 'w-200' : 'w-48', className)}
     >
       <TestIdProvider value={testId}>
-        <div ref={setHeader} className='flex h-32 shrink-0 items-center gap-4 pr-8 pl-4'>
+        <div ref={setHeader} className='flex h-32 min-w-200 shrink-0 items-center gap-4 pr-8 pl-4'>
           <Button
             variant='ghost'
             color='neutral'
             size='small'
+            className='w-24 p-2'
             // A stable name: the state is in aria-expanded, not in the label.
             aria-label={label}
             aria-expanded={full}
@@ -83,25 +93,54 @@ export const TableOfContents: FC<TableOfContentsProps> = ({
             // `table-of-contents-toggle` is not passed; no DS class reads it.
             data-testid={slotTestId('toggle')}
           >
-            {full ? <PanelLeftClose /> : <PanelRightClose />}
+            <span className='grid shrink-0' aria-hidden>
+              <PanelLeftClose
+                className={cn(
+                  'col-start-1 row-start-1',
+                  tableOfContentsViewVariants({ visible: full }),
+                )}
+              />
+              <PanelRightClose
+                className={cn(
+                  'col-start-1 row-start-1',
+                  tableOfContentsViewVariants({ visible: !full }),
+                )}
+              />
+            </span>
           </Button>
-          {full && (
-            <span className='truncate text-xs font-medium text-text-secondary'>{title}</span>
-          )}
+          <span
+            aria-hidden={!full}
+            className={cn(
+              'truncate text-xs font-medium text-text-secondary',
+              tableOfContentsViewVariants({ visible: full }),
+            )}
+          >
+            {title}
+          </span>
         </div>
-        {full ? (
+        <div className='relative min-h-0'>
           <TableOfContentsContext value={{ value, onValueChange, mode: 'row' }}>
-            <ul
-              id={listId}
-              data-slot='table-of-contents-list'
-              data-testid={slotTestId('list')}
-              className='-m-3 flex min-h-0 flex-col gap-1 overflow-y-auto p-3'
-            >
-              {children}
-            </ul>
+            {presence.mounted && (
+              <TableOfContentsList
+                ref={attachList}
+                present={full}
+                id={listId}
+                data-state={presence.state}
+                data-slot='table-of-contents-list'
+                data-testid={slotTestId('list')}
+                inert={!full}
+                aria-hidden={!full}
+                className={cn(
+                  '-m-3 flex max-h-full min-h-0 w-[calc(100%+6px)] flex-col gap-1 overflow-y-auto p-3 data-[state=closed]:absolute data-[state=closed]:top-0 data-[state=closed]:left-0 data-[state=closed]:w-206',
+                  tableOfContentsListVariants(),
+                )}
+              >
+                {children}
+              </TableOfContentsList>
+            )}
           </TableOfContentsContext>
-        ) : (
           <TableOfContentsMinimized
+            active={!full}
             anchor={header}
             label={label}
             value={value}
@@ -109,7 +148,7 @@ export const TableOfContents: FC<TableOfContentsProps> = ({
           >
             {children}
           </TableOfContentsMinimized>
-        )}
+        </div>
       </TestIdProvider>
     </nav>
   );

@@ -30,7 +30,10 @@ export const TabsContent: FC<TabsContentProps> = ({
     {...props}
     value={value}
     keepMounted={keepMounted ? 'visited' : false}
-    className={cn('outline-none', className)}
+    className={cn(
+      'transition-opacity duration-fade outline-none motion-reduce:transition-none starting:opacity-0',
+      className,
+    )}
   />
 );
 

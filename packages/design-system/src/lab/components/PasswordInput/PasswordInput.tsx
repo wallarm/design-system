@@ -101,13 +101,9 @@ export const PasswordInput: FC<PasswordInputProps> = ({
               <PasswordInputToggle
                 tabIndex={-1}
                 aria-label={label}
-                className='flex cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
+                className='flex cursor-pointer text-icon-secondary transition-[color,opacity] hover:not-disabled:text-icon-primary disabled:cursor-not-allowed disabled:opacity-50'
               >
-                {visible ? (
-                  <EyeOff size='md' className='text-icon-secondary' />
-                ) : (
-                  <Eye size='md' className='text-icon-secondary' />
-                )}
+                {visible ? <EyeOff size='md' /> : <Eye size='md' />}
               </PasswordInputToggle>
             </TooltipTrigger>
             <TooltipContent>{label}</TooltipContent>

@@ -3,7 +3,7 @@ title: Custom components
 description: Use when building a component DS doesn't ship, to style it like DS: setup, recipes by role, sizes, state attributes and contrast.
 components: []
 keywords: [custom component, recipe, recipes, classes, cva, headless, behaviors, styles, setup, source, tailwind, data-state, state attributes, contrast, size]
-order: 70
+order: 80
 ---
 
 # Custom components
@@ -15,7 +15,7 @@ Recipes are the DS look as class strings: no Ark, no markup.
 
 Setup:
 
-- The app stylesheet imports `tailwindcss`, `tw-animate-css` and `@wallarm-org/design-system/theme`, in that order. Import `@wallarm-org/behaviors/layer.css` before them.
+- The app stylesheet imports `tailwindcss`, then `@wallarm-org/design-system/theme`. Import `@wallarm-org/behaviors/layer.css` before them.
 - The theme scans the DS dist with `@source`, so recipe classes are generated. Your classes need your files scanned.
 - A library package ships its own `styles.css` with `@source "./"`, and the app imports it.
 - A Module Federation remote takes its classes from the host's stylesheet. A class the host never saw needs `@source inline(...)` in the host.
@@ -55,9 +55,9 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Tokens come from the
 
   ```text
   menuItemRecipe          variant: default | brand | destructive; inset: true
-  buttonBaseRecipe        size: small | medium | large | inline-edit; iconOnly: true | false; loading: true; hasNonTextEnd: true | false; fullWidth: true | false
+  buttonBaseRecipe        size: small | medium | large | inline-edit; iconOnly: true | false; loading: true; hasNonTextEnd: true | false; fullWidth: true | false; pressable: true | false
   buttonRecipe            variant: primary | outline | ghost | secondary; color: brand | neutral | neutral-alt | destructive
-  buttonBasePartRecipe    size: small | medium | large | inline-edit; iconOnly: true | false; loading: true; hasNonTextEnd: true | false; fullWidth: true | false
+  buttonBasePartRecipe    size: small | medium | large | inline-edit; iconOnly: true | false; loading: true; hasNonTextEnd: true | false; fullWidth: true | false; pressable: true | false
   buttonPartRecipe        variant: primary | outline | ghost | secondary; color: brand | neutral | neutral-alt | destructive
   toggleButtonRecipe      variant: outline | ghost; color: brand | neutral; active: true | false
   toggleButtonPartRecipe  variant: outline | ghost; color: brand | neutral; active: true | false

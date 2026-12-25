@@ -1218,9 +1218,9 @@ const dsStories = Object.keys(DsStories)
   .map(name => [name, storyComponent(DsStories, name)] as const);
 const { args } = DsStories.default;
 
-// TreeViewCheckbox draws the Ark Checkbox's root and control; the hidden input has no lab part.
+// TreeViewCheckbox draws the Ark Checkbox's root (its control is the shared `checkmark`); the hidden input has no lab part.
 const ALIASES = {
-  aliases: { checkbox: 'tree-view-checkbox', 'checkbox-control': 'tree-view-checkbox-indicator' },
+  aliases: { checkbox: 'tree-view-checkbox' },
 };
 // With checks, the lab's checkbox root is the `role="checkbox"` (`aria-checked`); Ark's is its hidden input.
 const CHECKS = { ...ALIASES, labOnlyAttrs: { 'tree-view-checkbox': ['aria-checked'] } };

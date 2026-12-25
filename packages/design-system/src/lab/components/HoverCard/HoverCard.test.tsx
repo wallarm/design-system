@@ -679,7 +679,8 @@ describe('Review Focus 3: controlled open and reopen mid-exit (R124, R125)', () 
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it('a re-hover during the exit reopens at 0 ms without unmounting, animated once from the exit frame', async () => {
+  // The turn back is the interruptible `motion-popup` transition, as the DS: no WAAPI keyframes.
+  it('a re-hover during the exit reopens at 0 ms without unmounting', async () => {
     fadeOut();
     const original = HTMLElement.prototype.animate;
     const animate = rs.fn<typeof original>();
@@ -693,28 +694,14 @@ describe('Review Focus 3: controlled open and reopen mid-exit (R124, R125)', () 
       pointerLeave(trigger());
       await advance(300);
       expect(el).toHaveAttribute('data-state', 'closed');
-      expect(animate).not.toHaveBeenCalled();
 
       pointerEnter(trigger());
       await advance(0);
       expect(content()).toBe(el);
       expect(el).toHaveAttribute('data-state', 'open');
-      expect(el).toHaveClass('animate-none!');
-      expect(animate).toHaveBeenCalledOnce();
-      const [keyframes, timing] = defined(animate.mock.calls[0], 'animate call');
-      if (!Array.isArray(keyframes)) throw new Error('keyframes is not a list');
-      expect(Object.keys(defined(keyframes[0], 'first keyframe')).sort()).toEqual([
-        'opacity',
-        'transform',
-      ]);
-      expect(keyframes[1]).toEqual({ opacity: 1, transform: 'none' });
-      expect(timing).toEqual({ duration: 150, easing: 'ease' });
+      expect(el).toHaveClass('motion-popup');
+      expect(animate).not.toHaveBeenCalled();
       expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true, false, true]);
-
-      // The next close plays the CSS exit again.
-      pointerLeave(trigger());
-      await advance(300);
-      expect(el).not.toHaveClass('animate-none!');
     } finally {
       HTMLElement.prototype.animate = original;
     }
@@ -850,63 +837,46 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
 
   it('a vetoed reopen mid-exit leaves the exit alone and unmounts at animationend (Review Focus 2)', async () => {
     fadeOut();
-    const original = HTMLElement.prototype.animate;
-    const animate = rs.fn<typeof original>();
-    HTMLElement.prototype.animate = animate;
-    try {
-      let veto = false;
-      const handleOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => {
-        if (open && veto) details.cancel();
-      };
-      renderCard({}, { onOpenChange: handleOpenChange });
-      pointerEnter(trigger());
-      await advance(600);
-      const el = defined(content(), 'content');
-      pointerLeave(trigger());
-      await advance(300);
-      expect(el).toHaveAttribute('data-state', 'closed');
+    let veto = false;
+    const handleOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => {
+      if (open && veto) details.cancel();
+    };
+    renderCard({}, { onOpenChange: handleOpenChange });
+    pointerEnter(trigger());
+    await advance(600);
+    const el = defined(content(), 'content');
+    pointerLeave(trigger());
+    await advance(300);
+    expect(el).toHaveAttribute('data-state', 'closed');
 
-      veto = true;
-      pointerEnter(trigger());
-      await advance(0);
-      expect(el).toHaveAttribute('data-state', 'closed');
-      expect(el).not.toHaveClass('animate-none!');
-      expect(animate).not.toHaveBeenCalled();
-      fireEvent.animationEnd(el);
-      expect(content()).toBeNull();
-    } finally {
-      HTMLElement.prototype.animate = original;
-    }
+    veto = true;
+    pointerEnter(trigger());
+    await advance(0);
+    expect(el).toHaveAttribute('data-state', 'closed');
+    fireEvent.animationEnd(el);
+    expect(content()).toBeNull();
   });
 
-  it('a vetoed close leaves an in-flight reopen animation alone', async () => {
+  it('a vetoed close keeps a card reopened mid-exit open', async () => {
     fadeOut();
-    const original = HTMLElement.prototype.animate;
-    const animate = rs.fn<typeof original>();
-    HTMLElement.prototype.animate = animate;
-    try {
-      const handleOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => {
-        if (!open && details.reason === 'escape-key') details.cancel();
-      };
-      renderCard({}, { onOpenChange: handleOpenChange });
-      pointerEnter(trigger());
-      await advance(600);
-      const el = defined(content(), 'content');
-      pointerLeave(trigger());
-      await advance(300);
-      pointerEnter(trigger());
-      await advance(0);
-      await nextFrame();
-      expect(el).toHaveClass('animate-none!');
+    const handleOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => {
+      if (!open && details.reason === 'escape-key') details.cancel();
+    };
+    renderCard({}, { onOpenChange: handleOpenChange });
+    pointerEnter(trigger());
+    await advance(600);
+    const el = defined(content(), 'content');
+    pointerLeave(trigger());
+    await advance(300);
+    pointerEnter(trigger());
+    await advance(0);
+    await nextFrame();
+    expect(el).toHaveAttribute('data-state', 'open');
 
-      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-      await advance(0);
-      expect(el).toHaveAttribute('data-state', 'open');
-      expect(el).toHaveClass('animate-none!');
-      expect(animate).toHaveBeenCalledOnce();
-    } finally {
-      HTMLElement.prototype.animate = original;
-    }
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await advance(0);
+    expect(el).toHaveAttribute('data-state', 'open');
+    expect(content()).toBe(el);
   });
 });
 

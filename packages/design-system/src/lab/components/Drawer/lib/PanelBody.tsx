@@ -1,19 +1,17 @@
-import type { ComponentPropsWithRef, ReactElement } from 'react';
+import { type ComponentPropsWithRef, type ReactElement, useRef } from 'react';
 
+import { useMergedRef } from '@wallarm-org/behaviors/react';
+
+import { useScrollEdges } from '../../../../hooks/useScrollEdges';
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
-import { ScrollAreaContent } from '../../ScrollArea/ScrollAreaContent';
-import { ScrollAreaRoot } from '../../ScrollArea/ScrollAreaRoot';
-import { ScrollAreaScrollbar } from '../../ScrollArea/ScrollAreaScrollbar';
-import { ScrollAreaViewport } from '../../ScrollArea/ScrollAreaViewport';
 
-/** `ref` is the scroll viewport's, as DS. `className` and the rest land on the area's root. */
+/** `ref` is the native scroller's, as DS. `className` and the rest land on it too. */
 export interface PanelBodyProps extends ComponentPropsWithRef<'div'>, TestableProps {}
 
 /**
- * components/Drawer/DrawerBody.tsx on the lab ScrollArea: the root's `drawer-body` slot, the
- * content's `drawer-scroll-area-content`. Its children keep the outer test-id cascade, so a
- * cascading part inside derives `{id}--x`, not DS `{id}--body--x` (`scroll-area-api` #4).
+ * components/Drawer/DrawerBody.tsx: a native scroller (`drawer-body`) with the scroll-fade edges,
+ * around the `drawer-scroll-area-content` column. Its children keep the outer test-id cascade.
  */
 export function PanelBody({
   children,
@@ -23,21 +21,30 @@ export function PanelBody({
   ...props
 }: PanelBodyProps): ReactElement {
   const testId = useTestId('body', testIdProp);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRef(scrollRef, ref);
+  const { hasOverflow, atStart, atEnd } = useScrollEdges(scrollRef, { axis: 'y' });
   return (
-    <ScrollAreaRoot
+    <div
       {...props}
-      slot='drawer-body'
+      ref={mergedRef}
+      className={cn(
+        'min-h-0 flex-1 scroll-fade overflow-y-auto overscroll-none outline-none focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:ring-inset',
+        className,
+      )}
+      data-slot='drawer-body'
       data-testid={testId}
-      className={cn('min-h-0 flex-1', className)}
+      data-overflow={hasOverflow ? '' : undefined}
+      data-at-start={atStart ? '' : undefined}
+      data-at-end={atEnd ? '' : undefined}
     >
-      <ScrollAreaViewport ref={ref}>
-        {/* Zag's `min-width: fit-content` stays off: a long line truncates, as DS's `min-w-0!`. */}
-        <ScrollAreaContent className='flex h-auto min-h-full min-w-0! flex-col px-24'>
-          {children}
-        </ScrollAreaContent>
-      </ScrollAreaViewport>
-      <ScrollAreaScrollbar />
-    </ScrollAreaRoot>
+      <div
+        className='flex h-auto min-h-full min-w-0 flex-col px-24 *:shrink-0'
+        data-slot='drawer-scroll-area-content'
+      >
+        {children}
+      </div>
+    </div>
   );
 }
 

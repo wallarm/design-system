@@ -18,6 +18,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '../../../components/DropdownMenu';
 import { NumericBadge } from '../../../components/NumericBadge';
@@ -29,10 +31,12 @@ import {
 import * as ArkStories from '../../../components/SegmentedTabs/SegmentedTabs.stories';
 import { CircleDashed, Ellipsis } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { cn } from '../../../utils/cn';
 import { defined } from '../../testing/dom';
 import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals, HasKey } from '../../testing/typeEquals';
+import { OverflowList } from '../OverflowList';
 import {
   SegmentedTabs,
   SegmentedTabsButton,
@@ -313,6 +317,72 @@ function ControlledLab() {
   );
 }
 
+const overflowTabs = [
+  'React',
+  'Vue',
+  'Solid',
+  'Svelte',
+  'Angular',
+  'Preact',
+  'Qwik',
+  'Lit',
+  'Ember',
+  'Alpine',
+].map(label => ({ value: label.toLowerCase(), label }));
+
+function OverflowLab() {
+  const [value, setValue] = useState<string | null>('react');
+  return (
+    <div className='w-480'>
+      <SegmentedTabs data-testid='segmented-tabs' value={value} onValueChange={setValue}>
+        <SegmentedTabsList className='w-full'>
+          <OverflowList
+            items={overflowTabs}
+            itemRenderer={tab => (
+              <SegmentedTabsTrigger key={tab.value} value={tab.value}>
+                {tab.label}
+              </SegmentedTabsTrigger>
+            )}
+            overflowRenderer={hidden => (
+              <DropdownMenu>
+                <SegmentedTabsSeparator />
+                <DropdownMenuTrigger asChild>
+                  <SegmentedTabsButton
+                    className={cn(
+                      hidden.some(tab => tab.value === value) &&
+                        'bg-bg-surface-3 text-text-primary shadow-sm',
+                    )}
+                  >
+                    <Ellipsis />
+                    More
+                  </SegmentedTabsButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuRadioGroup
+                    value={value ?? undefined}
+                    onValueChange={details => setValue(details.value)}
+                  >
+                    {hidden.map(tab => (
+                      <DropdownMenuRadioItem key={tab.value} value={tab.value}>
+                        {tab.label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          />
+        </SegmentedTabsList>
+        {overflowTabs.map(tab => (
+          <SegmentedTabsContent key={tab.value} value={tab.value}>
+            {tab.label} Content
+          </SegmentedTabsContent>
+        ))}
+      </SegmentedTabs>
+    </div>
+  );
+}
+
 /** The lab version of every components/SegmentedTabs story, through the lab API. */
 const labStories: Record<string, ReactElement> = {
   Basic: (
@@ -459,6 +529,7 @@ const labStories: Record<string, ReactElement> = {
     </div>
   ),
   Controlled: <ControlledLab />,
+  Overflow: <OverflowLab />,
 };
 
 const arkStories = Object.keys(ArkStories)

@@ -99,7 +99,7 @@ const ThumbTooltip: FC<{
       positioning={{ placement: 'top', offset: { mainAxis: 6 }, overflowPadding: 8 }}
     >
       <TooltipTrigger asChild>{thumb}</TooltipTrigger>
-      <TooltipContent className='data-[placement=bottom]:slide-in-from-top-[4px] data-[placement=top]:slide-in-from-bottom-[4px]'>
+      <TooltipContent>
         {marks.find(mark => mark.value === current)?.label ?? String(current)}
       </TooltipContent>
     </Tooltip>

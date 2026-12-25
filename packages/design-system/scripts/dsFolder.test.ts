@@ -8,7 +8,7 @@ describe('dsFolder', () => {
     expect(dsFolder('Popover')).toBe('Popover');
     expect(dsFolder('Radio')).toBe('Radio');
     expect(dsFolder('Table/EditableCell')).toBe('Table/EditableCell');
-    expect(dsFolder('Toolbar')).toBeNull();
+    expect(dsFolder('Listbox')).toBeNull();
   });
 });
 

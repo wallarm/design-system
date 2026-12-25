@@ -4,12 +4,6 @@ import { matchesKey, todayDate } from '@wallarm-org/behaviors';
 
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../ScrollArea';
 import { useCalendarContext } from './CalendarContext';
 import { CalendarPresetItem } from './CalendarPresetItem';
 import {
@@ -79,25 +73,21 @@ export const CalendarPresets: FC<CalendarPresetsProps> = ({
         className,
       )}
     >
-      <ScrollArea>
-        <ScrollAreaViewport>
-          <ScrollAreaContent className='px-4 py-4'>
-            <div className='flex flex-col gap-1'>
-              {children ??
-                presets?.map(preset => (
-                  <CalendarPresetItem
-                    key={preset.label}
-                    label={preset.label}
-                    value={preset.value}
-                    shortcut={preset.shortcut}
-                    showShortcut={showShortcuts}
-                  />
-                ))}
-            </div>
-          </ScrollAreaContent>
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar />
-      </ScrollArea>
+      <div
+        tabIndex={-1}
+        className='scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-none px-4 py-4 *:shrink-0'
+      >
+        {children ??
+          presets?.map(preset => (
+            <CalendarPresetItem
+              key={preset.label}
+              label={preset.label}
+              value={preset.value}
+              shortcut={preset.shortcut}
+              showShortcut={showShortcuts}
+            />
+          ))}
+      </div>
     </div>
   );
 };

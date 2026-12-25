@@ -36,7 +36,9 @@ export const AccordionContent: FC<AccordionContentProps> = ({
       {props.asChild ? (
         children
       ) : (
-        <div className={cn(accordionContentInnerVariants())}>{children}</div>
+        <div className='overflow-hidden'>
+          <div className={cn(accordionContentInnerVariants())}>{children}</div>
+        </div>
       )}
     </ContentPart>
   );

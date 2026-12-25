@@ -39,7 +39,7 @@ const handleVariants = cva(
     'before:h-full before:w-3',
     'before:rounded-full',
     'before:bg-bg-fill-brand',
-    'before:transition-opacity before:duration-150',
+    'before:transition-opacity before:duration-hover',
   ),
   {
     variants: {

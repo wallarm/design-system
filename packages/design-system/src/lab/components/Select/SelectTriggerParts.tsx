@@ -40,7 +40,10 @@ export const SelectArrow: FC<{ className?: string }> = ({ className }) => (
   <ChevronDown
     {...useStateAttrs()}
     data-slot='select-indicator'
-    className={cn('ml-auto icon-md transition-transform data-[state=open]:rotate-180', className)}
+    className={cn(
+      'ml-auto icon-md transition-transform duration-fast ease-out-strong data-[state=open]:rotate-180 motion-reduce:transition-none',
+      className,
+    )}
   />
 );
 

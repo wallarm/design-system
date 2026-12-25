@@ -1,7 +1,11 @@
 import type { ComponentPropsWithRef, FC } from 'react';
 
-import { RadioGroupItemControl, useRadioGroupState } from '@wallarm-org/behaviors/react';
+import { RadioGroupItemControl } from '@wallarm-org/behaviors/react';
 
+import {
+  choiceControlMotionClassNames,
+  choiceIndicatorVariants,
+} from '../../../components/Checkmark/classes';
 import { Dot } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -11,7 +15,7 @@ export interface RadioGroupIndicatorProps extends ComponentPropsWithRef<'div'>, 
   asChild?: boolean;
 }
 
-/** The circle (`aria-hidden`), with the dot while its radio is checked, as in components/Radio. */
+/** The circle (`aria-hidden`), with a persistent dot that fades and scales in while its radio is checked, as in components/Radio. */
 export const RadioGroupIndicator: FC<RadioGroupIndicatorProps> = ({
   children,
   className,
@@ -20,7 +24,6 @@ export const RadioGroupIndicator: FC<RadioGroupIndicatorProps> = ({
 }) => {
   const { value, disabled } = useRadioGroupItemContext();
   const testId = useTestId('indicator', ownTestId);
-  const checked = useRadioGroupState(state => state.value === value) ?? false;
 
   return (
     <RadioGroupItemControl
@@ -29,12 +32,13 @@ export const RadioGroupIndicator: FC<RadioGroupIndicatorProps> = ({
       disabled={disabled}
       data-testid={testId}
       className={cn(
+        choiceControlMotionClassNames,
         // Layout
         'my-2 flex items-center justify-center self-start',
         // Dimensions
         'h-16 w-16',
         // Visual
-        'overlay rounded-full shadow-xs transition-all data-focus-visible:ring-3',
+        'overlay rounded-full shadow-xs data-focus-visible:ring-3',
         // Icon
         '[&_svg]:pointer-events-none [&_svg]:icon-md [&_svg]:shrink-0 [&_svg]:stroke-6 [&_svg]:text-icon-primary-alt',
         // States ---- unchecked
@@ -58,7 +62,7 @@ export const RadioGroupIndicator: FC<RadioGroupIndicatorProps> = ({
         className,
       )}
     >
-      {props.asChild ? children : checked && <Dot />}
+      {props.asChild ? children : <Dot aria-hidden className={cn(choiceIndicatorVariants())} />}
     </RadioGroupItemControl>
   );
 };

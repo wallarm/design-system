@@ -350,7 +350,12 @@ const arkStories = Object.keys(ArkStories)
   .map(name => [name, storyComponent(ArkStories, name)] as const);
 
 // The input is the control in both; Ark's carries no data-scope/data-part, the lab's a data-slot.
-const IGNORE = { ignoreSlots: ['checkbox-input'] };
+// The box is DS's Checkmark in both: its own `checkmark` slot under Ark, the kernel's
+// `checkbox-control` slot (which the kernel keeps) in the lab.
+const IGNORE = {
+  ignoreSlots: ['checkbox-input'],
+  aliases: { 'checkbox-control': 'checkmark' },
+};
 
 // lookParity sees slotted elements only; the indicator wrapper and the box icons have no
 // data-slot, so every element inside each checkbox (the input aside) is compared here too.
@@ -561,14 +566,14 @@ describe('Behavior', () => {
       );
     }
     render(<Controlled />);
-    const icon = () => screen.getByTestId('box--indicator').querySelector('svg')?.outerHTML;
-    const dash = icon();
-    expect(dash).toBeDefined();
+    // Both icons stay mounted (they fade with the state); the box's data-state picks the one shown.
+    const mark = () => screen.getByTestId('box--indicator').firstElementChild;
+    expect(mark()?.querySelectorAll('svg')).toHaveLength(2);
+    expect(mark()).toHaveAttribute('data-state', 'indeterminate');
     await userEvent.click(box());
-    expect(icon()).toBeDefined();
-    expect(icon()).not.toBe(dash);
+    expect(mark()).toHaveAttribute('data-state', 'checked');
     await userEvent.click(box());
-    expect(icon()).toBeUndefined();
+    expect(mark()).toHaveAttribute('data-state', 'unchecked');
   });
 
   it('group: value array through onValueChange(value, details); items toggle independently', async () => {

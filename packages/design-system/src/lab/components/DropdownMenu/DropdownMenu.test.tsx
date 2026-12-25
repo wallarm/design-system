@@ -33,7 +33,6 @@ import { CirclePlus, Earth, LayoutTemplate, Plus } from '../../../icons';
 import { defined, ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import { parentLayer } from '../../testing/parentLayer';
-import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { contentClassNames } from './classes';
@@ -488,7 +487,7 @@ describe('Keyboard focus', () => {
     await waitFor(() => expect(document.activeElement).toBe(subContent));
   });
 
-  // The lab ScrollArea (tabStop false): an overflowing list adds no tab stop and moves no focus.
+  // As the DS list (`tabindex=-1`): an overflowing list adds no tab stop and moves no focus.
   const overflow = () => {
     const sizes = [
       ['scrollHeight', 600],
@@ -520,10 +519,11 @@ describe('Keyboard focus', () => {
     await user.keyboard('{Enter}');
     const content = await screen.findByTestId('menu--content');
     await waitFor(() => expect(document.activeElement).toBe(content));
-    const stops = [...content.querySelectorAll('[tabindex]')].filter(
-      el => el.getAttribute('role') !== 'menuitem',
+    const stops = [...content.querySelectorAll<HTMLElement>('[tabindex]')].filter(
+      el => el.getAttribute('role') !== 'menuitem' && el.tabIndex >= 0,
     );
-    const overflowing = content.querySelector('[data-overflow-y]') !== null;
+    const list = screen.getByTestId('menu--list');
+    const overflowing = list.scrollHeight > list.clientHeight;
     await user.keyboard('{Tab}');
     const after = document.activeElement?.getAttribute('data-testid') ?? null;
     const open = screen.queryByTestId('menu--content') !== null;
@@ -1009,32 +1009,21 @@ const stories: Record<string, (K: Kit) => ReactElement> = {
 // What the lab draws another way than Ark (see API.md → Look):
 // - Ark's checkbox and radio items are `data-part=item`; the kernel names their slots apart. Ark's
 //   trigger item reads `data-part=trigger` until its parent menu links it (after the first commit).
-// - The scroll area is the lab ScrollArea (see lab/components/ScrollArea/API.md): Zag's inline geometry and
-//   the theme's hidden native bar as classes, the DS visibility rules on child combinators (O6),
-//   the DS inline `position: static` as `static`. Zag renders the corner `visible` before its first
-//   measure (never in jsdom); the lab writes it on the first measure.
-const scrollArea = scrollAreaParity({ position: 'static' });
 const MENU_PARITY = {
   aliases: {
     'menu-checkbox-item': 'menu-item',
     'menu-radio-item': 'menu-item',
     'menu-trigger-item': 'menu-trigger',
   },
-  classAliases: scrollArea.classAliases,
-  labOnlyClasses: scrollArea.labOnlyClasses,
-  ignoreAttrs: { 'scroll-area-corner': ['data-state'] },
 };
 
 describe('Look parity with components/DropdownMenu (each story, open)', () => {
-  it('the content drops exactly the viewport part token from dropdownMenuClassNames', () => {
-    const token = '[&_[data-part=viewport]]:overscroll-none';
-    const ark = dropdownMenuClassNames.split(' ');
-    expect(ark).toContain(token);
-    expect(contentClassNames.split(' ')).toEqual(ark.filter(t => t !== token));
+  it('the content takes dropdownMenuClassNames as they are', () => {
+    expect(contentClassNames).toBe(dropdownMenuClassNames);
   });
 
   for (const [name, story] of Object.entries(stories)) {
-    it(`${name}: trigger, content, scroll area and every item look the same`, async () => {
+    it(`${name}: trigger, content, list and every item look the same`, async () => {
       expect(await lookParity(story(Lab), story(Ark), MENU_PARITY)).toBe('');
     });
   }
@@ -1312,9 +1301,9 @@ describe('Behavior', () => {
   });
 });
 
-describe('Keyboard reveal (R98, a DS difference: Zag does not scroll)', () => {
+describe('Keyboard reveal (R98)', () => {
   it('keyboard reveal in a long menu', async () => {
-    // A 100 px high scroller of 30 px items; only it scrolls (the viewport's `overflow-auto`).
+    // A 100 px high scroller of 30 px items; only it scrolls (the list's `overflow-y-auto`).
     const proto = HTMLElement.prototype;
     const saved = {
       scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight'),
@@ -1324,7 +1313,7 @@ describe('Keyboard reveal (R98, a DS difference: Zag does not scroll)', () => {
     };
     const tops = new WeakMap<Element, number>();
     const rect = (top: number, height: number) => new DOMRect(0, top, 200, height);
-    const scroller = (el: Element) => el.closest('.overflow-auto');
+    const scroller = (el: Element) => el.closest('.overflow-y-auto');
     Object.defineProperties(proto, {
       scrollHeight: { configurable: true, get: () => 600 },
       clientHeight: { configurable: true, get: () => 100 },
@@ -1339,14 +1328,14 @@ describe('Keyboard reveal (R98, a DS difference: Zag does not scroll)', () => {
       },
     });
     proto.getBoundingClientRect = function (this: HTMLElement) {
-      if (this.classList.contains('overflow-auto')) return rect(0, 100);
+      if (this.classList.contains('overflow-y-auto')) return rect(0, 100);
       const box = scroller(this);
       if (this.getAttribute('role') !== 'menuitem' || !box) return rect(0, 0);
       const index = [...box.querySelectorAll('[role=menuitem]')].indexOf(this);
       return rect(index * 30 - (tops.get(box) ?? 0), 30);
     };
     const sheet = document.head.appendChild(document.createElement('style'));
-    sheet.textContent = '.overflow-auto { overflow-y: auto; }';
+    sheet.textContent = '.overflow-y-auto { overflow-y: auto; }';
     try {
       const user = userEvent.setup();
       const values = Array.from({ length: 20 }, (_, i) => `item-${i}`);

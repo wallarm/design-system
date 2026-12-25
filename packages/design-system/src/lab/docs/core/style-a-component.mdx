@@ -98,11 +98,10 @@ The recipes are Tailwind classes. The app's global stylesheet loads, in this ord
 ```css title="src/styles.css"
 @import '@wallarm-org/behaviors/layer.css';
 @import 'tailwindcss';
-@import 'tw-animate-css';
 @import '@wallarm-org/design-system/theme';
 ```
 
-`layer.css` declares the `wds-behaviors` cascade layer first, so your classes always win over the few rules behaviors adds. The theme holds the tokens and scans the DS package, so every recipe class is generated. [Installation](?path=/docs/behaviors-get-started-installation--overview) covers libraries and Module Federation remotes.
+`layer.css` declares the `wds-behaviors` cascade layer first, so your classes always win over the few rules behaviors adds. The theme holds the tokens, the motion roles and recipes (`duration-<role>`, `ease-panel`, `motion-popup`, from its `motion.css`) and scans the DS package, so every recipe class is generated. [Installation](?path=/docs/behaviors-get-started-installation--overview) covers libraries and Module Federation remotes.
 
 Tailwind only finds class names written in full. Never build one from parts, like `` `h-${size}` ``. Pick between whole strings instead.
 
@@ -252,34 +251,28 @@ That style renders with the part, so it is in the server's HTML too.
 A slot with `present` leaves the page as soon as it returns `false`. To animate a part in and out, keep it present until its exit ends. `bindPanel` does it for a panel that opens and closes, and `animateIn` and `animateOut` for any other part. They add `data-starting-style` for the first frame and `data-ending-style` while the part leaves:
 
 ```ts
-const panel = 'transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0';
+const panel = 'transition-opacity duration-fade ease-out data-starting-style:opacity-0 data-ending-style:opacity-0';
 ```
 
 [bindPanel](?path=/docs/behaviors-behaviors-motion-bindpanel--overview) and [animateIn](?path=/docs/behaviors-behaviors-motion-animatein--overview) show both.
 
-The shipped overlays work this way already. Their content writes `data-state="open"` when it opens. When it closes, it writes `data-state="closed"` and stays in the page until its exit animation ends, then unmounts, and `onOpenChangeComplete` runs. `menuPanelClasses`, `surfaceClasses` and `tooltipRecipe` animate with `tw-animate-css` keyframes. Add `origin-(--transform-origin)` so a panel grows out of its trigger. For your own animation, use keyframes:
+The shipped overlays work this way already. Their content writes `data-state="open"` when it opens. When it closes, it writes `data-state="closed"` and stays in the page until its exit animation ends, then unmounts, and `onOpenChangeComplete` runs. `menuPanelClasses`, `surfaceClasses` and `tooltipRecipe` carry the DS popup motion, `origin-(--transform-origin) motion-popup`: transitions fade and scale the panel out of its trigger, and while `data-state="closed"` it runs `ds-presence-hold`, a keyframe animation exactly as long as the exit. For your own content, use the same recipes from the theme's `motion.css` (`motion-popup` for anchored panels, `motion-dialog`, `motion-sheet` with `--motion-sheet-x` or `--motion-sheet-y`, `motion-scrim`), never `animate-in` keyframes:
 
 ```ts
-const content = cn(
-  'origin-(--transform-origin)',
-  'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
-  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
-);
+const content = 'origin-(--transform-origin) motion-popup';
 ```
 
-That content waits for CSS animations before it leaves, not for transitions. A `transition` on `data-[state=closed]` is cut off when the content unmounts. Transitions work for anything that stays in the page, like a chevron turning. `TabsIndicator` and `RadioGroupIndicator` write their own slide inline, only while the selection moves.
+That content waits for CSS animations before it leaves, not for transitions: a bare `transition` on `data-[state=closed]` is cut off when the content unmounts, and the recipes' hold animation is what keeps it in the page. Opening again during the exit cancels the hold and reverses from the current look on the same node. Transitions work for anything that stays in the page, like a chevron turning. `TabsIndicator` and `RadioGroupIndicator` write their own slide inline, only while the selection moves.
 
 ## Respect reduced motion
 
-People who ask their system for less motion get no animation. Add `motion-reduce:` classes next to every animation you write:
+People who ask their system for less motion get no movement. The DS recipes handle it already: under reduced motion `motion-popup` and `motion-dialog` drop the scale and `motion-sheet` the slide, keeping a short fade, and `tabsIndicatorRecipe` stops its inline slide. Add `motion-reduce:` classes next to every transition you write yourself:
 
 ```ts
-const panel = cn(menuPanelClasses, 'origin-(--transform-origin) motion-reduce:animate-none!');
-// The indicator's inline slide reads `--transition-duration`: 0s stops it.
-const indicator = cn(tabsIndicatorRecipe({ variant: 'default' }), 'motion-reduce:[--transition-duration:0s]');
+const chevron = 'transition-transform duration-fast ease-out-strong data-[state=open]:rotate-180 motion-reduce:transition-none';
 ```
 
-Mind the `!` on `animate-none`. A recipe runs its exit from a `data-[state=closed]:` class, and `menuPanelClasses` its enter from `data-[state=open]:`. Those selectors beat a plain `motion-reduce:animate-none`. With the `!`, the panel opens and closes at once, and the closed content leaves the page straight away.
+Never put `animate-none` on a panel with a motion recipe: it cancels the hold, and the closed content leaves the page before its fade ends.
 
 For an animation you start from script, ask `reducedMotion()` from `@wallarm-org/behaviors` first. It returns `true` when the person asked for less motion.
 

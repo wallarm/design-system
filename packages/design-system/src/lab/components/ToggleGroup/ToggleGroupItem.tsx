@@ -54,6 +54,7 @@ export const ToggleGroupItem: FC<ToggleGroupItemProps> = ({
           hasNonTextEnd: hasNonTextEnd(children),
           fullWidth: false,
           loading,
+          pressable: !(disabled || loading),
         }),
         toggleButtonRecipe({ variant, color, active: pressed }),
         className,

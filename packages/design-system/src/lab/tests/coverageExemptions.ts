@@ -44,6 +44,8 @@ export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string
   ],
 };
 
+const PENDING = 'pending twin: the lab component predates the DS one and is not rebuilt on it yet';
+
 /**
  * The DS e2e scenarios with no test of the same title in the twin's `*.scenarios.test.tsx`, by
  * title (`*` matches any text). `browser`: it needs layout, so `lab:a11y` runs it from
@@ -138,10 +140,15 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: string }[
     { title: 'Should reflow the OverflowList when the drawer is resized wider', why: 'browser' },
     { title: 'Should truncate a long value when it is wider than the drawer body', why: 'browser' },
     { title: 'Should be closed without scrolling the page via the close button', why: 'browser' },
+    { title: 'Should move the edge fade when the body scrolls to the end', why: 'browser' },
   ],
   DropdownMenu: [
     {
       title: 'Should allow selecting text in the context-trigger area with a mouse',
+      why: 'browser',
+    },
+    {
+      title: 'Should be fully visible via keyboard navigation to the last command',
       why: 'browser',
     },
   ],
@@ -196,6 +203,14 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: string }[
     { title: 'Should be focusable with a visible ring via Tab key', why: 'browser' },
   ],
   OverflowList: [{ title: 'Should open over the row when placement is cover', why: 'browser' }],
+  Select: [
+    { title: 'Should be fully visible via keyboard navigation to the last option', why: 'browser' },
+    {
+      title: 'Should size the menu to at least the trigger width when the trigger is wide',
+      why: 'browser',
+    },
+    { title: 'Should keep the 240px floor when className restores it', why: 'browser' },
+  ],
   Slider: [{ title: 'Should jump the nearest thumb when a tick label is clicked', why: 'browser' }],
   Stepper: [{ title: 'Should not show focus ring via mouse click', why: 'browser' }],
   TableOfContents: [
@@ -212,6 +227,19 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: string }[
       title: 'Should stack the toast above open drawer and nested dialog overlays',
       why: 'browser',
     },
+  ],
+  // The lab ToggleGroup and Toolbar are lab components older than the DS ones main added (#723),
+  // with their own API and look; they are pending twins (coverage.test.ts PENDING_TWINS).
+  ToggleGroup: [
+    { title: 'Should toggle independently when clicked', why: PENDING },
+    { title: 'Should show a tooltip when an icon is hovered', why: PENDING },
+    { title: 'Should be navigable via arrow and Space keys', why: PENDING },
+  ],
+  Toolbar: [
+    { title: 'Should wrap arrows and remember the last focused item on reentry', why: PENDING },
+    { title: 'Should skip a disabled button', why: PENDING },
+    { title: 'Should return focus when the menu closes', why: PENDING },
+    { title: 'Should expose a named toolbar with one tab stop', why: PENDING },
   ],
   Tooltip: [
     {

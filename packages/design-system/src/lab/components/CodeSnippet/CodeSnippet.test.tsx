@@ -7,7 +7,6 @@ import { CodeSnippetActions, CodeSnippetCode } from '.';
 import * as DsStories from '../../../components/CodeSnippet/CodeSnippet.stories';
 import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import * as LabStories from './CodeSnippet.stories';
 import { CodeSnippetContent } from './CodeSnippetContent';
 import { CodeSnippetFullscreenButton } from './CodeSnippetFullscreenButton';
@@ -16,20 +15,10 @@ import { CodeSnippetWrapButton } from './CodeSnippetWrapButton';
 
 const { default: _meta, ...stories } = LabStories;
 
-// DS CodeSnippetContent clips the viewport from the content (`[&_[data-part=viewport]…]`), which
-// lookParity can't move onto the viewport; the lab writes it on the viewport itself.
-const CLIP = '[&:not([data-overflow-x]):not([data-overflow-y])]:!overflow-clip';
-const area = scrollAreaParity();
 const PARITY = {
   // The lab Button and ToggleButton carry a data-slot; the DS ones are named by the Ark part around them.
   aliases: { 'tooltip-trigger': 'button', toggle: 'button', 'dialog-trigger': 'button' },
-  classAliases: {
-    ...area.classAliases,
-    '[&_[data-part=viewport]:not([data-overflow-x]):not([data-overflow-y])]:!overflow-clip': '',
-  },
   labOnlyClasses: {
-    ...area.labOnlyClasses,
-    'scroll-area-viewport': `${area.labOnlyClasses['scroll-area-viewport']} ${CLIP}`,
     // DS CodeSnippetTabs' `[&_[data-part=indicator]]:bottom-0`, which lookParity moves onto the indicator.
     'tabs-list': (el: Element) =>
       el.getAttribute('role') === 'tablist' ? '[&_[data-slot=tabs-indicator]]:bottom-0' : '',
@@ -38,8 +27,6 @@ const PARITY = {
       [...el.classList].filter(token => /^(aria|data)-disabled:/.test(token)).join(' '),
   },
   ignoreAttrs: {
-    // Zag writes the corner `visible` before its first measure, which jsdom never reaches (ScrollArea).
-    'scroll-area-corner': ['data-state'],
     // The lab buttons' state attributes no DS class reads (Button/API.md, ToggleButton/API.md).
     button: ['data-disabled', 'aria-disabled', 'aria-pressed'],
   },

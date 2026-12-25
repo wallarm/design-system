@@ -58,6 +58,7 @@ export const ButtonBase: FC<ButtonBaseProps> = ({
           hasNonTextEnd: hasNonTextEnd(children),
           fullWidth,
           loading,
+          pressable: !disabled && !loading,
         }),
         className,
       )}

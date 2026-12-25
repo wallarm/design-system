@@ -1,8 +1,9 @@
-import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
+import { type ButtonHTMLAttributes, type FC, type ReactNode, type Ref, useState } from 'react';
 
 import { Bell } from '../../../icons';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { buttonClick } from '../../lib/buttonClick';
+import { usePresence } from '../../lib/presence';
 import { Button } from '../Button';
 import { NumericBadge } from '../NumericBadge';
 import { PopoverTrigger } from '../Popover';
@@ -35,6 +36,11 @@ export const NotificationCenterTrigger: FC<NotificationCenterTriggerProps> = ({
   ...props
 }) => {
   const testId = useTestId('trigger', testIdProp);
+  // Preserve the last visible value until the badge finishes its exit fade (DS `Presence`).
+  const [lastCount, setLastCount] = useState(count);
+  if (count > 0 && count !== lastCount) setLastCount(count);
+  const badge = usePresence(count > 0);
+  const attachBadge = (el: HTMLDivElement | null) => badge.attach(el);
 
   return (
     // Scope the tooltip to the bell, or its content would inherit the root id and clash with `--content`.
@@ -52,11 +58,22 @@ export const NotificationCenterTrigger: FC<NotificationCenterTriggerProps> = ({
             size='small'
           >
             {children ?? <Bell />}
-            {count > 0 && (
-              <NumericBadge type='solid' color='brand' size='small' aria-hidden>
-                {count > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : count}
-              </NumericBadge>
-            )}
+            {/* An element even when unmounted, as the DS `Presence`: the Button's end padding counts it. */}
+            <>
+              {badge.mounted && (
+                <NumericBadge
+                  ref={attachBadge}
+                  data-state={badge.state}
+                  type='solid'
+                  color='brand'
+                  size='small'
+                  aria-hidden
+                  className='motion-popup ease-out [--ds-motion-enter:var(--transition-duration-fade)] [--ds-motion-exit:var(--transition-duration-fade-exit)] [--ds-motion-scale:1]'
+                >
+                  {lastCount > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : lastCount}
+                </NumericBadge>
+              )}
+            </>
           </Button>
         </PopoverTrigger>
       </TooltipTrigger>

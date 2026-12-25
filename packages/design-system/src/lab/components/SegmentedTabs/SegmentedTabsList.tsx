@@ -22,7 +22,13 @@ export const SegmentedTabsList: FC<SegmentedTabsListProps> = ({
   return (
     <ListPart
       {...props}
-      className={cn(segmentedControlVariants(), fullWidth && 'w-full', className)}
+      className={cn(
+        segmentedControlVariants(),
+        // No trigger of the open tab in the row (it sits in an overflow menu): no indicator.
+        '[&:not(:has([data-slot=tabs-trigger][data-selected]))>[data-slot=tabs-indicator]]:opacity-0',
+        fullWidth && 'w-full',
+        className,
+      )}
     >
       {children}
       <TabsIndicator className={segmentedControlIndicatorClassNames} />

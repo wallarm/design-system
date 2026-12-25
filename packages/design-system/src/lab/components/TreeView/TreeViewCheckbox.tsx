@@ -47,11 +47,7 @@ export const TreeViewCheckbox: FC<TreeViewCheckboxProps> = ({
       className={cn(checkboxVariants({ card: false }), className)}
     >
       <div className='flex items-center justify-center self-start'>
-        <Checkmark
-          checkedState={checked}
-          data-slot='tree-view-checkbox-indicator'
-          data-disabled={disabled ? '' : undefined}
-        />
+        <Checkmark checkedState={checked} data-disabled={disabled ? '' : undefined} />
       </div>
     </CheckboxPart>
   );

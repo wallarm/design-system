@@ -3,16 +3,21 @@ import { type FC, type PointerEvent, type ReactNode, useEffect, useRef, useState
 import type { ChangeDetails, PopoverReason, PositionOptions } from '@wallarm-org/behaviors';
 import { PopoverRoot } from '@wallarm-org/behaviors/react';
 
+import { tableOfContentsViewVariants } from '../../../components/TableOfContents/classes';
 import { TableOfContentsContext } from '../../../components/TableOfContents/TableOfContentsContext';
+import { TableOfContentsList } from '../../../components/TableOfContents/TableOfContentsList';
+import { MOTION_DURATION_MS } from '../../../theme/motion';
+import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 import { PopoverContent } from '../Popover';
 
-const OPEN_DELAY = 100;
-const CLOSE_DELAY = 300;
+const OPEN_DELAY = MOTION_DURATION_MS.press;
+const CLOSE_DELAY = MOTION_DURATION_MS.sheet;
 const POPOVER_WIDTH = '220px';
 const POSITIONING: PositionOptions = { placement: 'bottom-end', gutter: 4 };
 
 interface TableOfContentsMinimizedProps {
+  active: boolean;
   /** The header row with the expand button — the popover anchors under it. */
   anchor: Element | null;
   /** Accessible name of the popover. */
@@ -24,6 +29,7 @@ interface TableOfContentsMinimizedProps {
 
 /** Dashes plus the popover that opens over them: hover (mouse) or tap (touch / pen). */
 export const TableOfContentsMinimized: FC<TableOfContentsMinimizedProps> = ({
+  active,
   anchor,
   label,
   value,
@@ -37,16 +43,18 @@ export const TableOfContentsMinimized: FC<TableOfContentsMinimizedProps> = ({
   const dashesTestId = useTestId('dashes');
   const popoverTestId = useTestId('popover');
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => clearTimeout(timer.current), [active]);
+
+  if (!active && open) setOpen(false);
 
   const setOpenNow = (next: boolean) => {
     clearTimeout(timer.current);
-    setOpen(next);
+    setOpen(active && next);
   };
 
   const setOpenLater = (next: boolean, delay: number) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(next), delay);
+    if (active) timer.current = setTimeout(() => setOpen(next), delay);
   };
 
   const handleOpenChange = (next: boolean, details: ChangeDetails<PopoverReason>) => {
@@ -95,13 +103,18 @@ export const TableOfContentsMinimized: FC<TableOfContentsMinimizedProps> = ({
       <div
         ref={setDashes}
         aria-hidden
+        inert={!active}
         data-slot='table-of-contents-dashes'
         data-testid={dashesTestId}
         onPointerDown={handlePointerDown}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
         onClick={handleDashesClick}
-        className='flex min-h-0 cursor-pointer flex-col overflow-hidden px-4 pb-4'
+        className={cn(
+          'flex min-h-0 w-48 cursor-pointer flex-col overflow-hidden px-4 pb-4',
+          tableOfContentsViewVariants({ visible: active }),
+          !active && 'absolute top-0 left-0',
+        )}
       >
         <TableOfContentsContext value={{ value, onValueChange, mode: 'dash' }}>
           {children}
@@ -119,7 +132,9 @@ export const TableOfContentsMinimized: FC<TableOfContentsMinimizedProps> = ({
         <TableOfContentsContext
           value={{ value, onValueChange, mode: 'row', onItemSelect: handleItemSelect }}
         >
-          <ul className='flex flex-col gap-1'>{children}</ul>
+          <TableOfContentsList present={open} className='flex flex-col gap-1'>
+            {children}
+          </TableOfContentsList>
         </TableOfContentsContext>
       </PopoverContent>
     </PopoverRoot>

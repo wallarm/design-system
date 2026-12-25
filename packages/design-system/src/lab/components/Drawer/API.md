@@ -3,7 +3,7 @@
 DS `Drawer` on the kernel `drawer` primitive (`side='right'`, `motion='css'`) and the shared lab panel core in
 `./internal/` (R152), the same machinery as the lab Dialog (the drawer extends the `dialog`
 primitive: focus, layers, dismissal, scroll lock and nesting come from there). The Drawer adds its
-root defaults, the right-aligned positioner, DS's slide and fade (CSS: `motion='css'` keeps the
+root defaults, the right-aligned positioner, DS's `motion-sheet` slide (CSS: `motion='css'` keeps the
 kernel sheet out, so nothing writes `translate` and it never swipes), the x-axis push-back, the resize handle and the non-modal focus return (kernel bind). The width triad
 is the kernel drawer's `size` triad (`size` / `defaultSize` / `onSizeChange`, `minSize` /
 `maxSize`). No Ark/Zag type or import.
@@ -90,8 +90,7 @@ while hovered and not dragging. DS mousedown contract:
 
 Mouse only: touch and pen do not resize (DS has no mousedown for them). No keyboard resizing
 (non-goal; additive later). While dragging, the handle and the content carry
-`data-resizing="true"`, the content `transition-none` and the positioner `transition-transform`
-(`drawerPositionerVariants({ isResizing })`, as DS).
+`data-resizing="true"` and the content `transition-none`, as DS.
 
 ## DOM
 
@@ -103,14 +102,14 @@ Mouse only: touch and pen do not resize (DS has no mousedown for them). No keybo
 | content | `drawer-content` (new, O5) | `--content` (a consumer one wins) |
 | resize handle | `resize-handle` | `--resize-handle` |
 | header / title / description | `drawer-header` / `drawer-title` / `drawer-description` | `--header` / `--title` / `--description` |
-| body | `drawer-body` > `scroll-area-viewport` > `drawer-scroll-area-content` | `--body` (its parts `--body--viewport`, …) |
+| body (native scroller, `scroll-fade`, `data-overflow` / `data-at-start` / `data-at-end`) | `drawer-body` > `drawer-scroll-area-content` | `--body` |
 | footer / footer controls | `drawer-footer` / `drawer-footer-controls` (new) | `--footer` / `--footer-controls` |
 | close | `drawer-close` | `--close` (default and `asChild`) |
 
 Positioner: `fixed` full-viewport, `justify-end p-8`, z-index from `--layer-index` (kernel
 `styleTargets`); the kernel drawer makes it `pointer-events: none` (the content `auto`), so a press
-beside the panel reaches the backdrop. Content: `h-full`, slide in/out 25 % from the right with
-the fade (DS classes; the kernel unmounts it once the exit animation ends), `origin-left`, pushed back (scale and `−translate-x`) while a
+beside the panel reaches the backdrop. Content: `h-full`, `motion-sheet` in/out from the right edge
+(DS classes; the kernel unmounts it once the exit animation ends), `origin-left`, pushed back (scale and `−translate-x`, `motion-safe`) while a
 nested Drawer is open (a nested Dialog does not count), inline `width` and
 `--nested-same-kind-count` (runtime geometry, R160).
 

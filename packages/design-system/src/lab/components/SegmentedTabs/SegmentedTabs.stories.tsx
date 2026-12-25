@@ -6,11 +6,17 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '../../../components/DropdownMenu';
+import * as DSDropdownMenu from '../../../components/DropdownMenu';
 import { NumericBadge } from '../../../components/NumericBadge';
+import * as DSOverflowList from '../../../components/OverflowList';
 import { CircleDashed, Ellipsis } from '../../../icons';
 import * as DS from '../../../index';
+import { cn } from '../../../utils/cn';
+import { OverflowList } from '../OverflowList';
 import {
   SegmentedTabs,
   SegmentedTabsButton,
@@ -21,7 +27,6 @@ import {
   SegmentedTabsTriggerButton,
   type SegmentedTabsValueChangeDetails,
 } from './index';
-
 const DESCRIPTION = [
   'The lab SegmentedTabs (behaviors `tabs` primitive, the lab `Tabs` root) above, the DS `SegmentedTabs` story below, in the same state.',
   'Look and behavior are the same: the selected pill is the one tab stop (when it is disabled, Tab skips the pills to the panel), arrows move and select, wrap, and skip disabled pills. What differs is API and ARIA: every `aria-controls` resolves because hidden panels stay in the DOM with their children unmounted, the tablist takes an `aria-label`, and `onValueChange(value, details)` can veto with `details.cancel()`. The Controlled story adds a veto checkbox the Ark story lacks.',
@@ -553,6 +558,125 @@ export const Controlled: Story = () => {
           <DS.SegmentedTabsContent value='vue'>Vue Content</DS.SegmentedTabsContent>
           <DS.SegmentedTabsContent value='solid'>Solid Content</DS.SegmentedTabsContent>
           <DS.SegmentedTabsContent value='svelte'>Svelte Content</DS.SegmentedTabsContent>
+        </DS.SegmentedTabs>
+      </div>
+    </DS.VStack>
+  );
+};
+
+const OVERFLOW_TABS = [
+  'React',
+  'Vue',
+  'Solid',
+  'Svelte',
+  'Angular',
+  'Preact',
+  'Qwik',
+  'Lit',
+  'Ember',
+  'Alpine',
+].map(label => ({ value: label.toLowerCase(), label }));
+
+export const Overflow: Story = () => {
+  const [value, setValue] = useState<string | null>('react');
+  // DS: Overflow (from components/SegmentedTabs/SegmentedTabs.stories.tsx)
+  const [dsValue, setDsValue] = useState('react');
+
+  return (
+    <DS.VStack gap={32}>
+      <div data-testid='lab' className='w-480'>
+        <p className={label}>Lab</p>
+        <SegmentedTabs data-testid='segmented-tabs' value={value} onValueChange={setValue}>
+          <SegmentedTabsList aria-label='Framework' className='w-full'>
+            <OverflowList
+              items={OVERFLOW_TABS}
+              itemRenderer={tab => (
+                <SegmentedTabsTrigger key={tab.value} value={tab.value}>
+                  {tab.label}
+                </SegmentedTabsTrigger>
+              )}
+              overflowRenderer={hidden => (
+                <DropdownMenu>
+                  <SegmentedTabsSeparator />
+                  <DropdownMenuTrigger asChild>
+                    <SegmentedTabsButton
+                      className={cn(
+                        hidden.some(tab => tab.value === value) &&
+                          'bg-bg-surface-3 text-text-primary shadow-sm',
+                      )}
+                    >
+                      <Ellipsis />
+                      More
+                    </SegmentedTabsButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuRadioGroup
+                      value={value ?? undefined}
+                      onValueChange={details => setValue(details.value)}
+                    >
+                      {hidden.map(tab => (
+                        <DropdownMenuRadioItem key={tab.value} value={tab.value}>
+                          {tab.label}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            />
+          </SegmentedTabsList>
+          {OVERFLOW_TABS.map(tab => (
+            <SegmentedTabsContent key={tab.value} value={tab.value}>
+              {tab.label} Content
+            </SegmentedTabsContent>
+          ))}
+        </SegmentedTabs>
+      </div>
+      <div className='w-480'>
+        <DS.SegmentedTabs data-testid='segmented-tabs' value={dsValue} onChange={setDsValue}>
+          <DS.SegmentedTabsList className='w-full'>
+            <DSOverflowList.OverflowList
+              items={OVERFLOW_TABS}
+              itemRenderer={tab => (
+                <DS.SegmentedTabsTrigger key={tab.value} value={tab.value}>
+                  {tab.label}
+                </DS.SegmentedTabsTrigger>
+              )}
+              overflowRenderer={hidden => (
+                <DS.DropdownMenu>
+                  <DS.SegmentedTabsSeparator />
+                  <DS.DropdownMenuTrigger asChild>
+                    <DS.SegmentedTabsButton
+                      className={DS.cn(
+                        hidden.some(tab => tab.value === dsValue) &&
+                          'bg-bg-surface-3 text-text-primary shadow-sm',
+                      )}
+                    >
+                      <Ellipsis />
+                      More
+                    </DS.SegmentedTabsButton>
+                  </DS.DropdownMenuTrigger>
+                  <DS.DropdownMenuContent>
+                    <DSDropdownMenu.DropdownMenuRadioGroup
+                      value={dsValue}
+                      onValueChange={details => setDsValue(details.value)}
+                    >
+                      {hidden.map(tab => (
+                        <DSDropdownMenu.DropdownMenuRadioItem key={tab.value} value={tab.value}>
+                          {tab.label}
+                        </DSDropdownMenu.DropdownMenuRadioItem>
+                      ))}
+                    </DSDropdownMenu.DropdownMenuRadioGroup>
+                  </DS.DropdownMenuContent>
+                </DS.DropdownMenu>
+              )}
+            />
+          </DS.SegmentedTabsList>
+          {OVERFLOW_TABS.map(tab => (
+            <DS.SegmentedTabsContent key={tab.value} value={tab.value}>
+              {tab.label} Content
+            </DS.SegmentedTabsContent>
+          ))}
         </DS.SegmentedTabs>
       </div>
     </DS.VStack>

@@ -194,18 +194,16 @@ const notice = cn(
   cardRecipe({ color: 'primary', interactive: false, disabled: false }),
   'h-auto w-full min-w-0 flex-row items-center justify-between gap-12 py-8 ps-16 pe-8',
   'text-text-primary',
-  'transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none',
+  'transition-[opacity,translate] duration-toast ease-panel motion-reduce:transition-none',
   'data-[starting-style]:translate-y-8 data-[starting-style]:opacity-0',
-  'data-[ending-style]:opacity-0',
+  'data-[ending-style]:opacity-0 data-[ending-style]:duration-toast-exit data-[ending-style]:ease-out',
 );
-// The DS popover's keyframes: `animate-in` on open, `animate-out` once `data-state` is closed.
+// The DS popup recipe (theme/motion.css): it fades and scales with transitions, and while
+// `data-state` is closed runs `ds-presence-hold`, a keyframe animation as long as the exit.
 const panel = cn(
   cardRecipe({ color: 'secondary', interactive: false, disabled: false }),
   'h-auto w-full min-w-0 px-16 text-text-secondary',
-  'animate-in duration-200 fade-in-0 slide-in-from-top-2',
-  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
-  'data-[state=closed]:slide-out-to-top-2',
-  'motion-reduce:animate-none',
+  'origin-top motion-popup',
 );
 
 /** Press Add notice: a notice fades and rises in. Press its Dismiss: it fades out, then leaves the page. Dismiss from the keyboard, and focus goes back to Add notice. */
@@ -226,7 +224,7 @@ export const Basic: StoryFn<typeof meta> = () => {
   );
 };
 
-/** Press Filters: the panel fades and slides down. Press Filters again: it plays its exit keyframes, and only then leaves the page. Press Filters during the exit: the panel stays. */
+/** Press Filters: the panel fades and scales in. Press Filters again: it fades out, and leaves the page when its exit keyframes end. Press Filters during the exit: the panel stays. */
 export const Keyframes: StoryFn<typeof meta> = () => (
   <Filters.Root className={stack} data-testid='filters'>
     <Filters.Trigger className={button}>Filters</Filters.Trigger>

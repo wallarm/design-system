@@ -179,7 +179,15 @@ export const FilterCascadeCheckboxItem: FC<FilterCascadeCheckboxItemProps> = ({
     >
       {icon && <span className='flex h-20 w-16 shrink-0 items-center justify-center'>{icon}</span>}
       <span className='min-w-0 flex-1 truncate'>{children}</span>
-      <span className={dropdownMenuItemIndicatorClassName}>{checked && <Check />}</span>
+      <span
+        className={cn(
+          dropdownMenuItemIndicatorClassName,
+          'transition-opacity duration-fade ease-out',
+          !checked && 'opacity-0',
+        )}
+      >
+        <Check />
+      </span>
     </button>
   );
 };
@@ -251,7 +259,12 @@ export const FilterCascadeContent: FC<FilterCascadeContentProps> = ({
       ...props,
       'data-testid': testId,
       // The `DropdownMenu` layer and motion; the panels carry the surface themselves.
-      className: cn(contentClassNames, filterCascadePositionerClassNames, className),
+      className: cn(
+        contentClassNames,
+        filterCascadePositionerClassNames,
+        'origin-(--transform-origin)',
+        className,
+      ),
       children: (
         <PanelSlotsContext value={{ header, footer }}>
           <div ref={rowRef} className='flex items-start'>

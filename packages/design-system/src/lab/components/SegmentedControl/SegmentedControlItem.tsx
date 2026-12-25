@@ -10,6 +10,7 @@ import {
 import { segmentedControlItemClassNamesBase } from '../../../components/SegmentedControl/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
+import { useOverflowListMeasuring } from '../OverflowList/OverflowListContext';
 
 export interface SegmentedControlItemProps
   extends
@@ -53,6 +54,13 @@ export const SegmentedControlItem: FC<SegmentedControlItemProps> = ({
   ...props
 }) => {
   const testId = useTestId('item', ownTestId);
+  const measuring = useOverflowListMeasuring();
+
+  // `OverflowList` measures a copy of every item inside the same group. A real item there is a
+  // second radio with the same value, and the pill follows that hidden copy.
+  if (measuring) {
+    return <span className={cn(segmentedControlItemClassNamesBase, className)}>{children}</span>;
+  }
 
   return (
     // No derived test ids for the kernel parts: the label and the input get theirs here.

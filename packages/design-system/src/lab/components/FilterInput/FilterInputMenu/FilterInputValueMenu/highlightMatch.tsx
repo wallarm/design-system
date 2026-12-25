@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
  *
  * Shared by the flat (`ValueMenuItem`) and nested (`NestedValueMenuItem`) value
  * menus so first- and second-level search highlights stay visually identical.
+ * Matches inherit the label's weight so highlighting does not change glyph widths.
  */
 export const highlightMatch = (text: string, query?: string): ReactNode => {
   const q = query?.trim().toLowerCase();
@@ -24,7 +25,7 @@ export const highlightMatch = (text: string, query?: string): ReactNode => {
     }
     if (at > cursor) parts.push(<span key={key++}>{text.slice(cursor, at)}</span>);
     parts.push(
-      <mark key={key++} className='rounded-2 bg-bg-fill-brand font-medium text-text-primary-alt'>
+      <mark key={key++} className='rounded-2 bg-bg-fill-brand text-text-primary-alt'>
         {text.slice(at, at + q.length)}
       </mark>,
     );

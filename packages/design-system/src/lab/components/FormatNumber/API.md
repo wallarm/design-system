@@ -7,9 +7,9 @@ DS `FormatNumber` copied with one import changed: the tooltip is the lab `Toolti
 ## Markup
 
 ```
-span[data-slot=format-number]   ref, rest props, data-testid, aria-label (abbreviated values)
+span[data-slot=format-number]   tabular-nums; ref, rest props, data-testid, aria-label (abbreviated values)
   p (DS Text, text-sm) | span   typography='inherit' renders the span
-    span.tabular-nums           abbreviated values; dashed underline while the tooltip is on
+    span.whitespace-nowrap      abbreviated values; dashed underline while the tooltip is on
 ```
 
 Abbreviated decimal / byte values with `tooltip` on, and `null` / `undefined` (`No data`), wrap the

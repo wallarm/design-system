@@ -95,6 +95,12 @@ const menuOnTop =
 const breadcrumbTrail = (page: Page) => page.getByTestId('lab').getByTestId('breadcrumbs');
 const drawerTrigger = (page: Page) => page.getByTestId('lab').getByTestId('drawer--trigger');
 
+/** The room between the row's bottom edge and its scrolling list's: negative when cut off. */
+const bottomGap = async (list: Locator, row: Locator) => {
+  const [rowBox, listBox] = await Promise.all([row.boundingBox(), list.boundingBox()]);
+  return rowBox && listBox ? listBox.y + listBox.height - rowBox.y - rowBox.height : -Infinity;
+};
+
 // The DS delays, which a fake clock steps over.
 const CARD_OPEN = 600;
 const CARD_CLOSE = 300;
@@ -924,6 +930,24 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await expect(trigger).toBeFocused();
       expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
     },
+    'Should move the edge fade when the body scrolls to the end': async ({
+      page,
+      expect,
+      goto,
+    }) => {
+      await goto('Scrollable');
+      await drawerTrigger(page).click();
+      const body = page.getByTestId('drawer--body');
+      await expect(body).toHaveAttribute('data-overflow');
+      const fade = () =>
+        body.evaluate(element => getComputedStyle(element).getPropertyValue('--ds-scroll-fade-b'));
+      await expect.poll(fade).toBe('40px');
+      await body.evaluate(element => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await expect(body).toHaveAttribute('data-at-end');
+      await expect.poll(fade).toBe('0px');
+    },
   },
   DropdownMenu: {
     'Should allow selecting text in the context-trigger area with a mouse': async ({
@@ -934,6 +958,22 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await goto('Context');
       await page.getByTestId('lab').getByText('Right click here').dblclick();
       expect(await page.evaluate(() => window.getSelection()?.toString())).toMatch(/\S/);
+    },
+    'Should be fully visible via keyboard navigation to the last command': async ({
+      page,
+      expect,
+      goto,
+    }) => {
+      await goto('Scrollable');
+      await page.getByTestId('lab').getByTestId('scrollable-menu--trigger').click();
+      await expect(
+        page.getByTestId('scrollable-menu--content').filter({ visible: true }),
+      ).toBeFocused();
+      await page.keyboard.press('End');
+      const item = page.getByTestId('command-29').filter({ visible: true });
+      await expect(item).toHaveAttribute('data-highlighted');
+      const list = page.getByTestId('scrollable-menu--list').filter({ visible: true });
+      await expect.poll(() => bottomGap(list, item)).toBeGreaterThanOrEqual(0);
     },
   },
   HoverCard: {
@@ -1362,6 +1402,44 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await page.getByRole('button', { name: 'Show toast from nested dialog' }).click();
       await expect(toasts).toHaveCount(2);
       await frontOnTop();
+    },
+  },
+  Select: {
+    'Should be fully visible via keyboard navigation to the last option': async ({
+      page,
+      expect,
+      goto,
+    }) => {
+      await goto('Menu Width');
+      const lab = page.getByTestId('lab');
+      await lab.getByTestId('wide-select--button').click();
+      await page.keyboard.press('End');
+      const item = page.getByTestId('wide-select--option').filter({ visible: true }).last();
+      await expect(item).toHaveAttribute('data-highlighted');
+      const list = page.getByTestId('wide-select--content').filter({ visible: true });
+      await expect.poll(() => bottomGap(list, item)).toBeGreaterThanOrEqual(0);
+    },
+    'Should size the menu to at least the trigger width when the trigger is wide': async ({
+      page,
+      expect,
+      goto,
+    }) => {
+      await goto('Menu Width');
+      const trigger = page.getByTestId('lab').getByTestId('wide-select--button');
+      await trigger.click();
+      const panel = page.getByTestId('wide-panel').filter({ visible: true });
+      await expect
+        .poll(async () => {
+          const [box, button] = await Promise.all([panel.boundingBox(), trigger.boundingBox()]);
+          return box && button ? box.width - button.width : -Infinity;
+        })
+        .toBeGreaterThanOrEqual(-1);
+    },
+    'Should keep the 240px floor when className restores it': async ({ page, expect, goto }) => {
+      await goto('Menu Width');
+      await page.getByTestId('lab').getByTestId('fixed-select--button').click();
+      const panel = page.getByTestId('fixed-panel').filter({ visible: true });
+      await expect.poll(async () => (await panel.boundingBox())?.width).toBe(240);
     },
   },
   Tooltip: {

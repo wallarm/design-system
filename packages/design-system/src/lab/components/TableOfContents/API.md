@@ -19,8 +19,12 @@ DS tests run unchanged on it (`*.ds.test.tsx`).
 
 ## Behavior
 
-- The popover opens 100 ms after a mouse enters the dashes and closes 300 ms after it leaves the
-  dashes and the popover; a touch or pen tap on the dashes toggles it. Escape, an outside press and
+- Both views stay mounted and cross-fade (DS `tableOfContentsViewVariants`); the hidden one is
+  `inert`. The Full list leaves through its exit fade on the lab `usePresence` (DS: Ark
+  `Presence lazyMount unmountOnExit`). The list and the popover's rows are the DS
+  `TableOfContentsList`, with its travelling active indicator.
+- The popover opens `MOTION_DURATION_MS.press` after a mouse enters the dashes and closes
+  `MOTION_DURATION_MS.sheet` after it leaves the dashes and the popover; a touch or pen tap on the dashes toggles it. Escape, an outside press and
   focus moving out close it; an item click closes it.
 - A press on the dashes is not an outside press: `onOpenChange` cancels that close
   (`details.cancel()`), as Ark's `persistentElements` did.

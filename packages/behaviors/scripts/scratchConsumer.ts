@@ -48,7 +48,7 @@ const LINKS: Record<string, string[]> = {
     '@testing-library/user-event',
     'jsdom',
   ],
-  [DS]: ['class-variance-authority', 'clsx', 'tailwind-merge', 'tailwindcss', 'tw-animate-css'],
+  [DS]: ['class-variance-authority', 'clsx', 'tailwind-merge', 'tailwindcss'],
 };
 for (const [from, names] of Object.entries(LINKS)) {
   for (const name of names) {

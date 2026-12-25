@@ -16,20 +16,11 @@ import { PrefixColumn } from '../../../components/CodeSnippet/internal/PrefixCol
 import { SIZE_LINE_HEIGHT_CLASSES } from '../../../components/CodeSnippet/lib/lineStyles';
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaCorner,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../ScrollArea';
 
 export type CodeSnippetContentProps = HTMLAttributes<HTMLDivElement> & {
   ref?: Ref<HTMLDivElement>;
   /**
-   * Use native browser scroll instead of ScrollArea.
-   * @temporary This is a temporary prop while ScrollArea is unstable.
-   * @default false
+   * @deprecated Native scrolling is always enabled; this prop is a no-op.
    */
   nativeScroll?: boolean;
 };
@@ -43,7 +34,8 @@ const isLineNumbers = (child: ReturnType<typeof Children.toArray>[number]): chil
 export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
   className,
   children,
-  nativeScroll = false,
+  // oxlint-disable-next-line typescript/no-deprecated -- Consume the compatibility prop so it never reaches the DOM.
+  nativeScroll: _nativeScroll,
   ...props
 }) => {
   const testId = useTestId('content');
@@ -115,40 +107,18 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
     </div>
   );
 
-  if (nativeScroll) {
-    return (
-      <div
-        data-slot='code-snippet-content'
-        data-testid={testId}
-        className={cn(
-          'min-h-0 overscroll-none',
-          wrapLines ? 'overflow-x-hidden overflow-y-auto' : 'overflow-auto',
-          className,
-        )}
-        {...props}
-      >
-        {innerContent}
-      </div>
-    );
-  }
-
   return (
     <div
       data-slot='code-snippet-content'
       data-testid={testId}
-      className={cn('min-h-0', className)}
+      className={cn(
+        'min-h-0 scroll-fade-xy overscroll-x-none focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none focus-visible:ring-inset',
+        wrapLines ? 'overflow-x-hidden overflow-y-auto' : 'overflow-auto',
+        className,
+      )}
       {...props}
     >
-      <ScrollArea>
-        {/* The DS content's `[data-part=viewport]` rules, on the viewport itself. overflow:clip
-            doesn't create a scroll container, so wheel events pass through to the page. */}
-        <ScrollAreaViewport className='overscroll-none [&:not([data-overflow-x]):not([data-overflow-y])]:!overflow-clip'>
-          <ScrollAreaContent>{innerContent}</ScrollAreaContent>
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar orientation='horizontal' />
-        <ScrollAreaScrollbar orientation='vertical' />
-        <ScrollAreaCorner />
-      </ScrollArea>
+      {innerContent}
     </div>
   );
 };

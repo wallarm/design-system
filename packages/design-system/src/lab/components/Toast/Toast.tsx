@@ -1,4 +1,11 @@
-import { type ComponentType, cloneElement, isValidElement, type ReactNode } from 'react';
+import {
+  type ComponentType,
+  cloneElement,
+  isValidElement,
+  type ReactNode,
+  useEffect,
+  useState,
+} from 'react';
 
 import type { ToastRecord } from '@wallarm-org/behaviors';
 import { ToastRoot } from '@wallarm-org/behaviors/react';
@@ -7,6 +14,7 @@ import { Loader } from '../../../components/Loader';
 import { toastVariants } from '../../../components/Toast/classes';
 import { ToastIcon } from '../../../components/Toast/ToastIcon';
 import { CircleCheck, Info, OctagonAlert, type SvgIconProps, TriangleAlert } from '../../../icons';
+import { MOTION_DURATION_MS } from '../../../theme/motion';
 import { cn } from '../../../utils/cn';
 import { TestIdProvider } from '../../../utils/testId';
 import { ToastClose } from './ToastClose';
@@ -58,6 +66,34 @@ export const Toast = ({ toast }: ToastProps) => {
   const isSimple = variant === 'simple';
   const closable = content.closable !== false;
   const icon = toastIcon(content.icon, toast.type);
+  // DS's icon cross-fade: the previous icon fades out over the new one when the type changes.
+  const iconKey = content.icon
+    ? 'custom'
+    : toast.type && toast.type !== 'default'
+      ? toast.type
+      : null;
+  const [iconState, setIconState] = useState<{
+    key: string | null;
+    node: ReactNode;
+    previous: ReactNode;
+  }>({ key: iconKey, node: icon, previous: null });
+
+  if (iconState.key !== iconKey) {
+    setIconState({
+      key: iconKey,
+      node: icon,
+      previous: iconKey && iconState.key ? iconState.node : null,
+    });
+  }
+
+  useEffect(() => {
+    if (!iconState.previous) return;
+    // Transition events are not guaranteed when a transition is cancelled.
+    const timer = setTimeout(() => {
+      setIconState(current => ({ ...current, previous: null }));
+    }, MOTION_DURATION_MS.fadeExit);
+    return () => clearTimeout(timer);
+  }, [iconState]);
 
   return (
     <ToastRoot
@@ -73,7 +109,11 @@ export const Toast = ({ toast }: ToastProps) => {
             isSimple ? 'items-center' : 'items-start',
           )}
         >
-          {icon && <ToastIcon>{icon}</ToastIcon>}
+          {icon && (
+            <ToastIcon iconKey={iconKey} previous={iconState.previous}>
+              {icon}
+            </ToastIcon>
+          )}
 
           <div
             className={cn(

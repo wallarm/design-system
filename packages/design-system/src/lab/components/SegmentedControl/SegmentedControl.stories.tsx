@@ -3,8 +3,10 @@ import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
 
+import * as DSDropdownMenu from '../../../components/DropdownMenu';
 import { Field, FieldDescription, FieldLabel } from '../../../components/Field';
 import { NumericBadge } from '../../../components/NumericBadge';
+import * as DSOverflowList from '../../../components/OverflowList';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/Tooltip';
 import {
   ChevronLeft,
@@ -17,6 +19,15 @@ import {
   SlidersHorizontal,
 } from '../../../icons';
 import * as DS from '../../../index';
+import { cn } from '../../../utils/cn';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '../DropdownMenu';
+import { OverflowList } from '../OverflowList';
 import {
   SegmentedControl,
   SegmentedControlButton,
@@ -47,8 +58,6 @@ export default meta;
 type Story = StoryFn<typeof meta>;
 
 const label = 'text-xs text-text-secondary mb-8';
-
-const many = Array.from({ length: 7 }, (_, i) => String(i + 1));
 
 export const Basic: Story = () => (
   <DS.VStack gap={32}>
@@ -230,43 +239,105 @@ export const MoreButton: Story = () => (
   </DS.VStack>
 );
 
+const MANY_ITEMS = Array.from({ length: 10 }, (_, index) => ({
+  id: String(index + 1),
+  text: `Item ${index + 1}`,
+}));
+
 export const Many: Story = () => {
+  const [value, setValue] = useState<string | null>('1');
   // DS: Many (from components/SegmentedControl/SegmentedControl.stories.tsx)
-  const items = Array.from({ length: 10 }, (_, i) => ({
-    id: String(i + 1),
-    text: `Item ${i + 1}`,
-  }));
+  const [dsValue, setDsValue] = useState('1');
 
   return (
     <DS.VStack gap={32}>
-      <div data-testid='lab'>
+      <div data-testid='lab' className='w-480'>
         <p className={label}>Lab</p>
-        <SegmentedControl defaultValue='1' aria-label='Item' data-testid='segmented-control'>
-          {many.map(id => (
-            <SegmentedControlItem key={id} value={id}>
-              {`Item ${id}`}
-            </SegmentedControlItem>
-          ))}
-          <SegmentedControlSeparator />
-          <SegmentedControlButton onClick={onShowMore}>
-            <Ellipsis />
-            More
-          </SegmentedControlButton>
+        <SegmentedControl
+          aria-label='Item'
+          data-testid='segmented-control'
+          className='w-full'
+          value={value}
+          onValueChange={setValue}
+        >
+          <OverflowList
+            items={MANY_ITEMS}
+            itemRenderer={item => (
+              <SegmentedControlItem key={item.id} value={item.id}>
+                {item.text}
+              </SegmentedControlItem>
+            )}
+            overflowRenderer={hidden => (
+              <DropdownMenu>
+                <SegmentedControlSeparator />
+                <DropdownMenuTrigger asChild>
+                  <SegmentedControlButton
+                    className={cn(
+                      hidden.some(item => item.id === value) &&
+                        'bg-bg-surface-3 text-text-primary shadow-sm',
+                    )}
+                  >
+                    <Ellipsis />
+                    More
+                  </SegmentedControlButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuRadioGroup value={value ?? undefined} onValueChange={setValue}>
+                    {hidden.map(item => (
+                      <DropdownMenuRadioItem key={item.id} value={item.id}>
+                        {item.text}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          />
         </SegmentedControl>
       </div>
-      <div data-testid='ds'>
-        <p className={label}>DS</p>
-        <DS.SegmentedControl defaultValue='1'>
-          {items.slice(0, 7).map(item => (
-            <DS.SegmentedControlItem key={item.id} value={item.id}>
-              {item.text}
-            </DS.SegmentedControlItem>
-          ))}
-          <DS.SegmentedControlSeparator />
-          <DS.SegmentedControlButton onClick={onShowMore}>
-            <Ellipsis />
-            More
-          </DS.SegmentedControlButton>
+      <div className='w-480'>
+        <DS.SegmentedControl
+          data-testid='segmented-control'
+          className='w-full'
+          value={dsValue}
+          onChange={setDsValue}
+        >
+          <DSOverflowList.OverflowList
+            items={MANY_ITEMS}
+            itemRenderer={item => (
+              <DS.SegmentedControlItem key={item.id} value={item.id}>
+                {item.text}
+              </DS.SegmentedControlItem>
+            )}
+            overflowRenderer={hidden => (
+              <DS.DropdownMenu>
+                <DS.SegmentedControlSeparator />
+                <DS.DropdownMenuTrigger asChild>
+                  <DS.SegmentedControlButton
+                    className={DS.cn(
+                      hidden.some(item => item.id === dsValue) &&
+                        'bg-bg-surface-3 text-text-primary shadow-sm',
+                    )}
+                  >
+                    <Ellipsis />
+                    More
+                  </DS.SegmentedControlButton>
+                </DS.DropdownMenuTrigger>
+                <DS.DropdownMenuContent>
+                  <DSDropdownMenu.DropdownMenuRadioGroup
+                    value={dsValue}
+                    onValueChange={details => setDsValue(details.value)}
+                  >
+                    {hidden.map(item => (
+                      <DSDropdownMenu.DropdownMenuRadioItem key={item.id} value={item.id}>
+                        {item.text}
+                      </DSDropdownMenu.DropdownMenuRadioItem>
+                    ))}
+                  </DSDropdownMenu.DropdownMenuRadioGroup>
+                </DS.DropdownMenuContent>
+              </DS.DropdownMenu>
+            )}
+          />
         </DS.SegmentedControl>
       </div>
     </DS.VStack>

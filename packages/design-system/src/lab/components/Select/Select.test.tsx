@@ -50,7 +50,6 @@ import { stubFindInPage, textNodes } from '../../testing/findInPage';
 import { renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { parentLayer } from '../../testing/parentLayer';
-import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import { scrollTo, stubScrollers } from '../../testing/stubScrollers';
 import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
@@ -587,7 +586,7 @@ describe('SelectPositioner contentProps and size override', () => {
     renderPositioner({ contentProps: { 'data-testid': 'panel' } });
     await userEvent.click(screen.getByTestId('trigger'));
     const panel = await screen.findByTestId('panel');
-    expect(panel.className).toContain('min-w-[max(240px,var(--reference-width))]');
+    expect(panel.className).toContain('min-w-[max(240px,var(--reference-width,0px))]');
     expect(panel.className).toContain('max-w-320');
   });
 });
@@ -1802,24 +1801,11 @@ const arkStory = ({
 
 // What the lab draws another way than Ark (see API.md → Look):
 // - the hidden select carries the kernel's data-slot (Ark's has no part attributes);
-// - the scroll area is the lab ScrollArea, as in lab DropdownMenu (see lab/components/ScrollArea/API.md);
-//   Ark's List is the ScrollArea root, so its `[data-part=thumb]` selectors read as the select
-//   scope's, and the lab root keeps Ark's `select-list` slot. Zag renders the corner `visible`
-//   before its first measure (never in jsdom); the lab writes it on the first measure;
 // - a disabled div trigger and the clear icon get `aria-disabled` (the kernel adapter; Ark puts a
 //   bare `disabled` on them, which a div ignores).
-const scrollArea = scrollAreaParity({ scope: 'select', root: 'select-list' });
-const CORNER_STATE: Record<string, string[]> = { 'scroll-area-corner': ['data-state'] };
 const SELECT_PARITY = {
   // `select-listbox`: the kernel's List, the listbox inside the popup (select-api #9).
   ignoreSlots: ['select-hidden-select', 'select-listbox'],
-  // Lab only: the list is at least as wide as the trigger, still never under the DS's 240px.
-  classAliases: {
-    ...scrollArea.classAliases,
-    'min-w-240': 'min-w-[max(240px,var(--reference-width))]',
-  },
-  labOnlyClasses: scrollArea.labOnlyClasses,
-  ignoreAttrs: CORNER_STATE,
 };
 const DISABLED_PARITY = {
   ...SELECT_PARITY,
@@ -1908,7 +1894,7 @@ describe('Behavior', () => {
     await checkPattern(getList(), 'listbox', { act });
   });
 
-  // The lab ScrollArea (tabStop false): an overflowing list adds no tab stop and moves no focus.
+  // The scroller (tabindex -1): an overflowing list adds no tab stop and moves no focus.
   const openAndTab = async () => {
     const { unmount } = render(
       <>
@@ -1924,13 +1910,13 @@ describe('Behavior', () => {
     const list = getList();
     const focused = document.activeElement === list;
     const stops = [...list.querySelectorAll('[tabindex]')];
-    // The scroll area is around the listbox (the kernel's List), inside the popup.
-    const overflowing = list.closest('[data-overflow-y]') !== null;
+    // The scroller is around the listbox (the kernel's List), inside the popup.
+    const scroller = screen.getByTestId('select--content').tabIndex;
     await userEvent.keyboard('{Tab}');
     const after = document.activeElement?.getAttribute('data-testid') ?? null;
     const open = queryList() !== null;
     unmount();
-    return { focused, stops, overflowing, after, open };
+    return { focused, stops, scroller, after, open };
   };
 
   it('an overflowing list: no viewport tab stop, initial focus and Tab unchanged', async () => {
@@ -1943,7 +1929,7 @@ describe('Behavior', () => {
     ];
     const long = await openAndTab();
     for (const spy of spies) spy.mockRestore();
-    expect([fits.overflowing, long.overflowing]).toEqual([false, true]);
+    expect([fits.scroller, long.scroller]).toEqual([-1, -1]);
     expect(long.stops).toEqual([]);
     expect(long.focused).toBe(fits.focused);
     expect({ after: long.after, open: long.open }).toEqual({ after: fits.after, open: fits.open });
@@ -2998,6 +2984,7 @@ describe('FilterCascade parity: composed levels', () => {
           'filter-cascade-item': 'select-item',
           'filter-cascade-item-text': 'select-item-text',
           'filter-cascade-item-description': 'select-level-description',
+          'cascade-select-item-indicator': 'select-item-indicator',
         },
         // The triggers differ (R53) and the lab's level group sits inside its panel.
         ignoreSlots: [
@@ -3997,7 +3984,7 @@ describe('Paging (onLoadMore, status)', () => {
     const onLoadMore = rs.fn();
     render(<PagedSelect onLoadMore={onLoadMore} />);
     await userEvent.click(screen.getByTestId('trigger'));
-    const viewport = await screen.findByTestId('paged--content--viewport');
+    const viewport = await screen.findByTestId('paged--content');
     expect(viewport).toHaveAttribute('data-load-more');
     rs.spyOn(viewport, 'scrollHeight', 'get').mockReturnValue(400);
     act(() => scrollTo(viewport, 270));

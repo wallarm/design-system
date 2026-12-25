@@ -21,7 +21,7 @@ export function PanelTitle({
       data-testid={testId}
       className={cn(
         'col-start-1 row-start-1 min-w-0 flex-1',
-        'font-sans-display text-lg leading-28 font-medium',
+        'font-sans-display text-lg leading-28 font-medium text-balance',
         'text-text-primary',
         className,
       )}

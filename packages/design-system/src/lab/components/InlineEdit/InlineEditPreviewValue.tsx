@@ -38,7 +38,7 @@ export const InlineEditPreviewValue: FC<InlineEditPreviewValueProps> = ({
       data-testid={testId}
       data-slot='inline-edit-preview-value'
       className={cn(
-        'min-w-0 flex-1',
+        'min-w-0 flex-1 transition-opacity duration-fade motion-reduce:transition-none starting:opacity-0',
         // In a horizontal-orientation Attribute, AttributeValue's own
         // `truncate` sets `white-space: nowrap`, which is inherited and
         // would otherwise collapse a clamped value to one line regardless

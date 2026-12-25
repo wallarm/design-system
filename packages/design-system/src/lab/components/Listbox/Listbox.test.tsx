@@ -462,6 +462,8 @@ interface LookCase {
   grouped?: boolean;
   descriptions?: boolean;
   hints?: boolean;
+  /** Options with only their text: no selected mark. */
+  bare?: boolean;
   separatorAfter?: number;
   multiple?: boolean;
   value?: string[];
@@ -475,6 +477,8 @@ interface LookCase {
 // Each Select story's lists at their default args; several selects with the same options are one case.
 const LOOKS: Record<string, LookCase[]> = {
   Basic: [{ off: ['angular'] }],
+  // Two selects of plain options, one menu following the trigger and one at the 240px floor.
+  MenuWidth: [{ bare: true }],
   Sizes: [{}],
   DifferentButtons: [{}, { disabled: true }],
   Multiple: [
@@ -544,7 +548,7 @@ const labTree = (look: LookCase) => {
             <ListboxDescription>{item.description}</ListboxDescription>
           )}
           {look.hints && <ListboxHint>12</ListboxHint>}
-          <ListboxIndicator />
+          {!look.bare && <ListboxIndicator />}
         </ListboxItem>
         {start + i === look.separatorAfter && <ListboxSeparator />}
       </Fragment>
@@ -589,7 +593,7 @@ const selectTree = (look: LookCase) => {
             </SelectOptionDescription>
           )}
           {look.hints && <SelectOptionHint>12</SelectOptionHint>}
-          <SelectOptionIndicator />
+          {!look.bare && <SelectOptionIndicator />}
         </SelectOption>
         {i === look.separatorAfter && <SelectSeparator />}
       </Fragment>
@@ -736,11 +740,12 @@ describe('Behavior', () => {
     expect(screen.getByTestId('value')).toHaveTextContent('react');
   });
 
-  it('single: the selected option draws its check, the others none', () => {
+  it('single: every check stays mounted, faded out on the unselected options', () => {
     render(labTree({ value: ['vue'] }));
     const [react, vue] = screen.getAllByTestId('list--option-indicator');
-    expect(vue?.firstElementChild).not.toHaveAttribute('hidden');
-    expect(react?.firstElementChild).toHaveAttribute('hidden');
+    expect(vue?.firstElementChild).toHaveAttribute('data-state', 'checked');
+    expect(react?.firstElementChild).toHaveAttribute('data-state', 'unchecked');
+    expect(react?.firstElementChild).not.toHaveAttribute('hidden');
   });
 
   it('multiple: clicks toggle a Checkmark per option; Shift+click selects a range; cancel() vetoes', async () => {

@@ -38,6 +38,12 @@ export const useOverflowListContext = (): OverflowListContextValue => {
   return context;
 };
 
+/**
+ * True inside the hidden measurement layer, false anywhere else, also outside a list. For an
+ * item component that must not act there: a second radio of one group, a second ref.
+ */
+export const useOverflowListMeasuring = () => useContext(OverflowListContext)?.measuring ?? false;
+
 const OverflowListMoreTriggerRefContext = createContext<RefObject<HTMLButtonElement | null> | null>(
   null,
 );

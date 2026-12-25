@@ -50,11 +50,11 @@ describe('Badge', () => {
     expect(node).toBe(badge);
   });
 
-  it('a click reaches the consumer handler and stops there, as in the DS', async () => {
+  it('a click reaches the consumer handler and bubbles, and Enter clicks, as in the DS', async () => {
     const onClick = rs.fn();
     const onParentClick = rs.fn();
     render(
-      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a bare listener that proves the badge's click stops propagating
+      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a bare listener that proves the badge's click bubbles to document-level capture
       <div onClick={onParentClick}>
         <Badge data-testid='badge' onClick={onClick}>
           Clickable
@@ -63,9 +63,14 @@ describe('Badge', () => {
     );
     const badge = screen.getByTestId('badge');
     expect(badge).toHaveClass('cursor-pointer');
+    expect(badge).toHaveAttribute('role', 'button');
+    expect(badge).toHaveAttribute('tabindex', '0');
     await userEvent.click(badge);
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(onParentClick).not.toHaveBeenCalled();
+    expect(onParentClick).toHaveBeenCalledTimes(1);
+    badge.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onClick).toHaveBeenCalledTimes(2);
   });
 
   it('asChild puts the chip on the child', () => {

@@ -509,20 +509,21 @@ describe('durations and the store (R158)', () => {
   it('the progress bar follows the kernel timer, freezes while paused and restarts with it (O8)', () => {
     // A CSS animation over --toast-duration that the part seeks to the timer; jsdom has none, so
     // one stub animation stands in, advanced with the clock while it isn't paused.
-    const animation = new FakeCssAnimation('enter');
+    const animation = new FakeCssAnimation('ds-timed-progress');
     Element.prototype.getAnimations = function (this: Element) {
-      return this.classList.contains('bg-states-primary-alt-default-alt') ? [animation] : [];
+      return this.parentElement?.dataset.testid === 't--progress' ? [animation] : [];
     };
     try {
       render(<Toaster />);
       create({ id: 't', title: 'T', duration: 4000 });
-      const bar = () =>
-        byId('t')?.querySelector<HTMLElement>('.bg-states-primary-alt-default-alt') ?? null;
+      const bar = () => byId('t--progress')?.querySelector<HTMLElement>('div') ?? null;
       const run = (ms: number) => {
         if (!bar()?.hasAttribute('data-paused')) animation.currentTime += ms;
         advance(ms);
       };
-      expect(bar()).toHaveClass('animate-in', 'animation-duration-(--toast-duration)');
+      expect(bar()).toHaveClass(
+        'animate-[ds-timed-progress_var(--toast-duration)_linear_forwards]',
+      );
       expect(bar()?.style.getPropertyValue('--toast-duration')).toBe('4000ms');
       run(1000);
       fireEvent.pointerEnter(screen.getByRole('region', { name: 'Notifications' }));

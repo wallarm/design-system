@@ -11,17 +11,17 @@ export type DrawerContentProps = PanelContentProps;
 // components/Drawer/DrawerContent.tsx, after the shared panel classes.
 const CONTENT = cn(
   'h-full',
-  'slide-in-from-right-[25%] slide-out-to-right-[25%]',
+  'motion-sheet [--motion-sheet-x:100%]',
   'origin-left',
   // Pushed back while a nested Drawer is open (a nested Dialog does not count)
-  'data-[has-nested-same]:scale-[calc(var(--drawer-pushed-back-scale)-(var(--nested-same-kind-count)*var(--drawer-pushed-back-ratio)))]',
-  'data-[has-nested-same]:-translate-x-[calc((var(--drawer-pushed-back-offset)/(var(--drawer-pushed-back-scale)-(var(--nested-same-kind-count)*var(--drawer-pushed-back-ratio))))*var(--nested-same-kind-count))]',
+  'motion-safe:data-[has-nested-same]:scale-[calc(var(--drawer-pushed-back-scale)-(var(--nested-same-kind-count)*var(--drawer-pushed-back-ratio)))]',
+  'motion-safe:data-[has-nested-same]:-translate-x-[calc((var(--drawer-pushed-back-offset)/(var(--drawer-pushed-back-scale)-(var(--nested-same-kind-count)*var(--drawer-pushed-back-ratio))))*var(--nested-same-kind-count))]',
 );
 
 /**
  * The drawer: portaled with its backdrop and a right-aligned positioner (DrawerPositioner), sliding
- * in from 25 % (CSS: the kernel `drawer` with `motion='css'`). While the handle drags, the content
- * has `data-resizing` and no transition, and the positioner `transition-transform` (DS). A consumer `data-testid` wins over `--content` (O1); its
+ * in from the right edge (`motion-sheet`). While the handle drags, the content has `data-resizing`
+ * and no transition. A consumer `data-testid` wins over `--content` (O1); its
  * `data-slot` is `drawer-content` (O5 of the recon).
  */
 export const DrawerContent = (props: DrawerContentProps): ReactElement | null => {

@@ -5,7 +5,7 @@
 
 /** DS `Collapse`'s own classes. */
 export const COLLAPSE_CLASSES =
-  'grid transition-[grid-template-rows] duration-[220ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none';
+  'grid transition-[grid-template-rows] duration-panel ease-panel motion-reduce:transition-none';
 
 /** DS `Collapse`'s rows for the open state. */
 export const collapseRows = (open: boolean): string =>

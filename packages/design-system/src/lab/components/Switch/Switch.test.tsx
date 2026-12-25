@@ -472,19 +472,21 @@ describe('Behavior', () => {
     expect(control()).toBeChecked();
   });
 
-  it('variant="icons" draws a cross while off and a tick while on', async () => {
+  it('variant="icons" keeps the cross and the tick mounted and cross-fades them by state', async () => {
     render(
       <Switch data-testid='s'>
         <SwitchIndicator variant='icons' />
         <SwitchLabel>Wi-Fi</SwitchLabel>
       </Switch>,
     );
-    const icon = () => screen.getByTestId('s--control').querySelector('svg')?.outerHTML;
-    const cross = icon();
-    expect(cross).toBeDefined();
+    const track = screen.getByTestId('s--control');
+    const icons = Array.from(track.querySelectorAll('svg'));
+    expect(icons).toHaveLength(2);
+    icons.forEach(icon => expect(icon).toHaveAttribute('aria-hidden', 'true'));
+    expect(track).toHaveAttribute('data-state', 'unchecked');
     await userEvent.click(control());
-    expect(icon()).toBeDefined();
-    expect(icon()).not.toBe(cross);
+    expect(track).toHaveAttribute('data-state', 'checked');
+    icons.forEach((icon, index) => expect(track.querySelectorAll('svg')[index]).toBe(icon));
   });
 
   it('in a form: submits name=value only while on, form.reset() restores the default', async () => {

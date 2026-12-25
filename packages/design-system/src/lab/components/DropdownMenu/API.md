@@ -16,15 +16,15 @@ styled 1:1 like `components/DropdownMenu`. No Ark/Zag type or import; flat named
 | `DropdownMenuCheckboxItem` | `div` | `menuitemcheckbox` | `menu-checkbox-item` | `{id}--checkbox-item` |
 | `DropdownMenuRadioGroup` | `div` | `group` | `menu-item-group` | `{id}--radio-group` |
 | `DropdownMenuRadioItem` | `div` | `menuitemradio` | `menu-radio-item` | `{id}--radio-item` |
-| `DropdownMenuItemIndicator` | `div` (`hidden` while unchecked) | — | `menu-item-indicator` | `{id}--item-indicator` |
+| `DropdownMenuItemIndicator` | `div` (kept mounted, `aria-hidden`; `data-state` fades it out while unchecked) | — | `menu-item-indicator` | `{id}--item-indicator` |
 | `DropdownMenuTriggerItem` | `div` | `menuitem`, `aria-haspopup="menu"` | `menu-trigger-item` | `{id}--trigger-item` |
 | `DropdownMenuGroup` | `div` | `group` | `menu-item-group` | `{id}--group` |
 | `DropdownMenuSeparator` | `hr` | `separator` | `menu-separator` | `{id}--separator` |
 | `DropdownMenuInput` | the `input` | — | `input` (in `input-group`) | consumer's |
 | `DropdownMenuLabel`, `…Footer`, `…Shortcut`, `…ItemContent`, `…ItemText`, `…ItemDescription`, `…ItemIcon` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |
 
-`DropdownMenuContent` draws the items in the lab `ScrollArea` (`../ScrollArea`, root `static`,
-viewport `data-no-autofocus`, `tabStop={false}`), since the DS one is Ark's.
+`DropdownMenuContent` draws the items in the DS list (`dropdown-menu-list`, `{id}--list`): a
+plain `div` with `tabindex=-1` that owns the scroll and its edge fade, as on main.
 
 ## Props
 
@@ -114,17 +114,15 @@ open and unmounts after its exit animation (`lazyMount` + `unmountOnExit`).
   swallows them (no space can be typed). ArrowUp/Down move the highlight, Enter selects, and
   typeahead never runs from the field, as in Ark.
 - R98: the highlight scrolls into view on every keyboard and typeahead move while open (never
-  under the pointer), and a controlled `highlightedValue` the parent accepts scrolls too. Ark
-  never scrolls a long menu: Zag scrolls the content, and only the ScrollArea viewport inside it
-  scrolls (L4). The menu is not windowed: every item renders.
+  under the pointer), and a controlled `highlightedValue` the parent accepts scrolls too. The DS
+  scrolls the list from its own `onHighlightChange`, which also scrolls under the pointer. The
+  menu is not windowed: every item renders.
 - Right to left (a `dir="rtl"` ancestor of the trigger) swaps ArrowLeft and ArrowRight and opens
   submenus `left-start`, as Ark with `dir: 'rtl'`. The DS never gives Ark a `dir` (no
   `LocaleProvider`), so today's menu stays left to right on an RTL page.
 
 ## Look
 
-- The scroll area is the lab `ScrollArea` (`ScrollArea/API.md`): Ark's hover thumb, thumb drag,
-  track press, wheel over the bar and corner; the viewport is never a tab stop (`tabStop={false}`).
 - Content `tabindex` is `-1` (Ark: `0`); Tab is trapped either way.
 
 ## Migration (`MIGRATION.md` → `dropdown-menu-api`)

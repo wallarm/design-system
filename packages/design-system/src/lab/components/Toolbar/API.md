@@ -1,13 +1,15 @@
 # Lab Toolbar — API sketch
 
-A new widget (no DS counterpart) on the behaviors `toolbar` primitive: a `role="toolbar"` of mixed
+A widget on the behaviors `toolbar` primitive: a `role="toolbar"` of mixed
 controls with one tab stop (`createRovingFocus`, the item focused last keeps it), arrows along the
 orientation, Home/End, wrapping by default. Items look 1:1 like `components/Button` (`buttonBaseVariants`
 and `buttonVariants`, imported from its `classes.ts`); separators 1:1 like `components/Separator`
 (`separatorVariants` from its `classes.ts`, `orientation` only); `ToolbarInput` like `Input`
 (`inputVariants`). A lab `ToggleGroup` or `ToggleButton` placed inside a `Toolbar` joins the
 toolbar's roving through the primitive's `scope` (UI SDK's toolbar membership): its buttons share
-the toolbar's tab stop and the group adds none of its own. No Ark/Zag type or import; flat named exports only.
+the toolbar's tab stop and the group adds none of its own. No Ark/Zag type or import; flat named exports only. DS has its own `components/Toolbar` since #723
+(`Toolbar` `plain`/`outline`, `ToolbarButton`, `ToolbarGroup`, `ToolbarSeparator`), a different API
+that this twin does not mirror yet.
 
 ## Parts
 
