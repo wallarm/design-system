@@ -36,7 +36,7 @@ export const chatHeaderActionsVariants = cva(
 );
 
 export const chatBodyVariants = cva(
-  'flex min-h-0 flex-1 scroll-fade flex-col overflow-y-auto overscroll-contain px-16 pt-12 pb-16 *:shrink-0',
+  'flex min-h-0 flex-1 scroll-fade flex-col overflow-y-auto overscroll-none px-16 pt-12 pb-16 *:shrink-0',
 );
 
 export const chatFooterVariants = cva('flex shrink-0 flex-col gap-16 px-20 pb-4');

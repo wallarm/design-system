@@ -97,6 +97,12 @@
     }
 }
 
+/* No rubber band when the page reaches its top or bottom (macOS, iOS). Only the block axis:
+   on the inline axis this would also turn off the browser's swipe to go back. */
+:root {
+    overscroll-behavior-y: none;
+}
+
 /** Remove when old DS will be removed **/
 :where(:root) {
     cursor: default;

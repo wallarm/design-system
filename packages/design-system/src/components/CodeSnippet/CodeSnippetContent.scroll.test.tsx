@@ -26,7 +26,7 @@ describe('CodeSnippet native scrolling', () => {
     );
     const viewport = screen.getByTestId('code--content');
     expect(ref.current).toBe(viewport);
-    expect(viewport).toHaveClass('overflow-auto', 'scroll-fade-xy', 'overscroll-x-contain');
+    expect(viewport).toHaveClass('overflow-auto', 'scroll-fade-xy', 'overscroll-x-none');
     expect(viewport.querySelector('[data-scope="scroll-area"]')).toBeNull();
     expect(viewport).toHaveAttribute('data-analytics-props', payload);
     fireEvent.scroll(viewport);

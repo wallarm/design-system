@@ -164,7 +164,7 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
           data-slot='table-viewport'
           data-testid={testId ? `${testId}--viewport` : undefined}
           tabIndex={-1}
-          className='overflow-x-auto overflow-y-hidden overscroll-x-contain'
+          className='overflow-x-auto overflow-y-hidden overscroll-x-none'
         >
           {/* Body */}
           <table className={tableStyles} style={{ width: tableWidth }} role='presentation'>

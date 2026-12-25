@@ -8,7 +8,7 @@ import { type TestableProps, useTestId } from '../../utils/testId';
 import { revealItem } from './revealItem';
 import { useScrollerContext } from './ScrollerContext';
 const viewportVariants = cva(
-  '-m-4 scrollbar-none scroll-fade-x overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth p-4 scroll-fade-48 scroll-fade-clear-28 motion-reduce:scroll-auto pointer-coarse:scroll-fade-24 pointer-coarse:scroll-fade-clear-0',
+  '-m-4 scrollbar-none scroll-fade-x overflow-x-auto overflow-y-hidden overscroll-x-none scroll-smooth p-4 scroll-fade-48 scroll-fade-clear-28 motion-reduce:scroll-auto pointer-coarse:scroll-fade-24 pointer-coarse:scroll-fade-clear-0',
 );
 export interface ScrollerViewportProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>, TestableProps {

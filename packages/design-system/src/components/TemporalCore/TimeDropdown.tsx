@@ -206,7 +206,7 @@ export const TimeDropdown: FC<TimeDropdownProps> = ({
       <div
         tabIndex={-1}
         data-slot='time-dropdown-list'
-        className='scrollbar-none flex min-h-0 flex-1 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain p-8 *:shrink-0'
+        className='scrollbar-none flex min-h-0 flex-1 scroll-fade flex-col gap-1 overflow-y-auto overscroll-none p-8 *:shrink-0'
       >
         {allOptions.map((option, index) => {
           const isKeyboardSelected = index === selectedIndex;

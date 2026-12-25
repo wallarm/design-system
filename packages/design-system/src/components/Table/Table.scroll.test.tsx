@@ -20,7 +20,7 @@ describe('Table scrolling', () => {
     const viewport = screen.getByTestId('table--container--viewport');
     // Scrollbars drawn over the table: a native one takes a strip beside the header.
     expect(viewport).toHaveAttribute('data-scope', 'scroll-area');
-    expect(viewport).toHaveClass('overscroll-x-contain');
+    expect(viewport).toHaveClass('overscroll-x-none');
     expect(viewport).not.toHaveClass('scroll-fade-xy');
     expect(screen.getAllByTestId('table--scrollbar')).toHaveLength(2);
     expect(viewport).toHaveAttribute('tabindex', '-1');

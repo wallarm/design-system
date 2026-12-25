@@ -31,6 +31,7 @@ Set one size per edge: `cn()` keeps competing fade classes, so CSS order decides
 
 - Put the fade on an inner viewport. Keep borders, shadows, backgrounds and `motion-*` recipes on its outer frame: a mask also clips those decorations.
 - Keep the default 40px: a fade shorter than one row of the list reads as clipped text. Let the scroller reach the frame of its box, so content dissolves into the edge and not short of it. Add `scrollbar-none` to a short list whose fade already says there is more; keep the scrollbar on long content and on anything that scrolls sideways without its own controls. Avoid fades in app frames, text fields and editable chip fields.
+- Give a scroller inside a component `overscroll-none`: it stops at its edge without a rubber band and does not pass the scroll to the page behind.
 - Use `overscroll-contain` inside overlays. Use `overscroll-x-contain` for inline horizontal regions so vertical scrolling can continue to the page.
 - Give flex-column content `*:shrink-0` when rows must overflow instead of compressing. A flex child viewport usually needs `min-h-0`.
 - When children own focus, use `tabIndex={-1}` on their viewport. Text-only scroll regions need a keyboard focus target and an inset focus ring or a ring on the wrapper.

@@ -39,7 +39,7 @@ describe('Attribute pass-through', () => {
     );
     const body = screen.getByTestId('drawer--body');
     expect(ref.current).toBe(body);
-    expect(body).toHaveClass('overflow-y-auto', 'overscroll-contain', 'scroll-fade');
+    expect(body).toHaveClass('overflow-y-auto', 'overscroll-none', 'scroll-fade');
     expect(body.querySelector('[data-scope=scroll-area]')).toBeNull();
     expect(body).toHaveAttribute('data-at-start');
     expect(body).toHaveAttribute('data-at-end');

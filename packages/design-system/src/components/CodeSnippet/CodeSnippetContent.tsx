@@ -112,7 +112,7 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
       data-slot='code-snippet-content'
       data-testid={testId}
       className={cn(
-        'min-h-0 scroll-fade-xy overscroll-x-contain focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none focus-visible:ring-inset',
+        'min-h-0 scroll-fade-xy overscroll-x-none focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none focus-visible:ring-inset',
         wrapLines ? 'overflow-x-hidden overflow-y-auto' : 'overflow-auto',
         className,
       )}

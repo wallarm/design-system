@@ -20,7 +20,12 @@ export const ScrollAreaScrollbar: FC<ScrollAreaScrollbarProps> = ({
   const testId = useTestId('scrollbar', testIdProp);
   const scrollbarStyle = useMemo<CSSProperties>(() => {
     if (orientation === 'horizontal') {
-      return { left: 4, bottom: 4, right: 4 };
+      // Pinned columns move the ends of the track inside themselves.
+      return {
+        left: 'calc(var(--scroll-area-inset-left, 0px) + 4px)',
+        bottom: 4,
+        right: 'calc(var(--scroll-area-inset-right, 0px) + 4px)',
+      };
     }
 
     // A sticky header moves the top of the track below itself.

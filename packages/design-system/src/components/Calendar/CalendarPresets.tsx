@@ -100,7 +100,7 @@ export const CalendarPresets: FC<CalendarPresetsProps> = ({
       )}
       <div
         tabIndex={-1}
-        className='scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain px-4 py-4 *:shrink-0'
+        className='scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-none px-4 py-4 *:shrink-0'
       >
         {children ??
           presets?.map(preset => (

@@ -133,7 +133,7 @@ export const FilterInputField: FC<FilterInputFieldProps> = ({ className, ...prop
           data-slot='filter-input-viewport'
           tabIndex={-1}
           className={cn(
-            'h-auto min-w-0 flex-1 overflow-y-auto overscroll-contain',
+            'h-auto min-w-0 flex-1 overflow-y-auto overscroll-none',
             !isExpanded && 'max-h-(--filter-input-max-height)',
           )}
           style={viewportStyle}

@@ -13,7 +13,7 @@ export const popoverSurfaceClassNames = cn(
   // propagate to whatever scrollable lives below — overlays are portaled and frequently open above a
   // non-modal surface (e.g. a `modal={false}` Drawer), where chained scroll would otherwise move the
   // page underneath.
-  'overscroll-contain',
+  'overscroll-none',
   // Interruptible enter/exit with Presence retention.
   'origin-(--transform-origin) motion-popup',
 );

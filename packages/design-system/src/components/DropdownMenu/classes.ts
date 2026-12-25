@@ -18,7 +18,7 @@ export const dropdownMenuClassNames = cn(
   // (utils/syncLayerZIndex.ts).
   'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]',
   // The inner list owns scrolling; keep the frame outside its mask.
-  'overflow-hidden overscroll-contain outline-none',
+  'overflow-hidden overscroll-none outline-none',
   // Visual
   'rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 font-sans text-text-primary shadow-md outline-none',
   // Interruptible enter/exit with Presence retention.

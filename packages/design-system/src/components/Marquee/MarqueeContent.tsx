@@ -15,7 +15,7 @@ const gapVariants = cva('flex w-max', {
 const viewportVariants = cva('min-w-0', {
   variants: {
     isStatic: {
-      true: 'overflow-x-auto overscroll-contain focus-visible:ring-2 focus-visible:ring-border-strong-primary focus-visible:outline-none',
+      true: 'overflow-x-auto overscroll-none focus-visible:ring-2 focus-visible:ring-border-strong-primary focus-visible:outline-none',
       false: 'overflow-hidden',
     },
   },
