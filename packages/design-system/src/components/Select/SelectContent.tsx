@@ -22,7 +22,7 @@ export const SelectContent: FC<SelectContentProps> = ({
       data-slot='select-content'
       data-testid={testId}
       className={cn(
-        'scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain p-8 outline-none scroll-fade-12 *:shrink-0',
+        'scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain p-8 outline-none *:shrink-0',
       )}
       tabIndex={-1}
     >

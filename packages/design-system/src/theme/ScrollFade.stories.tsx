@@ -194,10 +194,10 @@ export const BothAxes: StoryFn<typeof meta> = () => (
 );
 BothAxes.storyName = 'Both Axes';
 
-/** Small fades suit dense lists; the default fade is 36 pixels. */
+/** Any step of the spacing scale; the default fade is 40 pixels, about one row of a list. */
 export const Sizes: StoryFn<typeof meta> = () => (
   <div className='flex gap-24'>
-    {['scroll-fade-12', 'scroll-fade-24', 'scroll-fade-36'].map(size => (
+    {['scroll-fade-12', 'scroll-fade-24', 'scroll-fade-40'].map(size => (
       <div key={size} className='rounded-8 border border-border-primary bg-bg-surface-1'>
         <div data-testid={size} className={cn('h-240 w-160 scroll-fade overflow-y-auto', size)}>
           {Array.from({ length: 30 }, (_, index) => (

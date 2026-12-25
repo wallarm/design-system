@@ -24,7 +24,7 @@ export const DrawerBody: FC<DrawerBodyProps> = ({ children, ref }) => {
     <div
       ref={mergeRefs(scrollRef, ref)}
       className={cn(
-        'min-h-0 flex-1 scroll-fade overflow-y-auto overscroll-contain outline-none scroll-fade-36 focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:ring-inset',
+        'min-h-0 flex-1 scroll-fade overflow-y-auto overscroll-contain outline-none focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:ring-inset',
       )}
       data-slot='drawer-body'
       data-testid={testId}

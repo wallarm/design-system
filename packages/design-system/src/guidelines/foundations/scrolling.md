@@ -19,7 +19,7 @@ Use `overflow-y-auto`, `overflow-x-auto` or `overflow-auto` on the viewport. The
 | `scroll-fade` | Top and bottom edges |
 | `scroll-fade-x` | Inline start and end; follows text direction |
 | `scroll-fade-xy` | Both axes |
-| `scroll-fade-<n>` | Size on the spacing scale; default 36px |
+| `scroll-fade-<n>` | Size on the spacing scale; default 40px |
 | `scroll-fade-{t,b,s,e}-<n>` | Override one edge; zero disables it |
 | `scroll-fade-inset-{t,b,s,e}-<n>` | Opaque space for a sticky header or column |
 | `scroll-fade-clear-<n>` | Transparent space for controls outside the viewport |
@@ -30,7 +30,7 @@ Set one size per edge: `cn()` keeps competing fade classes, so CSS order decides
 ## Rules
 
 - Put the fade on an inner viewport. Keep borders, shadows, backgrounds and `motion-*` recipes on its outer frame: a mask also clips those decorations.
-- Use 12px in dense lists and menus; use 36px for larger reading regions. Add `scrollbar-none` to a short list whose fade already says there is more; keep the scrollbar on long content and on anything that scrolls sideways without its own controls. Avoid fades in app frames, text fields and editable chip fields.
+- Keep the default 40px: a fade shorter than one row of the list reads as clipped text. Let the scroller reach the frame of its box, so content dissolves into the edge and not short of it. Add `scrollbar-none` to a short list whose fade already says there is more; keep the scrollbar on long content and on anything that scrolls sideways without its own controls. Avoid fades in app frames, text fields and editable chip fields.
 - Use `overscroll-contain` inside overlays. Use `overscroll-x-contain` for inline horizontal regions so vertical scrolling can continue to the page.
 - Give flex-column content `*:shrink-0` when rows must overflow instead of compressing. A flex child viewport usually needs `min-h-0`.
 - When children own focus, use `tabIndex={-1}` on their viewport. Text-only scroll regions need a keyboard focus target and an inset focus ring or a ring on the wrapper.

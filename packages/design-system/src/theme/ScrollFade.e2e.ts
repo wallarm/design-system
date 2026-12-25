@@ -29,7 +29,7 @@ test.describe('Component: Scroll Fade', () => {
               getComputedStyle(element).getPropertyValue('--ds-scroll-fade-b'),
             ]),
           )
-          .toEqual([position === 'start' ? '0px' : '36px', position === 'end' ? '0px' : '36px']);
+          .toEqual([position === 'start' ? '0px' : '40px', position === 'end' ? '0px' : '40px']);
         await expect(page).toHaveScreenshot();
       });
     }
@@ -76,7 +76,7 @@ test.describe('Component: Scroll Fade', () => {
             getComputedStyle(element).getPropertyValue('--ds-scroll-fade-t'),
           ),
         )
-        .toBe('36px');
+        .toBe('40px');
       await expect(page).toHaveScreenshot();
     });
 
@@ -119,7 +119,7 @@ test.describe('Component: Scroll Fade', () => {
               getComputedStyle(element).getPropertyValue('--ds-scroll-fade-b'),
             ]),
         )
-        .toEqual(['36px', '36px']);
+        .toEqual(['40px', '40px']);
     });
 
     test('Should remove the end fade when scrolled to the end', async ({ page }) => {

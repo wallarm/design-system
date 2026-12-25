@@ -27,7 +27,7 @@
 @property --scroll-fade-size {
     syntax: '<length>';
     inherits: false;
-    initial-value: 36px;
+    initial-value: 40px;
 }
 
 @property --scroll-fade-t-size {

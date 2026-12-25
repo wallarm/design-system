@@ -72,7 +72,9 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
             data-testid={useTestId('list')}
             tabIndex={-1}
             className={cn(
-              'scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain scroll-fade-12 *:shrink-0 has-[[data-slot=dropdown-menu-label][data-sticky]]:scroll-fade-t-0',
+              // The list bleeds through the popup's padding, so the fade runs to the frame.
+              '-mx-8 px-8 first:-mt-8 first:pt-8 last:-mb-8 last:pb-8',
+              'scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain *:shrink-0 has-[[data-slot=dropdown-menu-label][data-sticky]]:scroll-fade-t-0',
             )}
           >
             {menuChildren}
