@@ -111,6 +111,11 @@
       },
       {
         "type": "custom-link",
+        "label": "Running text",
+        "link": "/foundations/running-text"
+      },
+      {
+        "type": "custom-link",
         "label": "Radius and elevation",
         "link": "/foundations/radius-elevation"
       },
@@ -128,6 +133,11 @@
         "type": "custom-link",
         "label": "Motion",
         "link": "/foundations/motion"
+      },
+      {
+        "type": "custom-link",
+        "label": "Scrolling",
+        "link": "/foundations/scrolling"
       },
       {
         "type": "custom-link",

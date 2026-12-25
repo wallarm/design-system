@@ -1,0 +1,201 @@
+/* Bare HTML only. Components and explicit opt-outs keep their own typography.
+   :where(&) keeps descendant rules below utilities placed on individual elements.
+   Keep positions with their tag selectors so canvas wrappers preserve article spacing. */
+@utility typeset {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: var(--leading-base);
+    color: var(--color-text-primary);
+    overflow-wrap: break-word;
+
+    :where(&) :where(*):not(:where(
+        & :is([data-slot]:not(.typeset, .typeset-scroll), [data-not-prose]),
+        & :is([data-slot]:not(.typeset, .typeset-scroll), [data-not-prose]) *
+    )) {
+        &:where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, pre, table, figure, hr) {
+            margin-block: 0;
+        }
+        &:where(p, ul, ol, dl, blockquote) {
+            max-inline-size: var(--prose-measure, 720px);
+        }
+        &:where(p:not(:first-child), ul:not(:first-child), ol:not(:first-child), dl:not(:first-child), blockquote:not(:first-child)) {
+            margin-block-start: var(--prose-gap, var(--spacing-16));
+        }
+        &:where(p, li, dd) { text-wrap: pretty; }
+        &:where(strong, b, dt) { font-weight: var(--font-weight-medium); }
+        &:where(h1, h2, h3, h4, h5, h6) {
+            font-family: var(--font-sans-display);
+            font-weight: var(--font-weight-medium);
+            text-wrap: balance;
+        }
+        &:where(h1) {
+            font-size: var(--prose-h1-size, var(--text-3xl));
+            line-height: var(--prose-h1-leading, var(--leading-3xl));
+            letter-spacing: var(--prose-h1-tracking, var(--tracking-3xl));
+        }
+        &:where(h2) {
+            font-size: var(--prose-h2-size, var(--text-2xl));
+            line-height: var(--prose-h2-leading, var(--leading-2xl));
+            letter-spacing: var(--prose-h2-tracking, var(--tracking-2xl));
+        }
+        &:where(h2:not(:first-child)) { margin-block-start: var(--prose-gap-h2, var(--spacing-64)); }
+        &:where(h3) {
+            font-size: var(--prose-h3-size, var(--text-xl));
+            line-height: var(--prose-h3-leading, var(--leading-xl));
+            letter-spacing: var(--prose-h3-tracking, var(--tracking-xl));
+        }
+        &:where(h3:not(:first-child)) { margin-block-start: var(--prose-gap-h3, var(--spacing-40)); }
+        &:where(h4, h5, h6) {
+            font-size: var(--text-base);
+            line-height: var(--leading-base);
+            letter-spacing: normal;
+        }
+        &:where(h4:not(:first-child), h5:not(:first-child), h6:not(:first-child)) { margin-block-start: var(--prose-gap-h4, var(--spacing-32)); }
+        &:where(a) {
+            color: var(--color-text-link-default);
+            text-decoration-line: underline;
+            text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+            text-underline-offset: var(--spacing-2);
+            transition-property: color, text-decoration-color;
+            transition-duration: var(--transition-duration-hover);
+            transition-timing-function: var(--ease-out);
+        }
+        &:where(a:hover) {
+            color: var(--color-text-link-hover);
+            text-decoration-color: currentColor;
+        }
+        &:where(a:focus-visible) {
+            border-radius: var(--radius-2);
+            box-shadow: 0 0 0 3px var(--color-focus-primary);
+            outline: 2px solid transparent;
+        }
+        &:where(ul, ol) { padding-inline-start: var(--spacing-20); }
+        &:where(ul) { list-style-type: disc; }
+        &:where(ol) { list-style-type: decimal; font-variant-numeric: tabular-nums; }
+        &:where(li)::marker { color: var(--color-text-secondary); }
+        &:where(li:not(:first-child)) { margin-block-start: var(--prose-gap-item, var(--spacing-4)); }
+        &:where(li > ul:not(:first-child), li > ol:not(:first-child)) { margin-block-start: var(--spacing-4); }
+        &:where(dd) { margin-inline-start: var(--spacing-20); }
+        &:where(blockquote) {
+            border-inline-start: var(--spacing-2) solid var(--color-border-primary);
+            padding-inline-start: var(--spacing-12);
+            color: var(--color-text-secondary);
+        }
+        &:where(pre:not(:first-child), table:not(:first-child), figure:not(:first-child), img:not(:first-child), video:not(:first-child), .typeset-scroll:not(:first-child)) {
+            margin-block-start: var(--prose-gap-figure, var(--spacing-24));
+        }
+        &:where(pre + *, table + *, figure + *, img + *, video + *, .typeset-scroll + *) {
+            margin-block-start: var(--prose-gap-figure, var(--spacing-24));
+        }
+        &:where(hr) { border: 0; border-block-start: var(--spacing-1) solid var(--color-border-primary); }
+        &:where(hr:not(:first-child)), &:where(hr + *) { margin-block-start: var(--prose-gap-rule, var(--spacing-48)); }
+        &:where(code, kbd) {
+            font-family: var(--font-mono);
+            font-size: var(--text-xs);
+            line-height: 0;
+            background-color: var(--color-bg-surface-2);
+            border-radius: var(--radius-4);
+            padding-inline: var(--spacing-4);
+        }
+        &:where(kbd) { border: var(--spacing-1) solid var(--color-component-border-hotkey); }
+        &:where(pre) {
+            font-family: var(--font-mono);
+            font-size: var(--text-xs);
+            line-height: var(--leading-sm);
+            background-color: var(--color-component-code-snippet-bg);
+            padding: var(--spacing-12) var(--spacing-16);
+            border-radius: var(--radius-8);
+            overflow-x: auto;
+            direction: ltr;
+        }
+        &:where(pre code) { font-size: inherit; line-height: inherit; background: none; padding: 0; border-radius: 0; }
+        /* A table reads as the Table component: a rounded frame, a tinted header row, ruled cells. */
+        &:where(table) {
+            inline-size: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border: var(--spacing-1) solid var(--color-border-primary-light);
+            border-radius: var(--radius-12);
+            font-variant-numeric: tabular-nums;
+        }
+        &:where(th, td) {
+            padding: var(--spacing-8) var(--spacing-16);
+            border-inline-end: var(--spacing-1) solid var(--color-border-primary-light);
+            border-block-end: var(--spacing-1) solid var(--color-border-primary-light);
+            background-color: var(--color-bg-surface-2);
+            text-align: start;
+            vertical-align: top;
+        }
+        &:where(th) {
+            block-size: var(--spacing-32);
+            padding-block: var(--spacing-4);
+            background-color: var(--color-bg-light-primary);
+            font-size: var(--text-xs);
+            line-height: var(--leading-xs);
+            font-weight: var(--font-weight-medium);
+            color: var(--color-text-secondary);
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        &:where(th:last-child, td:last-child) { border-inline-end: 0; }
+        &:where(tr:last-child > *):where(tbody > tr > *, table > tr > *, thead:last-child > tr > *) { border-block-end: 0; }
+        /* The frame is rounded, so the corner cells are too: one step in, inside the border. */
+        &:where(tr:first-child > :first-child):where(thead > tr > *, tbody:first-child > tr > *, table > tr > *) { border-start-start-radius: calc(var(--radius-12) - var(--spacing-1)); }
+        &:where(tr:first-child > :last-child):where(thead > tr > *, tbody:first-child > tr > *, table > tr > *) { border-start-end-radius: calc(var(--radius-12) - var(--spacing-1)); }
+        &:where(tr:last-child > :first-child):where(tbody > tr > *, table > tr > *, thead:last-child > tr > *) { border-end-start-radius: calc(var(--radius-12) - var(--spacing-1)); }
+        &:where(tr:last-child > :last-child):where(tbody > tr > *, table > tr > *, thead:last-child > tr > *) { border-end-end-radius: calc(var(--radius-12) - var(--spacing-1)); }
+        &:where([align='left']) { text-align: left; }
+        &:where([align='center']) { text-align: center; }
+        &:where([align='right']) { text-align: right; }
+        &:where(img, video) { max-inline-size: 100%; block-size: auto; border-radius: var(--radius-8); }
+        &:where(figcaption, caption, small) { font-size: var(--text-xs); line-height: var(--leading-xs); color: var(--color-text-secondary); }
+        &:where(figcaption:not(:first-child)) { margin-block-start: var(--spacing-8); }
+        &:where(caption) { margin-block-end: var(--spacing-8); text-align: start; }
+        &:where(sub, sup) { line-height: 0; }
+        /* The preceding heading owns the gap, including heading-to-heading pairs. */
+        &:where(h1 + *, h2 + *) { margin-block-start: var(--spacing-16); }
+        &:where(h3 + *) { margin-block-start: var(--spacing-12); }
+        &:where(h4 + *, h5 + *, h6 + *, p + ul, p + ol) { margin-block-start: var(--spacing-8); }
+        @media (prefers-reduced-motion: reduce) {
+            &:where(a) { transition: none; }
+        }
+        @media (forced-colors: active) {
+            &:where(code, kbd, pre) { background: none; }
+            &:where(pre) { outline: var(--spacing-1) solid transparent; }
+        }
+    }
+    /* Opted-out component roots still participate in the article's flow. */
+    :where(&) > :where([data-slot]:not([data-not-prose]):not(:first-child)) {
+        margin-block-start: var(--prose-gap-figure, var(--spacing-24));
+    }
+}
+
+@utility typeset-compact {
+    --prose-measure: none;
+    --prose-gap: var(--spacing-8);
+    --prose-gap-figure: var(--spacing-8);
+    --prose-gap-item: 0px;
+    --prose-gap-h2: var(--spacing-16);
+    --prose-gap-h3: var(--spacing-16);
+    --prose-gap-h4: var(--spacing-16);
+    --prose-gap-rule: var(--spacing-16);
+    --prose-h1-size: var(--text-base);
+    --prose-h1-leading: var(--leading-base);
+    --prose-h1-tracking: normal;
+    --prose-h2-size: var(--text-base);
+    --prose-h2-leading: var(--leading-base);
+    --prose-h2-tracking: normal;
+    --prose-h3-size: var(--text-base);
+    --prose-h3-leading: var(--leading-base);
+    --prose-h3-tracking: normal;
+}
+
+/* Compose with scroll-fade-x from the shared edge-fade utility. */
+@utility typeset-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    :where(&) > :where(table):not(:where([data-slot]:not(.typeset, .typeset-scroll), [data-not-prose])) {
+        inline-size: max-content;
+        min-inline-size: 100%;
+    }
+}

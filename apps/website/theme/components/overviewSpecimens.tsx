@@ -87,6 +87,17 @@ export function Glyphs({
 }
 
 export const SPECIMENS: Record<string, ReactNode> = {
+  '/foundations/scrolling': (
+    <span className={cn('flex h-96 w-176 flex-col justify-center gap-8 rounded-8 px-16', INK)}>
+      <span className={cn('w-96 opacity-30', LINE)} />
+      <span className={cn('w-120 opacity-60', LINE)} />
+      <span className={cn('flex h-20 items-center rounded-4 px-8', PRIMARY)}>
+        <span className={cn('w-80', LINE_PRIMARY)} />
+      </span>
+      <span className={cn('w-120 opacity-60', LINE)} />
+      <span className={cn('w-96 opacity-30', LINE)} />
+    </span>
+  ),
   // Color is the subject, so each swatch keeps one small dot of it; the swatch itself is an outline.
   '/foundations/color': (
     <span className='flex items-center gap-8'>
@@ -104,6 +115,21 @@ export const SPECIMENS: Record<string, ReactNode> = {
     </span>
   ),
   // One large glyph: the letter is the subject.
+  '/foundations/running-text': (
+    <span className='flex w-176 flex-col gap-8'>
+      <span className={cn('w-112 rounded-4 p-4', PRIMARY)}>
+        <span className={cn('block w-full', LINE_PRIMARY)} />
+      </span>
+      <span className={cn('w-full', LINE)} />
+      <span className={cn('w-144', LINE)} />
+      {[96, 112, 80].map(width => (
+        <span key={width} className='flex items-center gap-8'>
+          <span className='size-2 rounded-full bg-border-strong-primary' />
+          <span className={cn(LINE, width === 96 ? 'w-96' : width === 112 ? 'w-112' : 'w-80')} />
+        </span>
+      ))}
+    </span>
+  ),
   '/foundations/typography': (
     <Glyphs width={124} samples={[{ x: 0, size: 96, face: 'font-sans-display font-medium' }]} />
   ),

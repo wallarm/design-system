@@ -21,6 +21,21 @@ const matches = (selector: string, html: string): boolean => {
 const wrap = (inner: string) => `<div class="sc-host-x" style="display:contents">${inner}</div>`;
 
 describe('tolerateCanvasWrappers', () => {
+  it('keeps Prose paragraph spacing on the logical child through canvas wrappers', () => {
+    const selector = ':where(.typeset) :where(p:not(:first-child))';
+    const result = tolerateCanvasWrappers(`${selector}{margin-top:16px}`);
+    expect(result.skipped).toEqual([]);
+    expect(
+      matches(selector, `<div class="typeset">${wrap('<p id="target">First</p>')}</div>`),
+    ).toBe(false);
+    expect(
+      matches(
+        selector,
+        `<div class="typeset"><p>First</p>${wrap('<p id="target">Second</p>')}</div>`,
+      ),
+    ).toBe(true);
+  });
+
   it('reaches a `>` child through canvas wrappers, and still matches unwrapped', () => {
     const selector = '.group > .item';
     expect(matches(selector, `<div class="group"><i class="item" id="target"></i></div>`)).toBe(

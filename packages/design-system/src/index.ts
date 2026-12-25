@@ -827,6 +827,7 @@ export {
 export { PasswordInput, type PasswordInputProps } from './components/PasswordInput';
 export { Popover, PopoverContent, PopoverTrigger } from './components/Popover';
 export { Progress, type ProgressColor, type ProgressProps } from './components/Progress';
+export { Prose, type ProseProps, ProseScroll, type ProseScrollProps } from './components/Prose';
 export {
   Radio,
   RadioDescription,

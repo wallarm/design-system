@@ -23,6 +23,7 @@
 @import './utilities/empty-state-medallion.css';
 @import './utilities/theme-switch.css';
 @import './utilities/scroll-fade.css';
+@import './components/prose.css';
 @import './components/drawer.css';
 @import './components/dialog.css';
 @import './components/tooltip.css';
