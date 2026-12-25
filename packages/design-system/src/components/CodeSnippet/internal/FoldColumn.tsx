@@ -31,7 +31,7 @@ export const FoldColumn: FC = () => {
 
         return (
           <span
-            key={item.lineNumber}
+            key={fold ? `fold-${fold.id}` : item.lineNumber}
             className={cn(
               lineHeightClass,
               'flex h-lh items-center justify-center px-4',

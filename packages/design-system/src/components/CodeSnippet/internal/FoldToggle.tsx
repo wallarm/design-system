@@ -1,7 +1,6 @@
 import type { FC, MouseEventHandler } from 'react';
 
 import { ChevronDown } from '../../../icons/ChevronDown';
-import { ChevronRight } from '../../../icons/ChevronRight';
 import { cn } from '../../../utils/cn';
 import type { FoldRegion } from '../lib/foldUtils';
 import { getFoldSummaryLabel } from '../lib/foldUtils';
@@ -36,7 +35,12 @@ export const FoldToggle: FC<{
       {...toggleProps}
       onClick={handleClick}
     >
-      {isCollapsed ? <ChevronRight /> : <ChevronDown />}
+      <ChevronDown
+        className={cn(
+          'transition-[rotate] duration-hover ease-out motion-reduce:transition-none',
+          isCollapsed && '-rotate-90',
+        )}
+      />
     </button>
   );
 };
