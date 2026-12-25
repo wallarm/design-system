@@ -71,7 +71,7 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
             data-testid={useTestId('list')}
             tabIndex={-1}
             className={cn(
-              'flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain scroll-fade-8 *:shrink-0 has-[[data-slot=dropdown-menu-label][data-sticky]]:scroll-fade-t-0',
+              'scrollbar-none flex min-h-0 scroll-fade flex-col gap-1 overflow-y-auto overscroll-contain scroll-fade-12 *:shrink-0 has-[[data-slot=dropdown-menu-label][data-sticky]]:scroll-fade-t-0',
             )}
           >
             {menuChildren}

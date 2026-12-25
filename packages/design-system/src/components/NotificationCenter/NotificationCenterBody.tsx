@@ -29,7 +29,7 @@ export const NotificationCenterBody: FC<NotificationCenterBodyProps> = ({
       data-slot='notification-center-body'
       data-testid={testId}
       className={cn(
-        'min-h-0 flex-1 scroll-fade overflow-y-auto overscroll-contain px-12 pt-4 pb-16 scroll-fade-24',
+        'min-h-0 flex-1 scroll-fade overflow-y-auto overscroll-contain px-12 pt-4 pb-16 scroll-fade-36',
         className,
       )}
     >

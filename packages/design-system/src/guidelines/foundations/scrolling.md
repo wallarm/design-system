@@ -12,14 +12,14 @@ Use a native scroller for content that exceeds its available space. Keep the pag
 
 ## What you use
 
-Use `overflow-y-auto`, `overflow-x-auto` or `overflow-auto` on the viewport. The theme supplies a thin native scrollbar. `ScrollArea` remains available when you need its custom scrollbar; put fade classes on `ScrollAreaViewport`.
+Use `overflow-y-auto`, `overflow-x-auto` or `overflow-auto` on the viewport. The theme supplies a thin native scrollbar, which takes a strip of its own. Use `ScrollArea` where that strip would cut into a sticky header or a full-width row, as Table does: its scrollbar lies over the content; put fade classes on `ScrollAreaViewport`.
 
 | Utility | Purpose |
 | --- | --- |
 | `scroll-fade` | Top and bottom edges |
 | `scroll-fade-x` | Inline start and end; follows text direction |
 | `scroll-fade-xy` | Both axes |
-| `scroll-fade-<n>` | Size on the spacing scale; default 24px |
+| `scroll-fade-<n>` | Size on the spacing scale; default 36px |
 | `scroll-fade-{t,b,s,e}-<n>` | Override one edge; zero disables it |
 | `scroll-fade-inset-{t,b,s,e}-<n>` | Opaque space for a sticky header or column |
 | `scroll-fade-clear-<n>` | Transparent space for controls outside the viewport |
@@ -30,7 +30,7 @@ Set one size per edge: `cn()` keeps competing fade classes, so CSS order decides
 ## Rules
 
 - Put the fade on an inner viewport. Keep borders, shadows, backgrounds and `motion-*` recipes on its outer frame: a mask also clips those decorations.
-- Use 8px in dense lists and menus; use 24px for larger reading regions. Avoid fades in app frames, text fields and editable chip fields.
+- Use 12px in dense lists and menus; use 36px for larger reading regions. Add `scrollbar-none` to a short list whose fade already says there is more; keep the scrollbar on long content and on anything that scrolls sideways without its own controls. Avoid fades in app frames, text fields and editable chip fields.
 - Use `overscroll-contain` inside overlays. Use `overscroll-x-contain` for inline horizontal regions so vertical scrolling can continue to the page.
 - Give flex-column content `*:shrink-0` when rows must overflow instead of compressing. A flex child viewport usually needs `min-h-0`.
 - When children own focus, use `tabIndex={-1}` on their viewport. Text-only scroll regions need a keyboard focus target and an inset focus ring or a ring on the wrapper.

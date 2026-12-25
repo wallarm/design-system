@@ -129,7 +129,7 @@ test.describe('Component: Drawer', () => {
             getComputedStyle(element).getPropertyValue('--ds-scroll-fade-b'),
           ),
         )
-        .toBe('24px');
+        .toBe('36px');
       await body.evaluate(element => {
         element.scrollTop = element.scrollHeight;
       });

@@ -27,7 +27,7 @@
 @property --scroll-fade-size {
     syntax: '<length>';
     inherits: false;
-    initial-value: 24px;
+    initial-value: 36px;
 }
 
 @property --scroll-fade-t-size {
@@ -312,4 +312,14 @@
 
 @utility scroll-fade-clear-* {
     --scroll-fade-clear: --spacing(--value(integer));
+}
+
+/* For a short list or a strip whose edge fade already says there is more.
+   Keep the scrollbar on long content and on anything that scrolls sideways
+   without its own controls. */
+@utility scrollbar-none {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
 }
