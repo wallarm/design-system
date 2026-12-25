@@ -6,7 +6,7 @@ export const useSelectionContext = (): SelectionContextValue => {
   const ctx = useContext(SelectionContext);
   if (!ctx) {
     throw new Error(
-      'Selection sub-components (SelectionItem, SelectionAll, SelectionBulkBar) must be used inside <Selection>.',
+      'Selection sub-components (SelectionItem, SelectionAll, SelectionActionBar) must be used inside <Selection>.',
     );
   }
   return ctx;

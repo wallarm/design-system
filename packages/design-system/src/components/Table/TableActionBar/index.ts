@@ -1,4 +1,4 @@
-export { TableActionBar } from './TableActionBar';
+export { TableActionBar, type TableActionBarProps } from './TableActionBar';
 export { TableActionBarAnchor } from './TableActionBarAnchor';
 export { TableActionBarProvider } from './TableActionBarProvider';
 export {

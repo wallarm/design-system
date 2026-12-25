@@ -1,7 +1,7 @@
 ---
 title: Layering
 description: Use when an overlay must paint above another one, or when you consider adding a z-index class to app code.
-components: [Drawer, Dialog, DropdownMenu, Select, Popover, HoverCard, Calendar, FilterCascade, Tooltip, Toaster, Command, Tour, SelectionBulkBar, TableActionBar, FeedbackPulse, PageHeader]
+components: [Drawer, Dialog, DropdownMenu, Select, Popover, HoverCard, Calendar, FilterCascade, Tooltip, Toaster, Command, Tour, SelectionActionBar, TableActionBar, FeedbackPulse, PageHeader]
 keywords: [z-index, z, stacking, layer, portal, overlay, modal, nested drawer, dialog over drawer, dropdown in dialog, tooltip above, toast above, sticky header, popper]
 order: 50
 ---
@@ -108,7 +108,7 @@ An app-owned floating widget stays below the drawer backdrop.
 | --- | --- |
 | `Tooltip` | 1000 |
 | `Toaster` | 900 |
-| `SelectionBulkBar` (`placement='floating'`) | 200 |
+| `SelectionActionBar` (`placement='floating'`) | 200 |
 | `TableActionBar`, `Tour`, `FeedbackPulse` | 50 |
 | `Command` | 41 |
 | `Tour` backdrop | 40 |

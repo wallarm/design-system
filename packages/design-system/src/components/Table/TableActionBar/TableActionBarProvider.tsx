@@ -64,6 +64,7 @@ export const TableActionBarProvider: FC<TableActionBarProviderProps> = ({ childr
   return (
     <TableActionBarAnchorRefContext.Provider value={anchorRef}>
       <ArkUiPopover.Root
+        autoFocus={false}
         open={selectedCount > 0}
         closeOnInteractOutside={false}
         portalled={false}

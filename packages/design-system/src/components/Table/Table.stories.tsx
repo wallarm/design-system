@@ -19,15 +19,15 @@ import {
   Shield,
   Trash2,
 } from '../../icons';
+import {
+  ActionBarClear,
+  ActionBarCount,
+  ActionBarSelectAll,
+  ActionBarSeparator,
+} from '../ActionBar';
 import { Attribute, AttributeLabel, AttributeValue } from '../Attribute';
 import { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } from '../Avatar';
 import { Badge } from '../Badge';
-import {
-  BulkBarSummaryClear,
-  BulkBarSummaryCount,
-  BulkBarSummarySelectAll,
-  BulkBarSummarySeparator,
-} from '../BulkBar';
 import { Button } from '../Button';
 import { InlineCodeSnippet } from '../CodeSnippet';
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle } from '../Drawer';
@@ -442,7 +442,7 @@ export const ManualSorting: StoryFn<typeof meta> = () => {
 //                           analytics sit on the trigger and each menu item.
 //   • TableActionBar      — consumer-rendered bulk action buttons (children).
 //   • Selection summary   — `<TableActionBarSelection>` override composed from
-//                           `<BulkBarSummarySelectAll>` / `<BulkBarSummaryClear>`;
+//                           `<ActionBarSelectAll>` / `<ActionBarClear>`;
 //                           analytics sit on the real "Select all" / "Clear"
 //                           `<button>`s (DS keeps toggle / reset wiring).
 //   • Scroll controls     — `<TableScrollHandler>` as a `Table` child, with
@@ -728,13 +728,13 @@ export const WithAnalytics: StoryFn<typeof meta> = () => {
           same `track` stream (call preventDefault() to skip the DS action).
         */}
         <TableActionBarSelection>
-          <BulkBarSummaryCount />
-          <BulkBarSummarySelectAll
+          <ActionBarCount />
+          <ActionBarSelectAll
             data-analytics-id='SECURITY_BULK_SELECT_ALL'
             onClick={() => track('SECURITY_BULK_SELECT_ALL_CLICKED')}
           />
-          <BulkBarSummarySeparator />
-          <BulkBarSummaryClear
+          <ActionBarSeparator />
+          <ActionBarClear
             data-analytics-id='SECURITY_BULK_CLEAR'
             onClick={() => track('SECURITY_BULK_CLEAR_CLICKED')}
           />
@@ -1124,10 +1124,10 @@ export const SelectAllRowsGesture: StoryFn<typeof meta> = () => {
     >
       <TableActionBar>
         <TableActionBarSelection>
-          <BulkBarSummaryCount>
+          <ActionBarCount>
             {selectedCount} {selectedCount === 1 ? 'event' : 'events'} selected
-          </BulkBarSummaryCount>
-          <BulkBarSummaryClear />
+          </ActionBarCount>
+          <ActionBarClear />
         </TableActionBarSelection>
         <Button color='destructive' onClick={onDelete}>
           <Trash2 /> Delete

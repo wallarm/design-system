@@ -6,7 +6,7 @@ titles, Tree headers and TreeView rows use the default colour transition
 fills. NavPanel group labels and back buttons consume the shared NavPanel CVAs;
 Breadcrumbs keeps its common hover and pressed fills in the item CVA base.
 Link pressed colours use semantic text tokens, including the muted variant;
-BulkBar summary actions inherit them through Link.
+ActionBar summary actions inherit them through Link.
 
 TableOfContents has one indicator per row list. It travels along the rail and
 resizes with `transition-[translate,height,opacity]`, `indicator` (200ms) and

@@ -1,22 +1,22 @@
 import { useState } from 'react';
 
-import { describe, expect, it } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, rs, onTestFinished } from '@rstest/core';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import {
-  BulkBarSummary,
-  BulkBarSummaryClear,
-  BulkBarSummaryCount,
-  BulkBarSummarySelectAll,
-  BulkBarSummarySeparator,
-} from '../../BulkBar';
+  ActionBarSelection,
+  ActionBarClear,
+  ActionBarCount,
+  ActionBarSelectAll,
+  ActionBarSeparator,
+} from '../../ActionBar';
 import { Button } from '../../Button';
 import { HStack } from '../../Stack';
 import { Selection } from '../Selection';
 import { SelectionItem } from '../SelectionItem';
 import { useSelectionContext } from '../useSelectionContext';
-import { SelectionBulkBar } from './SelectionBulkBar';
+import { SelectionActionBar } from './SelectionActionBar';
 
 const items = [
   { id: 'a', label: 'A' },
@@ -44,48 +44,62 @@ const Harness = ({
   );
 };
 
-/** Connects BulkBar primitives to Selection context — typical consumer pattern. */
+/** Connects ActionBar primitives to Selection context — typical consumer pattern. */
 const AnalyticsToolbar = () => {
   const { selectedIds, isAllSelected, selectAll, clear } = useSelectionContext();
 
   return (
-    <SelectionBulkBar placement='absolute'>
-      <BulkBarSummary data-testid='bulk-summary'>
-        <BulkBarSummaryCount count={selectedIds.size} />
+    <SelectionActionBar placement='absolute'>
+      <ActionBarSelection data-testid='bulk-summary'>
+        <ActionBarCount count={selectedIds.size} />
         <HStack gap={6}>
-          <BulkBarSummarySelectAll
+          <ActionBarSelectAll
             data-testid='bulk-select-all'
             data-analytics-id='BULK_SELECT_ALL'
             onClick={selectAll}
             disabled={isAllSelected}
           />
-          <BulkBarSummarySeparator />
-          <BulkBarSummaryClear
-            data-testid='bulk-clear'
-            data-analytics-id='BULK_CLEAR'
-            onClick={clear}
-          />
+          <ActionBarSeparator />
+          <ActionBarClear data-testid='bulk-clear' data-analytics-id='BULK_CLEAR' onClick={clear} />
         </HStack>
-      </BulkBarSummary>
+      </ActionBarSelection>
       <Button data-testid='bulk-delete' data-analytics-id='BULK_DELETE'>
         Delete
       </Button>
-    </SelectionBulkBar>
+    </SelectionActionBar>
   );
 };
 
 describe('Backward compatibility', () => {
-  it('renders the default Selection-wired summary when no <BulkBarSummary> is passed', () => {
+  it('gives the action row one tab stop', async () => {
+    const width = rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    const height = rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+    onTestFinished(() => {
+      width.mockRestore();
+      height.mockRestore();
+    });
     render(
       <Harness>
-        <SelectionBulkBar placement='absolute'>
+        <SelectionActionBar data-testid='bar' placement='absolute'>
           <Button>Delete</Button>
-        </SelectionBulkBar>
+        </SelectionActionBar>
+      </Harness>,
+    );
+    const bar = await screen.findByTestId('bar');
+    expect(bar.querySelectorAll('button[tabindex="0"]')).toHaveLength(1);
+  });
+
+  it('renders the default Selection-wired summary when no <ActionBarSelection> is passed', () => {
+    render(
+      <Harness>
+        <SelectionActionBar placement='absolute'>
+          <Button>Delete</Button>
+        </SelectionActionBar>
       </Harness>,
     );
 
     // Default summary: count + Select all + · + Clear
-    expect(screen.getByText('1 selected')).toBeInTheDocument();
+    expect(within(screen.getByRole('toolbar')).getByText('1 selected')).toBeInTheDocument();
     expect(screen.getByText('Select all')).toBeInTheDocument();
     expect(screen.getByText('Clear')).toBeInTheDocument();
   });
@@ -93,34 +107,34 @@ describe('Backward compatibility', () => {
   it('default Select all clicks select all items', async () => {
     render(
       <Harness>
-        <SelectionBulkBar placement='absolute'>
+        <SelectionActionBar placement='absolute'>
           <Button>Delete</Button>
-        </SelectionBulkBar>
+        </SelectionActionBar>
       </Harness>,
     );
 
-    expect(screen.getByText('1 selected')).toBeInTheDocument();
+    expect(within(screen.getByRole('toolbar')).getByText('1 selected')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Select all'));
-    expect(screen.getByText('3 selected')).toBeInTheDocument();
+    expect(within(screen.getByRole('toolbar')).getByText('3 selected')).toBeInTheDocument();
   });
 
   it('default Clear empties the selection', async () => {
     render(
       <Harness initial={['a', 'b']}>
-        <SelectionBulkBar placement='absolute'>
+        <SelectionActionBar placement='absolute'>
           <Button>Delete</Button>
-        </SelectionBulkBar>
+        </SelectionActionBar>
       </Harness>,
     );
 
-    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    expect(within(screen.getByRole('toolbar')).getByText('2 selected')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Clear'));
-    expect(screen.getByText('0 selected')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Selection cleared');
   });
 });
 
 describe('Analytics composition', () => {
-  it('forwards data-analytics-id to BulkBarSummarySelectAll <button>', () => {
+  it('forwards data-analytics-id to ActionBarSelectAll <button>', () => {
     render(
       <Harness>
         <AnalyticsToolbar />
@@ -132,7 +146,7 @@ describe('Analytics composition', () => {
     expect(btn).toHaveAttribute('data-analytics-id', 'BULK_SELECT_ALL');
   });
 
-  it('forwards data-analytics-id to BulkBarSummaryClear and consumer action button', () => {
+  it('forwards data-analytics-id to ActionBarClear and consumer action button', () => {
     render(
       <Harness>
         <AnalyticsToolbar />
@@ -143,7 +157,7 @@ describe('Analytics composition', () => {
     expect(screen.getByTestId('bulk-delete')).toHaveAttribute('data-analytics-id', 'BULK_DELETE');
   });
 
-  it('hoists the consumer <BulkBarSummary> into the summary slot, not the actions HStack', () => {
+  it('hoists the consumer <ActionBarSelection> into the summary slot, not the actions HStack', () => {
     render(
       <Harness>
         <AnalyticsToolbar />
@@ -165,9 +179,9 @@ describe('Analytics composition', () => {
       </Harness>,
     );
 
-    expect(screen.getByText('1 selected')).toBeInTheDocument();
+    expect(within(screen.getByRole('toolbar')).getByText('1 selected')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('bulk-select-all'));
-    expect(screen.getByText('3 selected')).toBeInTheDocument();
+    expect(within(screen.getByRole('toolbar')).getByText('3 selected')).toBeInTheDocument();
   });
 
   it('consumer-wired Clear empties the selection', async () => {
@@ -177,8 +191,8 @@ describe('Analytics composition', () => {
       </Harness>,
     );
 
-    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    expect(within(screen.getByRole('toolbar')).getByText('2 selected')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('bulk-clear'));
-    expect(screen.getByText('0 selected')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Selection cleared');
   });
 });

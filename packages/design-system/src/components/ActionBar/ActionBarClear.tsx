@@ -1,10 +1,11 @@
-import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
+import { useContext, type ButtonHTMLAttributes, type FC, type ReactNode, type Ref } from 'react';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { linkVariants } from '../Link';
+import { ActionBarContext } from './ActionBarContext';
 
-export interface BulkBarSummaryClearProps
+export interface ActionBarClearProps
   extends
     Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'type'>,
     TestableProps {
@@ -14,9 +15,10 @@ export interface BulkBarSummaryClearProps
 
 const DEFAULT_LABEL = 'Clear';
 
-export const BulkBarSummaryClear: FC<BulkBarSummaryClearProps> = ({
+export const ActionBarClear: FC<ActionBarClearProps> = ({
   children,
-  disabled = false,
+  disabled: disabledProp,
+  onClick,
   className,
   'data-testid': testIdProp,
   ref,
@@ -24,13 +26,20 @@ export const BulkBarSummaryClear: FC<BulkBarSummaryClearProps> = ({
 }) => {
   const testId = useTestId('clear', testIdProp);
 
+  const context = useContext(ActionBarContext);
+  const disabled = disabledProp ?? false;
+
   return (
     <button
       {...rest}
+      onClick={event => {
+        onClick?.(event);
+        if (!event.defaultPrevented) context?.onClear?.();
+      }}
       type='button'
       ref={ref}
       disabled={disabled}
-      data-slot='bulk-bar-summary-clear'
+      data-slot='action-bar-clear'
       data-testid={testId}
       className={cn(
         linkVariants({ type: 'alt', size: 'md', weight: 'regular', disabled }),
@@ -43,4 +52,4 @@ export const BulkBarSummaryClear: FC<BulkBarSummaryClearProps> = ({
   );
 };
 
-BulkBarSummaryClear.displayName = 'BulkBarSummaryClear';
+ActionBarClear.displayName = 'ActionBarClear';

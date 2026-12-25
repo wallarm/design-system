@@ -63,7 +63,7 @@ Use only these cells. The full list, one cell an attribute with its width, is in
 - For selection, pass `rowSelection` and `onRowSelectionChange`; without the handler there are no checkboxes.
 - Sorting: `sorting` and `onSortingChange`, plus `manualSorting` if the server sorts.
 - Bulk actions: `Button variant='ghost' color='neutral-alt'` in `TableActionBar`; destructive last with `color='destructive'`; options go in a `DropdownMenu`.
-- Custom selection text: `TableActionBarSelection` (from `@wallarm-org/design-system/Table`) with `BulkBarSummaryCount`, `BulkBarSummarySelectAll`, `BulkBarSummaryClear` as direct children.
+- Custom selection text: `TableActionBarSelection` (from `@wallarm-org/design-system/Table`) with `ActionBarCount`, `ActionBarSelectAll`, `ActionBarClear` as direct children.
 - Drag to reorder: `onRowReorder`; pin rows with `getRowCanDrag`.
 
 **Values**
