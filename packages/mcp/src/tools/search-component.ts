@@ -28,6 +28,13 @@ const CHARTS = [
  * phrases (see `words`); every target must be a real component (checked by tests).
  */
 export const ALIASES: Record<string, string[]> = {
+  markdown: ['Prose'],
+  'rich text': ['Prose'],
+  article: ['Prose'],
+  'show more': ['Spoiler'],
+  'read more': ['Spoiler'],
+  truncate: ['Spoiler'],
+  expand: ['Spoiler'],
   modal: ['Dialog'],
   popup: ['Dialog', 'Popover'],
   confirm: ['Dialog'],
@@ -57,6 +64,7 @@ export const ALIASES: Record<string, string[]> = {
   'time picker': ['TimeInput'],
   grid: ['Table'],
   bulk: ['Table'],
+  'bulk bar': ['ActionBar', 'Selection', 'Table'],
   'action bar': ['Table'],
   'row selection': ['Table'],
   'data table': ['Table'],
@@ -65,7 +73,9 @@ export const ALIASES: Record<string, string[]> = {
   graph: CHARTS,
   spinner: ['Loader'],
   loading: ['Loader', 'Skeleton'],
-  toggle: ['Switch', 'ToggleButton'],
+  toggle: ['Switch', 'ToggleButton', 'ToggleGroup'],
+  'button group': ['ToggleGroup'],
+  'toggle group': ['ToggleGroup'],
   upload: ['FileUpload'],
   dropzone: ['FileUpload'],
   hint: ['Tooltip'],

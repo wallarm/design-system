@@ -18,6 +18,7 @@ import { Info } from '@wallarm-org/design-system/icons/Info';
 import { Lock } from '@wallarm-org/design-system/icons/Lock';
 import { Minus } from '@wallarm-org/design-system/icons/Minus';
 import { Pencil } from '@wallarm-org/design-system/icons/Pencil';
+import { Play } from '@wallarm-org/design-system/icons/Play';
 import { Plus } from '@wallarm-org/design-system/icons/Plus';
 import { Search } from '@wallarm-org/design-system/icons/Search';
 import { ThumbsDown } from '@wallarm-org/design-system/icons/ThumbsDown';
@@ -322,6 +323,19 @@ const INPUTS: Record<string, ReactNode> = {
       <Ln w='w-64' tone='faint' />
     </span>
   ),
+  '/components/toggle-group': (
+    <span className={cn(ROW, 'gap-0')}>
+      <span className={cn(BTN, 'w-48 rounded-e-none')}>
+        <Ln w='w-24' />
+      </span>
+      <span className={cn(BTN, PRIMARY, 'relative -ms-px w-48 rounded-none')}>
+        <Ln w='w-24' tone='primary' />
+      </span>
+      <span className={cn(BTN, '-ms-px w-48 rounded-s-none')}>
+        <Ln w='w-24' />
+      </span>
+    </span>
+  ),
   '/components/segmented-control': (
     <span className={cn('flex items-center gap-2 rounded-8 p-2', INK)}>
       <span className='flex h-28 w-48 items-center justify-center'>
@@ -388,6 +402,44 @@ const INPUTS: Record<string, ReactNode> = {
 };
 
 const DATA_DISPLAY: Record<string, ReactNode> = {
+  '/components/marquee': (
+    <span className={cn(FRAME, 'flex items-center')}>
+      <span className='flex w-max -translate-x-20 items-center gap-8'>
+        <span className={cn(DASHED, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' tone='faint' />
+        </span>
+        <span className={cn(INK, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' />
+        </span>
+        <span className={cn(PRIMARY, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' tone='primary' />
+        </span>
+        <span className={cn(INK, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' />
+        </span>
+        <span className={cn(DASHED, 'flex h-40 w-48 items-center justify-center rounded-8')}>
+          <Ln w='w-24' tone='faint' />
+        </span>
+      </span>
+      <span className={cn(ICON_BTN, 'absolute right-8 bottom-8')}>
+        <Play size='xs' />
+      </span>
+    </span>
+  ),
+  '/components/spoiler': (
+    <span className='flex w-[176px] flex-col gap-8'>
+      <span className={cn('flex flex-col gap-8 rounded-8 p-12', INK)}>
+        <Ln w='w-full' />
+        <Ln w='w-full' />
+        <Ln w='w-full' tone='faint' />
+        <Ln w='w-64' tone='faint' />
+      </span>
+      <span className={cn(BTN_PRIMARY, 'gap-8 self-start')}>
+        <Ln w='w-40' tone='primary' />
+        <ChevronDown size='xs' className='text-text-secondary' />
+      </span>
+    </span>
+  ),
   '/components/accordion': (
     <span className={cn('flex w-[176px] flex-col rounded-8', INK)}>
       <span className='flex flex-col gap-8 border-b border-border-primary p-8 text-text-secondary'>
@@ -685,6 +737,62 @@ const DATA_DISPLAY: Record<string, ReactNode> = {
           <Ln w='w-16' tone={code.tone} />
         </span>
       ))}
+    </span>
+  ),
+  '/components/toolbar': (
+    <span className='relative pt-32'>
+      <span className={cn(INK, 'absolute top-0 left-32 flex h-20 items-center rounded-4 px-8')}>
+        <Ln w='w-24' />
+      </span>
+      <span className={cn(INK, 'flex items-center gap-4 rounded-8 p-4')}>
+        <span className={ICON_BTN}>
+          <Pencil size='sm' />
+        </span>
+        <span className={cn(ICON_BTN, PRIMARY)}>
+          <Copy size='sm' />
+        </span>
+        <span className='h-20 w-1 bg-border-primary' />
+        <span className={ICON_BTN}>
+          <Plus size='sm' />
+        </span>
+        <span className={ICON_BTN}>
+          <Trash2 size='sm' />
+        </span>
+        <span className={ICON_BTN}>
+          <ChevronDown size='sm' />
+        </span>
+      </span>
+    </span>
+  ),
+  '/components/action-bar': (
+    <span className={cn(FRAME, 'flex flex-col gap-12 p-12')}>
+      <span className={ROW}>
+        <span className={cn(INK, 'flex size-12 items-center justify-center')}>
+          <Check size='xs' />
+        </span>
+        <Ln w='w-80' />
+      </span>
+      <span className={ROW}>
+        <span className={cn(INK, 'flex size-12 items-center justify-center')}>
+          <Check size='xs' />
+        </span>
+        <Ln w='w-64' />
+      </span>
+      <span
+        className={cn(
+          INK,
+          'absolute right-8 bottom-8 left-8 flex items-center gap-8 rounded-8 p-8',
+        )}
+      >
+        <Ln w='w-24' />
+        <Ln w='w-16' tone='faint' />
+        <span className={BTN_PRIMARY}>
+          <Ln w='w-24' />
+        </span>
+        <span className={BTN}>
+          <Ln w='w-16' />
+        </span>
+      </span>
     </span>
   ),
   '/components/selection': (
@@ -1480,6 +1588,27 @@ const LAYOUT_AND_PAGES: Record<string, ReactNode> = {
       </span>
     </span>
   ),
+  '/components/scroller': (
+    <span className={cn(FRAME, 'h-48 w-[176px]')}>
+      <span className='flex w-max items-center gap-8 p-12'>
+        <span className={BTN}>
+          <Ln w='w-24' />
+        </span>
+        <span className={BTN}>
+          <Ln w='w-24' />
+        </span>
+        <span className={BTN}>
+          <Ln w='w-24' />
+        </span>
+        <span className={BTN}>
+          <Ln w='w-24' tone='faint' />
+        </span>
+      </span>
+      <span className={cn(ICON_BTN, PRIMARY, 'absolute inset-y-0 end-0 my-auto')}>
+        <ChevronRight size='xs' />
+      </span>
+    </span>
+  ),
   '/components/scroll-area': (
     <span className={cn(FRAME, 'h-[96px] w-[176px]')}>
       <span className='flex flex-col gap-12 p-12 pr-24'>
@@ -1763,6 +1892,26 @@ const TYPE_LOADING_PRIMITIVES: Record<string, ReactNode> = {
       <span className='h-6 w-[112px] rounded-full bg-text-secondary' />
       <span className='h-4 w-[88px] rounded-full bg-text-secondary' />
       <span className='h-2 w-64 rounded-full bg-text-secondary' />
+    </span>
+  ),
+  '/components/prose': (
+    <span className='flex w-[168px] flex-col gap-8'>
+      <span className='h-6 w-[96px] rounded-full bg-text-secondary' />
+      <Ln w='w-full' />
+      <Ln w='w-[136px]' />
+      <span className='flex flex-col gap-6 pl-8'>
+        <span className={ROW}>
+          <span className={DOT} />
+          <Ln w='w-[104px]' />
+        </span>
+        <span className={ROW}>
+          <span className={DOT} />
+          <Ln w='w-[72px]' />
+        </span>
+      </span>
+      <span className='border-l-2 border-text-secondary pl-8'>
+        <Ln w='w-[112px]' tone='faint' />
+      </span>
     </span>
   ),
   '/components/text': (

@@ -50,6 +50,9 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 ## Pages
 | Status | Page | Stories | With a sentence | Story file |
 |---|---|---|---|---|
+| ☐ | Typography/Prose | 5 | 5 | `components/Prose/Prose.stories.tsx` |
+| ☐ | Data Display/Spoiler | 11 | 11 | `components/Spoiler/Spoiler.stories.tsx` |
+| ☐ | Data Display/Marquee | 9 | 9 | `components/Marquee/Marquee.stories.tsx` |
 | ☐ | AI/ApprovalCard | 8 | 8 | `components/ApprovalCard/ApprovalCard.stories.tsx` |
 | ☐ | AI/AssistantMessage | 14 | 14 | `components/AssistantMessage/AssistantMessage.stories.tsx` |
 | ☐ | AI/ChainOfThought | 12 | 12 | `components/ChainOfThought/ChainOfThought.stories.tsx` |
@@ -60,10 +63,12 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ☐ | AI/Conversation | 4 | 4 | `components/Conversation/Conversation.stories.tsx` |
 | ☐ | AI/MessageActions | 5 | 5 | `components/MessageActions/MessageActions.stories.tsx` |
 | ☐ | AI/UserMessage | 5 | 5 | `components/UserMessage/UserMessage.stories.tsx` |
+| ☐ | Actions/ActionBar | 5 | 5 | `components/ActionBar/ActionBar.stories.tsx` |
 | ✅ | Actions/Button | 10 | 10 | `components/Button/Button.stories.tsx` |
 | ✅ | Actions/DropdownMenu | 9 | 9 | `components/DropdownMenu/DropdownMenu.stories.tsx` |
 | ✅ | Actions/SplitButton | 5 | 5 | `components/SplitButton/SplitButton.stories.tsx` |
 | ✅ | Actions/ToggleButton | 8 | 8 | `components/ToggleButton/ToggleButton.stories.tsx` |
+| ✅ | Actions/ToggleGroup | 10 | 10 | `components/ToggleGroup/ToggleGroup.stories.tsx` |
 | ✅ | Primitives/Logo | 4 | 4 | `components/Logo/Logo.stories.tsx` |
 | ✅ | Primitives/WallyIcon | 3 | 3 | `components/WallyIcon/WallyIcon.stories.tsx` |
 | ✅ | Data Display/Accordion | 8 | 8 | `components/Accordion/Accordion.stories.tsx` |
@@ -83,6 +88,7 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ✅ | Data Display/ParameterPath | 11 | 11 | `components/ParameterPath/ParameterPath.stories.tsx` |
 | ✅ | Inputs/PasswordComplexity | 4 | 4 | `components/PasswordComplexity/PasswordComplexity.stories.tsx` |
 | ✅ | Data Display/ResponseCode | 6 | 6 | `components/ResponseCode/ResponseCode.stories.tsx` |
+| ☐ | Actions/Toolbar | 9 | 9 | `components/Toolbar/Toolbar.stories.tsx` |
 | ✅ | Actions/Selection | 10 | 10 | `components/Selection/Selection.stories.tsx` |
 | ✅ | Data Display/Table | 52 | 51 | `components/Table/Table.stories.tsx` |
 | ✅ | Data Display/Timeline | 3 | 3 | `components/Timeline/Timeline.stories.tsx` |
@@ -130,6 +136,7 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ✅ | Layout/Flex | 5 | 5 | `components/Flex/Flex.stories.tsx` |
 | ✅ | Layout/Page | 3 | 3 | `components/Page/Page.stories.tsx` |
 | ☐ | Layout/Resizable | 8 | 8 | `components/Resizable/Resizable.stories.tsx` |
+| ☐ | Layout/Scroller | 7 | 7 | `components/Scroller/Scroller.stories.tsx` |
 | ✅ | Layout/ScrollArea | 3 | 3 | `components/ScrollArea/ScrollArea.stories.tsx` |
 | ✅ | Layout/Stack | 6 | 6 | `components/Stack/Stack.stories.tsx` |
 | ✅ | Loading/Loader | 5 | 5 | `components/Loader/Loader.stories.tsx` |

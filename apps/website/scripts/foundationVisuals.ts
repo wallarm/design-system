@@ -383,7 +383,7 @@ const layering = (): FoundationVisual[] => {
   const rows: [z: number, code: string, use: string, plate?: string][] = [
     [1000, 'Tooltip', 'A hint above everything', 'tooltip'],
     [900, 'Toaster', 'A notification above every drawer and dialog', 'toast'],
-    [200, 'SelectionBulkBar', 'The floating bar of a selection'],
+    [200, 'SelectionActionBar', 'The floating bar of a selection'],
     [
       70,
       'DropdownMenu',
@@ -446,6 +446,9 @@ const focus = (tokens: TokenCategory[]): FoundationVisual[] => {
 
 /** The site's blocks for a foundation page, by the page's slug. */
 export const foundationVisuals = (slug: string, tokens: TokenCategory[]): FoundationVisual[] => {
+  if (slug === 'foundations/scrolling') {
+    return [{ before: '## What you use', mdx: '<ScrollFadeDemo />' }];
+  }
   if (slug === 'foundations/color') return color(tokens);
   if (slug === 'foundations/typography') return typography();
   if (slug === 'foundations/spacing') return spacing(tokens);
