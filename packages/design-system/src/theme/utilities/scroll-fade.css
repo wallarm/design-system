@@ -1,0 +1,325 @@
+/* Non-inheriting properties keep nested scrollers independent. Edge sizes use
+   the guaranteed-invalid initial value so they can fall back to the shared size. */
+@property --ds-scroll-fade-t {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --ds-scroll-fade-b {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --ds-scroll-fade-s {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --ds-scroll-fade-e {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --scroll-fade-size {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 40px;
+}
+
+@property --scroll-fade-t-size {
+    syntax: '*';
+    inherits: false;
+}
+
+@property --scroll-fade-b-size {
+    syntax: '*';
+    inherits: false;
+}
+
+@property --scroll-fade-s-size {
+    syntax: '*';
+    inherits: false;
+}
+
+@property --scroll-fade-e-size {
+    syntax: '*';
+    inherits: false;
+}
+
+@property --scroll-fade-inset-t {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --scroll-fade-inset-b {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --scroll-fade-inset-s {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --scroll-fade-inset-e {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --scroll-fade-clear {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@utility ds-scroll-fade-base {
+    --ds-scroll-fade-mask-t: var(--ds-scroll-fade-t);
+    --ds-scroll-fade-mask-b: var(--ds-scroll-fade-b);
+    --ds-scroll-fade-mask-s: var(--ds-scroll-fade-s);
+    --ds-scroll-fade-mask-e: var(--ds-scroll-fade-e);
+    /* Cap stale WebKit timeline values after a size change. Static drivers
+       keep their full interpolated lengths while a disclosure is closing. */
+    @supports (animation-timeline: scroll()) {
+        &:not(.scroll-fade-always) {
+            --ds-scroll-fade-mask-t: min(var(--ds-scroll-fade-t), var(--ds-scroll-fade-max-t));
+            --ds-scroll-fade-mask-b: min(var(--ds-scroll-fade-b), var(--ds-scroll-fade-max-b));
+            --ds-scroll-fade-mask-s: min(var(--ds-scroll-fade-s), var(--ds-scroll-fade-max-s));
+            --ds-scroll-fade-mask-e: min(var(--ds-scroll-fade-e), var(--ds-scroll-fade-max-e));
+        }
+    }
+    /* A zero-sized edge also disables its clear strip. */
+    --ds-scroll-fade-size-t: max(0px, var(--scroll-fade-t-size, var(--scroll-fade-size)));
+    --ds-scroll-fade-max-t: calc(var(--ds-scroll-fade-size-t) + var(--scroll-fade-clear) * sign(var(--ds-scroll-fade-size-t)));
+    --ds-scroll-fade-size-b: max(0px, var(--scroll-fade-b-size, var(--scroll-fade-size)));
+    --ds-scroll-fade-max-b: calc(var(--ds-scroll-fade-size-b) + var(--scroll-fade-clear) * sign(var(--ds-scroll-fade-size-b)));
+    --ds-scroll-fade-size-s: max(0px, var(--scroll-fade-s-size, var(--scroll-fade-size)));
+    --ds-scroll-fade-max-s: calc(var(--ds-scroll-fade-size-s) + var(--scroll-fade-clear) * sign(var(--ds-scroll-fade-size-s)));
+    --ds-scroll-fade-size-e: max(0px, var(--scroll-fade-e-size, var(--scroll-fade-size)));
+    --ds-scroll-fade-max-e: calc(var(--ds-scroll-fade-size-e) + var(--scroll-fade-clear) * sign(var(--ds-scroll-fade-size-e)));
+    --ds-scroll-fade-block-image: linear-gradient(to bottom,
+        black var(--scroll-fade-inset-t),
+        transparent var(--scroll-fade-inset-t),
+        transparent calc(var(--scroll-fade-inset-t) + min(var(--scroll-fade-clear), max(0px, var(--ds-scroll-fade-mask-t) - var(--ds-scroll-fade-size-t)))),
+        black calc(var(--scroll-fade-inset-t) + var(--ds-scroll-fade-mask-t)),
+        black calc(100% - var(--scroll-fade-inset-b) - var(--ds-scroll-fade-mask-b)),
+        transparent calc(100% - var(--scroll-fade-inset-b) - min(var(--scroll-fade-clear), max(0px, var(--ds-scroll-fade-mask-b) - var(--ds-scroll-fade-size-b)))),
+        transparent calc(100% - var(--scroll-fade-inset-b)),
+        black calc(100% - var(--scroll-fade-inset-b)));
+    --ds-scroll-fade-inline-image: linear-gradient(to right,
+        black var(--scroll-fade-inset-s),
+        transparent var(--scroll-fade-inset-s),
+        transparent calc(var(--scroll-fade-inset-s) + min(var(--scroll-fade-clear), max(0px, var(--ds-scroll-fade-mask-s) - var(--ds-scroll-fade-size-s)))),
+        black calc(var(--scroll-fade-inset-s) + var(--ds-scroll-fade-mask-s)),
+        black calc(100% - var(--scroll-fade-inset-e) - var(--ds-scroll-fade-mask-e)),
+        transparent calc(100% - var(--scroll-fade-inset-e) - min(var(--scroll-fade-clear), max(0px, var(--ds-scroll-fade-mask-e) - var(--ds-scroll-fade-size-e)))),
+        transparent calc(100% - var(--scroll-fade-inset-e)),
+        black calc(100% - var(--scroll-fade-inset-e)));
+    &:dir(rtl) {
+        --ds-scroll-fade-inline-image: linear-gradient(to left,
+        black var(--scroll-fade-inset-s),
+        transparent var(--scroll-fade-inset-s),
+        transparent calc(var(--scroll-fade-inset-s) + min(var(--scroll-fade-clear), max(0px, var(--ds-scroll-fade-mask-s) - var(--ds-scroll-fade-size-s)))),
+        black calc(var(--scroll-fade-inset-s) + var(--ds-scroll-fade-mask-s)),
+        black calc(100% - var(--scroll-fade-inset-e) - var(--ds-scroll-fade-mask-e)),
+        transparent calc(100% - var(--scroll-fade-inset-e) - min(var(--scroll-fade-clear), max(0px, var(--ds-scroll-fade-mask-e) - var(--ds-scroll-fade-size-e)))),
+        transparent calc(100% - var(--scroll-fade-inset-e)),
+        black calc(100% - var(--scroll-fade-inset-e)));
+    }
+    @media (prefers-contrast: more) {
+        mask-image: none !important;
+    }
+}
+
+@utility scroll-fade {
+    @apply ds-scroll-fade-base;
+    --ds-scroll-fade-image: var(--ds-scroll-fade-block-image);
+    scroll-padding-block-start: calc(var(--scroll-fade-inset-t) + var(--ds-scroll-fade-max-t));
+    scroll-padding-block-end: calc(var(--scroll-fade-inset-b) + var(--ds-scroll-fade-max-b));
+    @supports (animation-timeline: scroll()) {
+        mask-image: var(--ds-scroll-fade-image);
+        &:not(.scroll-fade-always) {
+            animation-name: ds-scroll-fade-t, ds-scroll-fade-b;
+            animation-duration: auto;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: scroll(self block), scroll(self block);
+            animation-range: 0px var(--ds-scroll-fade-max-t), calc(100% - var(--ds-scroll-fade-max-b)) 100%;
+        }
+    }
+    @supports not (animation-timeline: scroll()) {
+        &[data-overflow]:not(.scroll-fade-always) {
+            mask-image: var(--ds-scroll-fade-image);
+            transition-property: --ds-scroll-fade-t, --ds-scroll-fade-b;
+            transition-duration: var(--transition-duration-fade);
+            transition-timing-function: var(--ease-out);
+            &:not([data-at-start]) {
+                --ds-scroll-fade-t: var(--ds-scroll-fade-max-t);
+            }
+            &:not([data-at-end]) {
+                --ds-scroll-fade-b: var(--ds-scroll-fade-max-b);
+            }
+        }
+    }
+    &[data-scope='scroll-area'][data-part='viewport']:not(.scroll-fade-always) {
+        mask-image: var(--ds-scroll-fade-image);
+        animation-name: none;
+        --ds-scroll-fade-t: min(var(--scroll-area-overflow-y-start, 0px), var(--ds-scroll-fade-max-t));
+        --ds-scroll-fade-b: min(var(--scroll-area-overflow-y-end, 0px), var(--ds-scroll-fade-max-b));
+    }
+}
+
+@utility scroll-fade-x {
+    @apply ds-scroll-fade-base;
+    --ds-scroll-fade-image: var(--ds-scroll-fade-inline-image);
+    scroll-padding-inline-start: calc(var(--scroll-fade-inset-s) + var(--ds-scroll-fade-max-s));
+    scroll-padding-inline-end: calc(var(--scroll-fade-inset-e) + var(--ds-scroll-fade-max-e));
+    @supports (animation-timeline: scroll()) {
+        mask-image: var(--ds-scroll-fade-image);
+        &:not(.scroll-fade-always) {
+            animation-name: ds-scroll-fade-s, ds-scroll-fade-e;
+            animation-duration: auto;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: scroll(self inline), scroll(self inline);
+            animation-range: 0px var(--ds-scroll-fade-max-s), calc(100% - var(--ds-scroll-fade-max-e)) 100%;
+        }
+    }
+    @supports not (animation-timeline: scroll()) {
+        &[data-overflow]:not(.scroll-fade-always) {
+            mask-image: var(--ds-scroll-fade-image);
+            transition-property: --ds-scroll-fade-s, --ds-scroll-fade-e;
+            transition-duration: var(--transition-duration-fade);
+            transition-timing-function: var(--ease-out);
+            &:not([data-at-start]) {
+                --ds-scroll-fade-s: var(--ds-scroll-fade-max-s);
+            }
+            &:not([data-at-end]) {
+                --ds-scroll-fade-e: var(--ds-scroll-fade-max-e);
+            }
+        }
+    }
+    &[data-scope='scroll-area'][data-part='viewport']:not(.scroll-fade-always) {
+        mask-image: var(--ds-scroll-fade-image);
+        animation-name: none;
+        --ds-scroll-fade-s: min(var(--scroll-area-overflow-x-start, 0px), var(--ds-scroll-fade-max-s));
+        --ds-scroll-fade-e: min(var(--scroll-area-overflow-x-end, 0px), var(--ds-scroll-fade-max-e));
+    }
+}
+
+@utility scroll-fade-xy {
+    @apply ds-scroll-fade-base;
+    --ds-scroll-fade-image: var(--ds-scroll-fade-block-image), var(--ds-scroll-fade-inline-image);
+    mask-composite: intersect;
+    scroll-padding-block-start: calc(var(--scroll-fade-inset-t) + var(--ds-scroll-fade-max-t));
+    scroll-padding-block-end: calc(var(--scroll-fade-inset-b) + var(--ds-scroll-fade-max-b));
+    scroll-padding-inline-start: calc(var(--scroll-fade-inset-s) + var(--ds-scroll-fade-max-s));
+    scroll-padding-inline-end: calc(var(--scroll-fade-inset-e) + var(--ds-scroll-fade-max-e));
+    @supports (animation-timeline: scroll()) {
+        mask-image: var(--ds-scroll-fade-image);
+        &:not(.scroll-fade-always) {
+            animation-name: ds-scroll-fade-t, ds-scroll-fade-b, ds-scroll-fade-s, ds-scroll-fade-e;
+            animation-duration: auto;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: scroll(self block), scroll(self block), scroll(self inline), scroll(self inline);
+            animation-range: 0px var(--ds-scroll-fade-max-t), calc(100% - var(--ds-scroll-fade-max-b)) 100%, 0px var(--ds-scroll-fade-max-s), calc(100% - var(--ds-scroll-fade-max-e)) 100%;
+        }
+    }
+    &[data-scope='scroll-area'][data-part='viewport']:not(.scroll-fade-always) {
+        mask-image: var(--ds-scroll-fade-image);
+        animation-name: none;
+        --ds-scroll-fade-t: min(var(--scroll-area-overflow-y-start, 0px), var(--ds-scroll-fade-max-t));
+        --ds-scroll-fade-b: min(var(--scroll-area-overflow-y-end, 0px), var(--ds-scroll-fade-max-b));
+        --ds-scroll-fade-s: min(var(--scroll-area-overflow-x-start, 0px), var(--ds-scroll-fade-max-s));
+        --ds-scroll-fade-e: min(var(--scroll-area-overflow-x-end, 0px), var(--ds-scroll-fade-max-e));
+    }
+}
+
+/* The consumer supplies duration/easing when a static fade changes size. */
+@utility scroll-fade-always {
+    mask-image: var(--ds-scroll-fade-image);
+    animation-name: none;
+    transition-property: --ds-scroll-fade-t, --ds-scroll-fade-b, --ds-scroll-fade-s, --ds-scroll-fade-e;
+    --ds-scroll-fade-t: var(--ds-scroll-fade-max-t);
+    --ds-scroll-fade-b: var(--ds-scroll-fade-max-b);
+    --ds-scroll-fade-s: var(--ds-scroll-fade-max-s);
+    --ds-scroll-fade-e: var(--ds-scroll-fade-max-e);
+}
+
+@keyframes ds-scroll-fade-t {
+    from { --ds-scroll-fade-t: 0px; }
+    to { --ds-scroll-fade-t: var(--ds-scroll-fade-max-t); }
+}
+
+@keyframes ds-scroll-fade-b {
+    from { --ds-scroll-fade-b: var(--ds-scroll-fade-max-b); }
+    to { --ds-scroll-fade-b: 0px; }
+}
+
+@keyframes ds-scroll-fade-s {
+    from { --ds-scroll-fade-s: 0px; }
+    to { --ds-scroll-fade-s: var(--ds-scroll-fade-max-s); }
+}
+
+@keyframes ds-scroll-fade-e {
+    from { --ds-scroll-fade-e: var(--ds-scroll-fade-max-e); }
+    to { --ds-scroll-fade-e: 0px; }
+}
+
+@utility scroll-fade-* {
+    --scroll-fade-size: --spacing(--value(integer));
+}
+
+@utility scroll-fade-t-* {
+    --scroll-fade-t-size: --spacing(--value(integer));
+}
+
+@utility scroll-fade-b-* {
+    --scroll-fade-b-size: --spacing(--value(integer));
+}
+
+@utility scroll-fade-s-* {
+    --scroll-fade-s-size: --spacing(--value(integer));
+}
+
+@utility scroll-fade-e-* {
+    --scroll-fade-e-size: --spacing(--value(integer));
+}
+
+@utility scroll-fade-inset-t-* {
+    --scroll-fade-inset-t: --spacing(--value(integer));
+}
+
+@utility scroll-fade-inset-b-* {
+    --scroll-fade-inset-b: --spacing(--value(integer));
+}
+
+@utility scroll-fade-inset-s-* {
+    --scroll-fade-inset-s: --spacing(--value(integer));
+}
+
+@utility scroll-fade-inset-e-* {
+    --scroll-fade-inset-e: --spacing(--value(integer));
+}
+
+@utility scroll-fade-clear-* {
+    --scroll-fade-clear: --spacing(--value(integer));
+}
+
+/* For a short list or a strip whose edge fade already says there is more.
+   Keep the scrollbar on long content and on anything that scrolls sideways
+   without its own controls. */
+@utility scrollbar-none {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}

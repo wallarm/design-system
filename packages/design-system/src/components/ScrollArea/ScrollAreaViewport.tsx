@@ -5,13 +5,14 @@ import { ScrollArea as ArkUiScrollArea } from '@ark-ui/react/scroll-area';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 
-export type ScrollAreaViewportProps = Omit<ArkUiScrollArea.ViewportProps, 'className'> &
+export type ScrollAreaViewportProps = ArkUiScrollArea.ViewportProps &
   TestableProps & {
     ref?: Ref<HTMLDivElement>;
   };
 
 export const ScrollAreaViewport: FC<ScrollAreaViewportProps> = ({
   ref,
+  className,
   'data-testid': testIdProp,
   ...props
 }) => {
@@ -22,7 +23,7 @@ export const ScrollAreaViewport: FC<ScrollAreaViewportProps> = ({
       {...props}
       ref={ref}
       data-testid={testId}
-      className={cn('h-full outline-none')}
+      className={cn('h-full outline-none', className)}
     />
   );
 };
