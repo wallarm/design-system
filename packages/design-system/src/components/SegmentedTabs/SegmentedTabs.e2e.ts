@@ -10,6 +10,7 @@ const segmentedTabsStory = createStoryHelper('navigation-segmentedtabs', [
   'With Separator',
   'Full Width',
   'Controlled',
+  'Overflow',
 ] as const);
 
 const getTabTrigger = (page: Page, name: string) =>
@@ -49,6 +50,12 @@ test.describe('Component: SegmentedTabs', () => {
 
     test('Should render full width segmented tabs correctly', async ({ page }) => {
       await segmentedTabsStory.goto(page, 'Full Width');
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render overflowing tabs with a more menu correctly', async ({ page }) => {
+      await segmentedTabsStory.goto(page, 'Overflow');
+      await expect(page.getByRole('button', { name: 'More' })).toBeVisible();
       await expect(page).toHaveScreenshot();
     });
   });

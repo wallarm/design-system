@@ -144,7 +144,8 @@ export const WithMoreMenu: StoryFn<typeof ActionBar> = () => {
       <ActionBar count={count} onClear={clear} data-testid='bar'>
         <ActionBarSelection />
         <ActionBarActions>
-          <DropdownMenu>
+          {/* The gutter clears the bar's own padding, so the menu opens above the bar. */}
+          <DropdownMenu positioning={{ placement: 'top-end', gutter: 22 }}>
             <DropdownMenuTrigger asChild>
               <ToolbarButton color='neutral-alt' tooltip='More actions' data-testid='more'>
                 More

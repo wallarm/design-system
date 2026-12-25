@@ -3,13 +3,17 @@ import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { CircleDashed, Ellipsis } from '../../icons';
+import { cn } from '../../utils/cn';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '../DropdownMenu';
 import { NumericBadge } from '../NumericBadge';
+import { OverflowList } from '../OverflowList';
 import { SegmentedTabs } from './SegmentedTabs';
 import { SegmentedTabsButton } from './SegmentedTabsButton';
 import { SegmentedTabsContent } from './SegmentedTabsContent';
@@ -303,5 +307,77 @@ export const Controlled: Story = () => {
       <SegmentedTabsContent value='solid'>Solid Content</SegmentedTabsContent>
       <SegmentedTabsContent value='svelte'>Svelte Content</SegmentedTabsContent>
     </SegmentedTabs>
+  );
+};
+
+const OVERFLOW_TABS = [
+  'React',
+  'Vue',
+  'Solid',
+  'Svelte',
+  'Angular',
+  'Preact',
+  'Qwik',
+  'Lit',
+  'Ember',
+  'Alpine',
+].map(label => ({ value: label.toLowerCase(), label }));
+
+/**
+ * More tabs than the row holds: `OverflowList` keeps the ones that fit and folds the rest into
+ * a More menu. The menu sets the same value, and More looks picked while its tab is open.
+ * The list takes the full width so there is a width to measure against.
+ */
+export const Overflow: Story = () => {
+  const [value, setValue] = useState('react');
+
+  return (
+    <div className='w-480'>
+      <SegmentedTabs data-testid='segmented-tabs' value={value} onChange={setValue}>
+        <SegmentedTabsList className='w-full'>
+          <OverflowList
+            items={OVERFLOW_TABS}
+            itemRenderer={tab => (
+              <SegmentedTabsTrigger key={tab.value} value={tab.value}>
+                {tab.label}
+              </SegmentedTabsTrigger>
+            )}
+            overflowRenderer={hidden => (
+              <DropdownMenu>
+                <SegmentedTabsSeparator />
+                <DropdownMenuTrigger asChild>
+                  <SegmentedTabsButton
+                    className={cn(
+                      hidden.some(tab => tab.value === value) &&
+                        'bg-bg-surface-3 text-text-primary shadow-sm',
+                    )}
+                  >
+                    <Ellipsis />
+                    More
+                  </SegmentedTabsButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuRadioGroup
+                    value={value}
+                    onValueChange={details => setValue(details.value)}
+                  >
+                    {hidden.map(tab => (
+                      <DropdownMenuRadioItem key={tab.value} value={tab.value}>
+                        {tab.label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          />
+        </SegmentedTabsList>
+        {OVERFLOW_TABS.map(tab => (
+          <SegmentedTabsContent key={tab.value} value={tab.value}>
+            {tab.label} Content
+          </SegmentedTabsContent>
+        ))}
+      </SegmentedTabs>
+    </div>
   );
 };
