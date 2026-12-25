@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "@wallarm-org/ui-contract",
+  "widgetTypes": {
+    "metric": {
+      "number": 1,
+      "aliases": [
+        "single-value"
+      ],
+      "description": "One number."
+    },
+    "line-chart": {
+      "number": 2,
+      "aliases": [
+        "timeseries"
+      ],
+      "description": "A value per time bucket, oldest first."
+    },
+    "pie-chart": {
+      "number": 3,
+      "aliases": [],
+      "description": "A share per dimension value."
+    },
+    "bar-list": {
+      "number": 4,
+      "aliases": [
+        "top-list"
+      ],
+      "description": "The highest values of a dimension, with their share."
+    }
+  },
+  "$defs": {
+    "WidgetResult": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "The widget kind, e.g. bar-list"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "displayName": {
+                "description": "Label of the dimension value; render as is",
+                "type": "string"
+              },
+              "key": {
+                "description": "Raw dimension value; an RFC 3339 time for a line chart",
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "percentage": {
+                "description": "Share of the total, 0-100, as the server counted it",
+                "type": "number"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    "WidgetInput": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "description": "The widget kind, e.g. bar-list"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "data": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "description": "Label of the dimension value; render as is",
+                    "type": "string"
+                  },
+                  "key": {
+                    "description": "Raw dimension value; an RFC 3339 time for a line chart",
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "percentage": {
+                    "description": "Share of the total, 0-100, as the server counted it",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "value"
+                ]
+              }
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        "title": {
+          "description": "Overrides result.displayName",
+          "type": "string"
+        },
+        "format": {
+          "description": "How values print; number by default",
+          "type": "string",
+          "enum": [
+            "number",
+            "compact",
+            "percent",
+            "bytes",
+            "ms"
+          ]
+        },
+        "timeFormat": {
+          "description": "How the time axis of a line chart prints; datetime by default",
+          "type": "string",
+          "enum": [
+            "time",
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "required": [
+        "result"
+      ]
+    }
+  }
+}
