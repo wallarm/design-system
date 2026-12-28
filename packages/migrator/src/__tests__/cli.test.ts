@@ -37,11 +37,11 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 describe('main', () => {
-  it('discovers tracked CSS imports for a pending report-only migration', async () => {
+  it('discovers tracked CSS imports for a report-only migration', async () => {
     const css = "@import 'tw-animate-css';\n";
     write('src/theme.css', css);
     git('add', 'src/theme.css');
-    expect(await run('--from', '5.12.4', '--to', '6.0.0-rc.1')).toBe(0);
+    expect(await run('--from', '5.12.4', '--to', '6.0.0')).toBe(0);
     expect(read('src/theme.css')).toBe(css);
     expect(read('src/a.tsx')).toBe(A);
     expect(read('wds-migration.md')).toContain('src/theme.css:1');

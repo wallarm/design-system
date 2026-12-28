@@ -63,6 +63,12 @@
   "apps/website/theme/sound.ts": {
     "typescript(consistent-type-assertions)": 1
   },
+  "packages/behaviors/src/kernel/controller.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/behaviors/src/kernel/source.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
   "packages/claude-design/src/assets/build-assets.ts": {
     "typescript(consistent-type-assertions)": 2
   },
@@ -202,9 +208,6 @@
   "packages/design-system/scripts/metadata/__tests__/parse-tokens.test.ts": {
     "typescript(no-non-null-assertion)": 15
   },
-  "packages/design-system/scripts/metadata/__tests__/parse-variants.test.ts": {
-    "typescript(no-non-null-assertion)": 14
-  },
   "packages/design-system/scripts/metadata/__tests__/story-source.test.ts": {
     "typescript(no-non-null-assertion)": 1
   },
@@ -253,9 +256,6 @@
   "packages/design-system/src/components/AgentGlyph/import-graph.test.ts": {
     "typescript(consistent-type-assertions)": 1
   },
-  "packages/design-system/src/components/AgentLookBuilder/AgentLookBuilder.stories.tsx": {
-    "typescript(consistent-type-assertions)": 4
-  },
   "packages/design-system/src/components/AgentLookBuilder/AgentLookBuilder.test.tsx": {
     "typescript(consistent-type-assertions)": 3
   },
@@ -295,9 +295,6 @@
   },
   "packages/design-system/src/components/AnimatedBackground/pixel/module/useGameKeyboard.ts": {
     "eslint(no-restricted-imports)": 1
-  },
-  "packages/design-system/src/components/AppShell/AppShell.stories.tsx": {
-    "typescript(consistent-type-assertions)": 1
   },
   "packages/design-system/src/components/AppShell/AppShell.tsx": {
     "eslint(no-restricted-imports)": 1,
@@ -364,17 +361,11 @@
   "packages/design-system/src/components/Breadcrumbs/Breadcrumbs.test.tsx": {
     "typescript(consistent-type-assertions)": 3
   },
-  "packages/design-system/src/components/Breadcrumbs/Breadcrumbs.tsx": {
-    "typescript(consistent-type-assertions)": 3
-  },
   "packages/design-system/src/components/Breadcrumbs/BreadcrumbsFold.tsx": {
     "typescript(consistent-type-assertions)": 6
   },
   "packages/design-system/src/components/Breadcrumbs/BreadcrumbsItem.tsx": {
     "typescript(consistent-type-assertions)": 2
-  },
-  "packages/design-system/src/components/Calendar/Calendar.stories.tsx": {
-    "typescript(consistent-type-assertions)": 4
   },
   "packages/design-system/src/components/Calendar/Calendar.test.tsx": {
     "typescript(consistent-type-assertions)": 9
@@ -543,9 +534,6 @@
   },
   "packages/design-system/src/components/DateFormatProvider/DateFormatProvider.tsx": {
     "eslint(no-restricted-imports)": 1
-  },
-  "packages/design-system/src/components/DateInput/DateInput.stories.tsx": {
-    "typescript(consistent-type-assertions)": 2
   },
   "packages/design-system/src/components/DateInput/DateInput.test.tsx": {
     "typescript(consistent-type-assertions)": 1
@@ -990,7 +978,7 @@
     "typescript(consistent-type-assertions)": 3
   },
   "packages/design-system/src/components/InlineEdit/InlineEdit.stories.tsx": {
-    "typescript(consistent-type-assertions)": 19
+    "typescript(consistent-type-assertions)": 4
   },
   "packages/design-system/src/components/InlineEdit/InlineEdit.tsx": {
     "eslint(no-restricted-imports)": 2,
@@ -1118,9 +1106,6 @@
   },
   "packages/design-system/src/components/OverflowTooltip/OverflowTooltipTrigger.tsx": {
     "eslint(no-restricted-imports)": 1
-  },
-  "packages/design-system/src/components/Pagination/Pagination.stories.tsx": {
-    "typescript(consistent-type-assertions)": 1
   },
   "packages/design-system/src/components/Pagination/PaginationPageSize.tsx": {
     "eslint(no-restricted-imports)": 1
@@ -1407,9 +1392,6 @@
   "packages/design-system/src/components/Toast/useToast.ts": {
     "eslint(no-restricted-imports)": 1
   },
-  "packages/design-system/src/components/Tour/Tour.stories.tsx": {
-    "typescript(consistent-type-assertions)": 3
-  },
   "packages/design-system/src/components/Tour/TourContent.tsx": {
     "eslint(no-restricted-imports)": 1
   },
@@ -1442,9 +1424,6 @@
     "eslint(no-restricted-imports)": 1
   },
   "packages/design-system/src/components/TreeView/index.ts": {
-    "typescript(consistent-type-assertions)": 1
-  },
-  "packages/design-system/src/components/WallyAssistant/WallyAssistant.stories.tsx": {
     "typescript(consistent-type-assertions)": 1
   },
   "packages/design-system/src/components/WallyAssistant/WallyAssistant.test.tsx": {
@@ -1732,10 +1711,6 @@
   },
   "packages/mcp/src/__tests__/attributes.test.ts": {
     "typescript(consistent-type-assertions)": 3
-  },
-  "packages/mcp/src/__tests__/budget.test.ts": {
-    "typescript(consistent-type-assertions)": 1,
-    "typescript(no-non-null-assertion)": 1
   },
   "packages/mcp/src/__tests__/guidelines.test.ts": {
     "typescript(no-non-null-assertion)": 2

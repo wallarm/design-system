@@ -24,7 +24,13 @@ Pick the category from [`adding-components.md` → Storybook Categories](../../.
 
 ## Instructions
 
-### Step 0: Identify interactive targets (before scaffolding)
+### Step 0: Pick the primitive source, then identify interactive targets (before scaffolding)
+
+New DS components are built on `@wallarm-org/behaviors` and DS recipes once behaviors is published (see `packages/behaviors/README.md` → Publish checklist); until then they stay on Ark. Existing DS components stay on Ark until the swap; don't migrate them piecemeal. A component built outside `src/components` (the lab or a consumer repo) uses behaviors and recipes now, following the `wallarm-ui` skill. The skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../../packages/behaviors/skills/wallarm-ui/SKILL.md).
+
+- **Behaviors is published** and in DS `dependencies` → build on its primitives and the `src/recipes` styles, following the skill.
+- **Not yet** (today) → the scaffold below, with Ark UI for interactive primitives; outside `src/components`, follow the skill instead of this scaffold.
+
 
 Before writing files, decide what the component's **interactive targets** are — every element a user clicks, types into, or toggles. This drives the API shape because each target must be analytics-ready. Match the target shape to the right seam using the **Decision Tree** in [`docs/metrics/contract.md`](../../../docs/metrics/contract.md), then walk [`docs/metrics/new-component-checklist.md`](../../../docs/metrics/new-component-checklist.md).
 

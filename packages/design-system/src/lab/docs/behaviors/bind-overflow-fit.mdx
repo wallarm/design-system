@@ -1,0 +1,45 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as FitStories from './examples/bind-overflow-fit.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/bindOverflowFit' />
+
+# bindOverflowFit
+
+Show the items that fit in a row and fold the rest into "+N" or "…".
+
+`bindOverflowFit` decides how many items of a row fit its width: tags in a table cell, a path's middle segments, a combobox's chips. It watches the widths with a ResizeObserver and reports which items show; you render them and an overflow part for the rest.
+
+<Example of={FitStories.Basic} />
+
+## What it does
+
+- **Measures without forcing layout.** Widths come from a ResizeObserver after layout, and it decides in the next frame. An item that's hidden keeps the width it last had, so render a hidden layer with every item, or keep the folded ones measured.
+- **Folds from a side.** `from: 'end'` (default) keeps the first items, `start` the last, `middle` the first and the last. In `middle`, folding that wouldn't make the row narrower keeps it whole.
+- **Keeps a minimum.** `min` items stay however narrow the row gets.
+- **Leaves room.** `overflow` is the "+N" part's element, measured at its widest; `keep` are elements that always stay, like a method badge; `reserve` is a width more, like an input's.
+- **Steady.** `tolerance` lets a row be a pixel over and still fit, so sub-pixel rounding can't flip it. A hidden row keeps its last decision.
+
+## Use it
+
+Call it on the row once its items render; keep the cleanup. `report` gets the indices that show, or `null` when all fit:
+
+```ts
+import { bindOverflowFit } from '@wallarm-org/behaviors';
+
+const unbind = bindOverflowFit(row, {
+  items: () => [...layer.children],
+  overflow: () => moreChip,
+  report: visible => render(visible),
+});
+```
+
+Observe a row whose width doesn't follow its content (`width: 100%`); otherwise folding changes the width it decides from. `itemsThatFit` is the decision alone, for widths you already have.
+
+## Related
+
+The lab OverflowList and ParameterPath twins (`Behaviors/Components/…`) are built on it, and the combobox's chips fold with it.
+
+## API reference
+
+<BehaviorApi names={['overflowFit']} />

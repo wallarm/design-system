@@ -1,0 +1,158 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as ChartStories from './Chart.stories';
+
+<Meta of={ChartStories} />
+
+# Chart
+
+An interactive data chart built from parts: one active point, keys, pointer, tooltip, legend and agent.
+
+Use a Chart to build any chart: a line, stacked columns, a heatmap, or a kind no library has. It comes in three layers. **Data utilities** turn raw rows into a model, a table of rows (series) by columns (x values). **Layouts** turn the model and the plot's size into geometry: scales, stacks, ticks and gutters. **Parts** draw the geometry as SVG and keep one active point in the model: arrow keys and the pointer move it, a screen reader hears it, the cursor and the tooltip sit on it, the legend hides rows and an agent reads and shows points. The drawing and the hit-test read the same geometry.
+
+<Example of={ChartStories.Basic} />
+
+## Import
+
+```ts
+import {
+  bucketByTime,
+  cartesianLayout,
+  matrixLayout,
+  pivotSeries,
+  rowsToMatrix,
+  rowsToSeries,
+  topN,
+} from '@wallarm-org/behaviors';
+import {
+  ChartArea,
+  ChartAxis,
+  ChartCursor,
+  ChartEmpty,
+  ChartGrid,
+  ChartLegend,
+  ChartLegendItem,
+  ChartLine,
+  ChartMarker,
+  ChartPlot,
+  ChartRects,
+  ChartRoot,
+  ChartRows,
+  ChartSurface,
+  ChartTooltip,
+  ChartTooltipItems,
+  useChartGeometry,
+  useChartState,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Data
+
+One call turns your rows into the model. Every inference (the x type, the order, the labels, how a gap reads) has an option that overrides it, and a missing value stays missing, never zero.
+
+| Your data | Utility |
+|---|---|
+| Wide rows: one a x, a column a series | `rowsToSeries(rows, { x: 'hour', series: { attacks: 'Attacks' } })` |
+| Long rows: one a x and category | `pivotSeries(rows, { x: 'day', by: 'type', top: 3 })` |
+| Raw events with a time | `bucketByTime(events, { at: 'at', every: '5 minutes' })` |
+| Cells of x and y | `rowsToMatrix(rows, { x: 'hour', y: 'day', value: 'count' })` |
+| Too many rows or columns | `topN(model, 5)`, or `top` on a utility |
+
+Dates become a `time` x (`column.raw` in ms, labels like `14:00` or `Mar 8`), numbers a `number` x, the rest categories. A series' `tone` reaches its marks, legend item and tooltip row as `data-tone`.
+
+## Composition
+
+```text
+ChartRoot                  (the model and options)
+├── ChartLegend            (group; fills itself, a ChartLegendItem a row)
+├── ChartPlot layout       (the tab stop: grid, listbox, or img when empty)
+│   └── ChartSurface       (the aria-hidden svg)
+│       ├── ChartGrid, ChartAxis side
+│       ├── ChartLine, ChartArea, ChartRects row
+│       └── ChartCursor, ChartMarker
+├── ChartTooltip           (aria-hidden, on the active point; fills itself)
+└── ChartEmpty             (no data, or loading)
+```
+
+`ChartPlot` measures itself and calls `layout(model, size, visibleRows)`: `cartesianLayout` (lines, areas, bars, stacks: a time x for dates, else bands, so lines and bars mix), `matrixLayout` (cells), or your own. The marks inside read the geometry in the same render. `ChartRows` renders a function a row, for marks of your own; `ChartSeries` and `ChartPoint` carry a row's and a mark's state as attributes, `asChild` on your SVG element. Name the chart with `label` on the root, or `aria-labelledby` on the plot.
+
+## Usage
+
+```tsx
+const traffic = rowsToSeries(rows, { x: 'hour', series: { attacks: 'Attacks', blocked: 'Blocked' } });
+
+<ChartRoot model={traffic} label='Attacks per hour' readout='column' data-testid='attacks'>
+  <ChartLegend />
+  <ChartPlot layout={cartesianLayout}>
+    <ChartSurface>
+      <ChartGrid />
+      <ChartAxis side='bottom' />
+      <ChartAxis side='left' />
+      <ChartLine row='attacks' />
+      <ChartLine row='blocked' />
+      <ChartCursor />
+    </ChartSurface>
+  </ChartPlot>
+  <ChartTooltip />
+</ChartRoot>
+```
+
+## Styling
+
+The parts render no styles. Style the `data-slot`s (`chart`, `chart-plot`, `chart-surface`, `chart-series`, `chart-point`, `chart-grid`, `chart-axis`, `chart-cursor`, `chart-marker`, `chart-tooltip`, `chart-tooltip-item`, `chart-legend`, `chart-legend-item`, `chart-empty`) and their states: `data-active`, `data-source` (`keyboard`, `pointer` or `agent`) and `data-detail` on the plot, `data-hidden`, `data-emphasized`, `data-dimmed` and `data-tone` on series and legend items, `data-active` and `data-missing` on points. The marks draw in `currentColor`. The plot carries the active point's place as `--chart-x`, `--chart-y`, `--chart-left`, `--chart-width` and `--chart-height`, painted without a render: the cursor and the marker move by them. Make the plot `position: relative` with a height and the surface `position: absolute; inset: 0`. The full list is under [Parts](#chart-parts). The look on this page is a docs-only theme, not a styling source.
+
+## Build your own
+
+A chart kind the layouts don't cover (ranges on lanes, a bullet) is a layout of your own plus parts: a function `(model, size, rows) => ChartGeometry` built from `chartGutters`, `thinTicks`, `formatTimeTicks`, `fitTicks` and the scales, whose `box`, `point` and `locate` return null for hidden rows and missing values and whose `pick` reads no DOM. Pass it to `ChartPlot`'s `layout`; `ChartRects` and `ChartAxis` draw from it, `useChartGeometry()` gives it to a mark of your own. The primitive doesn't change: Up and Down cross to the nearest column a sparse row has. Another renderer can hand the chart a `ChartLayout` (`locate`, `pick`) through the root's `layout` option.
+
+## Stacked columns
+
+`cartesianLayout` with `stacked` stacks the visible rows (diverging around 0 when a value is negative) and makes each segment its own point. `crossBy='reverse'` lets Up climb the stack.
+
+<Example of={ChartStories.StackedColumns} />
+
+## Heatmap
+
+A chart with no design-system component: `rowsToMatrix` indexes the cells by their x and y, and `matrixLayout` lays them out on two band scales, the hour labels thinned to fit and each cell's `fill-opacity` its value. A hidden row leaves no gap. No primitive code is new for it.
+
+<Example of={ChartStories.Heatmap} />
+
+## Time
+
+A `time` x lays out on a time scale over `column.raw`: irregular or missing timestamps keep their real spacing, and the ticks step by calendar units (a second up to a year) in local time or UTC, so a day tick stays at midnight across a daylight-saving change. `bucketByTime` buckets raw events the same way and fills the empty buckets.
+
+## Empty and loading
+
+With no value at all, or while `loading`, the plot is an image named "No data" or "Loading", out of the tab order, and `ChartEmpty` shows.
+
+<Example of={ChartStories.Empty} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`ArrowRight` / `ArrowLeft`', 'Moves to the next or previous value in the row, skipping missing ones. Mirrored right to left.'],
+    ['`ArrowUp` / `ArrowDown`', 'Moves to the row above or below at the same x, or its nearest x when the row has no value there: by order, `reverse` or `value` (`crossBy`). In a one-series chart, the same as Left and Right.'],
+    ['`Home` / `End`', 'Moves to the first or last value of the row.'],
+    ['`Ctrl+Home` / `Ctrl+End`', 'Moves to the first value of the first row, or the last of the last.'],
+    ['`PageUp` / `PageDown`', 'Moves a tenth of the columns.'],
+    ['`Enter` / `Space`', 'Calls `onPointActivate` with the active point.'],
+    ['`Escape`', 'Hides the tooltip until the next move; with no tooltip, it is not handled.'],
+  ]}
+/>
+
+Moves clamp at the ends and never wrap. With `flow='vertical'` (horizontal bars) the arrow pairs swap.
+
+## Accessibility
+
+There is no APG chart pattern. The plot is one tab stop: a `grid` (a `listbox` for one series) with `aria-roledescription="chart"`, `aria-rowcount` and `aria-colcount`. It renders one cell, the active point, as its `aria-activedescendant`, with an id that changes at every move so a screen reader announces each one: a `gridcell` in a `row` with `aria-rowindex` and `aria-colindex` (an `option` with `aria-posinset` in a listbox), visually hidden at the point's place. Its text is the readout, like "Attacks, 14:00: 315"; with `readout='column'`, moving along a row reads the whole column. The tooltip and your drawing are `aria-hidden`: the readout is the one channel. The plot is described by a summary ("2 series, 24 points, values 0 to 315.") and the key help. Hiding a row is announced. Name the chart with `label` or `aria-labelledby`, and name the legend.
+
+## Agent
+
+<PrimitiveAgent name='chart' />
+
+The read is bounded: the first 20 series, each with its point count, missing values, min, max and last. `readPoints({ series, from, limit })` pages the points as text, in the readout's words. `showPoint(series, x)` makes a point active and opens its tooltip without moving focus (`details.source === 'agent'`, reason `imperative`). `showSeries(series, on)` hides or shows a series. A label that matches no row or column, or two, throws before anything changes.
+
+## API reference
+
+<PrimitiveApi name='chart' />

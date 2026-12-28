@@ -1,0 +1,276 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as TransferStories from './examples/create-transfer.stories';
+
+<Meta title='Behaviors/Behaviors/Drag and drop/createTransfer' />
+
+# createTransfer
+
+Move items from one list to another, or to a new place in the same list.
+
+`createTransfer` lets people move things between lists: people onto teams, cards across the columns of a board, dishes from one day of a meal plan to another. They drag an item with a mouse, finger or pen, or pick it up and carry it with the keyboard.
+
+<Example of={TransferStories.Teams} />
+
+## What it does
+
+You keep every list's items in state. `createTransfer` moves them for you:
+
+- **Dragging.** A press becomes a drag once the pointer travels 3 pixels, so a click stays a click. A copy of the item follows the pointer, and the item itself waits where it would land. Escape puts everything back.
+- **Keyboard.** Space or Enter picks the focused item up. The arrow keys carry it within its list and across to the next one, and Space or Enter drops it.
+- **One change per move.** The lists you render show each step while the item moves. Your callback hears about the move once, on drop, and a drop that changes nothing commits nothing.
+- **Focus.** An item that lands in another list is a new element there. Focus follows it.
+- **Announcements.** Screen readers hear the pickup, every step, and where the item landed.
+- **Rules.** Lists that refuse an item, items that stay put, and the order the keyboard goes through the lists are each one option.
+
+## Use it
+
+Import `createTransfer` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the state it changes. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The steps below build the packing lists further down.
+
+### Keep the lists in state
+
+Store every list together as a `TransferLists`, a record of item keys by list. An item's key is unique across all the lists. Add a second field for the move in progress, and start it at `null`:
+
+```ts
+import type { TransferDraft, TransferLists } from '@wallarm-org/behaviors';
+
+interface PackingState {
+  lists: TransferLists;
+  focused: string | null;
+  moving: TransferDraft | null;
+}
+```
+
+`focused` is for the roving focus that moves between items with the arrow keys. A `TransferDraft` holds the item being moved, the list it came from, every list as it shows right now, and whether a pointer is moving it.
+
+### Add the behavior
+
+Call `createTransfer` in `api` and tell it which fields to use. `set` is how it asks for new lists, so connect it to your [change](?path=/docs/behaviors-core-handle-changes--overview):
+
+```ts
+import { createChange, createRovingFocus, createTransfer, spatialMove } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const change = createChange(ctx);
+  return {
+    roving: createRovingFocus(ctx, { key: 'focused', move: spatialMove() }),
+    transfer: createTransfer<PackingState>(ctx, {
+      key: 'lists',
+      draft: 'moving',
+      set: (value, details) => change('lists', value, details),
+    }),
+  };
+},
+```
+
+[createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) gives the items one Tab stop, and [spatialMove](?path=/docs/behaviors-behaviors-focus-and-keys-spatialmove--overview) sends the arrow keys to the nearest item, in whichever list it's in.
+
+### Connect the lists and items
+
+Render the lists from `transfer.lists(state)`. It reads the draft while an item moves and your saved lists the rest of the time. Read it with `useRoot` in a component inside the root:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const Packing = createParts(packing, { root: 'div', list: 'div', item: 'div' });
+
+function PackingLists() {
+  const lists = Packing.useRoot((state, api) => api.transfer.lists(state)) ?? {};
+  return (
+    <>
+      {Object.entries(lists).map(([name, items]) => (
+        <Packing.List key={name} value={name} aria-label={name}>
+          {items.map(item => (
+            <Packing.Item key={item} value={item}>
+              {item}
+            </Packing.Item>
+          ))}
+        </Packing.List>
+      ))}
+    </>
+  );
+}
+```
+
+Each list joins the behavior with `bindList`, and each item with `bindItem`, so a drag can find them. Return their cleanups from the slots' `bind`. The item runs `transfer.keydown` before the roving focus handler, so the arrow keys move focus until someone picks an item up:
+
+```ts
+import { slotProps } from '@wallarm-org/behaviors';
+
+list: {
+  role: 'listbox',
+  props: slotProps<{ value: string }>({ value: true }),
+  bind: (el, ctx) => ctx.api.transfer.bindList(el, String(ctx.key)),
+},
+item: {
+  role: 'option',
+  focus: 'roving',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, view) => {
+    const key = String(view.key);
+    return {
+      'aria-selected': view.api.transfer.moving(state, key),
+      tabIndex: view.api.roving.tabIndex(state.focused, key),
+      'data-dragging': view.api.transfer.dragging(state, key) || undefined,
+      style: { touchAction: 'none', userSelect: 'none' },
+    };
+  },
+  on: {
+    keydown: (event, ctx) => {
+      if (!ctx.api.transfer.keydown(event, String(ctx.key))) ctx.api.roving.keydown(event);
+    },
+    pointerdown: (event, ctx) => ctx.api.transfer.pointerdown(event, String(ctx.key)),
+  },
+  bind: (el, ctx) => {
+    const cleanups = [
+      ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+      ctx.api.transfer.bindItem(el, String(ctx.key)),
+    ];
+    return () => cleanups.forEach(cleanup => cleanup());
+  },
+},
+```
+
+Give each list an accessible name. `touch-action: none` lets a finger drag the item instead of scrolling the page.
+
+<Example of={TransferStories.Basic} />
+
+`transfer.moving(state, key)` tells you which item is picked up, by the pointer or the keyboard. `transfer.dragging(state, key)` is only true for a pointer drag. While it lasts, a copy of the item with `data-drag-preview` follows the pointer above the page, and the item in the list shows where it would drop. Style that place with `data-dragging`, as the example does with a dashed outline.
+
+The list under the pointer is the one it's over, or else the nearest one, so an item dragged far past every edge still lands in the closest list. Only the primary button starts a drag, and a press your code already handled with `preventDefault()` doesn't.
+
+## Choose where items can go
+
+`accepts` says whether a list takes an item, like a column at its limit. `order` sets the order Left and Right go through the lists, which is the order of the lists' keys unless you pass it:
+
+```ts
+order: () => ['todo', 'doing', 'done'],
+accepts: (key, column) =>
+  column !== 'doing' || (ctx.store.get().lists.doing ?? []).filter(card => card !== key).length < 2,
+disabled: key => key === 'Billing',
+listLabel: column => COLUMNS[column],
+```
+
+<Example of={TransferStories.KanbanBoard} />
+
+A list that doesn't take the item is skipped: Left and Right carry it on to the next list that does, and a drag over it leaves the item in the last place it could go. An item can always move within its own list.
+
+## Keep an item in place
+
+`disabled` stops an item from being picked up, by the pointer or the keyboard:
+
+```ts
+disabled: key => key === 'Billing',
+```
+
+It still has its place in its list, and other items can move past it, like Billing on the board above. Give it `aria-disabled` so screen readers know too.
+
+## Move from code
+
+`move` moves an item at once, like a **Move to Done** menu item:
+
+```ts
+transfer.move('Search', 'done', 0);
+```
+
+It takes the item's key, the list, and an index in that list. It respects `accepts`, announces where the item landed, and returns whether the move went through. `disabled` is a rule for people, so code can move any item.
+
+For controls that work one step at a time, use `grab(key)`, then `moveTo(list, index)` as often as you like, then `drop()` or `cancel()`. These follow the same draft as the keyboard.
+
+## Respond to a move
+
+`set` receives the new lists and a `details` object. It names the item's `key`, the list it came `from`, the list it went `to`, and its new `index` there. Its `reason` says what moved it:
+
+<KeyTable
+  head={['Reason', 'When']}
+  rows={[
+    ['`drag`', 'A pointer dropped the item.'],
+    ['`move-key`', 'Space, Enter, or a `drop()` call dropped it.'],
+    ['`imperative`', 'Your code called `move`.'],
+  ]}
+/>
+
+Return `false` from `set` to refuse a move. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback, and the item goes back to where it was.
+
+If your lists change while an item is up, the draft picks up the new lists and keeps the item where the person put it. When the item itself is removed, or the list it was carried to stops taking it, the move ends.
+
+## Scroll while dragging
+
+A drag near the edge of a scrolling list scrolls it, and a drag near the top or bottom of the window scrolls the page, so an item can reach a place that's out of view. Pass [createAutoScroll](?path=/docs/behaviors-behaviors-drag-and-drop-createautoscroll--overview) options to change how close to the edge it starts, 48 pixels by default, and how fast it goes, up to 18 pixels a frame:
+
+```ts
+createAutoScroll: { edge: 40, speed: 12 },
+```
+
+Set it to `false` for lists that never scroll, like a board that fits on screen.
+
+## What's read out
+
+Screen readers hear a sentence for each step. `label` names the item, and is its text unless you pass it. `listLabel` names a list, and is its key unless you pass it:
+
+```ts
+label: key => PEOPLE[key]?.name,
+listLabel: team => TEAMS[team],
+```
+
+`transferMessage` writes the default sentences, in English:
+
+<KeyTable
+  head={['Type', 'Sentence']}
+  rows={[
+    ['`grab`', 'Picked up Ben, Unassigned, position 2 of 4.'],
+    ['`move`', 'Ben, Design, position 3 of 3.'],
+    ['`drop`', 'Dropped Ben in Design, position 3 of 3.'],
+    ['`cancel`', 'Moved Ben back to Unassigned, position 2 of 4.'],
+  ]}
+/>
+
+Pass `message` to write your own. It receives the `type`, the item's `key` and `label`, the `list`'s name, and the item's `position` in it from 1 out of its `total`. Return `transferMessage(message)` for the sentences you want to keep:
+
+```ts
+import { transferMessage } from '@wallarm-org/behaviors';
+
+message: message =>
+  message.type === 'drop' ? `${message.label} joined ${message.list}.` : transferMessage(message),
+```
+
+The team example on top of this page does this. The sentences are announced assertively, so a quick run of steps reads out as the latest.
+
+## Examples
+
+### Column chooser
+
+The columns of a table, split into hidden and shown, with the table below following along. `accepts` keeps Name in the shown list, so it can be put in a new place but never hidden. The arrow buttons call `move` to send the clicked column across in one change.
+
+<Example of={TransferStories.ColumnChooser} />
+
+### Meal planner
+
+Dinners for the week, two to a day. `accepts` turns away a full day, which the planner stripes while a dish moves. The days are stacked, so Up and Down at either end of a day call `moveTo` to carry the dish into the day before or after, skipping full ones.
+
+<Example of={TransferStories.MealPlanner} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`Space` or `Enter`', "Picks up the focused item, or drops the one that's up."],
+    ['`ArrowUp` and `ArrowDown`', 'Moves the item one place in its list.'],
+    ['`Home` and `End`', 'Moves it to the start or the end of its list.'],
+    ['`ArrowLeft` and `ArrowRight`', 'Moves it to the previous or next list that takes it, at about the same height.'],
+    ['`Escape`', 'Puts it back where it was, during a drag too.'],
+    ['`Tab`', 'Puts it back and moves focus on.'],
+  ]}
+/>
+
+In a right to left layout, Left and Right swap. While an item is up, `keydown` handles every key, so the arrows don't also move focus. Space and Enter with Alt, Control or Meta don't pick anything up.
+
+## Used by
+
+[KanbanBoard](?path=/docs/behaviors-agent-built-kanbanboard--overview) moves cards between columns and [TransferList](?path=/docs/behaviors-agent-built-transferlist--overview) moves items between its two lists with `createTransfer`.
+
+## API reference
+
+`createTransfer` returns the methods below. Keep them on your `api` so slots can reach them.
+
+<BehaviorApi names={['transfer']} />

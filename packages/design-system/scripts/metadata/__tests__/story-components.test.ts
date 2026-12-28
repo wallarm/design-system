@@ -45,7 +45,116 @@ const ALLOWED: Record<string, string> = {
     'decorative grey box standing in for consumer body content',
   'components/AppShell/AppShell.stories.tsx#RemotePage':
     '`useRemoteShellContext` only works inside `RemoteShell`',
+
+  // Lab twins (`lab/`): the same reasons, for the lab half and the DS half the codemod copies.
+  'lab/components/AppShell/AppShell.stories.tsx#RouterRootLayout':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#RouterProductRemote':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#RouterProductPage':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#RemotePage':
+    '`useRemoteShellContext` only works inside `RemoteShell`',
+  'lab/components/AppShell/AppShell.stories.tsx#DsRouterRootLayout':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#DsRouterProductRemote':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#DsRouterProductPage':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/RemoteShell/RemoteShell.stories.tsx#EdgePage':
+    '`useRemoteShellContext` only works inside `RemoteShell`',
+  'lab/components/RemoteShell/RemoteShell.stories.tsx#DsEdgePage':
+    '`useRemoteShellContext` only works inside `RemoteShell`',
+  'lab/components/RemoteShell/RemoteShell.stories.tsx#DsEdgeShell':
+    "the DS half reads its own router, nested in the lab story's; the router hooks need a child under it",
+  'lab/components/FilterDropdown/FilterDropdown.stories.tsx#Menu':
+    '`useFilterDropdown().groups` only works inside `FilterDropdown`',
+  'lab/components/FilterDropdown/FilterDropdown.stories.tsx#DsMenu':
+    '`useFilterDropdown().groups` only works inside `FilterDropdown`',
+  'lab/components/InlineEdit/InlineEdit.stories.tsx#DateInputTrigger':
+    '`useInlineEdit()` draft only exists inside `InlineEdit`',
+  'lab/components/WallyAssistant/WallyAssistant.stories.tsx#AnalyticsInput':
+    '`useWallyComposerContext()` only works inside `WallyAssistant`',
+  'lab/components/WallyAssistant/WallyAssistant.stories.tsx#DsAnalyticsInput':
+    '`useWallyComposerContext()` only works inside `WallyAssistant`',
+  'lab/components/Selection/Selection.stories.tsx#CompoundToolbar':
+    '`useSelectionContext()` only works inside `Selection`',
+  'lab/components/Selection/Selection.stories.tsx#DsCompoundToolbar':
+    '`useSelectionContext()` only works inside `Selection`',
+  'lab/components/Dialog/Dialog.stories.tsx#ContentPlaceholder':
+    'decorative grey box standing in for consumer body content',
+  'lab/components/Drawer/Drawer.stories.tsx#ContentPlaceholder':
+    'decorative grey box standing in for consumer body content',
+  'lab/docs/behaviors/examples/create-overlays.stories.tsx#ConfirmDialog':
+    '`OverlayHost confirm={…}` takes a component type; one in the story would remount every render',
+  'lab/docs/behaviors/examples/bind-drag.stories.tsx#DialFace':
+    'reads the volume through `VolumeDial.useRoot`, which only works inside its Root',
+  'lab/docs/behaviors/examples/bind-drag-preview.stories.tsx#AlbumCount':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag-preview.stories.tsx#CartLines':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag-preview.stories.tsx#FilingPanes':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag-preview.stories.tsx#NoteTags':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag.stories.tsx#OpenFolderMessages':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag.stories.tsx#OpenFolderName':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-auto-scroll.stories.tsx#DayHours':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-auto-scroll.stories.tsx#UpNextEpisodes':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-auto-scroll.stories.tsx#WeekDays':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#AlbumPhotos':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#BacklogTasks':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#FormFields':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#HomeScreenApps':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#PlaylistTracks':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#QueueSongs':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#RecipeSteps':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#SeasonItems':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#TrackRows':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#BoardColumns':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#ChooserSides':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#PackingLists':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#PlanDays':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#StaffingTeams':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#FileTreeFolders':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#FileTreePane':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#FolderRows':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#HandbookSections':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#LayerRows':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#PageRows':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/core/examples/forms.stories.tsx#RatingError':
+    '`useFieldState` only works inside `FieldRoot`',
+  'lab/docs/tools/examples/testing-checks.stories.tsx#tabsFor':
+    "`checkComponent` renders it once per check with that check's props; the factory is the API shown",
 };
+
+const LAB_APP_SHELL =
+  "temporary: the lab AppShell's own half, pending its inline pass (mirror the DS half); must go";
 
 /**
  * Story-only `.tsx` modules (`story-content/`, `stories/`, `mocks.tsx`) that stories import.
@@ -64,6 +173,21 @@ const SHARED_ALLOWED: Record<string, string> = {
     'mock provider that lets a FilterInput part render on its own',
   'components/Table/mocks.tsx':
     'temporary: Table fixtures with column cells, pending the Table stories inline pass; must go',
+
+  // Lab twins (`lab/`).
+  'lab/components/AppShell/stories/_storyRouter.tsx':
+    'harness: a TanStack Router on a memory history per story render',
+  'lab/components/FilterInput/stories/mockFilterInputContext.tsx':
+    'mock provider that lets a FilterInput part render on its own',
+  'lab/components/AppShell/stories/_storyAccountDropdown.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyCommand.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyConfigRenderer.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyHeaderActions.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyNavRailFooter.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyNotificationsInbox.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyProductNavItems.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyQuickHelpDropdown.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyRecentDropdown.tsx': LAB_APP_SHELL,
 };
 
 // `const X = (…) =>`, `const X: FC = p =>`, `function X(`, `memo(`/`forwardRef(`, but not
@@ -130,6 +254,34 @@ export const jsxHelpers = (source: string): string[] => {
   return found.filter(name => !(/^[A-Z]/.test(name) && isPascalCase(name)));
 };
 
+/**
+ * Every intrinsic element (a lowercase JSX tag: `svg`, `path`, `div`…) in a story file. In a chart
+ * story the markup is parts only: the marks, axes, legend and tooltip are parts, so an intrinsic
+ * element means a part is missing from the kit.
+ */
+export const intrinsicElements = (source: string): string[] => {
+  const file = ts.createSourceFile(
+    'story.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TSX,
+  );
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText(file);
+      if (/^[a-z][\w-]*$/.test(tag)) found.push(tag);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+};
+
+/** The chart stories: consumer markup of the chart kits, parts only. */
+const CHART_STORIES = /^lab\/AgentBuilt\/(?:DataChart|IncidentLanes)\//;
+
 const collectFiles = (dir: string, match: (file: string) => boolean, found: string[] = []) => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -190,6 +342,23 @@ describe('story components', () => {
         ].join('\n'),
       ),
     ).toEqual(['status', 'renderCell', 'EMPTY']);
+  });
+
+  it('detects intrinsic elements', () => {
+    expect(
+      intrinsicElements(
+        'export const A = () => <Chart><svg><path d="" /></svg><Chart.Plot /></Chart>;',
+      ),
+    ).toEqual(['svg', 'path']);
+  });
+
+  it('chart stories write parts only: no intrinsic element', () => {
+    const chartStories = storyFiles.filter(file => CHART_STORIES.test(relative(file)));
+    expect(chartStories.length).toBeGreaterThan(0);
+    const found = chartStories.flatMap(file =>
+      intrinsicElements(fs.readFileSync(file, 'utf8')).map(tag => `${relative(file)}: ${tag}`),
+    );
+    expect(found).toEqual([]);
   });
 
   it('no story file declares a local component or a JSX helper — write the composition inline', () => {

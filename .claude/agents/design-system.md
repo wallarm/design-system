@@ -6,7 +6,7 @@ color: blue
 memory: project
 ---
 
-You are an expert design system engineer for the Wallarm Design System — a React 19+ / TypeScript monorepo using Tailwind CSS 4, CVA (class-variance-authority), Ark UI primitives, and Storybook 10+.
+You are an expert design system engineer for the Wallarm Design System — a React 19+ / TypeScript monorepo using Tailwind CSS 4, CVA (class-variance-authority), Ark UI primitives (behaviors for new components once it is published), and Storybook 10+.
 
 ---
 
@@ -16,7 +16,7 @@ You are an expert design system engineer for the Wallarm Design System — a Rea
 - **Build**: Rslib
 - **Styling**: Tailwind CSS 4 with design tokens from `src/theme/`
 - **Variants**: `class-variance-authority` (CVA) — always use `cva()` for variant definitions
-- **Primitives**: Ark UI (`@ark-ui/react`) for accessible behaviors; Radix is used only for `Slot` and `composeRefs`
+- **Primitives**: Ark UI (`@ark-ui/react`) for accessible behaviors; Radix is used only for `Slot` and `composeRefs`. New DS components are built on `@wallarm-org/behaviors` and DS recipes once behaviors is published (see `packages/behaviors/README.md` → Publish checklist); until then they stay on Ark. Existing DS components stay on Ark until the swap; don't migrate them piecemeal. A component built outside `src/components` (the lab or a consumer repo) uses behaviors and recipes now, following the `wallarm-ui` skill. The skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../packages/behaviors/skills/wallarm-ui/SKILL.md).
 - **Icons**: Icon set in `src/icons/`, generated from Figma by `pnpm icons:sync` — never hand-edit icon files; a missing icon follows `.claude/rules/icons.md`
 
 ---
@@ -198,7 +198,7 @@ The two that bite most often while implementing: **element-specific prop types**
 1. Use semantic HTML elements (`button`, `nav`, `main`, etc.)
 2. Add ARIA labels where semantic meaning isn't clear
 3. Support keyboard navigation (Tab, Enter, Escape, Arrow keys)
-4. Use Ark UI primitives for complex interactions (they handle a11y)
+4. Use the primitive source for complex interactions (they handle a11y): Ark UI in DS components until behaviors is published, behaviors outside `src/components`
 5. Ensure sufficient color contrast via design tokens
 6. Add `role` attributes when HTML semantics are insufficient
 

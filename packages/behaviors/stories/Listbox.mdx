@@ -1,0 +1,193 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as ListboxStories from './Listbox.stories';
+
+<Meta of={ListboxStories} />
+
+# Listbox
+
+A list of options in the page, with one option or many selected.
+
+Use Listbox when the choices should stay in view, like a filter panel or the two sides of a transfer list. For a list that opens from a button, use Select. The list takes one tab stop: the arrows and typing move focus, and a click, Space or Enter selects.
+
+<Example of={ListboxStories.Single} />
+
+## Import
+
+```ts
+import {
+  ListboxGroup,
+  ListboxGroupLabel,
+  ListboxItem,
+  ListboxItemDescription,
+  ListboxItemIndicator,
+  ListboxItemText,
+  ListboxRoot,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+ListboxRoot
+├── ListboxItem
+│   ├── ListboxItemText
+│   ├── ListboxItemDescription
+│   └── ListboxItemIndicator
+└── ListboxGroup
+    ├── ListboxGroupLabel
+    └── ListboxItem
+```
+
+Give each `ListboxItem` a unique `value`. Its text, description and indicator take the item's `value`, so they need none of their own. Name the root with `aria-label` or `aria-labelledby`. Without `defaultValue` or `value`, nothing is selected and the first enabled option takes Tab.
+
+## Usage
+
+```tsx
+import {
+  ListboxItem,
+  ListboxItemIndicator,
+  ListboxItemText,
+  ListboxRoot,
+} from '@wallarm-org/behaviors/react';
+
+const FRUIT = ['Apple', 'Banana', 'Cherry'];
+
+export const Fruit = () => (
+  <ListboxRoot aria-label='Fruit' defaultValue='banana' data-testid='fruit'>
+    {FRUIT.map(name => (
+      <ListboxItem key={name} value={name.toLowerCase()}>
+        <ListboxItemText>{name}</ListboxItemText>
+        <ListboxItemIndicator>✓</ListboxItemIndicator>
+      </ListboxItem>
+    ))}
+  </ListboxRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `fruit--item`, `fruit--item-text`, `fruit--item-indicator`.
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`listbox`, `listbox-item`, `listbox-item-indicator`, …), by the state attributes they write and by their CSS variables; the [Parts](#listbox-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+The root writes `data-orientation` and `data-disabled`. An option writes `data-state="checked"` or `"unchecked"` and `data-disabled`, and so do its text and description. Focus is real here, on the option itself, so show it with `:focus-visible`. `ListboxItemIndicator` is `hidden` while a single option isn't selected; with `multiple` it always shows, with `data-state`, so it can draw a check box. A rule between groups has no part: render an `<hr role='none'>`.
+
+## Build your own
+
+The parts are `createParts(listbox, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { listbox } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Picker,
+  Item: Choice,
+  ItemText: ChoiceText,
+  ItemDescription: ChoiceHint,
+  ItemIndicator: ChoiceMark,
+  Group: ChoiceGroup,
+  GroupLabel: ChoiceGroupLabel,
+} = createParts(listbox, {
+  root: 'div',
+  item: { as: 'div', slot: 'choice' },
+  'item-text': 'span',
+  'item-description': 'span',
+  'item-indicator': 'span',
+  group: 'div',
+  'group-label': 'div',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `choice`. Each part keeps the keys, ARIA and state attributes of its slot. The shipped `ListboxGroup` gives the group and its label one key. Built by hand, give `ChoiceGroup` and its `ChoiceGroupLabel` the same `value`.
+
+## Multiple
+
+Set `multiple` to select any set of options. `value` is then a `string[]`. A click, Space or Enter toggles one option. Shift+click selects the range from the option chosen last. Shift with an arrow, Home or End moves focus and selects the same kind of range. Ctrl+A (Cmd+A) selects every enabled option.
+
+<Example of={ListboxStories.MultipleWithRange} />
+
+## Typeahead
+
+Type a letter to move focus to the next option that starts with it. Letters typed quickly build one query. Typing only moves focus; it never selects. Disabled options are skipped.
+
+<Example of={ListboxStories.Typeahead} />
+
+## Descriptions
+
+`ListboxItemDescription` adds a line under the option's text. The option is named by its text and described by the description, so a screen reader hears both.
+
+<Example of={ListboxStories.Descriptions} />
+
+## Groups
+
+Wrap options in `ListboxGroup` with a `ListboxGroupLabel`. The group is a `group` named by its label. The arrows, typeahead and ranges run across the groups as one list.
+
+<Example of={ListboxStories.Groups} />
+
+## Disabled
+
+Add `disabled` to a `ListboxItem`: the arrows, typeahead, ranges and Ctrl+A skip it, and a click does nothing. Set `disabled` on the root to disable every option. The list then has no tab stop.
+
+<Example of={ListboxStories.Disabled} />
+
+## Horizontal
+
+Set `orientation='horizontal'` to move with Left and Right Arrow. They swap in right-to-left pages. Up and Down Arrow do nothing.
+
+<Example of={ListboxStories.Horizontal} />
+
+## Controlled and filtered
+
+Pass `value` and `onValueChange(value, details)` to own the selection. `onValueChange` runs before the change; `details.cancel()` keeps the current value. Options can come and go, as when you filter them: the value keeps keys that are no longer rendered, and focus moves to the new tab stop.
+
+<Example of={ListboxStories.Filtered} />
+
+## Deselectable
+
+A single listbox keeps its option when you press it again. Set `deselectable` to clear the value to `null` instead.
+
+<Example of={ListboxStories.Deselectable} />
+
+## Long lists
+
+For a list that renders only some rows (a virtualized window), pass every option as `items`, `{ value, label?, disabled? }[]`. The keys, typeahead, ranges and Ctrl+A then run over `items`, mounted or not. `onHighlight(value, details)` reports each keyboard move with `details.index`, so you can scroll that row into the window. Give each `ListboxItem` its `index` to set `aria-posinset` and `aria-setsize`.
+
+For a paged list, `onLoadMore` runs once per page: when focus moves onto the last enabled option, when End or Down Arrow presses against it, or when the root's scroller nears its end. Set `status='loading'` to mark the root `aria-busy`. After `status='error'`, the same keys ask again.
+
+<Example of={ListboxStories.LoadMore} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves into the list, to the selected option (with `multiple`, the first key in `value`), or to the first enabled option when none is selected.'],
+    ['Down Arrow / Up Arrow', 'In a vertical list: focus to the next or previous enabled option. It doesn\'t select.'],
+    ['Right Arrow / Left Arrow', 'In a horizontal list: focus to the next or previous enabled option. Swapped in right-to-left pages.'],
+    ['Home / End', 'Focus to the first or the last enabled option.'],
+    ['Page Down / Page Up', 'Focus 10 enabled options on, or back.'],
+    ['Space / Enter', 'Selects the focused option. With `multiple`, toggles it.'],
+    ['Shift + Arrow, Home or End', 'With `multiple`: moves focus and selects the range from the option chosen last (or from where focus was, before any choice) to it.'],
+    ['Ctrl + A / Cmd + A', 'With `multiple`: selects every enabled option.'],
+    ['A letter', 'Focus to the next option starting with the typed text.'],
+  ]}
+/>
+
+The arrows and Page keys stop at the ends. Set `loop` to wrap them.
+
+## Accessibility
+
+Listbox follows the [WAI-ARIA listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/). `ListboxRoot` is a `listbox` with `aria-orientation`, plus `aria-multiselectable` with `multiple` and `aria-disabled` when disabled. Each `ListboxItem` is an `option` with `aria-selected`, and `aria-disabled` when disabled. Focus moves to the options themselves, with one tab stop; there is no `aria-activedescendant`. `ListboxItemIndicator` is `aria-hidden`: the option's `aria-selected` carries the state.
+
+Name the listbox with `aria-label` or `aria-labelledby`. A group is named by its `ListboxGroupLabel`; a group without one has no name. A rule between groups needs `role='none'`, since a listbox owns only options and groups.
+
+## Agent
+
+<PrimitiveAgent name='listbox' />
+
+An agent reads the options by their text, or from `items` when they aren't rendered, and picks one by its label with `setValue`. With `multiple` it passes a list. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too.
+
+## API reference
+
+<PrimitiveApi name='listbox' />

@@ -88,6 +88,7 @@
     "@types/node": "catalog:",
     "@types/prismjs": "catalog:",
     "@types/react": "catalog:",
+    "@wallarm-org/behaviors": "workspace:*",
     "@wallarm-org/design-system": "workspace:*",
     "@wallarm-org/oxfmt-config": "workspace:*",
     "@wallarm-org/oxlint-config": "workspace:*",

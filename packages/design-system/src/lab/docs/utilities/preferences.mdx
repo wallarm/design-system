@@ -1,0 +1,55 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as PreferencesStories from './examples/preferences.stories';
+
+<Meta title='Behaviors/Utilities/Preferences' />
+
+# Preferences
+
+Keep a choice between visits, show it on the first paint, and read the device's color scheme and pointer.
+
+A light or dark theme, a density, a skin tone: people choose it once and expect it back on every visit. Reading it after the page loads makes the page flash the default first. These helpers keep the value in localStorage, sessionStorage or a cookie, write an inline script that puts it on a `data-*` attribute before any bundle runs, and catch the state up after hydration. They run on the server too: there storage reads `null`, and nothing throws.
+
+<Example of={PreferencesStories.ColorScheme} />
+
+## What it does
+
+- `createLocalStorage(id)`, `createSessionStorage(id)` and `createCookieStorage(id, options)` keep one string under an ID. `get`, `set` and `remove` never throw: where storage is blocked or full they read `null` and return `false`. `subscribe` hears other storages with the same ID on the page and, for localStorage, other tabs.
+- A cookie storage takes the request's `Cookie` header as `cookie`, so the server reads the same value and renders it from the first render.
+- `createPreference({ values, defaultValue, attribute, storage })` is one value from a fixed list, shown on a `data-*` attribute. A saved value outside the list is ignored.
+- `createColorScheme(options)` is a preference on `data-color-scheme` with `"system"`, `"light"` and `"dark"`, plus what the browser prefers and what shows (`resolved`). `colorSchemeOf(hint)` reads the `Sec-CH-Prefers-Color-Scheme` request header.
+- `createPointerKind(options)` reads the pointer and hover media features: a finger or a mouse, and whether it hovers. `pointerKindOf(hint)` guesses from `Sec-CH-UA-Mobile`.
+- `preferencesScript(preferences)` is the inline script that puts every saved value on its attribute before hydration.
+
+## Use it
+
+Render the script as the first child of the element the preferences style. A global preference goes on `<html>`.
+
+```tsx
+import { createColorScheme, createLocalStorage, preferencesScript } from '@wallarm-org/behaviors';
+
+const colorScheme = createColorScheme({ storage: createLocalStorage('color-scheme'), global: true });
+
+export function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div>
+      <script dangerouslySetInnerHTML={{ __html: preferencesScript([colorScheme]) }} />
+      {children}
+    </div>
+  );
+}
+```
+
+Style `[data-color-scheme='dark']`, and answer `"system"` with a `prefers-color-scheme` media query, so the first paint is right before any script runs.
+
+Read the state with `useSyncExternalStore(colorScheme.subscribe, colorScheme.get, () => colorScheme.initialState)`. The server and hydration render `initialState`; the saved value is read back once something subscribes, with the reason `restore`. A change from another tab reports `storage-sync`.
+
+In a primitive, call `colorScheme.follow(ctx.store, 'colorScheme')` from `onConnect`. The state starts at `initialState` and catches up a microtask later.
+
+## Safety
+
+The script only writes `data-*` attributes, writes only a value from the preference's list, and escapes `<`, so a saved value can't close the script or inject markup. Every preference with the same storage reads it once.
+
+## API reference
+
+<BehaviorApi names={['storage', 'preference', 'colorScheme', 'pointerKind']} />
