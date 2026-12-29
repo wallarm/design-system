@@ -1,4 +1,5 @@
 import type { GenUiComponent } from '../core/define';
+import { WidgetComponent } from '../widget/WidgetComponent';
 import { AccordionComponent } from './Accordion';
 import { AlertComponent } from './Alert';
 import { AreaChartComponent } from './AreaChart';
@@ -93,7 +94,8 @@ export * from './Tree';
 
 /**
  * The catalog: layout (Section, Grid, Stack, Card, Tabs, Accordion), content on demand (Drawer,
- * Dialog), text, status, actions, form fields, charts and records (Table, KeyValueList, Timeline, Tree).
+ * Dialog), text, status, actions, form fields, charts, records (Table, KeyValueList, Timeline,
+ * Tree) and Widget, which draws a stats API's widget with the chart its kind names.
  */
 export const wallarmComponents: readonly GenUiComponent[] = [
   SectionComponent,
@@ -142,4 +144,5 @@ export const wallarmComponents: readonly GenUiComponent[] = [
   KeyValueListComponent,
   TimelineComponent,
   TreeComponent,
+  WidgetComponent,
 ];

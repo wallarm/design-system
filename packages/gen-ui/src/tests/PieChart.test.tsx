@@ -1,5 +1,5 @@
 import { describe, expect, it, rstest } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 
 import {
   type A2uiMessage,
@@ -9,6 +9,7 @@ import {
 } from '../a2ui';
 import { PieChartComponent } from '../components/PieChart';
 import { createJsonRenderCatalog, JsonRenderSurface, specFromLines } from '../json-render';
+import { createOpenUiLibrary, OpenUiSurface } from '../openui';
 import { findPlaceholder } from './findPlaceholder';
 
 const ITEMS = [
@@ -60,6 +61,25 @@ const renderJsonRender = (items: unknown, state?: unknown) =>
     />,
   );
 
+const renderOpenUi = (items: unknown) =>
+  render(
+    <OpenUiSurface
+      library={createOpenUiLibrary([PieChartComponent], [])}
+      program={`root = PieChart("Status codes", null, "requests", ${JSON.stringify(items)})`}
+      onAction={rstest.fn()}
+      onError={rstest.fn()}
+    />,
+  );
+
+/** A legend row has a swatch in its slice's fill before the label; one without a colour is slate. */
+const expectMarkers = async () => {
+  const swatch = async (label: string) =>
+    (await screen.findByText(label)).previousElementSibling?.getAttribute('style');
+  expect(await swatch('4XX')).toContain('var(--color-amber-500)');
+  expect(await swatch('2XX')).toContain('var(--color-green-500)');
+  expect(await swatch('1XX')).toContain('var(--color-badge-slate-dark-alt)');
+};
+
 const expectChart = async () => {
   expect(await screen.findByText('Status codes')).toBeTruthy();
   expect(screen.getByText('4XX')).toBeTruthy();
@@ -95,5 +115,17 @@ describe('PieChart', () => {
     view.unmount();
     renderJsonRender({ $state: '/codes' });
     expect(await findPlaceholder('PieChart')).toBeTruthy();
+  });
+
+  it("marks every legend row with its slice's colour, in every format", async () => {
+    const items = [...ITEMS, { label: '1XX', value: 10 }];
+    renderA2ui(items);
+    await expectMarkers();
+    cleanup();
+    renderJsonRender(items);
+    await expectMarkers();
+    cleanup();
+    renderOpenUi(items);
+    await expectMarkers();
   });
 });

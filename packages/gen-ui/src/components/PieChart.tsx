@@ -1,4 +1,4 @@
-import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
+import { Chart, ChartEmpty, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   LegendDot,
   PieChart,
@@ -19,6 +19,20 @@ import { defineComponent, unique } from '../core/define';
 import { formatNumber, numberFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';
 import { CHART_COLORS } from './BarList';
+
+/**
+ * The fill the donut gives a slice, for the swatch of its legend row: the chart colour tokens, as
+ * the design system's own PieChart legend names them.
+ */
+const SWATCH: Record<(typeof CHART_COLORS)[number], string> = {
+  brand: 'var(--color-w-orange-500)',
+  blue: 'var(--color-blue-500)',
+  green: 'var(--color-green-500)',
+  red: 'var(--color-red-500)',
+  amber: 'var(--color-amber-500)',
+  purple: 'var(--color-purple-500)',
+  slate: 'var(--color-badge-slate-dark-alt)',
+};
 
 export const PieChartComponent = defineComponent({
   name: 'PieChart',
@@ -57,34 +71,46 @@ export const PieChartComponent = defineComponent({
         <ChartHeader>
           <ChartTitle>{props.title}</ChartTitle>
         </ChartHeader>
-        <PieChart data={data}>
-          <PieChartDonut>
-            <PieChartCenter>
-              <PieChartCenterValue formatHoveredValue={formatHovered}>
-                {formatNumber(total, props.format)}
-              </PieChartCenterValue>
-              {props.centerLabel && (
-                <PieChartCenterLabel className='whitespace-nowrap'>
-                  {props.centerLabel}
-                </PieChartCenterLabel>
-              )}
-            </PieChartCenter>
-          </PieChartDonut>
-          <PieChartLegend>
-            {items.map(item => (
-              <PieChartLegendItem key={item.label} name={item.label}>
-                <span className='min-w-0 flex-1 truncate text-xs text-text-primary'>
-                  {item.label}
-                </span>
-                <PieChartLegendValue>
-                  {formatNumber(item.value, props.format)}
-                  <LegendDot />
-                  <PieChartLegendPercent />
-                </PieChartLegendValue>
-              </PieChartLegendItem>
-            ))}
-          </PieChartLegend>
-        </PieChart>
+        {items.length === 0 ? (
+          <ChartEmpty>No data</ChartEmpty>
+        ) : (
+          <PieChart data={data}>
+            <PieChartDonut>
+              <PieChartCenter>
+                <PieChartCenterValue formatHoveredValue={formatHovered}>
+                  {formatNumber(total, props.format)}
+                </PieChartCenterValue>
+                {props.centerLabel && (
+                  <PieChartCenterLabel className='whitespace-nowrap'>
+                    {props.centerLabel}
+                  </PieChartCenterLabel>
+                )}
+              </PieChartCenter>
+            </PieChartDonut>
+            <PieChartLegend>
+              {items.map(item => (
+                <PieChartLegendItem key={item.label} name={item.label}>
+                  <span className='flex min-w-0 flex-1 items-center gap-6'>
+                    {/* A slice without a colour is drawn slate, and so is its swatch. */}
+                    <span
+                      aria-hidden
+                      className='inline-block size-8 shrink-0 rounded-2'
+                      style={{ backgroundColor: SWATCH[item.color ?? 'slate'] }}
+                    />
+                    <span className='min-w-0 flex-1 truncate text-xs text-text-primary'>
+                      {item.label}
+                    </span>
+                  </span>
+                  <PieChartLegendValue>
+                    {formatNumber(item.value, props.format)}
+                    <LegendDot />
+                    <PieChartLegendPercent />
+                  </PieChartLegendValue>
+                </PieChartLegendItem>
+              ))}
+            </PieChartLegend>
+          </PieChart>
+        )}
       </Chart>
     );
   },
