@@ -63,16 +63,14 @@
             },
             "required": [
               "value"
-            ],
-            "additionalProperties": false
+            ]
           }
         }
       },
       "required": [
         "type",
         "data"
-      ],
-      "additionalProperties": false
+      ]
     },
     "WidgetInput": {
       "type": "object",
@@ -110,16 +108,14 @@
                 },
                 "required": [
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           },
           "required": [
             "type",
             "data"
-          ],
-          "additionalProperties": false
+          ]
         },
         "title": {
           "description": "Overrides result.displayName",
@@ -148,8 +144,7 @@
       },
       "required": [
         "result"
-      ],
-      "additionalProperties": false
+      ]
     }
   }
 }

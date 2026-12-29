@@ -45,9 +45,6 @@
     "lint": "oxlint --type-aware --deny-warnings . && oxfmt --check .",
     "lint:fix": "oxlint --type-aware --fix . && oxfmt --write ."
   },
-  "dependencies": {
-    "zod": "catalog:"
-  },
   "devDependencies": {
     "@rslib/core": "catalog:",
     "@rstest/core": "catalog:",
@@ -57,6 +54,10 @@
     "@wallarm-org/publish-scripts": "workspace:*",
     "@wallarm-org/rstest-config": "workspace:*",
     "@wallarm-org/typescript-config": "workspace:*",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "zod": "^4.0.0"
   }
 }
