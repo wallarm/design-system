@@ -71,16 +71,13 @@ const renderOpenUi = (items: unknown) =>
     />,
   );
 
-/** A legend row's label is a Badge in its slice's colour; one without a colour is slate. */
+/** A legend row has a swatch in its slice's fill before the label; one without a colour is slate. */
 const expectMarkers = async () => {
-  const marker = async (label: string) => {
-    const badge = await screen.findByText(label);
-    return `${badge.className} ${badge.parentElement?.className ?? ''}`;
-  };
-  expect(await marker('4XX')).toContain('amber');
-  expect(await marker('2XX')).toContain('green');
-  expect(await marker('1XX')).toContain('slate');
-  expect(await marker('4XX')).not.toContain('slate');
+  const swatch = async (label: string) =>
+    (await screen.findByText(label)).previousElementSibling?.getAttribute('style');
+  expect(await swatch('4XX')).toContain('var(--color-amber-500)');
+  expect(await swatch('2XX')).toContain('var(--color-green-500)');
+  expect(await swatch('1XX')).toContain('var(--color-badge-slate-dark-alt)');
 };
 
 const expectChart = async () => {

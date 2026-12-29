@@ -1,4 +1,3 @@
-import { Badge, type BadgeColor } from '@wallarm-org/design-system/Badge';
 import { Chart, ChartEmpty, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   LegendDot,
@@ -22,17 +21,17 @@ import { ChartSkeleton } from '../render/ChartSkeleton';
 import { CHART_COLORS } from './BarList';
 
 /**
- * A legend row is told apart by its label's Badge in the slice's colour, as the design system's
- * own PieChart does it. The Badge palette has no brand or purple: the nearest hue stands in.
+ * The fill the donut gives a slice, for the swatch of its legend row: the chart colour tokens, as
+ * the design system's own PieChart legend names them.
  */
-const LEGEND_COLOR: Record<(typeof CHART_COLORS)[number], BadgeColor> = {
-  brand: 'w-orange',
-  blue: 'blue',
-  green: 'green',
-  red: 'red',
-  amber: 'amber',
-  purple: 'violet',
-  slate: 'slate',
+const SWATCH: Record<(typeof CHART_COLORS)[number], string> = {
+  brand: 'var(--color-w-orange-500)',
+  blue: 'var(--color-blue-500)',
+  green: 'var(--color-green-500)',
+  red: 'var(--color-red-500)',
+  amber: 'var(--color-amber-500)',
+  purple: 'var(--color-purple-500)',
+  slate: 'var(--color-badge-slate-dark-alt)',
 };
 
 export const PieChartComponent = defineComponent({
@@ -91,16 +90,16 @@ export const PieChartComponent = defineComponent({
             <PieChartLegend>
               {items.map(item => (
                 <PieChartLegendItem key={item.label} name={item.label}>
-                  {/* A Badge never shrinks: the wrapper clips a label longer than the row. */}
-                  <span className='flex min-w-0 overflow-hidden'>
-                    {/* A slice without a colour is drawn slate, and so is its Badge. */}
-                    <Badge
-                      color={LEGEND_COLOR[item.color ?? 'slate']}
-                      type='secondary'
-                      textVariant='code'
-                    >
+                  <span className='flex min-w-0 flex-1 items-center gap-6'>
+                    {/* A slice without a colour is drawn slate, and so is its swatch. */}
+                    <span
+                      aria-hidden
+                      className='inline-block size-8 shrink-0 rounded-2'
+                      style={{ backgroundColor: SWATCH[item.color ?? 'slate'] }}
+                    />
+                    <span className='min-w-0 flex-1 truncate text-xs text-text-primary'>
                       {item.label}
-                    </Badge>
+                    </span>
                   </span>
                   <PieChartLegendValue>
                     {formatNumber(item.value, props.format)}
