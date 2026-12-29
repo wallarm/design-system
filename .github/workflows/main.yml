@@ -1077,10 +1077,11 @@ jobs:
           fi
 
           # 2) Recover tags published to npm but missing from git
-          for PKG in "@wallarm-org/design-system" "@wallarm-org/mcp" "@wallarm-org/migrator" "@wallarm-org/gen-ui"; do
+          for PKG in "@wallarm-org/design-system" "@wallarm-org/mcp" "@wallarm-org/migrator" "@wallarm-org/ui-contract" "@wallarm-org/gen-ui"; do
             case "$PKG" in
               @wallarm-org/mcp) TAG_PREFIX="mcp-v";;
               @wallarm-org/migrator) TAG_PREFIX="migrator-v";;
+              @wallarm-org/ui-contract) TAG_PREFIX="ui-contract-v";;
               @wallarm-org/gen-ui) TAG_PREFIX="gen-ui-v";;
               *) TAG_PREFIX="v";;
             esac
@@ -1176,6 +1177,31 @@ jobs:
       - name: Release mcp
         if: needs.setup.outputs.should-release-mcp == 'true'
         working-directory: packages/mcp
+        run: pnpm semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Check ui-contract release
+        id: check-ui-contract
+        run: |
+          SHOULD_RELEASE=false
+          LAST=$(git describe --tags --abbrev=0 --match 'ui-contract-v*' --exclude '*-*' 2>/dev/null || true)
+          if [ -z "$LAST" ]; then
+            echo "No stable ui-contract tag yet"
+            SHOULD_RELEASE=true
+          elif [ -n "$(git diff --name-only "$LAST"..HEAD -- packages/ui-contract)" ]; then
+            echo "packages/ui-contract changed since $LAST"
+            SHOULD_RELEASE=true
+          fi
+          echo "should_release=$SHOULD_RELEASE" >> "$GITHUB_OUTPUT"
+
+      # Not continue-on-error: gen-ui and the API toolchain pin this package, so a failed publish
+      # must be seen
+      - name: Release ui-contract
+        if: steps.check-ui-contract.outputs.should_release == 'true'
+        working-directory: packages/ui-contract
         run: pnpm semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
