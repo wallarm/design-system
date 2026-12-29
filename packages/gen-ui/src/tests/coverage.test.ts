@@ -34,7 +34,7 @@ const DECISIONS: Record<string, Decision> = {
   AssistantMessage: { excluded: CHAT },
   Attribute: { entries: ['KeyValueList', 'Table'] },
   Avatar: { excluded: 'identity of a user or agent: needs an image URL the agent may not send' },
-  Badge: { entries: ['Badge', 'Table'] },
+  Badge: { entries: ['Badge', 'Table', 'PieChart'] },
   Banner: { excluded: `${CHROME}; a message in the answer is Alert` },
   BarChart: { entries: ['BarChart'] },
   BarList: { entries: ['BarList', 'Widget'] },

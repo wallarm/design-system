@@ -1,3 +1,4 @@
+import { Badge, type BadgeColor } from '@wallarm-org/design-system/Badge';
 import { Chart, ChartEmpty, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   LegendDot,
@@ -19,6 +20,20 @@ import { defineComponent, unique } from '../core/define';
 import { formatNumber, numberFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';
 import { CHART_COLORS } from './BarList';
+
+/**
+ * A legend row is told apart by its label's Badge in the slice's colour, as the design system's
+ * own PieChart does it. The Badge palette has no brand or purple: the nearest hue stands in.
+ */
+const LEGEND_COLOR: Record<(typeof CHART_COLORS)[number], BadgeColor> = {
+  brand: 'w-orange',
+  blue: 'blue',
+  green: 'green',
+  red: 'red',
+  amber: 'amber',
+  purple: 'violet',
+  slate: 'slate',
+};
 
 export const PieChartComponent = defineComponent({
   name: 'PieChart',
@@ -76,8 +91,16 @@ export const PieChartComponent = defineComponent({
             <PieChartLegend>
               {items.map(item => (
                 <PieChartLegendItem key={item.label} name={item.label}>
-                  <span className='min-w-0 flex-1 truncate text-xs text-text-primary'>
-                    {item.label}
+                  {/* A Badge never shrinks: the wrapper clips a label longer than the row. */}
+                  <span className='flex min-w-0 overflow-hidden'>
+                    {/* A slice without a colour is drawn slate, and so is its Badge. */}
+                    <Badge
+                      color={LEGEND_COLOR[item.color ?? 'slate']}
+                      type='secondary'
+                      textVariant='code'
+                    >
+                      {item.label}
+                    </Badge>
                   </span>
                   <PieChartLegendValue>
                     {formatNumber(item.value, props.format)}
