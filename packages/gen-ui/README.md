@@ -18,7 +18,8 @@ src/
 │   ├── check.ts          checkNodes / describeIssues: the answer check every format shares
 │   ├── define.ts         GenUiComponent (an entry's contract), defineComponent,
 │   │                     subsetOf / allOf / Values (enums from DS types), seriesKey, unique
-│   ├── format.ts         named number and time formats (formatNumber, formatTime)
+│   ├── format.ts         named number and time formats (formatNumber, formatTime); the names
+│   │                     are @wallarm-org/ui-contract's
 │   ├── validate.ts       the fields' `validate` checks: required, min/max, text length, pattern
 │   └── guards.ts         isRecord: narrow untrusted agent output
 ├── render/               React pieces every format shares
@@ -31,6 +32,10 @@ src/
 │   ├── SurfaceForm.tsx   each surface's fields' errors, checked by a `submit` Button
 │   └── warn.ts           the one console.warn for rejected agent output
 ├── components/           THE CATALOG: one file per entry, index.ts lists them in order
+├── widget/               the gen-ui side of @wallarm-org/ui-contract
+│   ├── toWidgetProps.ts  WidgetInput → the catalog entry its kind names + that entry's props
+│   ├── Widget.tsx        <Widget result={…} />: a WidgetResult of a REST API, drawn as is
+│   └── WidgetComponent.tsx  the same as a catalog entry, listed in components/index.ts
 ├── a2ui/                 @wallarm-org/gen-ui/a2ui
 │   ├── catalog.tsx       createA2uiCatalog: entries → A2UI Catalog (toJson() for the agent)
 │   ├── A2uiSurfaces.tsx  feeds messages to a MessageProcessor, renders its surfaces

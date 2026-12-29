@@ -1,14 +1,17 @@
+import {
+  NUMBER_FORMATS,
+  type NumberFormat,
+  TIME_FORMATS,
+  type TimeFormat,
+} from '@wallarm-org/ui-contract';
 import * as z from 'zod';
 
 /**
  * Named formats instead of formatter functions: a spec is data, so a chart axis or a table cell
- * says `'percent'` and the View formats it. One registry for Metric, the charts and Table.
+ * says `'percent'` and the View formats it. One registry for Metric, the charts and Table. The
+ * names are the UI contract's; how each prints is decided here.
  */
-export const NUMBER_FORMATS = ['number', 'compact', 'percent', 'bytes', 'ms'] as const;
-export const TIME_FORMATS = ['time', 'date', 'datetime'] as const;
-
-export type NumberFormat = (typeof NUMBER_FORMATS)[number];
-export type TimeFormat = (typeof TIME_FORMATS)[number];
+export { NUMBER_FORMATS, type NumberFormat, TIME_FORMATS, type TimeFormat };
 
 export const numberFormat = z
   .enum(NUMBER_FORMATS)
@@ -23,7 +26,9 @@ export const timeFormat = z
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
+/** `NaN` is a value that is not there (a widget with no point): it prints an em dash. */
 export const formatNumber = (value: number, format: NumberFormat = 'number'): string => {
+  if (Number.isNaN(value)) return '—';
   switch (format) {
     case 'compact':
       return new Intl.NumberFormat('en-US', {
