@@ -7,26 +7,118 @@
       "aliases": [
         "single-value"
       ],
-      "description": "One number."
+      "description": "One number.",
+      "data": {
+        "maxItems": 1,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "description": "One point; none renders as an em dash"
+      }
     },
     "line-chart": {
       "number": 2,
       "aliases": [
         "timeseries"
       ],
-      "description": "A value per time bucket, oldest first."
+      "description": "A value per time bucket, oldest first.",
+      "data": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "key": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+              "description": "Start of the bucket, RFC 3339"
+            }
+          },
+          "required": [
+            "value",
+            "key"
+          ]
+        },
+        "description": "One series, oldest first, every bucket present"
+      }
     },
     "pie-chart": {
       "number": 3,
       "aliases": [],
-      "description": "A share per dimension value."
+      "description": "A share per dimension value.",
+      "data": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "displayName": {
+              "description": "Label of the dimension value; render as is",
+              "type": "string"
+            },
+            "key": {
+              "description": "Raw dimension value; an RFC 3339 time for a line chart",
+              "type": "string"
+            },
+            "value": {
+              "type": "number"
+            },
+            "percentage": {
+              "description": "Share of the total, 0-100, as the server counted it",
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "description": "One point per slice; the label is displayName, or key when it is empty"
+      }
     },
     "bar-list": {
       "number": 4,
       "aliases": [
         "top-list"
       ],
-      "description": "The highest values of a dimension, with their share."
+      "description": "The highest values of a dimension, with their share.",
+      "data": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "displayName": {
+              "description": "Label of the dimension value; render as is",
+              "type": "string"
+            },
+            "key": {
+              "description": "Raw dimension value; an RFC 3339 time for a line chart",
+              "type": "string"
+            },
+            "value": {
+              "type": "number"
+            },
+            "percentage": {
+              "description": "Share of the total, 0-100, as the server counted it",
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "description": "Rows in the server order, labelled like a slice; the percent is percentage"
+      }
     }
   },
   "$defs": {

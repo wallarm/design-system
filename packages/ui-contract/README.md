@@ -17,7 +17,9 @@ A widget kind is the design-system component that draws it, in lowercase kebab-c
 ## Widget kinds
 
 A widget arrives as a `WidgetResult`: `{ type, displayName?, data: { displayName?, key?, value,
-percentage? }[] }`.
+percentage? }[] }`. What `data` holds for each kind is written once, as a schema, in
+`WIDGET_TYPES[kind].data` (`src/widgetTypes.ts`); the table below and the generated JSON Schema
+repeat it.
 
 | Kind         | Former spelling | Component   | Data                                                                                                  |
 | ------------ | --------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
@@ -36,7 +38,7 @@ import {
   NUMBER_FORMATS, // 'number' | 'compact' | 'percent' | 'bytes' | 'ms'
   TIME_FORMATS, // 'time' | 'date' | 'datetime'
   toWidgetType, // 'top-list' -> 'bar-list'; an unknown string -> undefined
-  WIDGET_TYPES, // kind -> { number, aliases, description }
+  WIDGET_TYPES, // kind -> { number, aliases, description, data }
   widgetInput, // what a renderer takes: { result, title?, format?, timeFormat? }
   widgetResult, // the REST JSON of one widget
 } from '@wallarm-org/ui-contract';
@@ -48,7 +50,8 @@ renderer shows a fallback instead of failing.
 
 Two files are generated from the sources and shipped for readers outside TypeScript:
 
-- `ui-contract.schema.json`: the JSON Schema of `WidgetResult` and `WidgetInput`, with the kinds.
+- `ui-contract.schema.json`: the JSON Schema of `WidgetResult` and `WidgetInput`, with the kinds and the
+  data of each.
 - `proto/wallarm/type/v1/widget_type.proto`: the protobuf enum of the kinds. Each value carries
   its spelling and its former spellings as options; a field that holds a kind stays a string on the
   wire. The file is compiled by the repository that copies it, which defines those options.
@@ -56,7 +59,7 @@ Two files are generated from the sources and shipped for readers outside TypeScr
 ## Adding a kind
 
 1. The component exists in `@wallarm-org/design-system`.
-2. Add the kind to `src/widgetTypes.ts` with the next free `number`. Numbers and spellings are
+2. Add the kind to `src/widgetTypes.ts` with the next free `number` and the schema of its `data`. Numbers and spellings are
    append-only: never reuse or change one.
 3. `pnpm --filter @wallarm-org/ui-contract generate`, add its row to the table above and a fixture
    to `src/fixtures.ts`.

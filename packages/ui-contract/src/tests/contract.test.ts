@@ -54,6 +54,16 @@ describe('schemas', () => {
     expect(widgetResult.parse(fixture)).toEqual(fixture);
   });
 
+  it('holds the data of every kind in WIDGET_TYPES, and every fixture of a kind fits it', () => {
+    for (const fixture of Object.values(WIDGET_RESULT_FIXTURES)) {
+      const kind = toWidgetType(fixture.type);
+      if (kind) expect(WIDGET_TYPES[kind].data.safeParse(fixture.data).success).toBe(true);
+    }
+    const { data } = WIDGET_TYPES['line-chart'];
+    expect(data.safeParse([{ key: 'api.example.com', value: 1 }]).success).toBe(false);
+    expect(WIDGET_TYPES.metric.data.safeParse([{ value: 1 }, { value: 2 }]).success).toBe(false);
+  });
+
   it('parses a result of an unknown kind, so a renderer can fall back', () => {
     expect(widgetResult.safeParse(WIDGET_RESULT_FIXTURES.unknown).success).toBe(true);
   });

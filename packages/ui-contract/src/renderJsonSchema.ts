@@ -11,11 +11,17 @@ const INPUT = { io: 'input' } as const;
 export const renderJsonSchema = (): string => {
   const { $schema, ...result } = z.toJSONSchema(widgetResult, INPUT);
   const { $schema: _, ...input } = z.toJSONSchema(widgetInput, INPUT);
+  const widgetTypes = Object.fromEntries(
+    Object.entries(WIDGET_TYPES).map(([kind, { data, ...rest }]) => {
+      const { $schema: __, ...schema } = z.toJSONSchema(data, INPUT);
+      return [kind, { ...rest, data: schema }];
+    }),
+  );
   return `${JSON.stringify(
     {
       $schema,
       title: '@wallarm-org/ui-contract',
-      widgetTypes: WIDGET_TYPES,
+      widgetTypes,
       $defs: { WidgetResult: result, WidgetInput: input },
     },
     null,
