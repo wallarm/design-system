@@ -8,7 +8,7 @@ import { widgetDataPoint } from './widgetDataPoint';
  */
 export const widgetResult = z.object({
   type: z.string().describe('The widget kind, e.g. bar-list'),
-  displayName: z.string().optional(),
+  displayName: z.string().nullish(),
   data: z.array(widgetDataPoint),
 });
 

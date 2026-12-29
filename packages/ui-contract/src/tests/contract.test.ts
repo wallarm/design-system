@@ -74,6 +74,17 @@ describe('schemas', () => {
     expect(renderJsonSchema()).not.toContain('"additionalProperties": false');
   });
 
+  it('reads a null in an optional field as the field left out', () => {
+    const nulls = {
+      type: 'bar-list',
+      displayName: null,
+      data: [{ displayName: null, key: null, value: 3, percentage: null }],
+    };
+    expect(widgetResult.safeParse(nulls).success).toBe(true);
+    expect(WIDGET_TYPES['bar-list'].data.safeParse(nulls.data).success).toBe(true);
+    expect(widgetResult.safeParse({ type: 'metric', data: [{ value: null }] }).success).toBe(false);
+  });
+
   it('rejects a point without a value and an unknown format name', () => {
     expect(widgetResult.safeParse({ type: 'metric', data: [{ key: 'a' }] }).success).toBe(false);
     const result = WIDGET_RESULT_FIXTURES.metric;

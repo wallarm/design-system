@@ -65,18 +65,27 @@
           "properties": {
             "displayName": {
               "description": "Label of the dimension value; render as is",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "key": {
               "description": "Raw dimension value; an RFC 3339 time for a line chart",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "value": {
               "type": "number"
             },
             "percentage": {
               "description": "Share of the total, 0-100, as the server counted it",
-              "type": "number"
+              "type": [
+                "number",
+                "null"
+              ]
             }
           },
           "required": [
@@ -99,18 +108,27 @@
           "properties": {
             "displayName": {
               "description": "Label of the dimension value; render as is",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "key": {
               "description": "Raw dimension value; an RFC 3339 time for a line chart",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "value": {
               "type": "number"
             },
             "percentage": {
               "description": "Share of the total, 0-100, as the server counted it",
-              "type": "number"
+              "type": [
+                "number",
+                "null"
+              ]
             }
           },
           "required": [
@@ -130,7 +148,10 @@
           "description": "The widget kind, e.g. bar-list"
         },
         "displayName": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "data": {
           "type": "array",
@@ -139,18 +160,27 @@
             "properties": {
               "displayName": {
                 "description": "Label of the dimension value; render as is",
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "key": {
                 "description": "Raw dimension value; an RFC 3339 time for a line chart",
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "value": {
                 "type": "number"
               },
               "percentage": {
                 "description": "Share of the total, 0-100, as the server counted it",
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -175,7 +205,10 @@
               "description": "The widget kind, e.g. bar-list"
             },
             "displayName": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "data": {
               "type": "array",
@@ -184,18 +217,27 @@
                 "properties": {
                   "displayName": {
                     "description": "Label of the dimension value; render as is",
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "key": {
                     "description": "Raw dimension value; an RFC 3339 time for a line chart",
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "value": {
                     "type": "number"
                   },
                   "percentage": {
                     "description": "Share of the total, 0-100, as the server counted it",
-                    "type": "number"
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
