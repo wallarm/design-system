@@ -1,0 +1,12 @@
+{
+  "extends": "@wallarm-org/typescript-config/base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "noEmit": true,
+    "types": ["node"],
+    "customConditions": ["development"]
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist"]
+}

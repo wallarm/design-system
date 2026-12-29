@@ -1,0 +1,50 @@
+import { describe, expect, it } from '@rstest/core';
+
+import { WIDGET_RESULT_FIXTURES } from '../fixtures';
+import { toWidgetType } from '../toWidgetType';
+import { widgetInput } from '../widgetInput';
+import { widgetResult } from '../widgetResult';
+import { WIDGET_TYPES } from '../widgetTypes';
+
+const entries = Object.entries(WIDGET_TYPES);
+
+describe('widget kinds', () => {
+  it('resolves a kind and each of its former spellings', () => {
+    for (const [kind, { aliases }] of entries) {
+      for (const spelling of [kind, ...aliases]) expect(toWidgetType(spelling)).toBe(kind);
+    }
+    expect(toWidgetType('top-list')).toBe('bar-list');
+  });
+
+  it('does not resolve an unknown or differently cased spelling', () => {
+    expect(toWidgetType('area-chart')).toBeUndefined();
+    expect(toWidgetType('top_list')).toBeUndefined();
+    expect(toWidgetType('BarList')).toBeUndefined();
+  });
+
+  it('keeps numbers and spellings unique, and 0 for the unspecified value', () => {
+    const numbers = entries.map(([, { number }]) => number);
+    const spellings = entries.flatMap(([kind, { aliases }]) => [kind, ...aliases]);
+    expect(new Set(numbers).size).toBe(numbers.length);
+    expect(new Set(spellings).size).toBe(spellings.length);
+    expect(numbers.every(n => Number.isInteger(n) && n > 0)).toBe(true);
+    expect(spellings.every(s => /^[a-z]+(-[a-z]+)*$/.test(s))).toBe(true);
+  });
+});
+
+describe('schemas', () => {
+  it.each(Object.entries(WIDGET_RESULT_FIXTURES))('parses the %s fixture', (_, fixture) => {
+    expect(widgetResult.parse(fixture)).toEqual(fixture);
+  });
+
+  it('parses a result of an unknown kind, so a renderer can fall back', () => {
+    expect(widgetResult.safeParse(WIDGET_RESULT_FIXTURES.unknown).success).toBe(true);
+  });
+
+  it('rejects a point without a value and an unknown format name', () => {
+    expect(widgetResult.safeParse({ type: 'metric', data: [{ key: 'a' }] }).success).toBe(false);
+    const result = WIDGET_RESULT_FIXTURES.metric;
+    expect(widgetInput.safeParse({ result, format: 'bytes' }).success).toBe(true);
+    expect(widgetInput.safeParse({ result, format: 'seconds' }).success).toBe(false);
+  });
+});
