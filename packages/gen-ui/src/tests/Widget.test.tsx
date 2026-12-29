@@ -159,16 +159,18 @@ describe('Widget', () => {
       });
 
       it('says an unknown kind is unsupported, and warns instead of throwing', async () => {
-        renderWidget({ result: unknown });
+        renderWidget({ result: unknown, title: 'Traffic by zone' });
         expect(await screen.findByText('Unsupported widget')).toBeTruthy();
+        expect(screen.getByText('Traffic by zone')).toBeTruthy(); // a card with its title
         await waitFor(() => expect(warn).toHaveBeenCalledWith('Widget: unknown type "area-chart"'));
       });
     });
   }
 
   it('says a body that is not a WidgetResult is unsupported, and warns instead of throwing', async () => {
-    renderPlain({ result: { type: 'metric', data: [{ value: 'many' }] } });
+    renderPlain({ result: { type: 'metric', displayName: 'Requests', data: [{ value: 'many' }] } });
     expect(await screen.findByText('Unsupported widget')).toBeTruthy();
+    expect(screen.getByText('Requests')).toBeTruthy();
     await waitFor(() =>
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('Widget: not a WidgetResult (result.data.0.value'),

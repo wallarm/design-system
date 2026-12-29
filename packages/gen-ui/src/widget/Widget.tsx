@@ -1,12 +1,13 @@
 import { type FC, useEffect } from 'react';
 
+import { Chart, ChartEmpty, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import { type WidgetInput, widgetInput } from '@wallarm-org/ui-contract';
 
 import { BarListComponent } from '../components/BarList';
-import { EmptyStateComponent } from '../components/EmptyState';
 import { LineChartComponent } from '../components/LineChart';
 import { MetricComponent } from '../components/Metric';
 import { PieChartComponent } from '../components/PieChart';
+import { isRecord } from '../core/guards';
 import { warn } from '../render/warn';
 import { toWidgetProps } from './toWidgetProps';
 
@@ -16,7 +17,7 @@ const HANDLERS = { emit: () => {}, set: () => {}, checkForm: () => true };
 /**
  * Draws one `WidgetResult` as the REST API returns it, with the catalog entry its kind names:
  * `<Widget result={item} />`. A kind this version does not know, or a body that is not a
- * `WidgetResult`, shows "Unsupported widget" and warns; it never throws.
+ * `WidgetResult`, shows a card saying "Unsupported widget" and warns; it never throws.
  */
 export const Widget: FC<WidgetInput> = input => {
   const parsed = widgetInput.safeParse(input);
@@ -39,12 +40,19 @@ export const Widget: FC<WidgetInput> = input => {
       return <PieChartComponent.View props={mapped.props} {...HANDLERS} />;
     case 'BarList':
       return <BarListComponent.View props={mapped.props} {...HANDLERS} />;
-    default:
+    default: {
+      // The input may have failed the schema: its title is read as untrusted data.
+      const result: unknown = input.result;
+      const name =
+        isRecord(result) && typeof result.displayName === 'string' ? result.displayName : '';
       return (
-        <EmptyStateComponent.View
-          props={{ title: 'Unsupported widget', type: 'no-results' }}
-          {...HANDLERS}
-        />
+        <Chart className='h-full'>
+          <ChartHeader>
+            <ChartTitle>{typeof input.title === 'string' ? input.title : name}</ChartTitle>
+          </ChartHeader>
+          <ChartEmpty>Unsupported widget</ChartEmpty>
+        </Chart>
       );
+    }
   }
 };
