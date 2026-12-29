@@ -167,6 +167,40 @@ describe('Widget', () => {
     });
   }
 
+  it('draws data that does not fit its kind as far as it goes, and warns', async () => {
+    const two = { type: 'metric', displayName: 'Requests', data: [{ value: 7 }, { value: 9 }] };
+    renderPlain({ result: two });
+    expect(await screen.findByText('7')).toBeTruthy();
+    expect(screen.queryByText('Unsupported widget')).toBeNull();
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('Widget: the data does not fit "metric" ('),
+      ),
+    );
+    cleanup();
+    const keyed = { type: 'timeseries', displayName: 'Hosts', data: [{ key: 'api', value: 1 }] };
+    renderPlain({ result: keyed });
+    expect(await screen.findByText('Hosts')).toBeTruthy();
+    expect(screen.queryByText('Unsupported widget')).toBeNull();
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('Widget: the data does not fit "line-chart" (0.key'),
+      ),
+    );
+  });
+
+  it('reads a null in an optional field as the field left out', async () => {
+    const nulls = {
+      type: 'bar-list',
+      displayName: null,
+      data: [{ displayName: null, key: 'api.example.com', value: 3, percentage: null }],
+    };
+    renderPlain({ result: nulls, title: 'Hosts' });
+    expect(await screen.findByText('api.example.com')).toBeTruthy();
+    expect(screen.queryByText('Unsupported widget')).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('says a body that is not a WidgetResult is unsupported, and warns instead of throwing', async () => {
     renderPlain({ result: { type: 'metric', displayName: 'Requests', data: [{ value: 'many' }] } });
     expect(await screen.findByText('Unsupported widget')).toBeTruthy();

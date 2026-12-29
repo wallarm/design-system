@@ -91,7 +91,7 @@ export const toWidgetProps = (input: WidgetInput): WidgetProps | undefined => {
       const items = data.map((point, i) => ({
         label: labels[i] ?? '',
         value: point.value,
-        percent: point.percentage,
+        percent: point.percentage ?? undefined,
       }));
       return { component: 'BarList', props: { title, format, items } };
     }

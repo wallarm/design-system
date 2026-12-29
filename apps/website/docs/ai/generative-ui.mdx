@@ -397,8 +397,9 @@ neither a page nor an agent maps the data:
 ```tsx
 import { Widget } from '@wallarm-org/gen-ui';
 
-// A console page: the items of a stats response, as is.
-items.map(item => <Widget key={item.displayName} result={item} format='compact' />);
+// A console page: the items of a stats response, as is. The answer keeps the order of the
+// request, so the position is the key: `displayName` is optional and may repeat.
+items.map((item, i) => <Widget key={i} result={item} format='compact' />);
 ```
 
 ```json
@@ -421,6 +422,14 @@ items.map(item => <Widget key={item.displayName} result={item} format='compact' 
 - A `bar-list` shows the server's percent, which also counts the rows a `limit` cut. The bars
   still compare the rows shown. For your own data, a `BarList` item takes the same value as
   `percent`.
+- A `pie-chart` shows each slice's share of the slices it received, not the server's
+  `percentage`: the donut is a whole, so its shares add up to 100. When a `limit` cut rows, two
+  slices the server counted as 10% each read 50% and 50%. Ask for a `bar-list` when the server's
+  share is the number to show.
+- Data that does not fit its kind is still drawn as far as it goes, with a warning: a `metric`
+  with two points shows the first, a `line-chart` whose `key` is not a time draws what the chart
+  makes of it. `WIDGET_TYPES[kind].data` in the contract is the schema it is checked against.
+- A `null` in `displayName`, `key` or `percentage` reads as the field left out.
 - A former spelling draws like its kind. A kind this version doesn't know, or a body that isn't a
   `WidgetResult`, shows a chart card saying "Unsupported widget" and logs a warning; it never throws. Inside a format,
   a `result` that doesn't match the schema yet holds a skeleton, like any other entry.
