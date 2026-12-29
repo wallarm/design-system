@@ -60,6 +60,8 @@ export const BarListComponent = defineComponent({
   ),
   View: ({ props }) => {
     const { items } = props;
+    // A passed percent may have a decimal ("42.2%", "99.9%"): one column width fits them all.
+    const hasPercent = items.some(item => item.percent !== undefined);
     return (
       <Chart className='h-full'>
         <ChartHeader>
@@ -76,11 +78,13 @@ export const BarListComponent = defineComponent({
                 <BarListValue>
                   {formatNumber(item.value, props.format)}
                   {/* undefined, not false: BarListPercent then prints the share it computes. */}
-                  <BarListPercent>
+                  <BarListPercent className={hasPercent ? 'min-w-40' : undefined}>
                     {item.percent === undefined ? undefined : (
                       <>
                         {Number(item.percent.toFixed(1))}
-                        <span className='text-text-secondary'>%</span>
+                        <span data-slot='bar-list-percent-symbol' className='text-text-secondary'>
+                          %
+                        </span>
                       </>
                     )}
                   </BarListPercent>
